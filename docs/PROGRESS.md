@@ -6,7 +6,7 @@ Perbarui setelah tiap task. Catatan singkat untuk agent berikutnya, bukan lapora
 | --- | --- | --- | --- |
 | 1 | Perancah proyek | [x] | Phaser 4.2.1, Vite 8, Vitest 7 (reporter dot). CI di .github/workflows/ci.yml; deploy Pages manual (deploy.yml). Build memberi peringatan chunk >500kB dari Phaser, abaikan. |
 | 2 | Grid dan peta asimetris | [x] | Legenda ascii: # void . lantai ~ air = licin , kotor W sumur P/E spawn. `parseMap(rows, limits)`: limits default 7-11, tes kecil memakai {min:1}. Peta dengan P dan E ditolak bila ada E tanpa jalur ke P. Semua petak non-void bisa dilewati. `reachable` tidak menyertakan petak awal. |
-| 3 | Mesin giliran combat | [ ] | |
+| 3 | Mesin giliran combat | [x] | `Combat` di src/core/combat.ts; angka di src/data/balance.ts. `combat.intents` = niat yang terlihat; target niat = petak party saat direncanakan, jika petak itu kosong saat dieksekusi musuh hanya maju (tidak memukul). Unit tumbang tetap di `combat.units` (hp 0) tapi tidak ada di `order()` dan tidak menempati petak; pakai `survivors('party')` untuk hitungan menang di Task 9. Aksi baru hanya 'attack' (adjacent). |
 | 4 | Medan, dorong/tarik, benda, perubahan peta | [ ] | |
 | 5 | Tampilan kotak warna yang bisa dimainkan | [ ] | Berhenti di sini, minta pemilik mencoba |
 | 6 | Class, syarat membuka, class tree, warisan | [ ] | |
