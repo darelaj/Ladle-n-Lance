@@ -7,8 +7,8 @@ export const MAPS: Record<string, MapDef> = {
     rows: [
       '##.....',
       '#P..~~.',
-      '.P..~..',
-      '..#.=.E',
+      'PP..~..',
+      '.P#.=.E',
       '.,..==E',
       '..W..#.',
       '.....##',
@@ -24,12 +24,16 @@ export const MAPS: Record<string, MapDef> = {
       '#.......#',
       '.P...#..E',
       '.P..~~~.E',
-      '..#.~=~..',
+      '.P#.~=~..',
       '...,=W=..',
       '.#..~~~#.',
       '..P.....E',
       '.......#.',
       '#.......#',
+    ],
+    props: [
+      { kind: 'barrel', x: 3, y: 2 },
+      { kind: 'bucket', x: 5, y: 6 },
     ],
   },
   bossHall11: {
@@ -46,6 +50,10 @@ export const MAPS: Record<string, MapDef> = {
       '..........E',
       '#.........#',
       '##.......##',
+    ],
+    props: [
+      { kind: 'barrel', x: 5, y: 3 },
+      { kind: 'bucket', x: 5, y: 7 },
     ],
   },
 };

@@ -1,0 +1,174 @@
+import { CLASSES } from '../data/classes';
+import { ENCOUNTERS, RUN_NODES } from '../data/encounters';
+import { ENEMIES } from '../data/enemies';
+import { MAPS } from '../data/maps';
+import { makeRecruit, RECRUITS } from '../data/recruits';
+import { equip, toUnit } from './character';
+import type { Character } from './character';
+import { awardClassPoint, changeClass, recordEvent, recordSkillUse, startSkills } from './classes';
+import { createCombat } from './combat';
+import type { Combat } from './combat';
+import { parseMap } from './grid';
+import { scheduleTide } from './terrain';
+import { fail, OK } from './types';
+import type { Result, Unit } from './types';
+
+export type RunNode = { kind: 'camp' | 'combat' | 'recruit' | 'boss'; encounter?: string; gear?: string[] };
+
+export const MAX_PARTY = 4;
+
+export class Run {
+  readonly nodes: RunNode[] = RUN_NODES;
+  index = 0;
+  activeIds: string[];
+  /** Down for the rest of this run; back in the next one. */
+  fallen = new Set<string>();
+  /** Combats won while standing, per character (the fallen do not count). */
+  wins: Record<string, number> = {};
+  lastWinners: string[] = [];
+  /** Classes found during this run. */
+  discovered: { charId: string; classId: string }[] = [];
+  combat: Combat | null = null;
+  private lost = false;
+  /** Gear already taken at camps. */
+  claimed = new Set<string>();
+
+  constructor(readonly roster: Character[]) {
+    this.activeIds = roster.slice(0, MAX_PARTY).map((c) => c.id);
+  }
+
+  current(): RunNode {
+    return this.nodes[this.index];
+  }
+
+  status(): 'ongoing' | 'won' | 'lost' {
+    if (this.lost) return 'lost';
+    return this.index >= this.nodes.length ? 'won' : 'ongoing';
+  }
+
+  private atCamp(): boolean {
+    return this.status() === 'ongoing' && this.current().kind === 'camp';
+  }
+
+  /** Party changes only happen at camp. At most four, all alive, no repeats. */
+  setActiveParty(ids: string[]): Result {
+    if (!this.atCamp()) return fail('the party can only change at camp');
+    if (ids.length < 1) return fail('the party needs someone');
+    if (ids.length > MAX_PARTY) return fail(`at most ${MAX_PARTY} in the active party`);
+    if (new Set(ids).size !== ids.length) return fail('duplicate member');
+    for (const id of ids) {
+      if (!this.roster.some((c) => c.id === id)) return fail(`unknown member ${id}`);
+      if (this.fallen.has(id)) return fail(`${id} has fallen`);
+    }
+    this.activeIds = [...ids];
+    return OK;
+  }
+
+  changeClass(charId: string, classId: string): Result {
+    const ch = this.roster.find((c) => c.id === charId);
+    if (!this.atCamp()) return fail('classes change at camp');
+    if (!ch) return fail('unknown member');
+    if (!CLASSES[classId] || !ch.discovered.includes(classId)) return fail('class not discovered');
+    changeClass(ch, classId);
+    return OK;
+  }
+
+  /** Gear on offer at this camp, once each. */
+  takeGear(charId: string, gearId: string): Result {
+    const ch = this.roster.find((c) => c.id === charId);
+    if (!this.atCamp()) return fail('gear is handed out at camp');
+    if (!ch) return fail('unknown member');
+    if (!this.current().gear?.includes(gearId) || this.claimed.has(gearId)) return fail('gear is not available');
+    const r = equip(ch, gearId);
+    if (r.ok) this.claimed.add(gearId);
+    return r;
+  }
+
+  leaveCamp(): Result {
+    if (!this.atCamp()) return fail('not at camp');
+    if (!this.activeIds.some((id) => !this.fallen.has(id))) return fail('nobody in the party can fight');
+    this.index++;
+    return OK;
+  }
+
+  /** Accept or decline the next recruit. Returns the new member, or null (declined or nobody left). */
+  resolveRecruit(accept: boolean): Character | null {
+    if (this.status() !== 'ongoing' || this.current().kind !== 'recruit') return null;
+    const next = RECRUITS.find((r) => !this.roster.some((c) => c.id === r.id));
+    this.index++;
+    if (!accept || !next) return null;
+    const ch = makeRecruit(next.id);
+    this.roster.push(ch);
+    return ch;
+  }
+
+  /** Builds the fight for the current node from the living members of the active party. */
+  startCombat(): Result {
+    if (this.status() !== 'ongoing') return fail('the run is over');
+    const node = this.current();
+    if (node.kind !== 'combat' && node.kind !== 'boss') return fail('no fight here');
+    if (this.combat) return fail('a fight is already going');
+    const enc = ENCOUNTERS[node.encounter!];
+    const map = MAPS[enc.map];
+    const grid = parseMap(map.rows);
+    const party = this.activeIds.filter((id) => !this.fallen.has(id)).map((id) => this.roster.find((c) => c.id === id)!);
+    if (party.length === 0) return fail('nobody in the party can fight');
+    if (party.length > grid.spawns.party.length) return fail('map has too few party spawns');
+    const units: Unit[] = [
+      ...party.map((ch, i) => toUnit(ch, { ...grid.spawns.party[i] })),
+      ...enc.enemies.map((type, i): Unit => {
+        const d = ENEMIES[type];
+        return { id: `${type}${i + 1}`, side: 'enemy', pos: { ...grid.spawns.enemy[i] }, hp: d.hp, maxHp: d.hp, moved: false, acted: false, move: d.move, damage: d.damage };
+      }),
+    ];
+    const props = (map.props ?? []).map((p, i) => ({ id: `prop${i}`, kind: p.kind, pos: { x: p.x, y: p.y } }));
+    this.combat = createCombat(grid, units, props);
+    if (enc.tide) scheduleTide(this.combat, enc.tide.tiles, enc.tide.inTurns);
+    return OK;
+  }
+
+  /** Settle the fight: who fell, who learned what, then move on (or end the run). */
+  finishCombat(outcome: 'won' | 'lost'): void {
+    const c = this.combat;
+    if (!c) throw new Error('no fight to finish');
+    if (c.outcome() !== outcome) throw new Error(`fight is ${c.outcome()}, not ${outcome}`);
+    const members = c.units.filter((u) => u.side === 'party').map((u) => ({ unit: u, ch: this.roster.find((x) => x.id === u.id)! }));
+    for (const { unit } of members) if (unit.hp <= 0) this.fallen.add(unit.id);
+    for (const e of c.events) {
+      const ch = this.roster.find((x) => x.id === e.unitId);
+      if (!ch) continue;
+      if (e.event === 'skill_used' && e.skillId) recordSkillUse(ch, e.skillId);
+      else this.discovered.push(...recordEvent(ch, e.event).map((classId) => ({ charId: ch.id, classId })));
+    }
+    this.combat = null;
+    if (outcome === 'lost') {
+      this.lost = true;
+      this.lastWinners = [];
+      return;
+    }
+    this.lastWinners = members.filter(({ unit }) => unit.hp > 0).map(({ ch }) => ch.id);
+    for (const id of this.lastWinners) {
+      awardClassPoint(this.roster.find((x) => x.id === id)!);
+      this.wins[id] = (this.wins[id] ?? 0) + 1;
+    }
+    this.index++;
+  }
+}
+
+/**
+ * Begins a run with the persistent roster (the same Character objects are changed in place).
+ * Everyone resets to Civilian with no gear, except one member who may start with `permanentClassId`.
+ */
+export function startRun(roster: Character[], permanentClassId?: string, permanentCharId?: string): Run {
+  if (permanentClassId && !CLASSES[permanentClassId]) throw new Error(`unknown class ${permanentClassId}`);
+  const special = permanentClassId ? (roster.find((c) => c.id === permanentCharId) ?? roster[0]) : undefined;
+  for (const ch of roster) {
+    const classId = ch === special ? permanentClassId! : 'civilian';
+    ch.classId = classId;
+    ch.learned = startSkills(classId);
+    ch.classPoints = 0;
+    ch.gear = {};
+    if (!ch.discovered.includes(classId)) ch.discovered.push(classId);
+  }
+  return new Run(roster);
+}

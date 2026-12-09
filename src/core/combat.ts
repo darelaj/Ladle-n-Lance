@@ -186,13 +186,13 @@ export class Combat {
     }
     const blocked = this.blockers(e);
     let best = e.pos;
-    for (const p of this.grid.reachable(e.pos, balance.enemyMoveRange, blocked)) {
+    for (const p of this.grid.reachable(e.pos, e.move ?? balance.enemyMoveRange, blocked)) {
       if (dist(p, target) < dist(best, target)) best = p;
     }
     e.pos = { ...best };
     const victim = this.at(target);
     if (victim && victim.side === 'party' && dist(e.pos, target) === 1) {
-      this.damage(victim, balance.attackDamage);
+      this.damage(victim, Math.max(1, balance.attackDamage + (e.damage ?? 0)));
     }
   }
 }
