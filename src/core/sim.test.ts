@@ -1,0 +1,114 @@
+import { describe, expect, test } from 'vitest';
+import { RUN_NODES } from '../data/encounters';
+import { starterRoster } from '../data/recruits';
+import { SKILLS, CLASSES } from '../data/classes';
+import { learnSkill, changeClass } from './classes';
+import { startRun } from './run';
+import type { Combat } from './combat';
+import type { Pos } from './grid';
+
+export type Policy = 'random' | 'greedy';
+const rng = (seed: number) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const dist = (a: Pos, b: Pos) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+
+/** Every living unit sits on its own passable tile inside the map. */
+function checkBoard(c: Combat): string | null {
+  const seen = new Set<string>();
+  for (const u of c.order()) {
+    const k = `${u.pos.x},${u.pos.y}`;
+    if (!c.grid.inBounds(u.pos) || !c.grid.passable(u.pos)) return `${u.id} off the map at ${k}`;
+    if (seen.has(k)) return `units stacked at ${k}`;
+    seen.add(k);
+  }
+  return null;
+}
+
+function playCombat(c: Combat, policy: Policy, r: () => number): string | null {
+  for (let turn = 0; turn < 40 && c.outcome() === 'ongoing'; turn++) {
+    for (const u of c.order().filter((x) => x.side === 'party')) {
+      const enemies = c.order().filter((x) => x.side === 'enemy');
+      if (!enemies.length) break;
+      if (policy === 'greedy') {
+        const near = enemies.sort((a, b) => dist(u.pos, a.pos) - dist(u.pos, b.pos))[0];
+        const moves = c.moveTargets(u.id);
+        if (moves.length) c.move(u.id, moves.sort((a, b) => dist(a, near.pos) - dist(b, near.pos))[0]);
+        const acts = ['attack', ...(u.skills ?? [])].filter((a) => c.actTargets(u.id, a).length);
+        for (const a of acts) {
+          const t = c.actTargets(u.id, a).find((p) => enemies.some((e) => e.pos.x === p.x && e.pos.y === p.y));
+          if (t && c.act(u.id, a, t).ok) break;
+        }
+      } else {
+        const moves = c.moveTargets(u.id);
+        if (moves.length && r() < 0.8) c.move(u.id, moves[Math.floor(r() * moves.length)]);
+        const acts = ['attack', 'push', 'pull', 'throw', 'use_well', ...(u.skills ?? [])].filter((a) => c.actTargets(u.id, a).length);
+        if (acts.length) {
+          const a = acts[Math.floor(r() * acts.length)];
+          const ts = c.actTargets(u.id, a);
+          c.act(u.id, a, ts[Math.floor(r() * ts.length)]);
+        }
+      }
+      const bad = checkBoard(c);
+      if (bad) return bad;
+    }
+    c.endPartyTurn();
+    const bad = checkBoard(c);
+    if (bad) return bad;
+  }
+  return null;
+}
+
+export function playRun(seed: number, policy: Policy = 'random') {
+  const r = rng(seed);
+  const run = startRun(starterRoster());
+  let error: string | null = null;
+  let stalled = false;
+  for (let guard = 0; guard < 30 && run.status() === 'ongoing' && !error && !stalled; guard++) {
+    const node = run.current();
+    if (node.kind === 'camp') {
+      for (const ch of run.roster) {
+        for (const g of node.gear ?? []) if (r() < 0.5) run.takeGear(ch.id, g);
+        const cls = CLASSES[ch.classId];
+        for (const s of cls.skills) if (r() < 0.7) learnSkill(ch, s.id);
+        const options = ch.discovered.filter((d) => d !== ch.classId);
+        if (options.length && r() < 0.3) run.changeClass(ch.id, options[Math.floor(r() * options.length)]);
+      }
+      run.leaveCamp();
+    } else if (node.kind === 'recruit') {
+      run.resolveRecruit(r() < 0.5);
+    } else {
+      run.startCombat();
+      const c = run.combat!;
+      error = playCombat(c, policy, r);
+      const out = c.outcome();
+      if (out === 'ongoing') stalled = true;
+      else run.finishCombat(out);
+    }
+  }
+  return { status: run.status(), error, stalled, wins: Object.values(run.wins).reduce((a, b) => a + b, 0), nodes: RUN_NODES.length };
+}
+void SKILLS; void changeClass;
+
+describe('simulated runs', () => {
+  test('200 random runs never crash, stack units or leave the map', () => {
+    const bad: string[] = [];
+    for (let seed = 1; seed <= 200; seed++) {
+      const res = playRun(seed);
+      if (res.error) bad.push(`seed ${seed}: ${res.error}`);
+    }
+    expect(bad).toEqual([]);
+  });
+  test('a sensible policy beats the run sometimes but not always', () => {
+    let won = 0;
+    for (let seed = 1; seed <= 100; seed++) if (playRun(seed, 'greedy').status === 'won') won++;
+    let rnd = 0;
+    for (let seed = 1; seed <= 100; seed++) if (playRun(seed).status === 'won') rnd++;
+    console.log(`win rate: greedy ${won}%, random ${rnd}%`);
+    expect(won).toBeGreaterThan(5);
+    expect(won).toBeLessThan(95);
+  });
+});

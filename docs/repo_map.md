@@ -4,7 +4,7 @@ Perbarui saat ada berkas atau folder baru.
 
 | Path | Tugas |
 | --- | --- |
-| `src/core/` | Aturan game, TypeScript murni, tanpa Phaser. Dites dengan Vitest. |
+| `src/core/` | Aturan game, TypeScript murni, tanpa Phaser. Dites dengan Vitest. `sim.test.ts` memainkan run penuh secara otomatis untuk uji invarian dan penyeimbangan. |
 | `src/data/` | Isi game sebagai data: class, gear, musuh, peta, `balance.ts`. |
 | `src/scenes/` | Tampilan dan input Phaser 4. |
 | `.github/workflows/` | CI (tes + build tiap push/PR) dan deploy GitHub Pages otomatis tiap push ke main. |
