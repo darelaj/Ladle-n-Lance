@@ -5,7 +5,7 @@ Perbarui setelah tiap task. Catatan singkat untuk agent berikutnya, bukan lapora
 | Task | Judul | Selesai | Catatan |
 | --- | --- | --- | --- |
 | 1 | Perancah proyek | [x] | Phaser 4.2.1, Vite 8, Vitest 7 (reporter dot). CI di .github/workflows/ci.yml; deploy Pages manual (deploy.yml). Build memberi peringatan chunk >500kB dari Phaser, abaikan. |
-| 2 | Grid dan peta asimetris | [ ] | |
+| 2 | Grid dan peta asimetris | [x] | Legenda ascii: # void . lantai ~ air = licin , kotor W sumur P/E spawn. `parseMap(rows, limits)`: limits default 7-11, tes kecil memakai {min:1}. Peta dengan P dan E ditolak bila ada E tanpa jalur ke P. Semua petak non-void bisa dilewati. `reachable` tidak menyertakan petak awal. |
 | 3 | Mesin giliran combat | [ ] | |
 | 4 | Medan, dorong/tarik, benda, perubahan peta | [ ] | |
 | 5 | Tampilan kotak warna yang bisa dimainkan | [ ] | Berhenti di sini, minta pemilik mencoba |
@@ -17,4 +17,4 @@ Perbarui setelah tiap task. Catatan singkat untuk agent berikutnya, bukan lapora
 
 ## Asumsi dan pertanyaan terbuka
 
-(kosong)
+- Task 2: tes dan implementasi ditulis bersamaan, langkah "FAIL dulu" dilewati.

@@ -1,0 +1,63 @@
+import { describe, expect, test } from 'vitest';
+import { parseMap } from './grid';
+import { MAPS } from '../data/maps';
+
+const tiny = { min: 1, max: 11 };
+const has = (ps: { x: number; y: number }[], x: number, y: number) => ps.some((p) => p.x === x && p.y === y);
+
+describe('parseMap', () => {
+  test('void tile is impassable; reachable skips void', () => {
+    const g = parseMap(['#..', '...', '.#.'], tiny);
+    expect(g.passable({ x: 0, y: 0 })).toBe(false);
+    expect(g.passable({ x: 1, y: 0 })).toBe(true);
+    const r = g.reachable({ x: 0, y: 1 }, 1, []);
+    expect(has(r, 0, 0)).toBe(false);
+    expect(has(r, 1, 1)).toBe(true);
+  });
+
+  test('rejects size outside 7-11 and ragged rows', () => {
+    expect(() => parseMap(['...', '...', '...'])).toThrow();
+    expect(() => parseMap(Array(12).fill('.'.repeat(12)))).toThrow();
+    expect(() => parseMap(['..', '.'], tiny)).toThrow();
+  });
+
+  test('inBounds and unknown glyph', () => {
+    const g = parseMap(['...', '...'], tiny);
+    expect(g.inBounds({ x: 2, y: 1 })).toBe(true);
+    expect(g.inBounds({ x: 3, y: 0 })).toBe(false);
+    expect(g.inBounds({ x: 0, y: -1 })).toBe(false);
+    expect(g.passable({ x: 9, y: 9 })).toBe(false);
+    expect(() => parseMap(['.?.'], tiny)).toThrow();
+  });
+
+  test('reachable respects distance, blocked tiles and walls', () => {
+    const g = parseMap(['.#.', '.#.', '...'], tiny);
+    const r = g.reachable({ x: 0, y: 0 }, 2, [{ x: 0, y: 1 }]);
+    expect(r).toEqual([]); // blocked tile and void wall seal the start in
+    const r2 = g.reachable({ x: 0, y: 0 }, 2, []);
+    expect(has(r2, 0, 2)).toBe(true);
+    expect(has(r2, 2, 0)).toBe(false);
+  });
+
+  test('rejects a map where an enemy has no path to the party', () => {
+    expect(() => parseMap(['P.#.E', '..#..'], tiny)).toThrow(/path/i);
+    expect(() => parseMap(['P...E', '.....'], tiny)).not.toThrow();
+  });
+
+  test('collects spawns', () => {
+    const g = parseMap(['P..E'], tiny);
+    expect(g.spawns.party).toEqual([{ x: 0, y: 0 }]);
+    expect(g.spawns.enemy).toEqual([{ x: 3, y: 0 }]);
+  });
+});
+
+describe('data maps', () => {
+  test.each(Object.entries(MAPS))('%s loads with expected size and a void tile', (_n, m) => {
+    const g = parseMap(m.rows);
+    expect(g.width).toBe(m.size);
+    expect(g.height).toBe(m.size);
+    expect(g.spawns.party.length).toBeGreaterThan(0);
+    expect(g.spawns.enemy.length).toBeGreaterThan(0);
+    expect(m.rows.some((r) => r.includes('#'))).toBe(true);
+  });
+});
