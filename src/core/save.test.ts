@@ -23,7 +23,7 @@ describe('load', () => {
     ['unknown skill', JSON.stringify((() => { const m = fresh(); m.roster[0].learned = ['nope']; return m; })())],
     ['bad number', JSON.stringify((() => { const m = fresh(); m.roster[0].classPoints = 'x'; return m; })())],
     ['duplicate ids', JSON.stringify((() => { const m = fresh(); m.roster[1].id = m.roster[0].id; return m; })())],
-    ['permanent without mastery', JSON.stringify((() => { const m = fresh(); m.permanent = { charId: 'sari', classId: 'butcher' }; return m; })())],
+    ['permanent without mastery', JSON.stringify((() => { const m = fresh(); m.permanent = { charId: 'sally', classId: 'butcher' }; return m; })())],
   ])('%s gives a fresh game without throwing', (_n, raw) => {
     expect(load(raw as string | null)).toEqual(newMeta());
   });
@@ -36,7 +36,7 @@ describe('load', () => {
     meta.roster[0].universal = { body: 1 };
     meta.roster[0].classWins = { civilian: 4 };
     meta.roster[1].gear = { tool: 'cleaver' };
-    meta.permanent = { charId: 'sari', classId: 'butcher' };
+    meta.permanent = { charId: 'sally', classId: 'butcher' };
     meta.runs = 3;
     expect(load(serialize(meta))).toEqual(meta);
   });

@@ -5,7 +5,7 @@ import { CLASSES } from '../data/classes';
 import { effectiveStats, equip, newCharacter, spendUniversalPoint, toUnit } from './character';
 import { awardClassPoint, learnSkill } from './classes';
 
-const withPoints = (n: number, over = {}) => newCharacter('c', 'Sari', { universalPoints: n, ...over });
+const withPoints = (n: number, over = {}) => newCharacter('c', 'Sally', { universalPoints: n, ...over });
 const attrs = (o: Partial<ReturnType<typeof newCharacter>['attrs']>) => ({ tubuh: 1, tenaga: 1, kelincahan: 1, akal: 1, nyali: 1, bakat: 1, ...o });
 
 describe('universal tree', () => {
@@ -26,12 +26,12 @@ describe('universal tree', () => {
     expect(spendUniversalPoint(withPoints(1), 'nope').ok).toBe(false);
   });
   test('the same upgrade leaves characters with different starting attributes different', () => {
-    const sari = withPoints(1, { attrs: attrs({ akal: 4, tubuh: 1 }) });
-    const bimo = withPoints(1, { attrs: attrs({ tubuh: 4 }) });
-    spendUniversalPoint(sari, 'body');
-    spendUniversalPoint(bimo, 'body');
-    expect(effectiveStats(sari).maxHp).not.toBe(effectiveStats(bimo).maxHp);
-    expect(effectiveStats(bimo).maxHp).toBeGreaterThan(effectiveStats(sari).maxHp);
+    const sally = withPoints(1, { attrs: attrs({ akal: 4, tubuh: 1 }) });
+    const bob = withPoints(1, { attrs: attrs({ tubuh: 4 }) });
+    spendUniversalPoint(sally, 'body');
+    spendUniversalPoint(bob, 'body');
+    expect(effectiveStats(sally).maxHp).not.toBe(effectiveStats(bob).maxHp);
+    expect(effectiveStats(bob).maxHp).toBeGreaterThan(effectiveStats(sally).maxHp);
   });
   test('every attribute has a node', () => {
     expect(new Set(Object.values(UNIVERSAL).map((n) => n.attr))).toEqual(new Set(['tubuh', 'tenaga', 'kelincahan', 'akal', 'nyali', 'bakat']));
@@ -47,7 +47,7 @@ describe('gear', () => {
     all.forEach((g) => g.fits && expect(CLASSES[g.fits]).toBeDefined());
   });
   test('rejects a second item in the same slot and unknown gear', () => {
-    const ch = newCharacter('c', 'Sari');
+    const ch = newCharacter('c', 'Sally');
     expect(equip(ch, 'cleaver').ok).toBe(true);
     expect(equip(ch, 'wrench').ok).toBe(false);
     expect(ch.gear.tool).toBe('cleaver');
@@ -64,7 +64,7 @@ describe('gear', () => {
 
 describe('effectiveStats', () => {
   test('class passives and class weaknesses count', () => {
-    const ch = newCharacter('c', 'Sari');
+    const ch = newCharacter('c', 'Sally');
     const base = effectiveStats(ch).maxHp;
     awardClassPoint(ch);
     learnSkill(ch, 'grit');
@@ -78,7 +78,7 @@ describe('effectiveStats', () => {
     expect(s.maxHp).toBeGreaterThanOrEqual(1);
   });
   test('toUnit carries stats and usable skills into combat', () => {
-    const ch = newCharacter('c', 'Sari');
+    const ch = newCharacter('c', 'Sally');
     const unit = toUnit(ch, { x: 1, y: 2 });
     expect(unit).toMatchObject({ id: 'c', side: 'party', pos: { x: 1, y: 2 }, hp: effectiveStats(ch).maxHp, skills: ['strike', 'shove'] });
   });

@@ -32,7 +32,7 @@ describe('class data', () => {
 
 describe('discovery', () => {
   test('three attacks beside water find the fisherman, once', () => {
-    const ch = newCharacter('c1', 'Sari');
+    const ch = newCharacter('c1', 'Sally');
     expect(recordEvent(ch, 'attack_beside_water')).toEqual([]);
     expect(recordEvent(ch, 'attack_beside_water')).toEqual([]);
     expect(recordEvent(ch, 'attack_beside_water')).toEqual(['fisherman']);
@@ -40,19 +40,19 @@ describe('discovery', () => {
     expect(ch.discovered).toContain('fisherman');
   });
   test('two well uses find the plumber; unrelated events do nothing', () => {
-    const ch = newCharacter('c1', 'Sari');
+    const ch = newCharacter('c1', 'Sally');
     expect(recordEvent(ch, 'nothing')).toEqual([]);
     recordEvent(ch, 'use_well');
     expect(recordEvent(ch, 'use_well')).toEqual(['plumber']);
   });
   test('civilian is known from the start', () => {
-    expect(newCharacter('c1', 'Sari').discovered).toEqual(['civilian']);
+    expect(newCharacter('c1', 'Sally').discovered).toEqual(['civilian']);
   });
 });
 
 describe('changeClass', () => {
   test('resets learned skills and points, keeps the inherited slot, needs a discovered class', () => {
-    const ch = newCharacter('c1', 'Sari');
+    const ch = newCharacter('c1', 'Sally');
     pts(ch, 2);
     expect(learnSkill(ch, 'grit').ok).toBe(true);
     expect(() => changeClass(ch, 'fisherman')).toThrow();
@@ -66,7 +66,7 @@ describe('changeClass', () => {
 
 describe('learnSkill', () => {
   test('one point per skill, prerequisites and the fork are enforced', () => {
-    const ch = newCharacter('c1', 'Sari');
+    const ch = newCharacter('c1', 'Sally');
     expect(learnSkill(ch, 'grit').ok).toBe(false); // no points
     pts(ch, 1);
     expect(learnSkill(ch, 'kick').ok).toBe(false); // needs grit
@@ -83,7 +83,7 @@ describe('learnSkill', () => {
     expect(learnSkill(ch, 'mob_rage').ok).toBe(true); // ultimate after one branch skill
   });
   test('ultimate needs a branch skill first', () => {
-    const ch = newCharacter('c1', 'Sari');
+    const ch = newCharacter('c1', 'Sally');
     pts(ch, 5);
     learnSkill(ch, 'grit');
     expect(learnSkill(ch, 'mob_rage').ok).toBe(false);
@@ -92,7 +92,7 @@ describe('learnSkill', () => {
 
 describe('inheritSkill', () => {
   const ready = () => {
-    const ch = newCharacter('c1', 'Sari');
+    const ch = newCharacter('c1', 'Sally');
     pts(ch, 5);
     ['grit', 'kick', 'mob_rage'].forEach((s) => learnSkill(ch, s));
     return ch;
