@@ -31,6 +31,7 @@ export const CLASSES: Record<string, ClassDef> = {
     id: 'janitor',
     unlock: { event: 'turn_on_dirty', count: 3 },
     weakness: 'Damage kecil',
+    mods: { damage: -1 },
     skills: [
       { id: 'mop', name: 'Pel', start: true, effect: { kind: 'mop', range: 2 } },
       { id: 'sweep', name: 'Sapu', requires: ['mop'], effect: { kind: 'push', dist: 1, dmg: 1 } },
@@ -43,6 +44,7 @@ export const CLASSES: Record<string, ClassDef> = {
     id: 'butcher',
     unlock: { event: 'final_blow', count: 3 },
     weakness: 'Gerak lambat',
+    mods: { move: -1 },
     skills: [
       { id: 'cleave', name: 'Cincang', start: true, effect: { kind: 'attack', dmg: 3, proneMult: 2 } },
       { id: 'tenderize', name: 'Empukkan', requires: ['cleave'], effect: { kind: 'push', dist: 1, dmg: 2 } },

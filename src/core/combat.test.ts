@@ -218,3 +218,29 @@ describe('skills in combat', () => {
     expect(hp(c, 'a')).toBe(10 - balance.attackDamage); // next turn it hits again
   });
 });
+
+describe('character stats in combat', () => {
+  const g = (rows: string[]) => parseMap(rows, { min: 1, max: 11 });
+  test('a unit move stat overrides the default move range', () => {
+    const c = createCombat(g(['.........']), [{ ...u('a', 'party', 0, 0), move: 5 }, u('e', 'enemy', 8, 0)]);
+    expect(c.move('a', { x: 5, y: 0 }).ok).toBe(true);
+    const d = createCombat(g(['.........']), [{ ...u('a', 'party', 0, 0), move: 1 }, u('e', 'enemy', 8, 0)]);
+    expect(d.move('a', { x: 2, y: 0 }).ok).toBe(false);
+  });
+  test('damage and shove bonuses add to attacks and pushes', () => {
+    const c = createCombat(g(['.........']), [{ ...u('a', 'party', 0, 0), damage: 2, shove: 1 }, u('e', 'enemy', 1, 0)]);
+    c.act('a', 'attack', { x: 1, y: 0 });
+    expect(hp(c, 'e')).toBe(10 - balance.attackDamage - 2);
+    const p = createCombat(g(['.........']), [{ ...u('a', 'party', 0, 0), shove: 1 }, u('e', 'enemy', 1, 0)]);
+    p.act('a', 'push', { x: 1, y: 0 });
+    expect(at(p, 'e')).toEqual({ x: 1 + balance.pushDist + 1, y: 0 });
+  });
+  test('throwBonus extends throwing range', () => {
+    const props = [{ id: 'p', kind: 'barrel' as const, pos: { x: 0, y: 1 } }];
+    const far = { x: 0 + balance.throwRange + 1, y: 0 };
+    const base = createCombat(g(['.........', '.........']), [u('a', 'party', 0, 0), u('e', 'enemy', 8, 1)], props);
+    expect(base.act('a', 'throw', far).ok).toBe(false);
+    const buffed = createCombat(g(['.........', '.........']), [{ ...u('a', 'party', 0, 0), throwBonus: 1 }, u('e', 'enemy', 8, 1)], props);
+    expect(buffed.act('a', 'throw', far).ok).toBe(true);
+  });
+});

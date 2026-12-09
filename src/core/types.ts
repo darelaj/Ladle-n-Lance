@@ -14,7 +14,30 @@ export type Unit = {
   prone?: boolean;
   /** Skill ids this unit may use, on top of the base actions. */
   skills?: string[];
+  /** Per-unit overrides from Stats (see toUnit); absent means the balance defaults. */
+  move?: number;
+  damage?: number;
+  shove?: number;
+  throwBonus?: number;
 };
+
+/** Numbers derived from a character (attributes, universal tree, class, gear). */
+export type Stats = {
+  maxHp: number;
+  move: number;
+  /** Added to the damage of attacks and shoves. */
+  damage: number;
+  /** Extra tiles when pushing or pulling. */
+  shove: number;
+  throwBonus: number;
+  /** Resistance to bad statuses (no status uses it yet). */
+  resist: number;
+  /** Combat wins needed to master a class. */
+  masteryWins: number;
+  /** Bounces projectiles (no projectiles yet). */
+  reflect: boolean;
+};
+export type StatMods = Partial<Stats>;
 
 /** Things that happened in combat, for class discovery and skill-use counts. */
 export type CombatEvent = { unitId: string; event: string; skillId?: string };

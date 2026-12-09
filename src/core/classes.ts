@@ -3,7 +3,7 @@ import { balance } from '../data/balance';
 import type { Character } from './character';
 import type { Effect } from './skillfx';
 import { fail, OK } from './types';
-import type { Result } from './types';
+import type { Result, StatMods } from './types';
 
 export type SkillDef = {
   id: string;
@@ -19,7 +19,14 @@ export type SkillDef = {
   branch?: 'a' | 'b';
   ultimate?: boolean;
 };
-export type ClassDef = { id: string; unlock: { event: string; count: number }; skills: SkillDef[]; weakness: string };
+export type ClassDef = {
+  id: string;
+  unlock: { event: string; count: number };
+  skills: SkillDef[];
+  weakness: string;
+  /** The weakness as numbers, when it has any. */
+  mods?: StatMods;
+};
 
 export const startSkills = (classId: string) => CLASSES[classId].skills.filter((s) => s.start).map((s) => s.id);
 

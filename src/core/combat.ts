@@ -95,7 +95,7 @@ export class Combat {
   moveTargets(id: string): Pos[] {
     const u = this.partyUnit(id);
     if (typeof u === 'string' || u.moved) return [];
-    return this.grid.reachable(u.pos, balance.moveRange, this.blockers(u));
+    return this.grid.reachable(u.pos, u.move ?? balance.moveRange, this.blockers(u));
   }
 
   /** Tiles `act` would accept for this unit and action (for highlighting). */

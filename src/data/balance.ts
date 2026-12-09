@@ -10,4 +10,7 @@ export const balance = {
   throwRange: 4,
   wellHeal: 2,
   inheritUses: 5,
+  masteryWins: 5,
+  baseHp: 6,
+  hpPerTubuh: 2,
 };

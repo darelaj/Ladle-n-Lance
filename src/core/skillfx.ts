@@ -55,7 +55,7 @@ export function checkEffect(c: Combat, u: Unit, e: Effect, target: Pos): string 
     case 'throw':
       if (!adjacentProp(c, u.pos)) return 'no prop next to the unit';
       if (!c.grid.passable(target)) return 'cannot throw there';
-      return d >= 1 && d <= balance.throwRange ? null : 'target out of throw range';
+      return d >= 1 && d <= balance.throwRange + (u.throwBonus ?? 0) ? null : 'target out of throw range';
     case 'mop':
       if (!c.grid.passable(target) || kindAt(c, target) === 'well') return 'cannot mop there';
       return d >= 1 && d <= e.range ? null : 'target out of range';
@@ -77,16 +77,16 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
     case 'attack': {
       const v = victim!;
       if (near(c, u.pos).some((p) => kindAt(c, p) === 'water')) c.emit(u.id, 'attack_beside_water');
-      c.damage(v, e.dmg * (v.prone && e.proneMult ? e.proneMult : 1));
+      c.damage(v, Math.max(1, e.dmg + (u.damage ?? 0)) * (v.prone && e.proneMult ? e.proneMult : 1));
       if (v.hp === 0) c.emit(u.id, 'final_blow');
       return;
     }
     case 'push':
-      push(c, victim!.id, { x: target.x - u.pos.x, y: target.y - u.pos.y }, e.dist);
-      if (e.dmg) c.damage(victim!, e.dmg);
+      push(c, victim!.id, { x: target.x - u.pos.x, y: target.y - u.pos.y }, e.dist + (u.shove ?? 0));
+      if (e.dmg) c.damage(victim!, e.dmg + (u.damage ?? 0));
       return;
     case 'pull':
-      pull(c, victim!.id, u.pos, e.dist);
+      pull(c, victim!.id, u.pos, e.dist + (u.shove ?? 0));
       return;
     case 'throw':
       throwProp(c, adjacentProp(c, u.pos)!.id, target);
