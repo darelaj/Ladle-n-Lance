@@ -1,7 +1,9 @@
 name: Deploy to GitHub Pages
 
-# Manual: publikasi game itu keputusan pemilik. Aktifkan dulu Settings > Pages > Source: GitHub Actions.
+# Otomatis tiap push ke main (dan bisa dijalankan manual). Pages: Settings > Pages > Source: GitHub Actions.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
