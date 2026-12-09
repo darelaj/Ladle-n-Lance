@@ -1,7 +1,8 @@
 import { balance } from '../data/balance';
 import type { Grid, Pos } from './grid';
 import type { Prop } from './objects';
-import { floodTile } from './terrain';
+import { throwProp } from './objects';
+import { floodTile, pull, push } from './terrain';
 import { fail, OK } from './types';
 import type { Intent, Result, Side, Unit } from './types';
 
@@ -63,8 +64,7 @@ export class Combat {
     const u = this.partyUnit(id);
     if (typeof u === 'string') return fail(u);
     if (u.moved) return fail('already moved this turn');
-    const blocked = this.blockers(u);
-    if (!this.grid.reachable(u.pos, balance.moveRange, blocked).some((p) => same(p, to))) {
+    if (!this.moveTargets(id).some((p) => same(p, to))) {
       return fail('tile not reachable');
     }
     u.pos = { ...to };
@@ -76,13 +76,35 @@ export class Combat {
     const u = this.partyUnit(id);
     if (typeof u === 'string') return fail(u);
     if (u.acted) return fail('already acted this turn');
-    if (action !== 'attack') return fail(`unknown action ${action}`);
+    const err = this.checkAct(u, action, target);
+    if (err) return fail(err);
     const victim = this.at(target);
-    if (!victim || victim.side === u.side) return fail('no enemy on target tile');
-    if (dist(u.pos, target) !== 1) return fail('target not adjacent');
-    this.damage(victim, balance.attackDamage);
+    if (action === 'attack') this.damage(victim!, balance.attackDamage);
+    if (action === 'push') push(this, victim!.id, { x: target.x - u.pos.x, y: target.y - u.pos.y }, balance.pushDist);
+    if (action === 'pull') pull(this, victim!.id, u.pos, balance.pullDist);
+    if (action === 'throw') throwProp(this, this.adjacentProp(u.pos)!.id, target);
     u.acted = true;
     return OK;
+  }
+
+  /** Tiles this unit can still walk to this turn (for highlighting). */
+  moveTargets(id: string): Pos[] {
+    const u = this.partyUnit(id);
+    if (typeof u === 'string' || u.moved) return [];
+    return this.grid.reachable(u.pos, balance.moveRange, this.blockers(u));
+  }
+
+  /** Tiles `act` would accept for this unit and action (for highlighting). */
+  actTargets(id: string, action: string): Pos[] {
+    const u = this.partyUnit(id);
+    if (typeof u === 'string' || u.acted) return [];
+    const out: Pos[] = [];
+    for (let y = 0; y < this.grid.height; y++) {
+      for (let x = 0; x < this.grid.width; x++) {
+        if (!this.checkAct(u, action, { x, y })) out.push({ x, y });
+      }
+    }
+    return out;
   }
 
   /** Runs the enemies on the intents they showed, then starts the next party turn. */
@@ -115,6 +137,33 @@ export class Combat {
 
   damage(u: Unit, dmg: number) {
     u.hp = Math.max(0, u.hp - dmg);
+  }
+
+  private adjacentProp(p: Pos) {
+    return this.props.find((o) => dist(o.pos, p) === 1);
+  }
+
+  /** Returns why the action is not allowed, or null when it is. */
+  private checkAct(u: Unit, action: string, target: Pos): string | null {
+    const victim = this.at(target);
+    const foe = victim && victim.side !== u.side;
+    const d = dist(u.pos, target);
+    switch (action) {
+      case 'attack':
+      case 'push':
+        if (!foe) return 'no enemy on target tile';
+        return d === 1 ? null : 'target not adjacent';
+      case 'pull':
+        if (!foe) return 'no enemy on target tile';
+        if (u.pos.x !== target.x && u.pos.y !== target.y) return 'target not in line';
+        return d >= 2 && d <= balance.pullRange ? null : 'target out of pull range';
+      case 'throw':
+        if (!this.adjacentProp(u.pos)) return 'no prop next to the unit';
+        if (!this.grid.passable(target)) return 'cannot throw there';
+        return d >= 1 && d <= balance.throwRange ? null : 'target out of throw range';
+      default:
+        return `unknown action ${action}`;
+    }
   }
 
   private blockers(except: Unit): Pos[] {
