@@ -21,6 +21,7 @@ export function push(c: Combat, id: string, dir: Pos, dist: number): void {
   if (!u) return;
   const extra = c.grid.tiles[u.pos.y][u.pos.x].kind === 'slick' ? 1 : 0;
   slide(c, id, () => ({ x: sign(dir.x), y: sign(dir.y) }), dist + extra);
+  if (extra) u.prone = true;
 }
 
 /** Pull toward `toward`, stopping on it or before whatever blocks the way. */

@@ -8,4 +8,6 @@ export const balance = {
   pullDist: 2,
   pullRange: 4,
   throwRange: 4,
+  wellHeal: 2,
+  inheritUses: 5,
 };

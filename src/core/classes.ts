@@ -1,0 +1,83 @@
+import { CLASSES, SKILLS } from '../data/classes';
+import { balance } from '../data/balance';
+import type { Character } from './character';
+import type { Effect } from './skillfx';
+import { fail, OK } from './types';
+import type { Result } from './types';
+
+export type SkillDef = {
+  id: string;
+  name: string;
+  effect: Effect;
+  /** Known as soon as the class is taken. */
+  start?: boolean;
+  /** Every one of these must be learned first. */
+  requires?: string[];
+  /** At least one of these must be learned first. */
+  requiresAny?: string[];
+  /** The tree forks once: learning one branch locks out the other. */
+  branch?: 'a' | 'b';
+  ultimate?: boolean;
+};
+export type ClassDef = { id: string; unlock: { event: string; count: number }; skills: SkillDef[]; weakness: string };
+
+export const startSkills = (classId: string) => CLASSES[classId].skills.filter((s) => s.start).map((s) => s.id);
+
+/** Counts an event; returns the ids of classes this character has just discovered. */
+export function recordEvent(ch: Character, event: string): string[] {
+  ch.events[event] = (ch.events[event] ?? 0) + 1;
+  const found = Object.values(CLASSES)
+    .filter((c) => c.unlock.event === event && ch.events[event] >= c.unlock.count && !ch.discovered.includes(c.id))
+    .map((c) => c.id);
+  ch.discovered.push(...found);
+  return found;
+}
+
+/** One class tree point, earned for each combat the character wins. */
+export function awardClassPoint(ch: Character): void {
+  ch.classPoints += 1;
+}
+
+export function learnSkill(ch: Character, skillId: string): Result {
+  const skill = CLASSES[ch.classId].skills.find((s) => s.id === skillId);
+  if (!skill) return fail('skill is not in this class');
+  if (ch.learned.includes(skillId)) return fail('already learned');
+  if (ch.classPoints < 1) return fail('no class point');
+  if (skill.requires?.some((r) => !ch.learned.includes(r))) return fail('prerequisite missing');
+  if (skill.requiresAny && !skill.requiresAny.some((r) => ch.learned.includes(r))) return fail('prerequisite missing');
+  const taken = CLASSES[ch.classId].skills.find((s) => s.branch && s.branch !== skill.branch && ch.learned.includes(s.id));
+  if (skill.branch && taken) return fail('the other branch is already taken');
+  ch.learned.push(skillId);
+  ch.classPoints -= 1;
+  return OK;
+}
+
+/** Switching class resets the tree (skills and unspent points). The inherited skill stays. */
+export function changeClass(ch: Character, classId: string): void {
+  if (!CLASSES[classId]) throw new Error(`unknown class ${classId}`);
+  if (!ch.discovered.includes(classId)) throw new Error(`class ${classId} is not discovered`);
+  ch.classId = classId;
+  ch.learned = startSkills(classId);
+  ch.classPoints = 0;
+}
+
+export function recordSkillUse(ch: Character, skillId: string): void {
+  ch.skillUses[skillId] = (ch.skillUses[skillId] ?? 0) + 1;
+}
+
+/** One non-ultimate skill, used enough times, may be carried into any class. */
+export function inheritSkill(ch: Character, skillId: string): Result {
+  const skill = SKILLS[skillId];
+  if (!skill || !ch.learned.includes(skillId)) return fail('skill is not learned');
+  if (skill.ultimate) return fail('ultimates cannot be inherited');
+  if ((ch.skillUses[skillId] ?? 0) < balance.inheritUses) return fail('skill not used enough');
+  if (ch.inherited) return fail('inheritance slot is full');
+  ch.inherited = skillId;
+  return OK;
+}
+
+/** Skill ids a unit of this character can use in combat (passives excluded). */
+export function activeSkills(ch: Character): string[] {
+  const ids = [...ch.learned, ...(ch.inherited ? [ch.inherited] : [])];
+  return [...new Set(ids)].filter((id) => SKILLS[id].effect.kind !== 'passive');
+}

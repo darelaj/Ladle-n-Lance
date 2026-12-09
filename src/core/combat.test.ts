@@ -154,3 +154,67 @@ describe('push / pull / throw actions', () => {
     expect(c.actTargets('nobody', 'attack')).toEqual([]);
   });
 });
+
+describe('skills in combat', () => {
+  const sk = (id: string, skills: string[], x: number, y: number, side: Unit['side'] = 'party'): Unit => ({ ...u(id, side, x, y), skills });
+  const g = (rows: string[]) => parseMap(rows, { min: 1, max: 11 });
+  const open = ['.......', '.......'];
+
+  test('a learned skill can be used, an unlearned one cannot', () => {
+    const c = createCombat(g(open), [sk('a', ['hook'], 0, 0), u('e', 'enemy', 4, 0)]);
+    expect(c.act('a', 'hook', { x: 4, y: 0 }).ok).toBe(true); // Kail: pull 2
+    expect(at(c, 'e')).toEqual({ x: 2, y: 0 });
+    const d = createCombat(g(open), [u('a', 'party', 0, 0), u('e', 'enemy', 4, 0)]);
+    expect(d.act('a', 'hook', { x: 4, y: 0 }).ok).toBe(false);
+  });
+  test('passive skills cannot be used as actions', () => {
+    const c = createCombat(g(open), [sk('a', ['grit'], 0, 0), u('e', 'enemy', 1, 0)]);
+    expect(c.act('a', 'grit', { x: 1, y: 0 }).ok).toBe(false);
+  });
+  test('mop makes a slick tile', () => {
+    const c = createCombat(g(open), [sk('a', ['mop'], 0, 0), u('e', 'enemy', 6, 1)]);
+    expect(c.act('a', 'mop', { x: 2, y: 0 }).ok).toBe(true);
+    expect(c.grid.tiles[0][2].kind).toBe('slick');
+  });
+  test('channel needs water or a well next to the user', () => {
+    const dry = createCombat(g(open), [sk('p', ['channel'], 1, 0), u('e', 'enemy', 6, 1)]);
+    expect(dry.act('p', 'channel', { x: 3, y: 0 }).ok).toBe(false);
+    const wet = createCombat(g(['~......', '.......']), [sk('p', ['channel'], 1, 0), u('e', 'enemy', 6, 1)]);
+    expect(wet.act('p', 'channel', { x: 3, y: 0 }).ok).toBe(true);
+    expect(wet.grid.tiles[0][3].kind).toBe('water');
+  });
+  test('events: attack beside water, final blow and skill use', () => {
+    const c = createCombat(g(['~......', '.......']), [sk('a', ['cleave'], 1, 0), u('e', 'enemy', 2, 0, 3)]);
+    expect(c.act('a', 'cleave', { x: 2, y: 0 }).ok).toBe(true);
+    const ev = c.events.map((x) => x.event);
+    expect(ev).toContain('attack_beside_water');
+    expect(ev).toContain('final_blow');
+    expect(c.events.find((x) => x.event === 'skill_used')?.skillId).toBe('cleave');
+  });
+  test('use_well heals and logs; it needs an adjacent well', () => {
+    const c = createCombat(g(['W......']), [{ ...u('a', 'party', 1, 0), hp: 4, maxHp: 10 }, u('e', 'enemy', 6, 0)]);
+    expect(c.act('a', 'use_well', { x: 0, y: 0 }).ok).toBe(true);
+    expect(hp(c, 'a')).toBe(4 + balance.wellHeal);
+    expect(c.events.some((x) => x.event === 'use_well')).toBe(true);
+    const far = createCombat(g(['W......']), [u('a', 'party', 3, 0), u('e', 'enemy', 6, 0)]);
+    expect(far.act('a', 'use_well', { x: 0, y: 0 }).ok).toBe(false);
+  });
+  test('standing on a dirty tile at the end of the turn logs turn_on_dirty', () => {
+    const c = createCombat(g([',......']), [u('a', 'party', 0, 0), u('e', 'enemy', 6, 0)]);
+    c.endPartyTurn();
+    expect(c.events.filter((x) => x.event === 'turn_on_dirty')).toHaveLength(1);
+  });
+  test('an enemy shoved off a slick tile falls: cleave does double and it skips its next turn', () => {
+    const c = createCombat(g(['.=.....', '.......']), [
+      u('b', 'party', 0, 0), sk('a', ['cleave'], 4, 1), u('e', 'enemy', 1, 0, 20),
+    ]);
+    expect(c.act('b', 'push', { x: 1, y: 0 }).ok).toBe(true); // slick adds a tile: lands on (4,0)
+    expect(at(c, 'e')).toEqual({ x: 4, y: 0 });
+    expect(c.act('a', 'cleave', { x: 4, y: 0 }).ok).toBe(true);
+    expect(hp(c, 'e')).toBe(20 - balance.attackDamage * 2);
+    c.endPartyTurn();
+    expect(hp(c, 'a')).toBe(10); // it spent the turn getting up
+    c.endPartyTurn();
+    expect(hp(c, 'a')).toBe(10 - balance.attackDamage); // next turn it hits again
+  });
+});

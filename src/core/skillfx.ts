@@ -1,0 +1,107 @@
+import { balance } from '../data/balance';
+import type { Combat } from './combat';
+import type { Pos } from './grid';
+import { throwProp } from './objects';
+import { floodTile, pull, push } from './terrain';
+import type { Unit } from './types';
+
+/** What a skill (or base action) does. Skills are data: a kind plus numbers. */
+export type Effect =
+  | { kind: 'attack'; dmg: number; range?: number; proneMult?: number }
+  | { kind: 'push'; dist: number; dmg?: number }
+  | { kind: 'pull'; dist: number; range: number }
+  | { kind: 'throw' }
+  | { kind: 'mop'; range: number } // target tile becomes slick
+  | { kind: 'channel'; range: number } // needs water or a well next to the user; target tile becomes water
+  | { kind: 'use_well' }
+  | { kind: 'passive'; hp?: number; move?: number; dmg?: number };
+
+/** Actions every unit has. */
+export const BASE_EFFECTS: Record<string, Effect> = {
+  attack: { kind: 'attack', dmg: balance.attackDamage },
+  push: { kind: 'push', dist: balance.pushDist },
+  pull: { kind: 'pull', dist: balance.pullDist, range: balance.pullRange },
+  throw: { kind: 'throw' },
+  use_well: { kind: 'use_well' },
+};
+
+const dist = (a: Pos, b: Pos) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+const inLine = (a: Pos, b: Pos) => a.x === b.x || a.y === b.y;
+const near = (c: Combat, p: Pos) =>
+  [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }].map((d) => ({ x: p.x + d.x, y: p.y + d.y })).filter((q) => c.grid.inBounds(q));
+const kindAt = (c: Combat, p: Pos) => c.grid.tiles[p.y][p.x].kind;
+const adjacentProp = (c: Combat, p: Pos) => c.props.find((o) => dist(o.pos, p) === 1);
+
+/** Why the effect cannot be used on `target`, or null when it can. */
+export function checkEffect(c: Combat, u: Unit, e: Effect, target: Pos): string | null {
+  const victim = c.at(target);
+  const foe = !!victim && victim.side !== u.side;
+  const d = dist(u.pos, target);
+  switch (e.kind) {
+    case 'attack': {
+      if (!foe) return 'no enemy on target tile';
+      const r = e.range ?? 1;
+      if (r === 1) return d === 1 ? null : 'target not adjacent';
+      if (!inLine(u.pos, target)) return 'target not in line';
+      return d <= r ? null : 'target out of range';
+    }
+    case 'push':
+      if (!foe) return 'no enemy on target tile';
+      return d === 1 ? null : 'target not adjacent';
+    case 'pull':
+      if (!foe) return 'no enemy on target tile';
+      if (!inLine(u.pos, target)) return 'target not in line';
+      return d >= 2 && d <= e.range ? null : 'target out of pull range';
+    case 'throw':
+      if (!adjacentProp(c, u.pos)) return 'no prop next to the unit';
+      if (!c.grid.passable(target)) return 'cannot throw there';
+      return d >= 1 && d <= balance.throwRange ? null : 'target out of throw range';
+    case 'mop':
+      if (!c.grid.passable(target) || kindAt(c, target) === 'well') return 'cannot mop there';
+      return d >= 1 && d <= e.range ? null : 'target out of range';
+    case 'channel':
+      if (!near(c, u.pos).some((p) => ['water', 'well'].includes(kindAt(c, p)))) return 'no water or well next to the unit';
+      if (!c.grid.passable(target) || kindAt(c, target) === 'well') return 'cannot flood there';
+      return d >= 1 && d <= e.range ? null : 'target out of range';
+    case 'use_well':
+      return c.grid.inBounds(target) && kindAt(c, target) === 'well' && d === 1 ? null : 'no well next to the unit';
+    case 'passive':
+      return 'passive skill';
+  }
+}
+
+/** Runs the effect. Call only after `checkEffect` returned null. */
+export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
+  const victim = c.at(target);
+  switch (e.kind) {
+    case 'attack': {
+      const v = victim!;
+      if (near(c, u.pos).some((p) => kindAt(c, p) === 'water')) c.emit(u.id, 'attack_beside_water');
+      c.damage(v, e.dmg * (v.prone && e.proneMult ? e.proneMult : 1));
+      if (v.hp === 0) c.emit(u.id, 'final_blow');
+      return;
+    }
+    case 'push':
+      push(c, victim!.id, { x: target.x - u.pos.x, y: target.y - u.pos.y }, e.dist);
+      if (e.dmg) c.damage(victim!, e.dmg);
+      return;
+    case 'pull':
+      pull(c, victim!.id, u.pos, e.dist);
+      return;
+    case 'throw':
+      throwProp(c, adjacentProp(c, u.pos)!.id, target);
+      return;
+    case 'mop':
+      c.grid.tiles[target.y][target.x].kind = 'slick';
+      return;
+    case 'channel':
+      floodTile(c, target);
+      return;
+    case 'use_well':
+      u.hp = Math.min(u.maxHp, u.hp + balance.wellHeal);
+      c.emit(u.id, 'use_well');
+      return;
+    case 'passive':
+      return;
+  }
+}

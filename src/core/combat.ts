@@ -1,10 +1,12 @@
 import { balance } from '../data/balance';
 import type { Grid, Pos } from './grid';
 import type { Prop } from './objects';
-import { throwProp } from './objects';
-import { floodTile, pull, push } from './terrain';
+import { SKILLS } from '../data/classes';
+import { BASE_EFFECTS, checkEffect, runEffect } from './skillfx';
+import type { Effect } from './skillfx';
+import { floodTile } from './terrain';
 import { fail, OK } from './types';
-import type { Intent, Result, Side, Unit } from './types';
+import type { CombatEvent, Intent, Result, Side, Unit } from './types';
 
 const dist = (a: Pos, b: Pos) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 const same = (a: Pos, b: Pos) => a.x === b.x && a.y === b.y;
@@ -13,6 +15,7 @@ export class Combat {
   /** All units, including defeated ones (hp 0) so results can be read afterwards. */
   readonly units: Unit[];
   readonly props: Prop[];
+  readonly events: CombatEvent[] = [];
   /** Scheduled map changes; the tiles flood when turnsLeft reaches 0. */
   readonly tides: { tiles: Pos[]; turnsLeft: number }[] = [];
   turn = 1;
@@ -78,13 +81,14 @@ export class Combat {
     if (u.acted) return fail('already acted this turn');
     const err = this.checkAct(u, action, target);
     if (err) return fail(err);
-    const victim = this.at(target);
-    if (action === 'attack') this.damage(victim!, balance.attackDamage);
-    if (action === 'push') push(this, victim!.id, { x: target.x - u.pos.x, y: target.y - u.pos.y }, balance.pushDist);
-    if (action === 'pull') pull(this, victim!.id, u.pos, balance.pullDist);
-    if (action === 'throw') throwProp(this, this.adjacentProp(u.pos)!.id, target);
+    runEffect(this, u, this.effectFor(u, action)!, target);
+    if (SKILLS[action]) this.emit(u.id, 'skill_used', action);
     u.acted = true;
     return OK;
+  }
+
+  emit(unitId: string, event: string, skillId?: string) {
+    this.events.push({ unitId, event, skillId });
   }
 
   /** Tiles this unit can still walk to this turn (for highlighting). */
@@ -110,6 +114,9 @@ export class Combat {
   /** Runs the enemies on the intents they showed, then starts the next party turn. */
   endPartyTurn(): Intent[] {
     if (this.outcome() !== 'ongoing') return [];
+    this.order()
+      .filter((u) => u.side === 'party' && this.grid.tiles[u.pos.y][u.pos.x].kind === 'dirty')
+      .forEach((u) => this.emit(u.id, 'turn_on_dirty'));
     for (const intent of this.plan) {
       const e = this.order().find((u) => u.id === intent.unitId);
       if (!e) continue;
@@ -139,31 +146,14 @@ export class Combat {
     u.hp = Math.max(0, u.hp - dmg);
   }
 
-  private adjacentProp(p: Pos) {
-    return this.props.find((o) => dist(o.pos, p) === 1);
+  private effectFor(u: Unit, action: string): Effect | undefined {
+    return BASE_EFFECTS[action] ?? (u.skills?.includes(action) ? SKILLS[action]?.effect : undefined);
   }
 
   /** Returns why the action is not allowed, or null when it is. */
   private checkAct(u: Unit, action: string, target: Pos): string | null {
-    const victim = this.at(target);
-    const foe = victim && victim.side !== u.side;
-    const d = dist(u.pos, target);
-    switch (action) {
-      case 'attack':
-      case 'push':
-        if (!foe) return 'no enemy on target tile';
-        return d === 1 ? null : 'target not adjacent';
-      case 'pull':
-        if (!foe) return 'no enemy on target tile';
-        if (u.pos.x !== target.x && u.pos.y !== target.y) return 'target not in line';
-        return d >= 2 && d <= balance.pullRange ? null : 'target out of pull range';
-      case 'throw':
-        if (!this.adjacentProp(u.pos)) return 'no prop next to the unit';
-        if (!this.grid.passable(target)) return 'cannot throw there';
-        return d >= 1 && d <= balance.throwRange ? null : 'target out of throw range';
-      default:
-        return `unknown action ${action}`;
-    }
+    const e = this.effectFor(u, action);
+    return e ? checkEffect(this, u, e, target) : `unknown action ${action}`;
   }
 
   private blockers(except: Unit): Pos[] {
@@ -190,6 +180,10 @@ export class Combat {
 
   /** Walk toward the intent's tile, then hit whoever is standing on it if adjacent. */
   private enemyStep(e: Unit, target: Pos) {
+    if (e.prone) {
+      e.prone = false; // spends the turn getting up
+      return;
+    }
     const blocked = this.blockers(e);
     let best = e.pos;
     for (const p of this.grid.reachable(e.pos, balance.enemyMoveRange, blocked)) {
