@@ -29,6 +29,8 @@ export class Run {
   /** Classes found during this run. */
   discovered: { charId: string; classId: string }[] = [];
   combat: Combat | null = null;
+  /** Set once `endRun` has paid out this run. */
+  settled = false;
   private lost = false;
   /** Gear already taken at camps. */
   claimed = new Set<string>();

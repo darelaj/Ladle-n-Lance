@@ -4,7 +4,7 @@ import type { Pos } from '../core/grid';
 import { SKILLS } from '../data/classes';
 import { arrow, COLOR, dashedRect, makeButton } from './ui';
 import type { Button } from './ui';
-import { session } from './session';
+import { finishCombat, session } from './session';
 
 const BASE: [string, string][] = [['attack', 'Serang'], ['push', 'Dorong'], ['pull', 'Tarik'], ['throw', 'Lempar'], ['use_well', 'Sumur']];
 const OX = 24;
@@ -192,7 +192,7 @@ export class CombatScene extends Phaser.Scene {
       const next = makeButton(this, 300, 280, 200, 48, 'Lanjut', () => {
         if (this.finished) return;
         this.finished = true;
-        session.run.finishCombat(out);
+        finishCombat(out);
         this.scene.start('map');
       });
       this.dynamic.push(shade, text, next);

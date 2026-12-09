@@ -28,6 +28,9 @@ export type Character = {
   classPoints: number;
   skillUses: Record<string, number>;
   inherited: string | null;
+  // mastery (Task 9): combats won per class, and the classes mastered
+  classWins: Record<string, number>;
+  mastered: string[];
 };
 
 export function newCharacter(id: string, name: string, over: Partial<Character> = {}): Character {
@@ -46,6 +49,8 @@ export function newCharacter(id: string, name: string, over: Partial<Character> 
     classPoints: 0,
     skillUses: {},
     inherited: null,
+    classWins: {},
+    mastered: [],
     ...over,
   };
 }

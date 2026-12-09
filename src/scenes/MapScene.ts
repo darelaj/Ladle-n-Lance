@@ -3,7 +3,7 @@ import { ENCOUNTERS } from '../data/encounters';
 import { RECRUITS } from '../data/recruits';
 import { newCharacter } from '../core/character';
 import { makeButton } from './ui';
-import { newRun, session } from './session';
+import { saveNow, session } from './session';
 
 const KIND_LABEL = { camp: 'Camp', combat: 'Tarung', recruit: 'Rekrut', boss: 'BOSS' };
 const text = (s: Phaser.Scene, x: number, y: number, str: string, size = '15px', color = '#dddddd', width = 740) =>
@@ -30,18 +30,13 @@ export class MapScene extends Phaser.Scene {
       .map((c) => `${run.activeIds.includes(c.id) ? '[x]' : '[ ]'} ${c.name} (${c.classId})${run.fallen.has(c.id) ? ' TUMBANG' : ''}`)
       .join('\n');
     text(this, 24, 130, `Anggota (${run.roster.length}):\n${party}`);
-    if (run.discovered.length) {
-      const names = run.discovered.map((d) => `${run.roster.find((c) => c.id === d.charId)!.name} menemukan ${d.classId}`);
-      text(this, 400, 130, `Class ditemukan:\n${names.join('\n')}`, '15px', '#ffe14d');
-    }
+    const news = [...run.discovered.map((d) => `${run.roster.find((c) => c.id === d.charId)!.name} menemukan ${d.classId}`), ...session.notes];
+    if (news.length) text(this, 400, 130, news.join('\n'), '15px', '#ffe14d', 380);
 
     const status = run.status();
     if (status !== 'ongoing') {
       text(this, 24, 340, status === 'won' ? 'RUN SELESAI: MENANG!' : 'RUN SELESAI: KALAH', '30px', '#ffffff');
-      makeButton(this, 24, 400, 200, 48, 'Run baru', () => {
-        newRun();
-        this.scene.restart();
-      });
+      makeButton(this, 24, 400, 200, 48, 'Ke layar awal', () => this.scene.start('title'));
       return;
     }
 
@@ -53,13 +48,13 @@ export class MapScene extends Phaser.Scene {
       const next = RECRUITS.find((r) => !run.roster.some((c) => c.id === r.id));
       if (!next) {
         text(this, 24, 340, 'Tidak ada lagi yang bisa direkrut.');
-        makeButton(this, 24, 400, 200, 48, 'Lanjut', () => { run.resolveRecruit(false); this.scene.restart(); });
+        makeButton(this, 24, 400, 200, 48, 'Lanjut', () => { run.resolveRecruit(false); saveNow(); this.scene.restart(); });
         return;
       }
       const a = newCharacter(next.id, next.name, { attrs: { tubuh: 2, tenaga: 2, kelincahan: 2, akal: 2, nyali: 2, bakat: 2, ...next.attrs } }).attrs;
       text(this, 24, 340, `${next.name} ingin bergabung. Sifat: ${next.trait}\nTubuh ${a.tubuh}  Tenaga ${a.tenaga}  Lincah ${a.kelincahan}  Akal ${a.akal}  Nyali ${a.nyali}  Bakat ${a.bakat}`);
-      makeButton(this, 24, 400, 160, 48, 'Terima', () => { run.resolveRecruit(true); this.scene.restart(); });
-      makeButton(this, 204, 400, 160, 48, 'Tolak', () => { run.resolveRecruit(false); this.scene.restart(); });
+      makeButton(this, 24, 400, 160, 48, 'Terima', () => { run.resolveRecruit(true); saveNow(); this.scene.restart(); });
+      makeButton(this, 204, 400, 160, 48, 'Tolak', () => { run.resolveRecruit(false); saveNow(); this.scene.restart(); });
     } else {
       const enc = ENCOUNTERS[node.encounter!];
       text(this, 24, 340, `${node.kind === 'boss' ? 'BOSS' : 'Tarung'}: musuh ${enc.enemies.join(', ')}`);

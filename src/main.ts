@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { CampScene } from './scenes/CampScene';
 import { CombatScene } from './scenes/CombatScene';
 import { MapScene } from './scenes/MapScene';
+import { TitleScene } from './scenes/TitleScene';
 
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -9,5 +10,5 @@ new Phaser.Game({
   width: 800,
   height: 520,
   backgroundColor: '#1b1e24',
-  scene: [MapScene, CampScene, CombatScene],
+  scene: [TitleScene, MapScene, CampScene, CombatScene],
 });

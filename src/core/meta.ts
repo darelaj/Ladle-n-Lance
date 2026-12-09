@@ -1,0 +1,61 @@
+import { starterRoster } from '../data/recruits';
+import type { Character } from './character';
+import { effectiveStats } from './character';
+import type { Run } from './run';
+import { fail, OK } from './types';
+import type { Result } from './types';
+
+export const SAVE_VERSION = 1;
+
+/** Everything that lasts between runs. The roster holds the persistent Character objects. */
+export type Meta = {
+  version: number;
+  roster: Character[];
+  /** Who starts the next run with which mastered class. */
+  permanent: { charId: string; classId: string } | null;
+  runs: number;
+};
+
+export const newMeta = (): Meta => ({ version: SAVE_VERSION, roster: starterRoster(), permanent: null, runs: 0 });
+
+/**
+ * A combat won with the character's current class. Returns the class id if this win just mastered it
+ * (the first mastery of a class gives the character one universal point).
+ */
+export function recordCombatWin(_meta: Meta, ch: Character): string[] {
+  const id = ch.classId;
+  ch.classWins[id] = (ch.classWins[id] ?? 0) + 1;
+  if (ch.mastered.includes(id) || ch.classWins[id] < effectiveStats(ch).masteryWins) return [];
+  ch.mastered.push(id);
+  ch.universalPoints += 1;
+  return [id];
+}
+
+/** Credits the survivors of the run's last won combat. Returns who mastered what. */
+export function recordWinners(meta: Meta, run: Run): { charId: string; classId: string }[] {
+  return run.lastWinners.flatMap((charId) => {
+    const ch = meta.roster.find((c) => c.id === charId);
+    return ch ? recordCombatWin(meta, ch).map((classId) => ({ charId, classId })) : [];
+  });
+}
+
+/** Pays out a finished run: one universal point per three combats won. Safe to call twice. */
+export function endRun(meta: Meta, run: Run): Meta {
+  if (run.status() === 'ongoing' || run.settled) return meta;
+  run.settled = true;
+  for (const ch of meta.roster) ch.universalPoints += Math.floor((run.wins[ch.id] ?? 0) / 3);
+  meta.runs += 1;
+  return meta;
+}
+
+/** Choose who starts the next run with a mastered class, or pass nulls to clear it. */
+export function setPermanent(meta: Meta, charId: string | null, classId: string | null): Result {
+  if (charId === null || classId === null) {
+    meta.permanent = null;
+    return OK;
+  }
+  const ch = meta.roster.find((c) => c.id === charId);
+  if (!ch || !ch.mastered.includes(classId)) return fail('that character has not mastered the class');
+  meta.permanent = { charId, classId };
+  return OK;
+}
