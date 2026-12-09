@@ -7,6 +7,7 @@ Perbarui saat ada berkas atau folder baru.
 | `src/core/` | Aturan game, TypeScript murni, tanpa Phaser. Dites dengan Vitest. |
 | `src/data/` | Isi game sebagai data: class, gear, musuh, peta, `balance.ts`. |
 | `src/scenes/` | Tampilan dan input Phaser 4. |
+| `.github/workflows/` | CI (tes + build tiap push/PR) dan deploy Pages manual. |
 | `docs/plan.md` | Rencana pengerjaan versi 1 (Task 1-10). |
 | `docs/spec.md` | Ringkasan rancangan game. |
 | `docs/PROGRESS.md` | Status task dan catatan serah terima. |

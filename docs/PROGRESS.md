@@ -4,7 +4,7 @@ Perbarui setelah tiap task. Catatan singkat untuk agent berikutnya, bukan lapora
 
 | Task | Judul | Selesai | Catatan |
 | --- | --- | --- | --- |
-| 1 | Perancah proyek | [ ] | |
+| 1 | Perancah proyek | [x] | Phaser 4.2.1, Vite 8, Vitest 7 (reporter dot). CI di .github/workflows/ci.yml; deploy Pages manual (deploy.yml). Build memberi peringatan chunk >500kB dari Phaser, abaikan. |
 | 2 | Grid dan peta asimetris | [ ] | |
 | 3 | Mesin giliran combat | [ ] | |
 | 4 | Medan, dorong/tarik, benda, perubahan peta | [ ] | |
