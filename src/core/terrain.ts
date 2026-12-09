@@ -1,0 +1,46 @@
+import type { Combat } from './combat';
+import type { Pos } from './grid';
+
+const sign = (n: number) => Math.sign(n);
+
+/** Slide a unit step by step; it stops at the last free tile (map edge, void, unit or prop in the way). */
+function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number) {
+  const u = c.order().find((x) => x.id === id);
+  if (!u) return;
+  for (let i = 0; i < steps; i++) {
+    const s = stepOf(u.pos);
+    const next = { x: u.pos.x + s.x, y: u.pos.y + s.y };
+    if ((s.x === 0 && s.y === 0) || !c.isFree(next)) return;
+    u.pos = next;
+  }
+}
+
+/** Push along `dir` (a unit vector). A unit that starts on a slick tile slides one tile extra. */
+export function push(c: Combat, id: string, dir: Pos, dist: number): void {
+  const u = c.order().find((x) => x.id === id);
+  if (!u) return;
+  const extra = c.grid.tiles[u.pos.y][u.pos.x].kind === 'slick' ? 1 : 0;
+  slide(c, id, () => ({ x: sign(dir.x), y: sign(dir.y) }), dist + extra);
+}
+
+/** Pull toward `toward`, stopping on it or before whatever blocks the way. */
+export function pull(c: Combat, id: string, toward: Pos, dist: number): void {
+  slide(c, id, (p) => {
+    const dx = toward.x - p.x;
+    const dy = toward.y - p.y;
+    return Math.abs(dx) >= Math.abs(dy) ? { x: sign(dx), y: 0 } : { x: 0, y: sign(dy) };
+  }, dist);
+}
+
+/** Turn a tile into water; a unit standing there stays and becomes wet. */
+export function floodTile(c: Combat, p: Pos): void {
+  if (!c.grid.passable(p)) return;
+  c.grid.tiles[p.y][p.x].kind = 'water';
+  const u = c.at(p);
+  if (u) u.wet = true;
+}
+
+/** Flood `tiles` after `inTurns` party turns; `c.warnings` shows them for the last turn before. */
+export function scheduleTide(c: Combat, tiles: Pos[], inTurns: number): void {
+  c.tides.push({ tiles: tiles.map((p) => ({ ...p })), turnsLeft: inTurns });
+}

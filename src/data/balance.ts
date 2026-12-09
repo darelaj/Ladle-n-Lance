@@ -3,4 +3,5 @@ export const balance = {
   moveRange: 3,
   enemyMoveRange: 2,
   attackDamage: 3,
+  barrelDamage: 4,
 };

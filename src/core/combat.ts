@@ -1,5 +1,7 @@
 import { balance } from '../data/balance';
 import type { Grid, Pos } from './grid';
+import type { Prop } from './objects';
+import { floodTile } from './terrain';
 import { fail, OK } from './types';
 import type { Intent, Result, Side, Unit } from './types';
 
@@ -9,16 +11,20 @@ const same = (a: Pos, b: Pos) => a.x === b.x && a.y === b.y;
 export class Combat {
   /** All units, including defeated ones (hp 0) so results can be read afterwards. */
   readonly units: Unit[];
+  readonly props: Prop[];
+  /** Scheduled map changes; the tiles flood when turnsLeft reaches 0. */
+  readonly tides: { tiles: Pos[]; turnsLeft: number }[] = [];
   turn = 1;
   private plan: Intent[] = [];
 
-  constructor(readonly grid: Grid, units: Unit[]) {
+  constructor(readonly grid: Grid, units: Unit[], props: Prop[] = []) {
     this.units = units.map((u) => ({ ...u, pos: { ...u.pos } }));
+    this.props = props.map((p) => ({ ...p, pos: { ...p.pos } }));
     const seen: Pos[] = [];
-    for (const u of this.units) {
-      if (!grid.passable(u.pos)) throw new Error(`unit ${u.id} is on a void or out-of-bounds tile`);
-      if (seen.some((p) => same(p, u.pos))) throw new Error(`unit ${u.id} shares a tile`);
-      seen.push(u.pos);
+    for (const o of [...this.units, ...this.props]) {
+      if (!grid.passable(o.pos)) throw new Error(`${o.id} is on a void or out-of-bounds tile`);
+      if (seen.some((p) => same(p, o.pos))) throw new Error(`${o.id} shares a tile`);
+      seen.push(o.pos);
     }
     this.plan = this.makePlan();
   }
@@ -37,6 +43,16 @@ export class Combat {
     return this.plan.map((i) => ({ ...i, target: { ...i.target } }));
   }
 
+  /** Tiles that will flood at the end of the next turn. */
+  get warnings(): Pos[] {
+    return this.tides.filter((t) => t.turnsLeft === 1).flatMap((t) => t.tiles);
+  }
+
+  /** In bounds, not void, and no living unit or prop on it. */
+  isFree(p: Pos): boolean {
+    return this.grid.passable(p) && !this.at(p) && !this.props.some((o) => same(o.pos, p));
+  }
+
   outcome(): 'ongoing' | 'won' | 'lost' {
     if (!this.order().some((u) => u.side === 'enemy')) return 'won';
     if (!this.order().some((u) => u.side === 'party')) return 'lost';
@@ -47,7 +63,7 @@ export class Combat {
     const u = this.partyUnit(id);
     if (typeof u === 'string') return fail(u);
     if (u.moved) return fail('already moved this turn');
-    const blocked = this.order().filter((o) => o !== u).map((o) => o.pos);
+    const blocked = this.blockers(u);
     if (!this.grid.reachable(u.pos, balance.moveRange, blocked).some((p) => same(p, to))) {
       return fail('tile not reachable');
     }
@@ -64,7 +80,7 @@ export class Combat {
     const victim = this.at(target);
     if (!victim || victim.side === u.side) return fail('no enemy on target tile');
     if (dist(u.pos, target) !== 1) return fail('target not adjacent');
-    this.hit(victim, balance.attackDamage);
+    this.damage(victim, balance.attackDamage);
     u.acted = true;
     return OK;
   }
@@ -78,6 +94,7 @@ export class Combat {
       this.enemyStep(e, intent.target);
       if (this.outcome() !== 'ongoing') break;
     }
+    this.tickTides();
     this.units.forEach((u) => { u.moved = false; u.acted = false; });
     this.turn++;
     this.plan = this.outcome() === 'ongoing' ? this.makePlan() : [];
@@ -92,12 +109,24 @@ export class Combat {
     return u;
   }
 
-  private at(p: Pos): Unit | undefined {
+  at(p: Pos): Unit | undefined {
     return this.order().find((u) => same(u.pos, p));
   }
 
-  private hit(u: Unit, dmg: number) {
+  damage(u: Unit, dmg: number) {
     u.hp = Math.max(0, u.hp - dmg);
+  }
+
+  private blockers(except: Unit): Pos[] {
+    return [...this.order().filter((o) => o !== except).map((o) => o.pos), ...this.props.map((p) => p.pos)];
+  }
+
+  private tickTides() {
+    for (const t of [...this.tides]) {
+      if (--t.turnsLeft > 0) continue;
+      t.tiles.forEach((p) => floodTile(this, p));
+      this.tides.splice(this.tides.indexOf(t), 1);
+    }
   }
 
   private makePlan(): Intent[] {
@@ -112,7 +141,7 @@ export class Combat {
 
   /** Walk toward the intent's tile, then hit whoever is standing on it if adjacent. */
   private enemyStep(e: Unit, target: Pos) {
-    const blocked = this.order().filter((o) => o !== e).map((o) => o.pos);
+    const blocked = this.blockers(e);
     let best = e.pos;
     for (const p of this.grid.reachable(e.pos, balance.enemyMoveRange, blocked)) {
       if (dist(p, target) < dist(best, target)) best = p;
@@ -120,11 +149,11 @@ export class Combat {
     e.pos = { ...best };
     const victim = this.at(target);
     if (victim && victim.side === 'party' && dist(e.pos, target) === 1) {
-      this.hit(victim, balance.attackDamage);
+      this.damage(victim, balance.attackDamage);
     }
   }
 }
 
-export function createCombat(grid: Grid, units: Unit[]): Combat {
-  return new Combat(grid, units);
+export function createCombat(grid: Grid, units: Unit[], props: Prop[] = []): Combat {
+  return new Combat(grid, units, props);
 }

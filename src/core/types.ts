@@ -9,6 +9,7 @@ export type Unit = {
   maxHp: number;
   moved: boolean;
   acted: boolean;
+  wet?: boolean;
 };
 export type Intent = { unitId: string; action: string; target: Pos };
 export type Result = { ok: true } | { ok: false; error: string };
