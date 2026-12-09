@@ -3,7 +3,7 @@ import { effectiveStats, spendUniversalPoint } from '../core/character';
 import { setPermanent } from '../core/meta';
 import { CLASSES } from '../data/classes';
 import { UNIVERSAL } from '../data/universal';
-import { makeButton } from './ui';
+import { ATTR_LABEL, makeButton } from './ui';
 import { newRun, resetSave, saveNow, session } from './session';
 
 export class TitleScene extends Phaser.Scene {
@@ -55,7 +55,7 @@ export class TitleScene extends Phaser.Scene {
     line(`Universal points: ${ch.universalPoints}`, '#ffe14d');
     Object.values(UNIVERSAL).forEach((n) => {
       const lv = ch.universal[n.id] ?? 0;
-      keep(makeButton(this, 300, y, 290, 26, `${n.name} (${lv}/${n.maxLevel}) [${n.attr}]`, act(() => {
+      keep(makeButton(this, 300, y, 290, 26, `${n.name} (${lv}/${n.maxLevel}) [${ATTR_LABEL[n.attr] ?? n.attr}]`, act(() => {
         const r = spendUniversalPoint(ch, n.id);
         if (r.ok) saveNow();
         return r.ok ? '' : r.error;
