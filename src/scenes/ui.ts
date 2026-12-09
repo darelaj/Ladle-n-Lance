@@ -17,6 +17,10 @@ export const COLOR = {
   warn: 0xffffff,
 };
 
+/** English labels for the attribute ids kept in the save. */
+export const attrLine = (a: { tubuh: number; tenaga: number; kelincahan: number; akal: number; nyali: number; bakat: number }) =>
+  `Body ${a.tubuh}  Strength ${a.tenaga}  Agility ${a.kelincahan}  Wit ${a.akal}  Nerve ${a.nyali}  Talent ${a.bakat}`;
+
 export type Button = Phaser.GameObjects.Container & { setActive2(on: boolean): void };
 
 /** A clickable box with a label. */

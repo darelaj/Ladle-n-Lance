@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { CLASSES } from '../data/classes';
 import { GEAR } from '../data/gear';
 import { learnSkill } from '../core/classes';
-import { makeButton } from './ui';
+import { attrLine, makeButton } from './ui';
 import { session } from './session';
 
 export class CampScene extends Phaser.Scene {
@@ -34,7 +34,7 @@ export class CampScene extends Phaser.Scene {
     };
     const err = (r: { ok: boolean } & { error?: string }) => (r.ok ? '' : (r.error ?? ''));
 
-    text(24, 12, `Camp  (party aktif ${run.activeIds.filter((i) => !run.fallen.has(i)).length}/4)`, '22px', '#ffffff');
+    text(24, 12, `Camp  (active party ${run.activeIds.filter((i) => !run.fallen.has(i)).length}/4)`, '22px', '#ffffff');
 
     run.roster.forEach((c, i) => {
       const y = 56 + i * 38;
@@ -53,31 +53,31 @@ export class CampScene extends Phaser.Scene {
     const a = ch.attrs;
     let y = 56;
     const line = (s: string, color = '#dddddd') => { text(340, y, s, '14px', color); y += 24 * Math.ceil(s.length / 52); };
-    line(`${ch.name}, sifat: ${ch.trait}`, '#ffffff');
-    line(`Tubuh ${a.tubuh} Tenaga ${a.tenaga} Lincah ${a.kelincahan} Akal ${a.akal} Nyali ${a.nyali} Bakat ${a.bakat}`);
-    line(`Class: ${def.id}. Kelemahan: ${def.weakness}`);
-    line(`Poin class: ${ch.classPoints}   Poin universal: ${ch.universalPoints}`);
-    line(`Skill: ${ch.learned.join(', ')}${ch.inherited ? ` (+warisan ${ch.inherited})` : ''}`);
+    line(`${ch.name}, trait: ${ch.trait}`, '#ffffff');
+    line(attrLine(a));
+    line(`Class: ${def.id}. Weakness: ${def.weakness}`);
+    line(`Class points: ${ch.classPoints}   Universal points: ${ch.universalPoints}`);
+    line(`Skill: ${ch.learned.join(', ')}${ch.inherited ? ` (+inherited ${ch.inherited})` : ''}`);
     line(`Gear: ${Object.values(ch.gear).join(', ') || '-'}`);
     y += 4;
 
     const others = ch.discovered.filter((d) => d !== ch.classId);
     if (others.length) {
       const next = others[0];
-      keep(makeButton(this, 340, y, 220, 30, `Ganti ke ${next}`, act(() => err(run.changeClass(ch.id, next)))));
+      keep(makeButton(this, 340, y, 220, 30, `Switch to ${next}`, act(() => err(run.changeClass(ch.id, next)))));
       y += 36;
     }
     def.skills.filter((s) => !ch.learned.includes(s.id)).forEach((s) => {
-      keep(makeButton(this, 340, y, 220, 28, `Pelajari ${s.name}${s.ultimate ? ' *' : ''}`, act(() => err(learnSkill(ch, s.id)))));
+      keep(makeButton(this, 340, y, 220, 28, `Learn ${s.name}${s.ultimate ? ' *' : ''}`, act(() => err(learnSkill(ch, s.id)))));
       y += 32;
     });
     y = Math.max(y, 56 + run.roster.length * 38);
     (run.current().gear ?? []).filter((g) => !run.claimed.has(g)).forEach((g, i) => {
-      keep(makeButton(this, 580, 240 + i * 36, 200, 30, `Pakai ${GEAR[g].name}`, act(() => err(run.takeGear(ch.id, g)))));
+      keep(makeButton(this, 580, 240 + i * 36, 200, 30, `Equip ${GEAR[g].name}`, act(() => err(run.takeGear(ch.id, g)))));
     });
 
     text(24, 440, this.message, '15px', '#ff9a9a', 440);
-    keep(makeButton(this, 580, 440, 200, 48, 'Lanjut', () => {
+    keep(makeButton(this, 580, 440, 200, 48, 'Continue', () => {
       const r = run.leaveCamp();
       if (r.ok) this.scene.start('map');
       else { this.message = r.error; this.refresh(); }

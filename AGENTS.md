@@ -1,6 +1,6 @@
 # Ladle & Lance
 
-Game web turn-based roguelite berbasis grid (TypeScript, Vite, Phaser 4, Vitest). Dikerjakan bergantian oleh beberapa agent. Bahasa dokumen: Indonesia. Nama kode dan komentar: Inggris.
+Game web turn-based roguelite berbasis grid (TypeScript, Vite, Phaser 4, Vitest). Dikerjakan bergantian oleh beberapa agent. Bahasa dokumen: Indonesia. Nama kode dan komentar: Inggris. **Teks di dalam game (UI, nama skill/gear/sifat): Inggris.**
 
 ## Mulai di sini (urutan baca)
 

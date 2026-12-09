@@ -37,10 +37,10 @@ export class TitleScene extends Phaser.Scene {
     };
 
     text(24, 12, 'Ladle & Lance', '28px', '#ffffff');
-    text(24, 48, `Run selesai: ${meta.runs}`, '14px', '#aaaaaa');
+    text(24, 48, `Runs finished: ${meta.runs}`, '14px', '#aaaaaa');
 
     meta.roster.forEach((c, i) => {
-      const b = keep(makeButton(this, 24, 80 + i * 38, 250, 30, `${c.name} [${c.mastered.length} dikuasai]`, act(() => { this.selected = c.id; })));
+      const b = keep(makeButton(this, 24, 80 + i * 38, 250, 30, `${c.name} [${c.mastered.length} mastered]`, act(() => { this.selected = c.id; })));
       if (c.id === this.selected) b.setActive2(true);
     });
 
@@ -48,11 +48,11 @@ export class TitleScene extends Phaser.Scene {
     const s = effectiveStats(ch);
     let y = 80;
     const line = (str: string, color = '#dddddd') => { text(300, y, str, '14px', color, 480); y += 22 * Math.ceil(str.length / 60); };
-    line(`${ch.name}, sifat: ${ch.trait}`, '#ffffff');
-    line(`HP ${s.maxHp}  Gerak ${s.move}  Damage +${s.damage}  Menang untuk menguasai: ${s.masteryWins}`);
-    const progress = Object.entries(ch.classWins).map(([id, n]) => `${id} ${ch.mastered.includes(id) ? 'DIKUASAI' : `${n}/${s.masteryWins}`}`);
-    line(`Kemenangan: ${progress.join(', ') || '-'}`);
-    line(`Poin universal: ${ch.universalPoints}`, '#ffe14d');
+    line(`${ch.name}, trait: ${ch.trait}`, '#ffffff');
+    line(`HP ${s.maxHp}  Move ${s.move}  Damage +${s.damage}  Wins to master: ${s.masteryWins}`);
+    const progress = Object.entries(ch.classWins).map(([id, n]) => `${id} ${ch.mastered.includes(id) ? 'MASTERED' : `${n}/${s.masteryWins}`}`);
+    line(`Wins: ${progress.join(', ') || '-'}`);
+    line(`Universal points: ${ch.universalPoints}`, '#ffe14d');
     Object.values(UNIVERSAL).forEach((n) => {
       const lv = ch.universal[n.id] ?? 0;
       keep(makeButton(this, 300, y, 290, 26, `${n.name} (${lv}/${n.maxLevel}) [${n.attr}]`, act(() => {
@@ -64,10 +64,10 @@ export class TitleScene extends Phaser.Scene {
     });
 
     const options = meta.roster.flatMap((c) => c.mastered.filter((id) => CLASSES[id]).map((id) => ({ charId: c.id, classId: id })));
-    const cur = meta.permanent ? `${meta.roster.find((c) => c.id === meta.permanent!.charId)?.name} sebagai ${meta.permanent.classId}` : 'tidak ada';
-    text(24, 340, `Class permanen: ${cur}`, '14px', '#ffe14d');
+    const cur = meta.permanent ? `${meta.roster.find((c) => c.id === meta.permanent!.charId)?.name} as ${meta.permanent.classId}` : 'none';
+    text(24, 340, `Permanent class: ${cur}`, '14px', '#ffe14d');
     if (options.length) {
-      keep(makeButton(this, 24, 366, 250, 30, 'Ganti class permanen', act(() => {
+      keep(makeButton(this, 24, 366, 250, 30, 'Change permanent class', act(() => {
         const i = meta.permanent ? options.findIndex((o) => o.charId === meta.permanent!.charId && o.classId === meta.permanent!.classId) : -1;
         const next = options[i + 1];
         const r = next ? setPermanent(meta, next.charId, next.classId) : setPermanent(meta, null, null);
@@ -76,11 +76,11 @@ export class TitleScene extends Phaser.Scene {
     }
 
     text(24, 410, this.message, '14px', '#ff9a9a', 270);
-    keep(makeButton(this, 560, 440, 220, 48, 'Mulai run', () => {
+    keep(makeButton(this, 560, 440, 220, 48, 'Start run', () => {
       newRun();
       this.scene.start('map');
     }));
-    keep(makeButton(this, 300, 450, 220, 30, this.confirmReset ? 'Yakin hapus simpanan?' : 'Hapus simpanan', () => {
+    keep(makeButton(this, 300, 450, 220, 30, this.confirmReset ? 'Really delete save?' : 'Delete save', () => {
       if (!this.confirmReset) {
         this.confirmReset = true;
         this.time.delayedCall(0, () => this.refresh());

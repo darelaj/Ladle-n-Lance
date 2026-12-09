@@ -27,14 +27,14 @@ export function finishCombat(outcome: 'won' | 'lost') {
   const run = session.run;
   run.finishCombat(outcome);
   if (outcome === 'won') {
-    for (const m of recordWinners(session.meta, run)) session.notes.push(`${nameOf(m.charId)} menguasai ${m.classId}! (+1 poin universal)`);
+    for (const m of recordWinners(session.meta, run)) session.notes.push(`${nameOf(m.charId)} mastered ${m.classId}! (+1 universal point)`);
   }
   if (run.status() !== 'ongoing') {
     const before = new Map(session.meta.roster.map((c) => [c.id, c.universalPoints]));
     endRun(session.meta, run);
     for (const c of session.meta.roster) {
       const gained = c.universalPoints - (before.get(c.id) ?? 0);
-      if (gained > 0) session.notes.push(`${c.name}: +${gained} poin universal dari run ini`);
+      if (gained > 0) session.notes.push(`${c.name}: +${gained} universal point(s) from this run`);
     }
   }
   saveNow();

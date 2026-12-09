@@ -6,7 +6,7 @@ import { arrow, COLOR, dashedRect, makeButton } from './ui';
 import type { Button } from './ui';
 import { finishCombat, session } from './session';
 
-const BASE: [string, string][] = [['attack', 'Serang'], ['push', 'Dorong'], ['pull', 'Tarik'], ['throw', 'Lempar'], ['use_well', 'Sumur']];
+const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well']];
 const OX = 24;
 const OY = 24;
 
@@ -16,7 +16,7 @@ export class CombatScene extends Phaser.Scene {
   private panelX = 500;
   private selected: string | null = null;
   private mode = 'move';
-  private message = 'Klik unit hijau.';
+  private message = 'Click a green unit.';
   private gfx!: Phaser.GameObjects.Graphics;
   private dynamic: Phaser.GameObjects.GameObject[] = [];
   private buttons: Record<string, Button> = {};
@@ -45,7 +45,7 @@ export class CombatScene extends Phaser.Scene {
     this.panelX = OX + this.combat.grid.width * this.tile + 24;
     this.selected = null;
     this.mode = 'move';
-    this.message = 'Klik unit hijau.';
+    this.message = 'Click a green unit.';
     this.dynamic = [];
     this.skillButtons = [];
     this.finished = false;
@@ -55,7 +55,7 @@ export class CombatScene extends Phaser.Scene {
     BASE.forEach(([action, label], i) => {
       this.buttons[action] = makeButton(this, this.panelX, 190 + i * 40, 120, 34, label, () => this.chooseMode(action));
     });
-    makeButton(this, this.panelX, 400, 200, 44, 'Akhiri giliran', () => this.endTurn());
+    makeButton(this, this.panelX, 400, 200, 44, 'End turn', () => this.endTurn());
     const onDown = (p: Phaser.Input.Pointer) => this.onTile(p);
     this.input.on('pointerdown', onDown);
     this.events.once('shutdown', () => this.input.off('pointerdown', onDown));
@@ -76,11 +76,11 @@ export class CombatScene extends Phaser.Scene {
   private chooseMode(action: string) {
     if (this.combat.outcome() !== 'ongoing') return;
     if (!this.selected) {
-      this.message = 'Pilih unit dulu.';
+      this.message = 'Select a unit first.';
     } else {
       this.mode = this.mode === action ? 'move' : action;
       const n = this.mode === 'move' ? 0 : this.combat.actTargets(this.selected, this.mode).length;
-      this.message = this.mode !== 'move' && n === 0 ? 'Tidak ada target untuk aksi itu.' : '';
+      this.message = this.mode !== 'move' && n === 0 ? 'No targets for that action.' : '';
     }
     this.render();
   }
@@ -90,7 +90,7 @@ export class CombatScene extends Phaser.Scene {
     this.combat.endPartyTurn();
     this.mode = 'move';
     if (this.selected && !this.combat.order().some((u) => u.id === this.selected)) this.selected = null;
-    this.message = 'Giliran musuh selesai.';
+    this.message = 'Enemy turn done.';
     this.render();
   }
 
@@ -103,7 +103,7 @@ export class CombatScene extends Phaser.Scene {
     let reselect = false;
     if (this.selected && this.mode !== 'move') {
       const r = c.act(this.selected, this.mode, t);
-      this.message = r.ok ? `${this.name(this.mode)}!` : `Tidak bisa: ${r.error}`;
+      this.message = r.ok ? `${this.name(this.mode)}!` : `Can't: ${r.error}`;
       if (r.ok) this.mode = 'move';
     } else if (here && here.side === 'party') {
       this.selected = here.id;
@@ -111,7 +111,7 @@ export class CombatScene extends Phaser.Scene {
       reselect = true;
     } else if (this.selected) {
       const r = c.move(this.selected, t);
-      this.message = r.ok ? '' : `Tidak bisa: ${r.error}`;
+      this.message = r.ok ? '' : `Can't: ${r.error}`;
     }
     if (reselect) this.buildSkillButtons();
     this.render();
@@ -178,9 +178,9 @@ export class CombatScene extends Phaser.Scene {
 
     for (const [action, btn] of Object.entries(this.buttons)) if (btn.active) btn.setActive2(this.mode === action);
     const lines = [
-      `Giliran ${c.turn}`,
-      sel ? `${sel.id}: gerak ${sel.moved ? 'x' : 'ok'}, aksi ${sel.acted ? 'x' : 'ok'}` : 'Belum ada unit dipilih',
-      this.mode === 'move' ? 'Mode: gerak' : `Mode: ${this.name(this.mode)}`,
+      `Turn ${c.turn}`,
+      sel ? `${sel.id}: move ${sel.moved ? 'x' : 'ok'}, act ${sel.acted ? 'x' : 'ok'}` : 'No unit selected',
+      this.mode === 'move' ? 'Mode: move' : `Mode: ${this.name(this.mode)}`,
       this.message,
     ];
     this.info.setText(lines.join('\n'));
@@ -188,8 +188,8 @@ export class CombatScene extends Phaser.Scene {
     const out = c.outcome();
     if (out !== 'ongoing') {
       const shade = this.add.rectangle(400, 260, 800, 520, 0x000000, 0.6);
-      const text = this.add.text(400, 210, out === 'won' ? 'MENANG!' : 'KALAH', { fontFamily: 'monospace', fontSize: '56px', color: '#ffffff' }).setOrigin(0.5);
-      const next = makeButton(this, 300, 280, 200, 48, 'Lanjut', () => {
+      const text = this.add.text(400, 210, out === 'won' ? 'VICTORY!' : 'DEFEAT', { fontFamily: 'monospace', fontSize: '56px', color: '#ffffff' }).setOrigin(0.5);
+      const next = makeButton(this, 300, 280, 200, 48, 'Continue', () => {
         if (this.finished) return;
         this.finished = true;
         finishCombat(out);
