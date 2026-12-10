@@ -1,0 +1,34 @@
+import { describe, expect, test } from 'vitest';
+import { parseMap } from '../core/grid';
+import { isoCenter, isoOrigin, pickTile } from './iso';
+
+const o = { x: 0, y: 0 };
+const g = (rows: string[], h?: string[]) => parseMap(rows, { min: 1, max: 11 }, h);
+
+describe('isometric projection', () => {
+  test('projects tiles and heights', () => {
+    expect(isoCenter({ x: 1, y: 0 }, 0, o)).toEqual({ x: 32, y: 16 });
+    expect(isoCenter({ x: 0, y: 1 }, 2, o)).toEqual({ x: -32, y: -12 });
+  });
+  test('picks the tile under the pointer', () => {
+    expect(pickTile(g(['..', '..']), { x: 0, y: 32 }, o)).toEqual({ x: 1, y: 1 });
+    expect(pickTile(g(['..', '..']), { x: 300, y: 0 }, o)).toBeNull();
+  });
+  test('a tall block in front hides the tile behind it', () => {
+    expect(pickTile(g(['..', '..'], ['00', '03']), { x: 0, y: 0 }, o)).toEqual({ x: 1, y: 1 });
+  });
+  test('void tiles cannot be picked', () => {
+    expect(pickTile(g(['#.', '..']), { x: 0, y: 0 }, o)).toBeNull();
+  });
+  test('the largest map fits the play area, even with a raised back corner', () => {
+    const grid = g(Array(11).fill('.'.repeat(11)), ['3' + '0'.repeat(10), ...Array(10).fill('0'.repeat(11))]);
+    const origin = isoOrigin(grid, { w: 720, h: 540 });
+    for (const p of [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }, { x: 10, y: 10 }]) {
+      const c = isoCenter(p, grid.heightAt(p), origin);
+      expect(c.x).toBeGreaterThanOrEqual(32);
+      expect(c.x).toBeLessThanOrEqual(688);
+      expect(c.y).toBeGreaterThanOrEqual(16);
+      expect(c.y).toBeLessThanOrEqual(514);
+    }
+  });
+});
