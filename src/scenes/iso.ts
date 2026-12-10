@@ -37,11 +37,24 @@ export function isoOrigin(grid: Grid, area: { w: number; h: number }): Point {
   return { x: Math.round((area.w - left - right) / 2), y: Math.round((area.h - top - bottom) / 2) };
 }
 
-/** Size of a standing unit or prop above its tile's centre, for clicks and hiding. */
-const FIGURE = { half: 12, up: 26, down: 4 };
+export type Facing = 'south-east' | 'south-west' | 'north-west' | 'north-east';
 
-const inFigure = (point: Point, c: Point) =>
-  Math.abs(point.x - c.x) <= FIGURE.half && point.y - c.y >= -FIGURE.up && point.y - c.y <= FIGURE.down;
+/** The way a unit on `from` looks when it steps or aims at `to`. On screen, +x runs down to the right. */
+export function facingOf(from: Pos, to: Pos): Facing {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 'south-east' : 'north-west';
+  return dy > 0 ? 'south-west' : 'north-east';
+}
+
+/** Something standing on a tile; `tall` for a character sprite. */
+export type Standing = Pos & { tall?: boolean };
+
+/** Size of a standing unit or prop above its tile's centre, for clicks and hiding. */
+const FIGURE = { half: 12, up: 26, tallUp: 48, down: 4 };
+
+const inFigure = (point: Point, c: Point, tall?: boolean) =>
+  Math.abs(point.x - c.x) <= FIGURE.half && point.y - c.y >= -(tall ? FIGURE.tallUp : FIGURE.up) && point.y - c.y <= FIGURE.down;
 
 /** Inside a block's silhouette: top face or sides. */
 function inBlock(point: Point, c: Point, height: number) {
@@ -57,29 +70,33 @@ const solid = (grid: Grid) =>
     .flatMap((row, y) => row.map((t, x) => ({ x, y, t })))
     .filter(({ t }) => t.kind !== 'void')
     .sort((a, b) => b.x + b.y - (a.x + a.y));
-const has = (list: Pos[], x: number, y: number) => list.some((p) => p.x === x && p.y === y);
+const standing = (list: Standing[], x: number, y: number) => list.find((p) => p.x === x && p.y === y);
 
 /**
  * The tile at a screen point, or null. Figures in `occupied` win over blocks, so a unit
  * standing behind a tall block can still be clicked (it is drawn through it).
  */
-export function pickTile(grid: Grid, point: Point, origin: Point, occupied: Pos[] = []): Pos | null {
+export function pickTile(grid: Grid, point: Point, origin: Point, occupied: Standing[] = []): Pos | null {
   const tiles = solid(grid);
   const center = ({ x, y, t }: (typeof tiles)[number]) => isoCenter({ x, y }, t.height, origin);
-  const hit =
-    tiles.find((s) => has(occupied, s.x, s.y) && inFigure(point, center(s))) ?? tiles.find((s) => inBlock(point, center(s), s.t.height));
+  const onFigure = (s: (typeof tiles)[number]) => {
+    const who = standing(occupied, s.x, s.y);
+    return !!who && inFigure(point, center(s), who.tall);
+  };
+  const hit = tiles.find(onFigure) ?? tiles.find((s) => inBlock(point, center(s), s.t.height));
   return hit ? { x: hit.x, y: hit.y } : null;
 }
 
 /** Whether a good part of the figure on `p` is behind blocks or figures nearer the viewer. */
-export function isCovered(grid: Grid, p: Pos, origin: Point, occupied: Pos[]): boolean {
+export function isCovered(grid: Grid, p: Pos, origin: Point, occupied: Standing[]): boolean {
   const c = isoCenter(p, grid.heightAt(p), origin);
   const front = solid(grid).filter((s) => s.x + s.y > p.x + p.y);
   const samples = [-6, 0, 6].flatMap((dx) => [-22, -14, -6].map((dy) => ({ x: c.x + dx, y: c.y + dy })));
   const covered = samples.filter((point) =>
     front.some((s) => {
       const at = isoCenter(s, s.t.height, origin);
-      return inBlock(point, at, s.t.height) || (has(occupied, s.x, s.y) && inFigure(point, at));
+      const who = standing(occupied, s.x, s.y);
+      return inBlock(point, at, s.t.height) || (!!who && inFigure(point, at, who.tall));
     }),
   );
   return covered.length >= 3;

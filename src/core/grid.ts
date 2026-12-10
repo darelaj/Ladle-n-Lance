@@ -64,6 +64,18 @@ export class Grid {
     return out;
   }
 
+  /** The steps of a shortest walk, without `from` and ending on `to`; empty if there is none. */
+  path(from: Pos, to: Pos, blocked: Pos[]): Pos[] {
+    const left = this.distancesTo(to, blocked);
+    const out: Pos[] = [];
+    let at = from;
+    for (let n = left.get(key(from)) ?? 0; n > 0; n--) {
+      at = DIRS.map((d) => ({ x: at.x + d.x, y: at.y + d.y })).find((q) => this.canStep(at, q) && left.get(key(q)) === n - 1)!;
+      out.push(at);
+    }
+    return out;
+  }
+
   /** Tiles within `moves` steps (BFS, 4-directional), excluding the start. Blocked tiles can't be entered or crossed. */
   reachable(from: Pos, moves: number, blocked: Pos[]): Pos[] {
     const block = new Set(blocked.map(key));

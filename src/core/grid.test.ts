@@ -73,3 +73,15 @@ describe('heights', () => {
     expect(g.distancesTo({ x: 2, y: 0 }).get('0,0')).toBe(4);
   });
 });
+
+describe('walking path', () => {
+  const g = (rows: string[], h?: string[]) => parseMap(rows, { min: 1, max: 11 }, h);
+  test('lists each step from the start to the goal, around blocked tiles and walls', () => {
+    const path = g(['...', '...']).path({ x: 0, y: 0 }, { x: 2, y: 0 }, [{ x: 1, y: 0 }]);
+    expect(path).toEqual([{ x: 0, y: 1 }, { x: 1, y: 1 }, { x: 2, y: 1 }, { x: 2, y: 0 }]);
+    expect(g(['...', '...'], ['030', '000']).path({ x: 0, y: 0 }, { x: 2, y: 0 }, [])).toHaveLength(4);
+  });
+  test('is empty when there is no way', () => {
+    expect(g(['.#.']).path({ x: 0, y: 0 }, { x: 2, y: 0 }, [])).toEqual([]);
+  });
+});

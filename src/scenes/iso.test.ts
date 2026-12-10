@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseMap } from '../core/grid';
-import { isCovered, isoCenter, isoOrigin, pickTile } from './iso';
+import { facingOf, isCovered, isoCenter, isoOrigin, pickTile } from './iso';
 
 const o = { x: 0, y: 0 };
 const g = (rows: string[], h?: string[]) => parseMap(rows, { min: 1, max: 11 }, h);
@@ -49,5 +49,21 @@ describe('isometric projection', () => {
       expect(c.y).toBeGreaterThanOrEqual(16);
       expect(c.y).toBeLessThanOrEqual(514);
     }
+  });
+});
+
+describe('sprites on the board', () => {
+  test('faces the way it steps or aims', () => {
+    const at = { x: 3, y: 3 };
+    expect(facingOf(at, { x: 4, y: 3 })).toBe('south-east');
+    expect(facingOf(at, { x: 3, y: 4 })).toBe('south-west');
+    expect(facingOf(at, { x: 2, y: 3 })).toBe('north-west');
+    expect(facingOf(at, { x: 3, y: 1 })).toBe('north-east');
+  });
+  test('a tall figure can be clicked on its head', () => {
+    const grid = g(['...', '...', '...']);
+    const head = { x: 0, y: -10 };
+    expect(pickTile(grid, head, o, [{ x: 1, y: 1 }])).not.toEqual({ x: 1, y: 1 });
+    expect(pickTile(grid, head, o, [{ x: 1, y: 1, tall: true }])).toEqual({ x: 1, y: 1 });
   });
 });

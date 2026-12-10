@@ -30,6 +30,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 7 | Matematika isometrik | [x] | `scenes/iso.ts` (murni, dites): proyeksi, urutan gambar, klik petak dan figur. |
 | 8 | Combat isometrik | [x] | Seni sementara di `scenes/isoDraw.ts`; layar 960x540. Dicek di browser: pilih, sorotan, dorong dari tebing, menang, arena boss. Unit yang tertutup digambar tembus (`isCovered`) dan tetap bisa diklik; label papan hanya angka HP, nama muncul saat disorot/dipilih. |
 | 9 | Peta 12/14/16, layar penuh, UI HTML | [x] | Rancangan di `superpowers/specs/2026-12-10-fullscreen-ui-design.md`. Gerak party 4, musuh 3; bot greedy menang 36%. Menu dan HUD di `scenes/dom.ts` + `style.css`; kamera geser (drag) dan zoom bulat (scroll). Font Pixelify Sans (OFL) di `assets/fonts/`; angka dan kurung memakai font cadangan (`unicode-range`). |
+| 10 | Sprite Sally | [x] | `scenes/sprites.ts`: folder `assets/sprites/<id karakter atau jenis musuh>/{rotations,walk}/` otomatis menggantikan gambar sementara (4 arah serong; jalan hanya tenggara dan timur laut). Hanya gerak party yang dianimasikan; musuh dan dorongan masih melompat. Prompt seni di `docs/ART.md`. |
 
 ## Asumsi dan pertanyaan terbuka
 

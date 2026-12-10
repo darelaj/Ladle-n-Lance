@@ -1,0 +1,43 @@
+// Character art from assets/sprites/<who>/. A folder named after a character id or an enemy kind
+// replaces the placeholder drawing; nothing else needs to change.
+import Phaser from 'phaser';
+import type { Facing, Point } from './iso';
+
+const FILES = import.meta.glob('../../assets/sprites/*/{rotations,walk}/{south,north}-{east,west}.png', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+
+/** Where the feet are inside the 64x64 canvas; the walk frames sit higher than the standing ones. */
+const FEET = { stand: 60 / 64, walk: 54 / 64 };
+
+export function loadSprites(scene: Phaser.Scene) {
+  for (const [path, url] of Object.entries(FILES)) {
+    const [who, kind, file] = path.split('/').slice(-3);
+    const facing = file.replace('.png', '');
+    if (kind === 'walk') scene.load.spritesheet(`${who}:walk:${facing}`, url, { frameWidth: 64, frameHeight: 64 });
+    else scene.load.image(`${who}:${facing}`, url);
+  }
+}
+
+export const hasSprite = (scene: Phaser.Scene, who: string) => scene.textures.exists(`${who}:south-east`);
+
+export const standingSprite = (scene: Phaser.Scene, who: string, facing: Facing, at: Point) =>
+  scene.add.image(at.x, at.y + 2, `${who}:${facing}`).setOrigin(0.5, FEET.stand);
+
+export const walkingSprite = (scene: Phaser.Scene, who: string, at: Point) => scene.add.sprite(at.x, at.y + 2, `${who}:south-east`).setOrigin(0.5, FEET.walk);
+
+/** Plays the walk for a direction. Only the two rightward ones are drawn; the others are mirrored. */
+export function playWalk(sprite: Phaser.GameObjects.Sprite, who: string, facing: Facing) {
+  const drawn = facing.startsWith('south') ? 'south-east' : 'north-east';
+  const key = `${who}:walk:${drawn}`;
+  const scene = sprite.scene;
+  sprite.setFlipX(facing.endsWith('west'));
+  if (!scene.textures.exists(key)) {
+    sprite.setTexture(`${who}:${drawn}`).setOrigin(0.5, FEET.stand);
+    return;
+  }
+  if (!scene.anims.exists(key)) scene.anims.create({ key, frames: scene.anims.generateFrameNumbers(key, {}), frameRate: 10, repeat: -1 });
+  sprite.play(key, true);
+}

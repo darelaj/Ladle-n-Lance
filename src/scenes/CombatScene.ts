@@ -5,17 +5,21 @@ import type { Unit } from '../core/types';
 import { SKILLS } from '../data/classes';
 import { THEMES } from '../data/themes';
 import { button, el, meter, mount, panel } from './dom';
-import { depthOf, isCovered, isoBounds, isoCenter, isoOrigin, pickTile } from './iso';
-import type { Point } from './iso';
+import { depthOf, facingOf, isCovered, isoBounds, isoCenter, isoOrigin, pickTile } from './iso';
+import type { Facing, Point, Standing } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawProp, drawUnit } from './isoDraw';
 import { arrow, className, COLOR } from './ui';
 import { finishCombat, session } from './session';
+import { hasSprite, loadSprites, playWalk, standingSprite, walkingSprite } from './sprites';
 
 const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well']];
 /** Above every tile: highlight outlines, arrows and labels stay readable behind tall blocks. */
 const TOP = 1000;
 const MAX_ZOOM = 3;
 const DRAG_SLOP = 6;
+const STEP_MS = 160;
+/** Art is shared by every enemy of a kind: 'rat2' uses 'rat'. */
+const artOf = (u: Unit) => u.id.replace(/\d+$/, '');
 
 type Part = 'turn' | 'zoom' | 'info' | 'unit' | 'actions' | 'toast' | 'result';
 
@@ -32,6 +36,9 @@ export class CombatScene extends Phaser.Scene {
   /** Where the pointer went down on the board, and whether it has since moved far enough to be a drag. */
   private press: { x: number; y: number; dragged: boolean } | null = null;
   private finished = false;
+  private facing = new Map<string, Facing>();
+  /** The unit now walking; its own sprite is on the move and input waits. */
+  private walking: string | null = null;
 
   constructor() {
     super('combat');
@@ -41,6 +48,10 @@ export class CombatScene extends Phaser.Scene {
   private actionName = (mode: string) => BASE.find(([m]) => m === mode)?.[1] ?? SKILLS[mode]?.name ?? mode;
   private unitName = (u: Unit) =>
     session.run.roster.find((c) => c.id === u.id)?.name ?? u.id.replace(/^(\D+)(\d+)$/, (_, kind: string, n: string) => `${kind[0].toUpperCase()}${kind.slice(1)} ${n}`);
+
+  preload() {
+    loadSprites(this);
+  }
 
   create() {
     const run = session.run;
@@ -58,6 +69,8 @@ export class CombatScene extends Phaser.Scene {
     this.press = null;
     this.dynamic = [];
     this.finished = false;
+    this.facing = new Map();
+    this.walking = null;
     this.gfx = this.add.graphics().setDepth(TOP);
 
     const hud = mount(this, 'hud');
@@ -126,8 +139,38 @@ export class CombatScene extends Phaser.Scene {
   }
 
   /** Tiles with something standing on them. */
-  private occupied(): Pos[] {
-    return [...this.combat.order().map((u) => u.pos), ...this.combat.props.map((p) => p.pos)];
+  private occupied(): Standing[] {
+    return [
+      ...this.combat.order().map((u) => ({ ...u.pos, tall: hasSprite(this, artOf(u)) })),
+      ...this.combat.props.map((p) => p.pos),
+    ];
+  }
+
+  private facingFor(u: Unit): Facing {
+    // The party starts on the left looking right, the enemies the other way round.
+    return this.facing.get(u.id) ?? (u.side === 'party' ? 'south-east' : 'north-west');
+  }
+
+  /** Slide the unit's sprite along its steps, then draw the board as it now is. */
+  private walk(u: Unit, from: Pos, path: Pos[]) {
+    this.walking = u.id;
+    const who = artOf(u);
+    const sprite = walkingSprite(this, who, this.center(from));
+    const step = (i: number, at: Pos) => {
+      if (i === path.length) {
+        sprite.destroy();
+        this.walking = null;
+        this.render();
+        return;
+      }
+      const next = path[i];
+      const facing = facingOf(at, next);
+      this.facing.set(u.id, facing);
+      playWalk(sprite.setDepth(Math.max(depthOf(at, 2), depthOf(next, 2))), who, facing);
+      const to = this.center(next);
+      this.tweens.add({ targets: sprite, x: to.x, y: to.y + 2, duration: STEP_MS, onComplete: () => step(i + 1, next) });
+    };
+    step(0, from);
   }
 
   private tileAt(pointer: Phaser.Input.Pointer): Pos | null {
@@ -151,7 +194,7 @@ export class CombatScene extends Phaser.Scene {
   }
 
   private endTurn() {
-    if (this.combat.outcome() !== 'ongoing') return;
+    if (this.walking || this.combat.outcome() !== 'ongoing') return;
     this.combat.endPartyTurn();
     this.mode = 'move';
     if (this.selected && !this.combat.order().some((u) => u.id === this.selected)) this.selected = null;
@@ -161,20 +204,26 @@ export class CombatScene extends Phaser.Scene {
 
   private onTile(pointer: Phaser.Input.Pointer) {
     const c = this.combat;
-    if (c.outcome() !== 'ongoing') return;
+    if (this.walking || c.outcome() !== 'ongoing') return;
     const t = this.tileAt(pointer);
     if (!t) return;
     const here = c.at(t);
     if (this.selected && this.mode !== 'move') {
+      const actor = c.order().find((u) => u.id === this.selected);
       const r = c.act(this.selected, this.mode, t);
+      if (r.ok && actor && (actor.pos.x !== t.x || actor.pos.y !== t.y)) this.facing.set(actor.id, facingOf(actor.pos, t));
       this.message = r.ok ? `${this.actionName(this.mode)}!` : `Can't: ${r.error}`;
       if (r.ok) this.mode = 'move';
     } else if (here && here.side === 'party') {
       this.selected = here.id;
       this.message = '';
     } else if (this.selected) {
+      const mover = c.order().find((u) => u.id === this.selected);
+      const from = mover && { ...mover.pos };
+      const others = [...c.order().filter((u) => u !== mover).map((u) => u.pos), ...c.props.map((p) => p.pos)];
       const r = c.move(this.selected, t);
       this.message = r.ok ? '' : `Can't: ${r.error}`;
+      if (r.ok && mover && from && hasSprite(this, artOf(mover))) this.walk(mover, from, c.grid.path(from, t, others));
     }
     this.render();
   }
@@ -237,11 +286,22 @@ export class CombatScene extends Phaser.Scene {
       const at = this.center(u.pos);
       const done = u.side === 'party' && u.moved && u.acted;
       const color = u.side === 'party' ? COLOR.party : COLOR.enemy;
-      drawUnit(layer(u.pos, 2), at, color, done ? 0.5 : 1);
-      if (isCovered(c.grid, u.pos, this.origin, occupied)) drawGhost(g, at, color);
+      if (u.id === this.walking) return;
+      const covered = isCovered(c.grid, u.pos, this.origin, occupied);
+      const who = artOf(u);
+      const art = hasSprite(this, who);
+      if (art) {
+        layer(u.pos, 2).fillStyle(0x000000, 0.35).fillEllipse(at.x, at.y + 1, 26, 12);
+        const draw = (depth: number, alpha: number) => this.dynamic.push(standingSprite(this, who, this.facingFor(u), at).setDepth(depth).setAlpha(alpha));
+        draw(depthOf(u.pos, 3), done ? 0.5 : 1);
+        if (covered) draw(TOP, 0.45);
+      } else {
+        drawUnit(layer(u.pos, 2), at, color, done ? 0.5 : 1);
+        if (covered) drawGhost(g, at, color);
+      }
       // Just the HP by default, so labels do not cover the units behind; the name on hover or selection.
       const focus = u.id === this.selected || (this.hovered?.x === u.pos.x && this.hovered?.y === u.pos.y);
-      label(at.x, at.y - 37, focus ? `${this.unitName(u)} ${u.hp}` : `${u.hp}`, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
+      label(at.x, at.y - (art ? 58 : 37), focus ? `${this.unitName(u)} ${u.hp}` : `${u.hp}`, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
     });
   }
 
