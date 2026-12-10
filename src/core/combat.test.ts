@@ -277,3 +277,10 @@ describe('height advantage', () => {
     expect(checkEffect(c, c.units[0], { kind: 'attack', dmg: 1 }, { x: 3, y: 0 })).not.toBeNull();
   });
 });
+
+test('an enemy walks around a cliff instead of waiting under it', () => {
+  const g = parseMap(['.....', '.....', '.....'], { min: 1, max: 11 }, ['00300', '00300', '00000']);
+  const c = createCombat(g, [u('a', 'party', 0, 0), u('e', 'enemy', 4, 0)]);
+  for (let i = 0; i < 6; i++) c.endPartyTurn();
+  expect(hp(c, 'a')).toBeLessThan(10);
+});

@@ -184,10 +184,16 @@ export class Combat {
       e.prone = false; // spends the turn getting up
       return;
     }
-    const blocked = this.blockers(e);
+    // Walking distance, not straight-line, so cliffs are walked around.
+    const path = this.grid.distancesTo(target, this.props.map((p) => p.pos));
+    const score = (p: Pos) => [dist(p, target) === 1 ? 0 : 1, path.get(`${p.x},${p.y}`) ?? Infinity, dist(p, target)];
+    const better = (a: number[], b: number[]) => {
+      const i = a.findIndex((v, n) => v !== b[n]);
+      return i >= 0 && a[i] < b[i];
+    };
     let best = e.pos;
-    for (const p of this.grid.reachable(e.pos, e.move ?? balance.enemyMoveRange, blocked)) {
-      if (dist(p, target) < dist(best, target)) best = p;
+    for (const p of this.grid.reachable(e.pos, e.move ?? balance.enemyMoveRange, this.blockers(e))) {
+      if (better(score(p), score(best))) best = p;
     }
     e.pos = { ...best };
     const victim = this.at(target);
