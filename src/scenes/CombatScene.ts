@@ -141,7 +141,7 @@ export class CombatScene extends Phaser.Scene {
   /** Tiles with something standing on them. */
   private occupied(): Standing[] {
     return [
-      ...this.combat.order().map((u) => ({ ...u.pos, tall: hasSprite(this, artOf(u)) })),
+      ...this.combat.order().map((u) => ({ ...u.pos, tall: hasSprite(this, artOf(u)) && artOf(u) !== 'rat' })),
       ...this.combat.props.map((p) => p.pos),
     ];
   }
@@ -301,7 +301,7 @@ export class CombatScene extends Phaser.Scene {
       }
       // Just the HP by default, so labels do not cover the units behind; the name on hover or selection.
       const focus = u.id === this.selected || (this.hovered?.x === u.pos.x && this.hovered?.y === u.pos.y);
-      label(at.x, at.y - (art ? 58 : 37), focus ? `${this.unitName(u)} ${u.hp}` : `${u.hp}`, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
+      label(at.x, at.y - (art ? (who === 'rat' ? 42 : 58) : 37), focus ? `${this.unitName(u)} ${u.hp}` : `${u.hp}`, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
     });
   }
 

@@ -9,8 +9,8 @@ const FILES = import.meta.glob('../../assets/sprites/*/{rotations,walk}/{south,n
   import: 'default',
 }) as Record<string, string>;
 
-/** Where the feet are inside the 64x64 canvas; the walk frames sit higher than the standing ones. */
-const FEET = { stand: 60 / 64, walk: 54 / 64 };
+/** Where the feet are inside the 64x64 canvas; standing art touches the bottom, the walk frames sit higher. */
+const FEET = { stand: 1, walk: 54 / 64 };
 
 export function loadSprites(scene: Phaser.Scene) {
   for (const [path, url] of Object.entries(FILES)) {

@@ -1,6 +1,6 @@
 # Seni: sprite karakter dan musuh
 
-Gaya acuan (dipilih pemilik, 2026-12-11): lembar Bob (`assets/source/bob/gemini-sheet.webp`), pixel besar. Karakter sekitar 28 pixel asli (pitch lembar Bob 10,5), ditampilkan 2× supaya tingginya sekitar 56 pixel di petak 64×32. Lembar Sally yang lama bergaya lain dan akan diganti.
+Gaya acuan (dipilih pemilik, 2026-12-11): lembar Bob (`assets/source/bob/gemini-sheet.webp`), pixel besar. Karakter sekitar 28 pixel asli (pitch lembar Bob 10,5), ditampilkan 2× supaya tingginya sekitar 56 pixel di petak 64×32. Semua karakter dan musuh sudah punya sprite (lihat `assets/README.md`); hasil Gemini ternyata pixelnya lebih halus (sekitar 60 pixel tinggi, ditampilkan 1×), kecuali tikus.
 
 ## Cara membuat satu lembar
 
