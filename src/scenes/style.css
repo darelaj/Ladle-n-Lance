@@ -21,7 +21,8 @@
 }
 
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); }
-body { font-family: 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif; }
+/* No ligatures: Pixelify's joined "fi" reads like an "A" ("Start fight" looked like "Start Aght"). */
+body { font-family: 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif; font-variant-ligatures: none; }
 #game { position: fixed; inset: 0; }
 #ui, .fullscreen {
   color: var(--paper);
