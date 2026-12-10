@@ -20,15 +20,27 @@ const unique = (c: ReturnType<typeof mk>) => {
 const E = { x: 1, y: 0 };
 
 describe('push', () => {
-  test('stops at the last legal tile at the map edge', () => {
+  test('a unit shoved past the map edge falls and dies', () => {
     const c = mk(['.....'], [u('e', 'enemy', 3, 0), u('a', 'party', 0, 0)]);
     push(c, 'e', E, 5);
-    expect(pos(c, 'e')).toEqual({ x: 4, y: 0 });
+    expect(c.order().map((x) => x.id)).toEqual(['a']);
+    expect(c.outcome()).toBe('won');
   });
-  test('stops before a void tile', () => {
-    const c = mk(['..#..'], [u('e', 'enemy', 0, 0), u('a', 'party', 4, 0)]);
+  test('a unit shoved into a void falls and dies, whatever its HP', () => {
+    const c = mk(['..#..'], [u('e', 'enemy', 0, 0, 70), u('a', 'party', 4, 0)]);
     push(c, 'e', E, 3);
+    expect(c.order().map((x) => x.id)).toEqual(['a']);
+  });
+  test('stopping right beside a void is safe', () => {
+    const c = mk(['..#..'], [u('e', 'enemy', 0, 0), u('a', 'party', 4, 0)]);
+    push(c, 'e', E, 1);
     expect(pos(c, 'e')).toEqual({ x: 1, y: 0 });
+    expect(c.order()).toHaveLength(2);
+  });
+  test('pulling a unit across a void drops it in', () => {
+    const c = mk(['..#..'], [u('e', 'enemy', 3, 0), u('a', 'party', 0, 0)]);
+    pull(c, 'e', { x: 0, y: 0 }, 2);
+    expect(c.order().map((x) => x.id)).toEqual(['a']);
   });
   test('never stacks on another unit or a prop', () => {
     const c = mk(['......'], [u('e', 'enemy', 0, 0), u('a', 'party', 3, 0)], [{ id: 'p', kind: 'barrel', pos: { x: 5, y: 0 } }]);

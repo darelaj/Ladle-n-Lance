@@ -34,3 +34,4 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 ## Asumsi dan pertanyaan terbuka
 
 - Task 2: tes dan implementasi ditulis bersamaan, langkah "FAIL dulu" dilewati.
+- Void: unit yang didorong atau ditarik ke petak kosong, termasuk melewati tepi peta, langsung mati. Berlaku untuk semua unit (party juga), boss tidak kebal.

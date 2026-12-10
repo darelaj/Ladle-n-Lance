@@ -4,14 +4,19 @@ import { balance } from '../data/balance';
 
 const sign = (n: number) => Math.sign(n);
 
-/** Slide a unit step by step; it stops at the last free tile (map edge, void, higher ground, unit or prop in the way). Drops can hurt. */
+/** Slide a unit step by step. Higher ground, a unit or a prop stops it; drops can hurt; a void or the map edge kills. */
 function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number) {
   const u = c.order().find((x) => x.id === id);
   if (!u) return;
   for (let i = 0; i < steps; i++) {
     const s = stepOf(u.pos);
     const next = { x: u.pos.x + s.x, y: u.pos.y + s.y };
-    if ((s.x === 0 && s.y === 0) || !c.isFree(next)) break;
+    if (s.x === 0 && s.y === 0) break;
+    if (!c.grid.passable(next)) {
+      c.damage(u, u.hp);
+      return;
+    }
+    if (!c.isFree(next)) break;
     const drop = c.grid.heightAt(u.pos) - c.grid.heightAt(next);
     if (drop < 0) break;
     u.pos = next;
