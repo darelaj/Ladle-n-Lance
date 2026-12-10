@@ -9,14 +9,14 @@ const FILES = import.meta.glob('../../assets/sprites/*/{rotations,walk}/{south,n
   import: 'default',
 }) as Record<string, string>;
 
-/** Where the feet are inside the 64x64 canvas; standing art touches the bottom, the walk frames sit higher. */
-const FEET = { stand: 1, walk: 54 / 64 };
+/** Where the feet are: at the bottom of the 64x64 standing art, row 69 of the 80x80 walk frames. */
+const FEET = { stand: 1, walk: 69 / 80 };
 
 export function loadSprites(scene: Phaser.Scene) {
   for (const [path, url] of Object.entries(FILES)) {
     const [who, kind, file] = path.split('/').slice(-3);
     const facing = file.replace('.png', '');
-    if (kind === 'walk') scene.load.spritesheet(`${who}:walk:${facing}`, url, { frameWidth: 64, frameHeight: 64 });
+    if (kind === 'walk') scene.load.spritesheet(`${who}:walk:${facing}`, url, { frameWidth: 80, frameHeight: 80 });
     else scene.load.image(`${who}:${facing}`, url);
   }
 }
