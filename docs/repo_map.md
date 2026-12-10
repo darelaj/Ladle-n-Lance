@@ -11,3 +11,4 @@ Perbarui saat ada berkas atau folder baru.
 | `docs/plan.md` | Rencana pengerjaan versi 1 (Task 1-10). |
 | `docs/spec.md` | Ringkasan rancangan game. |
 | `docs/PROGRESS.md` | Status task dan catatan serah terima. |
+| `docs/superpowers/` | Rancangan (`specs/`) dan rencana task (`plans/`) untuk v2. |

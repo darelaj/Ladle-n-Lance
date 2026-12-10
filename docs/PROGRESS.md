@@ -15,6 +15,20 @@ Perbarui setelah tiap task. Catatan singkat untuk agent berikutnya, bukan lapora
 | 9 | Penguasaan class dan simpan progres | [x] | Penguasaan per karakter per class (`Character.classWins`, `mastered`); ambang = `effectiveStats.masteryWins` (5, Bakat menurunkannya). Penguasaan pertama = +1 poin universal ke karakter itu. `recordWinners(meta, run)` menghitung hanya `run.lastWinners` (yang tumbang tidak). `endRun`: 1 poin universal per 3 kemenangan, hanya sekali (`run.settled`) dan hanya bila run selesai. `setPermanent(meta, charId, classId)` perlu class yang sudah dikuasai karakter itu. Simpanan: `serialize/load` (versi 1, validasi ketat: apa pun yang rusak/versi lain/tidak masuk akal = `newMeta()`), `readSave/writeSave` memakai localStorage kunci `ladle-n-lance-save` dan tidak pernah melempar galat. `session.finishCombat` menyelesaikan combat, membayar akhir run, menyimpan; simpanan juga ditulis setelah rekrut dan belanja poin. Run yang sedang jalan tidak dipulihkan saat muat ulang (hanya meta; progres combat yang sudah selesai tetap tersimpan). Layar awal baru (TitleScene): daftar anggota, progres penguasaan, belanja poin universal, class permanen, mulai run, hapus simpanan (dua klik). Dicoba di browser: lima kemenangan -> dikuasai, muat ulang -> bertahan, belanja poin, simpanan rusak -> game baru. Belum dicoba manual: ganti class permanen lewat tombol dan layar KALAH. |
 | 10 | Putaran main dan penyeimbangan | [x] | `src/core/sim.test.ts`: `playRun(seed, policy)` memainkan run penuh (camp: gear/skill/ganti class acak; rekrut acak; combat dengan kebijakan `random` atau `greedy`). 200 seed acak: tanpa crash, unit bertumpuk, atau unit di luar peta. Penyeimbangan lewat data musuh (src/data/enemies.ts: thug 20hp/+4, brute 40hp/+6, boss 70hp/+5, rat 6hp/0); bot serakah menang ~76%, bot acak 0%. Tes menjaga win rate serakah antara 5% dan 95%. BELUM dilakukan: satu run penuh dimainkan manusia di browser (panjang run 15-20 menit, class lemah/kuat, serunya Fisherman via air) - perlu dicoba pemilik; angka musuh disetel dari bot, bukan dari rasa bermain. Fitur belum berefek: nyali/resist, wajan reflect, sifat (trait). |
 
+## v2 (rencana: `docs/superpowers/plans/2026-12-10-v2-fase1-2-tinggi-isometrik.md`)
+
+Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
+
+| Task | Isi | Selesai | Catatan |
+| --- | --- | --- | --- |
+| 1 | Tinggi di Grid | [ ] | |
+| 2 | Dorong, tarik, dan jatuh | [ ] | |
+| 3 | Bonus damage dan jangkauan dari tinggi | [ ] | |
+| 4 | Musuh mencari jalan | [ ] | |
+| 5 | Peta bertinggi dan penyeimbangan | [ ] | |
+| 6 | Matematika isometrik | [ ] | |
+| 7 | Combat isometrik | [ ] | |
+
 ## Asumsi dan pertanyaan terbuka
 
 - Task 2: tes dan implementasi ditulis bersamaan, langkah "FAIL dulu" dilewati.
