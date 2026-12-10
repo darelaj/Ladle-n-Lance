@@ -1,18 +1,24 @@
 import type { Combat } from './combat';
 import type { Pos } from './grid';
+import { balance } from '../data/balance';
 
 const sign = (n: number) => Math.sign(n);
 
-/** Slide a unit step by step; it stops at the last free tile (map edge, void, unit or prop in the way). */
+/** Slide a unit step by step; it stops at the last free tile (map edge, void, higher ground, unit or prop in the way). Drops can hurt. */
 function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number) {
   const u = c.order().find((x) => x.id === id);
   if (!u) return;
   for (let i = 0; i < steps; i++) {
     const s = stepOf(u.pos);
     const next = { x: u.pos.x + s.x, y: u.pos.y + s.y };
-    if ((s.x === 0 && s.y === 0) || !c.isFree(next)) return;
+    if ((s.x === 0 && s.y === 0) || !c.isFree(next)) break;
+    const drop = c.grid.heightAt(u.pos) - c.grid.heightAt(next);
+    if (drop < 0) break;
     u.pos = next;
+    if (drop > balance.safeDrop) c.damage(u, (drop - balance.safeDrop) * balance.fallDamage);
+    if (u.hp === 0) break;
   }
+  if (c.grid.tiles[u.pos.y][u.pos.x].kind === 'water') u.wet = true;
 }
 
 /** Push along `dir` (a unit vector). A unit that starts on a slick tile slides one tile extra. */

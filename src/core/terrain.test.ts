@@ -110,3 +110,31 @@ describe('tide', () => {
     expect(c.warnings).toEqual([{ x: 2, y: 0 }]);
   });
 });
+
+describe('forced movement and heights', () => {
+  const shove = (rows: string, heights: string, hp = 10) => {
+    const c = createCombat(parseMap([rows], { min: 1, max: 11 }, [heights]), [u('a', 'party', 0, 0), u('e', 'enemy', 1, 0, hp)]);
+    c.act('a', 'push', { x: 1, y: 0 });
+    return { c, e: c.units[1] };
+  };
+
+  test('falling 2 levels hurts and the slide goes on', () => {
+    const { e } = shove('....', '2200');
+    expect([e.pos.x, e.hp]).toEqual([3, 8]);
+  });
+  test('a 1 level drop is free', () => {
+    const { e } = shove('....', '1100');
+    expect([e.pos.x, e.hp]).toEqual([3, 10]);
+  });
+  test('cannot be pushed uphill', () => {
+    expect(shove('...', '001').e.pos.x).toBe(1);
+  });
+  test('dying from a fall stops the slide and frees the tile', () => {
+    const { c, e } = shove('....', '3300', 3);
+    expect([e.pos.x, e.hp]).toEqual([2, 0]);
+    expect(c.isFree({ x: 2, y: 0 })).toBe(true);
+  });
+  test('ending on water makes the unit wet', () => {
+    expect(shove('...~', '0000').e.wet).toBe(true);
+  });
+});

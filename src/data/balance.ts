@@ -16,4 +16,7 @@ export const balance = {
   /** Levels a unit can walk up / down in one step. */
   jumpUp: 1,
   jumpDown: 2,
+  /** Pushed or pulled further down than this, a unit takes fallDamage per extra level. */
+  safeDrop: 1,
+  fallDamage: 2,
 };
