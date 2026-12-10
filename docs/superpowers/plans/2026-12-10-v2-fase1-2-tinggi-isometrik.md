@@ -25,7 +25,7 @@
 - Musuh terhalang tebing harus memutar, tidak diam menempel di bawahnya (tes di Task 4).
 - Klik pada sisi balok tinggi memilih balok itu, bukan petak tersembunyi di belakangnya (Task 7).
 - Unit yang tumbang karena jatuh di tengah dorongan: berhenti, petaknya jadi bebas (Task 2).
-- Peta acak untuk seed apa pun: tidak ada petak terkurung, dan sumur/air/kotor selalu ada sehingga semua class bisa ditemukan (Task 5).
+- Peta acak untuk seed apa pun: tidak ada petak terkurung dan generator tidak pernah melempar galat (Task 5).
 - Petak target atau niat musuh di belakang balok tinggi tetap terlihat (pemeriksaan browser di Task 8).
 
 ## Aturan tinggi (angka awal)
@@ -216,18 +216,18 @@ test('an enemy walks around a cliff instead of waiting under it', () => {
 - Consumes: `parseMap(rows, undefined, heights)`, `grid.reachable`, `grid.distancesTo`.
 - Produces:
   - `makeRng(seed: number): () => number` (mulberry32, sama seperti `rng` di `sim.test.ts`, nilai 0..1)
-  - `type Theme = { name: string; color: number; voids: number; water: number; slick: number; dirty: number; hills: number; maxHeight: number; barrels: number; buckets: number }` (voids/water/slick/dirty = bagian dari jumlah petak) dan `THEMES: Record<'alley'|'docks'|'rooftops'|'kitchen', Theme>`
+  - `type Theme = { name: string; color: number; voids: number; water: number; slick: number; dirty: number; hills: number; maxHeight: number; barrels: number; buckets: number; wellChance: number }` (voids/water/slick/dirty = bagian dari jumlah petak; wellChance = peluang peta punya satu sumur) dan `THEMES: Record<'alley'|'docks'|'rooftops'|'kitchen', Theme>`
   - `type GeneratedMap = { rows: string[]; heights: string[]; props: { kind: 'bucket'|'barrel'; x: number; y: number }[] }`
   - `generateMap(theme: Theme, size: 7|9|11, rng: () => number, boss?: boolean): GeneratedMap`
 
-Angka awal tema (`name`, `color`, voids, water, slick, dirty, hills, maxHeight, barrels, buckets):
+Angka awal tema (`name`, `color`, voids, water, slick, dirty, hills, maxHeight, barrels, buckets, wellChance):
 
 | id | nilai |
 |---|---|
-| alley | 'Back Alley', 0x4a4f57, .10, .03, .02, .08, 1, 2, 3, 1 |
-| docks | 'Flooded Docks', 0x5a4a3a, .06, .22, .06, 0, 1, 1, 1, 2 |
-| rooftops | 'Rooftops', 0x7a4a44, .12, 0, .03, .02, 3, 3, 2, 1 |
-| kitchen | 'Market Kitchen', 0x8a7a5a, .05, .04, .14, .12, 1, 1, 1, 2 |
+| alley | 'Back Alley', 0x4a4f57, .10, .03, .02, .08, 1, 2, 3, 1, .5 |
+| docks | 'Flooded Docks', 0x5a4a3a, .06, .22, .06, 0, 1, 1, 1, 2, .2 |
+| rooftops | 'Rooftops', 0x7a4a44, .12, 0, .03, .02, 3, 3, 2, 1, .2 |
+| kitchen | 'Market Kitchen', 0x8a7a5a, .05, .04, .14, .12, 1, 1, 1, 2, .8 |
 
 - [ ] **Step 1: Tulis tes yang gagal**
 
@@ -252,10 +252,6 @@ test.each(Object.keys(THEMES) as (keyof typeof THEMES)[])('%s: every seed is pla
     const open = g.tiles.flat().filter((t) => t.kind !== 'void').length - props.length;
     expect(g.reachable(g.spawns.party[0], 999, props)).toHaveLength(open - 1);
     expect(g.distancesTo(g.spawns.party[0], props).size).toBeGreaterThanOrEqual(open - 1);
-    // class discovery needs these on every map
-    expect(count(g, 'well')).toBeGreaterThanOrEqual(1);
-    expect(count(g, 'water')).toBeGreaterThanOrEqual(2);
-    expect(count(g, 'dirty')).toBeGreaterThanOrEqual(2);
     const taken = [...g.spawns.party, ...g.spawns.enemy, ...props];
     expect(new Set(taken.map((p) => `${p.x},${p.y}`)).size).toBe(taken.length);
     expect(props.every((p) => g.passable(p))).toBe(true);
@@ -285,7 +281,7 @@ test('the boss arena puts the first enemy spawn on a dais', () => {
 ```
 
 - [ ] **Step 2:** `npx vitest run src/core/mapgen.test.ts` → FAIL.
-- [ ] **Step 3: Implementasikan.** Urutan: lantai rata; spawn party di kolom 0-1 dan spawn musuh (5) di dua kolom paling kanan, tinggi 0; `hills` persegi 2x2 atau 3x3 di bagian tengah dengan tinggi 1..`maxHeight`, masing-masing diberi satu tangga (h-1 sampai 1) ke satu arah supaya puncaknya bisa dinaiki; lalu void, 1 sumur, air (bergerombol), kotor, licin pada petak tinggi 0 yang kosong; lalu benda. Jumlah tiap jenis = `round(bagian * size * size)` dengan minimum 2 untuk air dan kotor. Bila hasil tidak lolos syarat "semua petak terjangkau bolak-balik", ulangi (maksimal 50 kali), terakhir kembalikan peta rata berisi minimum wajib sehingga fungsi tidak pernah melempar galat. Arena boss: kolom 9 tinggi 1 dan kolom 10 tinggi 2 pada baris 3-7; spawn musuh pertama di (10, 3), sisanya di baris bawahnya.
+- [ ] **Step 3: Implementasikan.** Urutan: lantai rata; spawn party di kolom 0-1 dan spawn musuh (5) di dua kolom paling kanan, tinggi 0; `hills` persegi 2x2 atau 3x3 di bagian tengah dengan tinggi 1..`maxHeight`, masing-masing diberi satu tangga (h-1 sampai 1) ke satu arah supaya puncaknya bisa dinaiki; lalu void, sumur (sesuai `wellChance`), air (bergerombol), kotor, licin pada petak tinggi 0 yang kosong; lalu benda. Jumlah tiap jenis = `round(bagian * size * size)`, tanpa minimum. Bila hasil tidak lolos syarat "semua petak terjangkau bolak-balik", ulangi (maksimal 50 kali), terakhir kembalikan peta lantai rata sehingga fungsi tidak pernah melempar galat. Arena boss: kolom 9 tinggi 1 dan kolom 10 tinggi 2 pada baris 3-7; spawn musuh pertama di (10, 3), sisanya di baris bawahnya.
 - [ ] **Step 4:** `npx vitest run src/core/mapgen.test.ts` → PASS.
 - [ ] **Step 5:** Commit `feat: seeded themed map generator`.
 

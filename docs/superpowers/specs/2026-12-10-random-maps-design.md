@@ -15,7 +15,6 @@ Editor peta, suasana baru di luar empat itu, menyimpan run yang sedang berjalan.
 
 ## Anti-tujuan
 - Peta dengan petak atau spawn yang terkurung.
-- Suasana yang membuat class tertentu tidak bisa ditemukan.
 - Suasana yang hanya beda warna, tanpa beda cara bermain.
 
 ## Batasan
@@ -29,7 +28,7 @@ Generator murni TypeScript di `src/core`, angka suasana di `src/data`. Seed yang
 | C. Potongan buatan tangan disambung | Sambungan tinggi dan air sering janggal di peta kecil |
 
 ## Keputusan saya (boleh dikoreksi)
-- Tiap peta minimal punya 1 sumur, 2 petak air, dan 2 petak kotor, apa pun suasananya, supaya semua class tetap bisa ditemukan.
+- Isi peta bebas mengikuti suasana: tidak ada jumlah minimum sumur, air, atau petak kotor (keputusan pemilik). Sebagian class mungkin baru bisa ditemukan di run dengan suasana lain.
 - Arena boss selalu punya panggung tinggi di sisi musuh; sekelilingnya diacak.
 - Balok seni awal untuk Back Alley dan Flooded Docks; dua suasana lain sementara dibedakan lewat warna dan susunan.
 
