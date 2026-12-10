@@ -82,4 +82,12 @@ describe('saves from before the English names', () => {
     const got = load(serialize(old(['joko', 'Joko'], ['jack', 'Jack'])));
     expect(got.roster.map((c) => c.id)).toEqual(['joko', 'jack']);
   });
+
+  test('get English traits, also when the name was already updated', () => {
+    const meta = old(['sally', 'Sally'], ['bimo', 'Bimo'], ['dewi', 'Dewi']);
+    meta.roster[0].trait = 'takut air';
+    meta.roster[1].trait = 'rakus';
+    meta.roster[2].trait = 'ceroboh';
+    expect(load(serialize(meta)).roster.map((c) => c.trait)).toEqual(['afraid of water', 'glutton', 'careless']);
+  });
 });

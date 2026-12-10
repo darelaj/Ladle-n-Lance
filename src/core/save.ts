@@ -43,12 +43,19 @@ function validMeta(m: unknown): m is Meta {
 
 // Characters were renamed after the first release; older saves still use these ids.
 const RENAMED: Record<string, string> = { sari: 'sally', bimo: 'bob', dewi: 'daisy', joko: 'jack', rina: 'rita', tono: 'tom', mira: 'mia' };
+// Traits are stored in the save too, so the first release's Indonesian ones need translating.
+const OLD_TRAITS: Record<string, string> = {
+  'takut air': 'afraid of water', rakus: 'glutton', ceroboh: 'careless', pemalas: 'lazy',
+  pemberani: 'brave', 'cepat bosan': 'easily bored', teliti: 'meticulous',
+};
 
-/** Moves old characters to their new id and name, unless the save already has the new one. */
+/** Translates old traits, and moves old characters to their new id and name unless the save already has the new one. */
 function renameOld(data: unknown): void {
   if (!isObj(data) || !Array.isArray(data.roster)) return;
   const roster = data.roster.filter(isObj);
   for (const c of roster) {
+    const trait = String(c.trait);
+    if (Object.hasOwn(OLD_TRAITS, trait)) c.trait = OLD_TRAITS[trait];
     const id = String(c.id);
     const next = Object.hasOwn(RENAMED, id) ? RENAMED[id] : undefined;
     if (!next || roster.some((o) => o.id === next)) continue;
