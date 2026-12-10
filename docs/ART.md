@@ -1,42 +1,45 @@
 # Seni: sprite karakter dan musuh
 
-Gaya acuan: lembar Sally (`assets/source/sally/gemini-sheet.webp`). Petak game 64×32; sprite berada di kanvas 64×64.
+Gaya acuan (dipilih pemilik, 2026-12-11): lembar Bob (`assets/source/bob/gemini-sheet.webp`), pixel besar. Karakter sekitar 28 pixel asli (pitch lembar Bob 10,5), ditampilkan 2× supaya tingginya sekitar 56 pixel di petak 64×32. Lembar Sally yang lama bergaya lain dan akan diganti.
 
 ## Cara membuat satu lembar
 
-1. Di Gemini web, **lampirkan lembar Sally** sebagai acuan gaya.
-2. Tempel **prompt dasar**, lalu ganti `[CHARACTER]` dan `[SIZE]` dengan blok karakter di bawah. Satu karakter per percakapan.
+1. Di Gemini web, **lampirkan lembar Bob** sebagai acuan gaya.
+2. Tempel **prompt dasar**, lalu ganti `[CHARACTER]`, `[SIZE]`, dan `[HELD]` dengan blok karakter di bawah. Satu karakter per percakapan.
 3. Periksa hasilnya (daftar di bawah). Kalau meleset, minta perbaikan di percakapan yang sama.
-4. Unduh ukuran penuh dan simpan sebagai `assets/source/<nama>/gemini-sheet.webp` (atau `.png`). Nama folder huruf kecil: `bob`, `daisy`, `jack`, `rita`, `tom`, `mia`, `rat`, `thug`, `brute`, `boss`.
+4. Unduh ukuran penuh dan simpan sebagai `assets/source/<nama>/gemini-sheet.webp` (atau `.png`). Nama folder huruf kecil: `sally`, `daisy`, `jack`, `rita`, `tom`, `mia`, `rat`, `thug`, `brute`, `boss` (`bob` sudah ada). Untuk Sally, simpan sebagai `gemini-sheet-v2.webp`.
 
 ## Prompt dasar
 
 ```text
-Create a pixel art character sprite sheet in exactly the same art style as the attached reference sheet: same pixel size, same dark coloured outline, same soft three-step shading, same chibi proportions, same slightly-from-above camera used in isometric tactics games. The attached image is only a style reference. Draw a different, original character:
+Using the attached sprite sheet as the exact style reference, make a new sprite sheet of a different, original character in the identical style: low-resolution chunky pixel art where every art pixel is a large clean square, thick near-black outline, flat colours with a single darker shade, tiny dark dot eyes, small pink cheek pixels, simple shapes with no fine detail.
 
-[CHARACTER]
+CHARACTER: [CHARACTER]
 
-Layout: one wide 2:1 image, a plain 4 columns x 2 rows grid of eight views of this one character, on a pure white (#FFFFFF) background.
-Row 1, left to right: facing front (south), front-right (south-east), right (east), back-right (north-east).
-Row 2, left to right: facing back (north), back-left (north-west), left (west), front-left (south-west).
+Layout, same as the reference: one wide 16:9 image, pure white (#FFFFFF) background, 4 columns x 2 rows, the same character eight times.
+Row 1: front, front turned right, side facing right, back turned right.
+Row 2: back, back turned LEFT (ear and cheek visible on the left side of the head), side facing left, front turned left.
 
 Rules:
 - [SIZE]
-- Identical design, colours and size in all eight views, standing still, feet on the same baseline in each row.
-- Anything held stays in the same hand in every view and is always visible or partly visible, even from behind.
-- Wide empty space between the figures; nothing touches or crosses into another cell.
-- Crisp hard-edged pixels. No anti-aliasing, no blur, no gradients, no ground shadow, no text, no grid lines, no extra objects.
+- Identical design, colours and size in all eight views, standing still, same baseline in each row, wide gaps between figures.
+- [HELD]
+- One consistent pixel grid. No anti-aliasing, no gradients, no ground shadow, no text, no grid lines.
 ```
+
+`[HELD]` untuk yang membawa benda: `The held item stays in the same hand and is visible in every view.` Untuk yang tidak (rat, brute): `Holds nothing in every view.`
 
 ## Blok karakter
 
-`[SIZE]` untuk semua manusia biasa (Bob sampai Mia, dan thug):
-
-```text
-Same height as the character in the reference.
-```
+`[SIZE]` untuk manusia biasa (kru dan thug): `Same height as the character in the reference, about 28 art pixels tall, drawn with the same pixel size.`
 
 ### Kru (warna hangat dan cerah)
+
+**sally** (afraid of water, cerdik)
+
+```text
+Sally, a clever young cook. Auburn hair in one thick side braid, blue dot eyes, red neckerchief, cream shirt with rolled sleeves, teal apron, brown skirt, brown boots. Holds a black iron frying pan in her right hand.
+```
 
 **bob** (glutton, kuat)
 
@@ -81,11 +84,11 @@ Mia, a meticulous plumber woman, very neat and tidy. Dark hair in a tight round 
 `[SIZE]`:
 
 ```text
-Small: about half the height of the reference character.
+Small: about half the height of the character in the reference (about 14 art pixels), drawn with the same pixel size.
 ```
 
 ```text
-A scruffy giant sewer rat on four legs. Dirty grey-brown fur, pink tail and ears, small glowing red eyes, one torn ear, a piece of red string around its neck. It holds nothing.
+A scruffy giant sewer rat on four legs. Dirty grey-brown fur, pink tail and ears, small glowing red eyes, one torn ear, a piece of red string around its neck.
 ```
 
 **thug** (pakai `[SIZE]` manusia biasa)
@@ -99,11 +102,11 @@ A street thug. Shaved head, scar across the nose, scowl, dark charcoal sleeveles
 `[SIZE]`:
 
 ```text
-Noticeably bigger than the reference character: about 10% taller and twice as wide.
+Slightly taller than the character in the reference (about 31 art pixels) and much wider in the shoulders, drawn with the same pixel size.
 ```
 
 ```text
-A huge enforcer with tiny head and enormous arms. Bald, thick jaw, dark leather harness over a bare chest, dark red wraps on the forearms, black trousers, iron-capped boots. Holds nothing; clenched fists.
+A huge enforcer with tiny head and enormous arms. Bald, thick jaw, dark leather harness over a bare chest, dark red wraps on the forearms, black trousers, iron-capped boots. Clenched fists.
 ```
 
 **boss**
@@ -111,7 +114,7 @@ A huge enforcer with tiny head and enormous arms. Bald, thick jaw, dark leather 
 `[SIZE]`:
 
 ```text
-Bigger than the reference character: about 15% taller and clearly wider.
+Taller than the character in the reference (about 31 art pixels) and clearly wider, drawn with the same pixel size.
 ```
 
 ```text
@@ -120,7 +123,7 @@ The boss of the market gang. A broad older man with a slicked-back grey mane, lo
 
 ## Periksa sebelum disimpan
 
-- Delapan pose, urutan sesuai prompt, latar putih polos.
-- Yang dipakai game adalah empat arah **serong** (tenggara, barat daya, timur laut, barat laut): pastikan dua yang belakang benar-benar membelakangi, bukan salinan yang depan.
+- Delapan pose, latar putih polos, besar pixelnya sama dengan lembar Bob.
+- Yang dipakai game adalah empat arah **serong**. Gemini cenderung menggambar "belakang kiri" sama dengan "belakang kanan" (terjadi di lembar Bob); kalau begitu tidak perlu diulang, arah itu dicerminkan saat dipotong.
 - Warna dan benda di tangan sama di semua pose.
 - Tidak meniru karakter dari game atau film mana pun.

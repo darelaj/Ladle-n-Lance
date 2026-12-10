@@ -4,6 +4,7 @@ Semua gambar (dan nanti suara) yang dipakai game disimpan di sini. Game memuatny
 
 | Path | Isi | Asal |
 | --- | --- | --- |
+| `source/bob/gemini-sheet.webp` | Lembar 8 arah Bob, acuan gaya sekarang (belum dipakai game) | Gemini web, dibuat pemilik |
 | `source/sally/gemini-sheet.webp` | Lembar 8 arah pilihan pemilik | Gemini web, dibuat pemilik |
 | `sprites/sally/rotations/*.png` | 8 arah, kanvas 64x64 transparan | Lembar di atas, dikembalikan ke pixel asli (pitch 5,5; 48 warna) |
 | `sprites/sally/walk/*.png` | Jalan 6 frame (strip 384x64), serong tenggara dan timur laut | PixelLab, karakter `aecde384-7763-4eb0-a0fa-6bec7436f41a`, template `walking-6-frames`. Wajan yang hilang di frame 4 dan 5 arah timur laut disalin dari frame 1 |
