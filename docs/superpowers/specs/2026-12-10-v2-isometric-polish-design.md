@@ -15,7 +15,7 @@ Tinggi petak ikut menjadi aturan gameplay, bukan hanya tampilan, supaya dorong/t
 3. Sprite karakter dan musuh pixel art yang tidak "polosan": kepala besar ekspresif (sekitar 2,5-3 kepala), rambut dan pakaian berlapis, outline gelap, warna kaya, siluet dan warna dominan khas tiap class. Empat arah hadap (dua digambar, dua hasil cermin) dan animasi dasar (idle, jalan, serang, kena pukul, jatuh).
 4. Medan pixel art bertekstur (rumput, batu bata, lumut, air, tangga, properti seperti tong dan sumur).
 5. Antarmuka bergaya tactics: petak bisa dituju menyala, ikon status dan HP di atas unit, panel info unit, potret karakter, tombol aksi bergaya.
-6. Berkas sumber seni (lembar asli, ID aset PixelLab) dan skrip pengolahnya disimpan di repo (`art/`), sehingga agent lain bisa memproses ulang atau menambah aset dengan gaya yang sama.
+6. Berkas sumber seni (lembar asli, ID aset PixelLab) dan skrip pengolahnya disimpan di repo (aset di `assets/`, skrip di `art/`), sehingga agent lain bisa memproses ulang atau menambah aset dengan gaya yang sama.
 
 ## Bukan tujuan
 
@@ -61,7 +61,7 @@ Pemilik memilih A (disetujui dalam percakapan). Empat arah hadap karakter, dua d
 - **Format peta:** tambahan baris tinggi per baris peta (mis. angka 0-9 per petak) di `MapDef`, bawaan 0 sehingga peta lama jalan.
 - **Ukuran seni:** petak 64x32 dengan 14 pixel per tingkat tinggi; sprite pada kanvas 64x64 (figur sekitar 52 pixel). Game memakai empat arah serong; animasi dibuat untuk serong tenggara dan timur laut, dua lainnya dicerminkan.
 - **Urutan pekerjaan** (satu fase satu rangkaian task): 1) tinggi di aturan inti + peta + AI + tes + sim; 2) renderer isometrik dengan seni sementara; 3) seni: karakter dan musuh (4 arah + animasi), medan, properti; 4) antarmuka bergaya tactics; 5) poles dan penyetelan ulang setelah dimainkan.
-- **Penyimpanan seni:** lembar sumber di `art/<nama>/`, skrip pengolah di `art/`, hasil PNG dan atlas JSON di `public/assets/`, dimuat Phaser lewat atlas. Animasi diam, kena pukul, dan jatuh dibuat dengan tween di kode; jalan dan serang dari PixelLab. Boss boleh dicoba dengan gaya acuan khusus. Syarat hak pakai Gemini dan PixelLab diperiksa sebelum aset masuk repo publik. `docs/ART.md` memuat palet, ukuran, aturan siluet, dan ringkasan gaya referensi (tanpa menyimpan screenshot berhak cipta di repo publik).
+- **Penyimpanan seni:** atas permintaan pemilik semua aset ada di `assets/` (lembar sumber di `assets/source/<nama>/`, PNG siap pakai dan atlas di `assets/`), dimuat lewat `import` Vite; skrip pengolah di `art/`. Animasi diam, kena pukul, dan jatuh dibuat dengan tween di kode; jalan dan serang dari PixelLab. Boss boleh dicoba dengan gaya acuan khusus. Syarat hak pakai Gemini dan PixelLab diperiksa sebelum aset masuk repo publik. `docs/ART.md` memuat palet, ukuran, aturan siluet, dan ringkasan gaya referensi (tanpa menyimpan screenshot berhak cipta di repo publik).
 - **Tes:** aturan tinggi diuji di inti (gerak, lompat, jatuh, dorong lewat tebing, AI); simulasi 200 seed diperluas dengan peta bertinggi; seni diperiksa dengan pratinjau (tanpa tes otomatis).
 
 ## Diserahkan ke pembangun

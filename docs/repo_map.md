@@ -12,3 +12,4 @@ Perbarui saat ada berkas atau folder baru.
 | `docs/spec.md` | Ringkasan rancangan game. |
 | `docs/PROGRESS.md` | Status task dan catatan serah terima. |
 | `docs/superpowers/` | Rancangan (`specs/`) dan rencana task (`plans/`) untuk v2. |
+| `assets/` | Semua aset game dan lembar sumbernya; asal-usul di `assets/README.md`. |
