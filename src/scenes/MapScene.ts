@@ -16,6 +16,7 @@ export class MapScene extends Phaser.Scene {
   }
 
   create() {
+    this.cameras.main.setScroll(-80, -10); // laid out for 800x520; centre it on the wider screen
     const run = session.run;
     text(this, 24, 14, 'Ladle & Lance: run map', '22px', '#ffffff');
     text(this, 520, 20, `Area: ${THEMES[run.theme].name}`, '15px', '#ffe14d', 260);

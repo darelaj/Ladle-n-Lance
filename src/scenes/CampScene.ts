@@ -15,6 +15,7 @@ export class CampScene extends Phaser.Scene {
   }
 
   create() {
+    this.cameras.main.setScroll(-80, -10); // laid out for 800x520; centre it on the wider screen
     this.selected = session.run.roster[0].id;
     this.message = '';
     this.refresh();

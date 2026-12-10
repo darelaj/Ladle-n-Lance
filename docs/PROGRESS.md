@@ -21,14 +21,14 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 
 | Task | Isi | Selesai | Catatan |
 | --- | --- | --- | --- |
-| 1 | Tinggi di Grid | [ ] | |
-| 2 | Dorong, tarik, dan jatuh | [ ] | |
-| 3 | Bonus damage dan jangkauan dari tinggi | [ ] | |
-| 4 | Musuh mencari jalan | [ ] | |
-| 5 | Generator peta acak | [ ] | |
-| 6 | Pasang generator ke run dan seimbangkan | [ ] | |
-| 7 | Matematika isometrik | [ ] | |
-| 8 | Combat isometrik | [ ] | |
+| 1 | Tinggi di Grid | [x] | `Tile.height`, `grid.canStep/distancesTo/heightAt`; parseMap menerima baris tinggi. |
+| 2 | Dorong, tarik, dan jatuh | [x] | Dorong/tarik tidak pernah naik; jatuh > `safeDrop` memberi damage. |
+| 3 | Bonus damage dan jangkauan dari tinggi | [x] | `heightMod` di skillfx.ts; jangkauan jarak jauh +1 dari atas. |
+| 4 | Musuh mencari jalan | [x] | Musuh memakai jarak jalan, bukan garis lurus. |
+| 5 | Generator peta acak | [x] | `mapgen.ts` + `data/themes.ts` (4 suasana), tanpa jumlah minimum petak. |
+| 6 | Pasang generator ke run dan seimbangkan | [x] | `data/maps.ts` dihapus. Bot simulasi ditulis ulang (membaca niat musuh): menang 33% (v1 76% karena bot menghindar tanpa sengaja). Angka musuh tidak diubah; rasa sulitnya belum dicoba manusia. |
+| 7 | Matematika isometrik | [x] | `scenes/iso.ts` (murni, dites): proyeksi, urutan gambar, klik petak dan figur. |
+| 8 | Combat isometrik | [x] | Seni sementara di `scenes/isoDraw.ts`; layar 960x540. Dicek di browser: pilih, sorotan, dorong dari tebing, menang, arena boss. Unit di belakang tebing sebagian tertutup (label tetap terlihat). |
 
 ## Asumsi dan pertanyaan terbuka
 

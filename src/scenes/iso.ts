@@ -31,8 +31,11 @@ export function isoOrigin(grid: Grid, area: { w: number; h: number }): Point {
   return { x: Math.round((area.w - left - right) / 2), y: Math.round((area.h - top - bottom) / 2) };
 }
 
-/** The tile drawn at a screen point (top face or sides of its block), or null. */
-export function pickTile(grid: Grid, point: Point, origin: Point): Pos | null {
+/** Size of a standing unit or prop above its tile's centre, for clicks. */
+const FIGURE = { half: 12, up: 26, down: 4 };
+
+/** The tile drawn at a screen point (its block, or a figure in `occupied` standing on it), or null. */
+export function pickTile(grid: Grid, point: Point, origin: Point, occupied: Pos[] = []): Pos | null {
   const frontFirst = grid.tiles
     .flatMap((row, y) => row.map((t, x) => ({ x, y, t })))
     .filter(({ t }) => t.kind !== 'void')
@@ -40,9 +43,10 @@ export function pickTile(grid: Grid, point: Point, origin: Point): Pos | null {
   for (const { x, y, t } of frontFirst) {
     const c = isoCenter({ x, y }, t.height, origin);
     const dx = Math.abs(point.x - c.x);
+    const dy = point.y - c.y;
+    if (dx <= FIGURE.half && dy >= -FIGURE.up && dy <= FIGURE.down && occupied.some((p) => p.x === x && p.y === y)) return { x, y };
     if (dx > HW) continue;
     const slope = HH * (1 - dx / HW);
-    const dy = point.y - c.y;
     if (dy >= -slope && dy <= slope + t.height * ISO.step + ISO.base) return { x, y };
   }
   return null;

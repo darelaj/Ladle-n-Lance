@@ -17,6 +17,12 @@ describe('isometric projection', () => {
   test('a tall block in front hides the tile behind it', () => {
     expect(pickTile(g(['..', '..'], ['00', '03']), { x: 0, y: 0 }, o)).toEqual({ x: 1, y: 1 });
   });
+  test('clicking a standing figure picks its tile, not the one behind', () => {
+    const grid = g(['...', '...', '...']);
+    expect(pickTile(grid, { x: 0, y: 10 }, o)).toEqual({ x: 0, y: 0 });
+    expect(pickTile(grid, { x: 0, y: 10 }, o, [{ x: 1, y: 1 }])).toEqual({ x: 1, y: 1 });
+    expect(pickTile(grid, { x: 0, y: 0 }, o, [{ x: 1, y: 1 }])).toEqual({ x: 0, y: 0 });
+  });
   test('void tiles cannot be picked', () => {
     expect(pickTile(g(['#.', '..']), { x: 0, y: 0 }, o)).toBeNull();
   });

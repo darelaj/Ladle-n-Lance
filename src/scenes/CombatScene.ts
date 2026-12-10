@@ -2,18 +2,26 @@ import Phaser from 'phaser';
 import type { Combat } from '../core/combat';
 import type { Pos } from '../core/grid';
 import { SKILLS } from '../data/classes';
-import { arrow, COLOR, dashedRect, makeButton } from './ui';
+import { THEMES } from '../data/themes';
+import { depthOf, isoCenter, isoOrigin, pickTile } from './iso';
+import type { Point } from './iso';
+import { dashedDiamond, diamond, drawBlock, drawProp, drawUnit } from './isoDraw';
+import { arrow, COLOR, makeButton } from './ui';
 import type { Button } from './ui';
 import { finishCombat, session } from './session';
 
 const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well']];
-const OX = 24;
-const OY = 24;
+/** The board takes the left part of the screen; the panel sits to its right. */
+const BOARD = { w: 720, h: 540 };
+const PANEL_X = 728;
+const PANEL_W = 220;
+/** Above every tile: highlights outlines, arrows and labels stay readable behind tall blocks. */
+const TOP = 1000;
 
 export class CombatScene extends Phaser.Scene {
   private combat!: Combat;
-  private tile = 64;
-  private panelX = 500;
+  private origin: Point = { x: 0, y: 0 };
+  private tileText!: Phaser.GameObjects.Text;
   private selected: string | null = null;
   private mode = 'move';
   private message = 'Click a green unit.';
@@ -28,10 +36,7 @@ export class CombatScene extends Phaser.Scene {
     super('combat');
   }
 
-  private px = (p: Pos) => OX + p.x * this.tile;
-  private py = (p: Pos) => OY + p.y * this.tile;
-  private cx = (p: Pos) => this.px(p) + this.tile / 2;
-  private cy = (p: Pos) => this.py(p) + this.tile / 2;
+  private center = (p: Pos) => isoCenter(p, this.combat.grid.heightAt(p), this.origin);
   private name = (mode: string) => BASE.find(([m]) => m === mode)?.[1] ?? SKILLS[mode]?.name ?? mode;
 
   create() {
@@ -41,8 +46,7 @@ export class CombatScene extends Phaser.Scene {
       return;
     }
     this.combat = run.combat;
-    this.tile = Math.min(64, Math.floor(470 / Math.max(this.combat.grid.width, this.combat.grid.height)));
-    this.panelX = OX + this.combat.grid.width * this.tile + 24;
+    this.origin = isoOrigin(this.combat.grid, BOARD);
     this.selected = null;
     this.mode = 'move';
     this.message = 'Click a green unit.';
@@ -50,15 +54,18 @@ export class CombatScene extends Phaser.Scene {
     this.skillButtons = [];
     this.finished = false;
 
-    this.gfx = this.add.graphics();
-    this.info = this.add.text(this.panelX, 16, '', { fontFamily: 'monospace', fontSize: '14px', color: '#dddddd', wordWrap: { width: 800 - this.panelX - 12 } });
+    this.gfx = this.add.graphics().setDepth(TOP);
+    const style = { fontFamily: 'monospace', fontSize: '14px', color: '#dddddd', wordWrap: { width: PANEL_W } };
+    this.info = this.add.text(PANEL_X, 16, '', style);
+    this.tileText = this.add.text(PANEL_X, 112, '', { ...style, color: '#9fb3c8', fontSize: '12px' });
+    makeButton(this, PANEL_X, 140, PANEL_W, 38, 'End turn', () => this.endTurn());
     BASE.forEach(([action, label], i) => {
-      this.buttons[action] = makeButton(this, this.panelX, 190 + i * 40, 120, 34, label, () => this.chooseMode(action));
+      this.buttons[action] = makeButton(this, PANEL_X + (i % 2) * 114, 186 + Math.floor(i / 2) * 40, 106, 34, label, () => this.chooseMode(action));
     });
-    makeButton(this, this.panelX, 400, 200, 44, 'End turn', () => this.endTurn());
     const onDown = (p: Phaser.Input.Pointer) => this.onTile(p);
-    this.input.on('pointerdown', onDown);
-    this.events.once('shutdown', () => this.input.off('pointerdown', onDown));
+    const onMove = (p: Phaser.Input.Pointer) => this.showTile(this.tileAt(p));
+    this.input.on('pointerdown', onDown).on('pointermove', onMove);
+    this.events.once('shutdown', () => this.input.off('pointerdown', onDown).off('pointermove', onMove));
     this.render();
   }
 
@@ -67,7 +74,7 @@ export class CombatScene extends Phaser.Scene {
     this.skillButtons = [];
     const u = this.selected ? this.combat.order().find((x) => x.id === this.selected) : undefined;
     (u?.skills ?? []).forEach((id, i) => {
-      const b = makeButton(this, this.panelX + 130, 190 + i * 40, Math.min(150, 800 - this.panelX - 140), 34, SKILLS[id].name, () => this.chooseMode(id));
+      const b = makeButton(this, PANEL_X, 312 + i * 34, PANEL_W, 30, SKILLS[id].name, () => this.chooseMode(id));
       this.buttons[id] = b;
       this.skillButtons.push(b);
     });
@@ -94,11 +101,22 @@ export class CombatScene extends Phaser.Scene {
     this.render();
   }
 
+  private tileAt(pointer: Phaser.Input.Pointer): Pos | null {
+    const c = this.combat;
+    if (pointer.x >= BOARD.w) return null;
+    return pickTile(c.grid, pointer, this.origin, [...c.order().map((u) => u.pos), ...c.props.map((p) => p.pos)]);
+  }
+
+  private showTile(p: Pos | null) {
+    const t = p && this.combat.grid.tiles[p.y][p.x];
+    this.tileText.setText(t ? `Tile: ${t.kind}, height ${t.height}` : '');
+  }
+
   private onTile(pointer: Phaser.Input.Pointer) {
     const c = this.combat;
     if (c.outcome() !== 'ongoing') return;
-    const t = { x: Math.floor((pointer.x - OX) / this.tile), y: Math.floor((pointer.y - OY) / this.tile) };
-    if (pointer.x < OX || pointer.y < OY || !c.grid.inBounds(t)) return;
+    const t = this.tileAt(pointer);
+    if (!t) return;
     const here = c.at(t);
     let reselect = false;
     if (this.selected && this.mode !== 'move') {
@@ -120,60 +138,56 @@ export class CombatScene extends Phaser.Scene {
   private render() {
     const c = this.combat;
     const g = this.gfx;
-    const T = this.tile;
     g.clear();
     this.dynamic.forEach((o) => o.destroy());
     this.dynamic = [];
-    const small = T < 50;
-    const label = (x: number, y: number, s: string, color = '#ffffff', size = small ? '10px' : '14px') => {
-      const t = this.add.text(x, y, s, { fontFamily: 'monospace', fontSize: size, color }).setOrigin(0.5);
-      this.dynamic.push(t);
+    const floor = THEMES[session.run.theme].color;
+    const layer = (p: Pos, n: number) => {
+      const o = this.add.graphics().setDepth(depthOf(p, n));
+      this.dynamic.push(o);
+      return o;
     };
-    const tint = (p: Pos, color: number, alpha: number) => {
-      g.fillStyle(color, alpha);
-      g.fillRect(this.px(p) + 2, this.py(p) + 2, T - 4, T - 4);
+    const label = (x: number, y: number, s: string, color = '#ffffff') => {
+      const t = this.add.text(x, y, s, { fontFamily: 'monospace', fontSize: '11px', color, stroke: '#101216', strokeThickness: 3 });
+      this.dynamic.push(t.setOrigin(0.5).setDepth(TOP + 1));
     };
 
-    for (let y = 0; y < c.grid.height; y++) {
-      for (let x = 0; x < c.grid.width; x++) {
-        const kind = c.grid.tiles[y][x].kind;
-        if (kind === 'void') continue;
+    c.grid.tiles.forEach((row, y) =>
+      row.forEach((t, x) => {
+        if (t.kind === 'void') return;
         const p = { x, y };
-        tint(p, COLOR[kind], 1);
-        if (kind === 'well') label(this.cx(p), this.cy(p), 'W', '#222222', '20px');
-        if (kind === 'slick') label(this.cx(p), this.cy(p), '=', '#226', '20px');
-      }
-    }
-    c.warnings.forEach((p) => dashedRect(g, this.px(p) + 3, this.py(p) + 3, T - 6, T - 6, COLOR.warn));
+        drawBlock(layer(p, 0), this.center(p), t.kind, t.kind === 'floor' ? floor : COLOR[t.kind], t.height);
+      }),
+    );
+    c.warnings.forEach((p) => dashedDiamond(g, this.center(p), COLOR.warn));
 
     const sel = this.selected ? c.order().find((u) => u.id === this.selected) : undefined;
     if (sel) {
       const tiles = this.mode === 'move' ? c.moveTargets(sel.id) : c.actTargets(sel.id, this.mode);
-      tiles.forEach((p) => tint(p, this.mode === 'move' ? COLOR.move : COLOR.target, 0.55));
+      const color = this.mode === 'move' ? COLOR.move : COLOR.target;
+      tiles.forEach((p) => {
+        layer(p, 1).fillStyle(color, 0.5).fillPoints(diamond(this.center(p), 4), true);
+        g.lineStyle(1, color, 0.9).strokePoints(diamond(this.center(p), 6), true);
+      });
+      g.lineStyle(3, COLOR.select, 1).strokePoints(diamond(this.center(sel.pos), 4), true);
     }
 
-    c.props.forEach((p) => {
-      g.fillStyle(COLOR[p.kind], 1);
-      const m = Math.floor(T * 0.28);
-      g.fillRect(this.px(p.pos) + m, this.py(p.pos) + m, T - 2 * m, T - 2 * m);
-      label(this.cx(p.pos), this.cy(p.pos), p.kind === 'bucket' ? 'E' : 'T', '#000000');
-    });
-
-    c.order().forEach((u) => {
-      const done = u.side === 'party' && u.moved && u.acted;
-      g.fillStyle(u.side === 'party' ? COLOR.party : COLOR.enemy, done ? 0.5 : 1);
-      g.fillRect(this.px(u.pos) + 6, this.py(u.pos) + 6, T - 12, T - 12);
-      label(this.cx(u.pos), this.cy(u.pos) - T * 0.14, u.id);
-      label(this.cx(u.pos), this.cy(u.pos) + T * 0.16, `${u.hp}/${u.maxHp}${u.wet ? '~' : ''}${u.prone ? 'v' : ''}`, '#ffffff', small ? '9px' : '12px');
-      if (u.id === this.selected) {
-        g.lineStyle(3, COLOR.select, 1);
-        g.strokeRect(this.px(u.pos) + 3, this.py(u.pos) + 3, T - 6, T - 6);
-      }
-    });
+    c.props.forEach((p) => drawProp(layer(p.pos, 2), this.center(p.pos), p.kind));
 
     c.intents.forEach((i) => {
       const from = c.order().find((u) => u.id === i.unitId);
-      if (from) arrow(g, this.cx(from.pos), this.cy(from.pos), this.cx(i.target), this.cy(i.target), COLOR.intent);
+      if (!from) return;
+      const a = this.center(from.pos);
+      const b = this.center(i.target);
+      arrow(g, a.x, a.y - 10, b.x, b.y, COLOR.intent);
+    });
+
+    c.order().forEach((u) => {
+      const at = this.center(u.pos);
+      const done = u.side === 'party' && u.moved && u.acted;
+      drawUnit(layer(u.pos, 2), at, u.side === 'party' ? COLOR.party : COLOR.enemy, done ? 0.5 : 1);
+      label(at.x, at.y - 46, u.id, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
+      label(at.x, at.y - 35, `${u.hp}/${u.maxHp}${u.wet ? ' wet' : ''}${u.prone ? ' down' : ''}`);
     });
 
     for (const [action, btn] of Object.entries(this.buttons)) if (btn.active) btn.setActive2(this.mode === action);
@@ -187,14 +201,15 @@ export class CombatScene extends Phaser.Scene {
 
     const out = c.outcome();
     if (out !== 'ongoing') {
-      const shade = this.add.rectangle(400, 260, 800, 520, 0x000000, 0.6);
-      const text = this.add.text(400, 210, out === 'won' ? 'VICTORY!' : 'DEFEAT', { fontFamily: 'monospace', fontSize: '56px', color: '#ffffff' }).setOrigin(0.5);
-      const next = makeButton(this, 300, 280, 200, 48, 'Continue', () => {
+      const shade = this.add.rectangle(480, 270, 960, 540, 0x000000, 0.6).setDepth(TOP + 2);
+      const text = this.add.text(480, 220, out === 'won' ? 'VICTORY!' : 'DEFEAT', { fontFamily: 'monospace', fontSize: '56px', color: '#ffffff' }).setOrigin(0.5).setDepth(TOP + 3);
+      const next = makeButton(this, 380, 290, 200, 48, 'Continue', () => {
         if (this.finished) return;
         this.finished = true;
         finishCombat(out);
         this.scene.start('map');
       });
+      next.setDepth(TOP + 3);
       this.dynamic.push(shade, text, next);
     }
   }
