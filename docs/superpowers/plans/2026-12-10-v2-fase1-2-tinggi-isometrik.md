@@ -2,13 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Tinggi petak menjadi aturan main, dan combat digambar isometrik dengan seni sementara.
+**Goal:** Tinggi petak menjadi aturan main, peta dibuat acak bertema tiap run, dan combat digambar isometrik dengan seni sementara.
 
 **Architecture:** Tinggi disimpan di `Tile` pada `src/core`; semua aturan tinggi dihitung di sana. Tampilan memakai proyeksi manual: matematika layar di `src/scenes/iso.ts` (tanpa Phaser, dites), gambar di `CombatScene`.
 
 **Tech Stack:** TypeScript, Vite, Phaser 4, Vitest.
 
-**Spec:** `docs/superpowers/specs/2026-12-10-v2-isometric-polish-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-10-v2-isometric-polish-design.md` dan `docs/superpowers/specs/2026-12-10-random-maps-design.md`
 
 ## Global Constraints
 
@@ -23,10 +23,10 @@
 ## Review Focus
 
 - Musuh terhalang tebing harus memutar, tidak diam menempel di bawahnya (tes di Task 4).
-- Klik pada sisi balok tinggi memilih balok itu, bukan petak tersembunyi di belakangnya (Task 6).
+- Klik pada sisi balok tinggi memilih balok itu, bukan petak tersembunyi di belakangnya (Task 7).
 - Unit yang tumbang karena jatuh di tengah dorongan: berhenti, petaknya jadi bebas (Task 2).
-- Peta dengan baris tinggi salah panjang, bukan angka, atau spawn yang tak terjangkau ditolak saat dimuat (Task 1).
-- Petak target atau niat musuh di belakang balok tinggi tetap terlihat (pemeriksaan browser di Task 7).
+- Peta acak untuk seed apa pun: tidak ada petak terkurung, dan sumur/air/kotor selalu ada sehingga semua class bisa ditemukan (Task 5).
+- Petak target atau niat musuh di belakang balok tinggi tetap terlihat (pemeriksaan browser di Task 8).
 
 ## Aturan tinggi (angka awal)
 
@@ -207,32 +207,127 @@ test('an enemy walks around a cliff instead of waiting under it', () => {
 - [ ] **Step 4:** `npx vitest run src/core/combat.test.ts` → PASS.
 - [ ] **Step 5:** Commit `feat: enemies path around height`.
 
-### Task 5: Peta bertinggi dan penyeimbangan
+### Task 5: Generator peta acak
 
 **Files:**
-- Modify: `src/data/maps.ts`, `src/core/run.ts` (`startCombat`), `src/core/sim.test.ts`
-- Test: `src/core/grid.test.ts`, `src/core/sim.test.ts`
+- Create: `src/core/rng.ts`, `src/core/mapgen.ts`, `src/core/mapgen.test.ts`, `src/data/themes.ts`
 
 **Interfaces:**
-- Produces: `MapDef.heights?: string[]`; `run.startCombat` memanggil `parseMap(map.rows, undefined, map.heights)`.
+- Consumes: `parseMap(rows, undefined, heights)`, `grid.reachable`, `grid.distancesTo`.
+- Produces:
+  - `makeRng(seed: number): () => number` (mulberry32, sama seperti `rng` di `sim.test.ts`, nilai 0..1)
+  - `type Theme = { name: string; color: number; voids: number; water: number; slick: number; dirty: number; hills: number; maxHeight: number; barrels: number; buckets: number }` (voids/water/slick/dirty = bagian dari jumlah petak) dan `THEMES: Record<'alley'|'docks'|'rooftops'|'kitchen', Theme>`
+  - `type GeneratedMap = { rows: string[]; heights: string[]; props: { kind: 'bucket'|'barrel'; x: number; y: number }[] }`
+  - `generateMap(theme: Theme, size: 7|9|11, rng: () => number, boss?: boolean): GeneratedMap`
 
-- [ ] **Step 1: Perluas tes `data maps`**: `const g = parseMap(m.rows, undefined, m.heights);` lalu `expect(g.tiles.flat().some((t) => t.height > 0)).toBe(true);`. Jalankan → FAIL.
-- [ ] **Step 2: Tambahkan `heights` pada tiap peta** (angka awal, boleh disetel selama tes lolos):
+Angka awal tema (`name`, `color`, voids, water, slick, dirty, hills, maxHeight, barrels, buckets):
+
+| id | nilai |
+|---|---|
+| alley | 'Back Alley', 0x4a4f57, .10, .03, .02, .08, 1, 2, 3, 1 |
+| docks | 'Flooded Docks', 0x5a4a3a, .06, .22, .06, 0, 1, 1, 1, 2 |
+| rooftops | 'Rooftops', 0x7a4a44, .12, 0, .03, .02, 3, 3, 2, 1 |
+| kitchen | 'Market Kitchen', 0x8a7a5a, .05, .04, .14, .12, 1, 1, 1, 2 |
+
+- [ ] **Step 1: Tulis tes yang gagal**
 
 ```ts
-// alley7
-['0000111', '0000001', '0000001', '0000011', '0000001', '2100000', '2210000']
-// yard9
-['000111222', '000001122', '000000011', '000000000', '000000000', '000000000', '000000011', '110000122', '221000222']
-// bossHall11
-['00000000000', '00000000011', '00000000012', '00000000012', '00000000012', '00000000012', '00000000012', '00000000012', '00000000012', '00000000011', '00000000000']
+const SIZES = [7, 9, 11] as const;
+const build = (id: keyof typeof THEMES, size: 7 | 9 | 11, seed: number, boss = false) => {
+  const m = generateMap(THEMES[id], size, makeRng(seed), boss);
+  return { m, g: parseMap(m.rows, undefined, m.heights) };
+};
+const count = (g: Grid, kind: TileKind) => g.tiles.flat().filter((t) => t.kind === kind).length;
+const hasCliff = (g: Grid) => g.tiles.some((row, y) => row.some((t, x) =>
+  [g.tiles[y][x + 1], g.tiles[y + 1]?.[x]].some((n) => n && n.kind !== 'void' && t.kind !== 'void' && Math.abs(n.height - t.height) >= 2)));
+
+test.each(Object.keys(THEMES) as (keyof typeof THEMES)[])('%s: every seed is playable', (id) => {
+  for (const size of SIZES) for (let seed = 1; seed <= 200; seed++) {
+    const { m, g } = build(id, size, seed);
+    expect([g.width, g.height]).toEqual([size, size]);
+    expect(g.spawns.party).toHaveLength(4);
+    expect(g.spawns.enemy.length).toBeGreaterThanOrEqual(3);
+    // every walkable tile can be reached from the party and walked back from
+    const props = m.props.map((p) => ({ x: p.x, y: p.y }));
+    const open = g.tiles.flat().filter((t) => t.kind !== 'void').length - props.length;
+    expect(g.reachable(g.spawns.party[0], 999, props)).toHaveLength(open - 1);
+    expect(g.distancesTo(g.spawns.party[0], props).size).toBeGreaterThanOrEqual(open - 1);
+    // class discovery needs these on every map
+    expect(count(g, 'well')).toBeGreaterThanOrEqual(1);
+    expect(count(g, 'water')).toBeGreaterThanOrEqual(2);
+    expect(count(g, 'dirty')).toBeGreaterThanOrEqual(2);
+    const taken = [...g.spawns.party, ...g.spawns.enemy, ...props];
+    expect(new Set(taken.map((p) => `${p.x},${p.y}`)).size).toBe(taken.length);
+    expect(props.every((p) => g.passable(p))).toBe(true);
+  }
+});
+
+test('same seed same map, different seeds different maps', () => {
+  expect(build('alley', 9, 7).m).toEqual(build('alley', 9, 7).m);
+  const all = new Set(Array.from({ length: 50 }, (_, s) => JSON.stringify(build('alley', 9, s + 1).m)));
+  expect(all.size).toBeGreaterThanOrEqual(45);
+});
+
+test('themes play differently', () => {
+  const sum = (id: keyof typeof THEMES, f: (g: Grid) => number) =>
+    Array.from({ length: 50 }, (_, s) => f(build(id, 9, s + 1).g)).reduce((a, b) => a + b, 0);
+  expect(sum('docks', (g) => count(g, 'water'))).toBeGreaterThan(2 * sum('alley', (g) => count(g, 'water')));
+  expect(sum('kitchen', (g) => count(g, 'slick'))).toBeGreaterThan(2 * sum('alley', (g) => count(g, 'slick')));
+  expect(sum('rooftops', (g) => (hasCliff(g) ? 1 : 0))).toBeGreaterThanOrEqual(40);
+});
+
+test('the boss arena puts the first enemy spawn on a dais', () => {
+  for (let seed = 1; seed <= 50; seed++) {
+    const { g } = build('docks', 11, seed, true);
+    expect(g.heightAt(g.spawns.enemy[0])).toBe(2);
+  }
+});
 ```
 
-- [ ] **Step 3: Perbarui simulasi.** Bot `greedy` memilih langkah dengan `c.grid.distancesTo(near.pos)`, bukan jarak Manhattan. Tambahkan di tes win rate: hitung `playRun(seed, 'greedy').stalled` untuk seed 1-100 dan `expect(stalls).toBeLessThanOrEqual(5)`.
-- [ ] **Step 4:** `npx vitest run src/core/grid.test.ts src/core/run.test.ts src/core/sim.test.ts` → PASS. Bila win rate greedy keluar dari 5-95%, setel angka di `src/data/enemies.ts` atau `balance.ts` dan catat nilai akhirnya.
-- [ ] **Step 5:** Commit `feat: maps with heights`.
+- [ ] **Step 2:** `npx vitest run src/core/mapgen.test.ts` → FAIL.
+- [ ] **Step 3: Implementasikan.** Urutan: lantai rata; spawn party di kolom 0-1 dan spawn musuh (5) di dua kolom paling kanan, tinggi 0; `hills` persegi 2x2 atau 3x3 di bagian tengah dengan tinggi 1..`maxHeight`, masing-masing diberi satu tangga (h-1 sampai 1) ke satu arah supaya puncaknya bisa dinaiki; lalu void, 1 sumur, air (bergerombol), kotor, licin pada petak tinggi 0 yang kosong; lalu benda. Jumlah tiap jenis = `round(bagian * size * size)` dengan minimum 2 untuk air dan kotor. Bila hasil tidak lolos syarat "semua petak terjangkau bolak-balik", ulangi (maksimal 50 kali), terakhir kembalikan peta rata berisi minimum wajib sehingga fungsi tidak pernah melempar galat. Arena boss: kolom 9 tinggi 1 dan kolom 10 tinggi 2 pada baris 3-7; spawn musuh pertama di (10, 3), sisanya di baris bawahnya.
+- [ ] **Step 4:** `npx vitest run src/core/mapgen.test.ts` → PASS.
+- [ ] **Step 5:** Commit `feat: seeded themed map generator`.
 
-### Task 6: Matematika isometrik
+### Task 6: Pasang generator ke run dan seimbangkan
+
+**Files:**
+- Modify: `src/core/run.ts`, `src/data/encounters.ts`, `src/scenes/MapScene.ts`, `src/core/sim.test.ts`, `src/core/run.test.ts`, `src/core/grid.test.ts`, `docs/repo_map.md`
+- Delete: `src/data/maps.ts`
+
+**Interfaces:**
+- Consumes: `generateMap`, `makeRng`, `THEMES`.
+- Produces: `Encounter = { size: 7|9|11; enemies: string[]; tideIn?: number; boss?: boolean }` (alley 7, rat+thug, tideIn 3; yard 9, thug+thug+rat, tideIn 3; dock 9, brute+thug; boss 11, boss+thug+thug, tideIn 4, boss true); `startRun(roster, permanentClassId?, permanentCharId?, seed?: number): Run`; `run.seed: number`; `run.theme: keyof typeof THEMES` (dipilih dari seed).
+
+- [ ] **Step 1: Tulis tes yang gagal** di `run.test.ts` (ganti tes `data` yang memakai `MAPS`, dan baris arena boss menjadi `expect(run.combat!.grid.width).toBe(11)`; hapus blok `data maps` di `grid.test.ts`)
+
+```ts
+const firstFight = (seed: number) => {
+  const run = startRun(starterRoster(), undefined, undefined, seed);
+  enterFight(run);
+  return { run, rows: run.combat!.grid.tiles.map((r) => r.map((t) => t.kind + t.height).join()).join('|') };
+};
+test('the seed decides theme and maps', () => {
+  expect(firstFight(5).rows).toBe(firstFight(5).rows);
+  expect(firstFight(5).rows).not.toBe(firstFight(6).rows);
+  expect(new Set(Array.from({ length: 40 }, (_, s) => firstFight(s).run.theme)).size).toBe(4);
+});
+test('a tide floods two walkable tiles that nobody starts on', () => {
+  for (let seed = 1; seed <= 50; seed++) {
+    const c = firstFight(seed).run.combat!;
+    expect(c.tides[0].tiles).toHaveLength(2);
+    expect(c.tides[0].tiles.every((p) => c.grid.passable(p) && !c.at(p))).toBe(true);
+  }
+});
+```
+
+- [ ] **Step 2:** `npx vitest run src/core/run.test.ts` → FAIL.
+- [ ] **Step 3: Implementasikan.** Seed bawaan acak (`Math.floor(Math.random() * 2 ** 31)`). `startCombat` memakai `makeRng(seed * 31 + index)`. Petak air pasang: dua petak lantai di kolom tengah, tanpa unit atau benda. `MapScene` menampilkan `Area: <theme name>` di bawah judul.
+- [ ] **Step 4: Simulasi.** `playRun` memanggil `startRun(starterRoster(), undefined, undefined, seed)`. Bot `greedy` memilih langkah dengan `c.grid.distancesTo(near.pos)`. Tambahkan: hitung `stalled` greedy seed 1-100, `expect(stalls).toBeLessThanOrEqual(5)`.
+- [ ] **Step 5:** `npx vitest run src/core/run.test.ts src/core/sim.test.ts src/core/grid.test.ts src/core/meta.test.ts` → PASS, lalu `npm run build`. Bila win rate greedy keluar dari 5-95%, setel angka di `enemies.ts`/`balance.ts` dan catat.
+- [ ] **Step 6:** Commit `feat: random themed maps per run`.
+
+### Task 7: Matematika isometrik
 
 **Files:**
 - Create: `src/scenes/iso.ts`, `src/scenes/iso.test.ts` (keduanya tanpa impor Phaser)
@@ -283,7 +378,7 @@ test('the largest map fits the play area', () => {
 - [ ] **Step 4:** `npx vitest run src/scenes/iso.test.ts` → PASS.
 - [ ] **Step 5:** Commit `feat: isometric projection and picking`.
 
-### Task 7: Combat isometrik
+### Task 8: Combat isometrik
 
 **Files:**
 - Create: `src/scenes/isoDraw.ts` (`drawBlock`, `drawDiamond`, `drawUnit`, `drawProp` dengan Graphics, tiap objek diberi `setDepth(depthOf(...))`)
@@ -293,11 +388,11 @@ test('the largest map fits the play area', () => {
 - Consumes: semua dari `iso.ts`; `grid.heightAt`.
 
 - [ ] **Step 1: Ukuran layar.** `main.ts`: 960x540, `pixelArt: true`, zoom bilangan bulat `Math.max(1, Math.floor(Math.min(innerWidth / 960, innerHeight / 540)))`. Title, Map, Camp: `this.cameras.main.setScroll(-80, -10)` di awal `create` supaya tata letak lamanya berada di tengah.
-- [ ] **Step 2: Papan isometrik.** Area peta 720x540; balok bersisi (atas warna `COLOR[kind]`, sisi kiri dan kanan digelapkan), `void` tidak digambar. Unit berupa figur sementara (bayangan, badan, kepala) warna sisi, benda berupa tong/ember sederhana, sumur diberi bibir.
+- [ ] **Step 2: Papan isometrik.** Area peta 720x540; balok bersisi (atas warna `COLOR[kind]`, lantai memakai `THEMES[session.run.theme].color`, sisi kiri dan kanan digelapkan), `void` tidak digambar. Unit berupa figur sementara (bayangan, badan, kepala) warna sisi, benda berupa tong/ember sederhana, sumur diberi bibir.
 - [ ] **Step 3: Keterbacaan.** Sorotan gerak/target: isi pada depth petak, **ditambah** garis tepi di lapisan paling atas. Panah niat, tanda air pasang, kilau slick, nama/HP/status unit, dan lingkaran pilihan juga di lapisan atas. Arahkan pointer ke petak menampilkan `Tile: <kind>, height <n>` di panel.
 - [ ] **Step 4: Panel kanan (x=728, lebar 220).** Info di y=16; `End turn` y=140; enam aksi dasar dua kolom mulai y=186; tombol skill satu kolom selebar 220 mulai y=316, jarak 34. Input klik memakai `pickTile`. Layar VICTORY/DEFEAT berpusat di (480, 270).
 - [ ] **Step 5:** `npm run build` → sukses.
-- [ ] **Step 6: Periksa di browser** (`npm run dev`): mainkan satu combat di `alley7`; klik petak di ketinggian 0 dan 2; dorong musuh dari tebing dan lihat HP turun; pastikan sorotan di belakang balok tinggi terlihat; buka arena boss dan pastikan peta tidak tertutup panel. Kirim screenshot ke pemilik.
+- [ ] **Step 6: Periksa di browser** (`npm run dev`): mainkan beberapa run dan lihat suasana yang berbeda; klik petak di ketinggian 0 dan 2; dorong musuh dari tebing dan lihat HP turun; pastikan sorotan di belakang balok tinggi terlihat; buka arena boss dan pastikan peta tidak tertutup panel. Kirim screenshot ke pemilik.
 - [ ] **Step 7:** Catat di `docs/PROGRESS.md`, tambahkan `iso.ts`/`isoDraw.ts` ke `docs/repo_map.md`, commit `feat: isometric combat view`.
 
 ---

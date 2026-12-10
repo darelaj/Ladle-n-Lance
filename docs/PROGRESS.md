@@ -25,9 +25,10 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 2 | Dorong, tarik, dan jatuh | [ ] | |
 | 3 | Bonus damage dan jangkauan dari tinggi | [ ] | |
 | 4 | Musuh mencari jalan | [ ] | |
-| 5 | Peta bertinggi dan penyeimbangan | [ ] | |
-| 6 | Matematika isometrik | [ ] | |
-| 7 | Combat isometrik | [ ] | |
+| 5 | Generator peta acak | [ ] | |
+| 6 | Pasang generator ke run dan seimbangkan | [ ] | |
+| 7 | Matematika isometrik | [ ] | |
+| 8 | Combat isometrik | [ ] | |
 
 ## Asumsi dan pertanyaan terbuka
 
