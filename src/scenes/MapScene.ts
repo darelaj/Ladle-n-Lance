@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ENCOUNTERS } from '../data/encounters';
 import { RECRUITS } from '../data/recruits';
+import { THEMES } from '../data/themes';
 import { newCharacter } from '../core/character';
 import { attrLine, makeButton } from './ui';
 import { saveNow, session } from './session';
@@ -17,6 +18,7 @@ export class MapScene extends Phaser.Scene {
   create() {
     const run = session.run;
     text(this, 24, 14, 'Ladle & Lance: run map', '22px', '#ffffff');
+    text(this, 520, 20, `Area: ${THEMES[run.theme].name}`, '15px', '#ffe14d', 260);
 
     run.nodes.forEach((n, i) => {
       const x = 24 + i * 94;

@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { ENCOUNTERS } from '../data/encounters';
-import { MAPS } from '../data/maps';
 import { RECRUITS, starterRoster } from '../data/recruits';
-import { parseMap } from './grid';
 import { newCharacter } from './character';
 import { startRun } from './run';
 import type { Run } from './run';
@@ -18,12 +16,24 @@ const nonCombat = (run: Run) => {
   if (run.current().kind === 'recruit') run.resolveRecruit(true);
 };
 
-describe('data', () => {
-  test.each(Object.entries(MAPS))('map %s has four party spawns', (_n, m) => {
-    expect(parseMap(m.rows).spawns.party.length).toBeGreaterThanOrEqual(4);
+const firstFight = (seed: number) => {
+  const run = startRun(starterRoster(), undefined, undefined, seed);
+  enterFight(run);
+  return { run, rows: run.combat!.grid.tiles.map((r) => r.map((t) => t.kind + t.height).join()).join('|') };
+};
+
+describe('random maps', () => {
+  test('the seed decides theme and maps', () => {
+    expect(firstFight(5).rows).toBe(firstFight(5).rows);
+    expect(firstFight(5).rows).not.toBe(firstFight(6).rows);
+    expect(new Set(Array.from({ length: 40 }, (_, s) => firstFight(s).run.theme)).size).toBe(4);
   });
-  test.each(Object.entries(ENCOUNTERS))('encounter %s fits its map', (_n, e) => {
-    expect(parseMap(MAPS[e.map].rows).spawns.enemy.length).toBeGreaterThanOrEqual(e.enemies.length);
+  test('a tide floods two walkable tiles that nobody starts on', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const c = firstFight(seed).run.combat!;
+      expect(c.tides[0].tiles).toHaveLength(2);
+      expect(c.tides[0].tiles.every((p) => c.grid.passable(p) && !c.at(p))).toBe(true);
+    }
   });
 });
 
@@ -155,7 +165,7 @@ describe('whole run', () => {
     expect(kinds).toContain('recruit');
     expect(run.roster.length).toBe(4);
     expect(kinds.filter((k) => k === 'combat').length).toBeGreaterThanOrEqual(3);
-    expect(MAPS[ENCOUNTERS[run.nodes.at(-1)!.encounter!].map].size).toBe(11);
+    expect(ENCOUNTERS[run.nodes.at(-1)!.encounter!].size).toBe(11);
   });
   test('cannot fight at camp or skip an unfinished combat', () => {
     const run = startRun(starterRoster());

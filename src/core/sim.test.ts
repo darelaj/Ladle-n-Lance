@@ -6,14 +6,9 @@ import { learnSkill, changeClass } from './classes';
 import { startRun } from './run';
 import type { Combat } from './combat';
 import type { Pos } from './grid';
+import { makeRng } from './rng';
 
 export type Policy = 'random' | 'greedy';
-const rng = (seed: number) => () => {
-  seed = (seed + 0x6d2b79f5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
 const dist = (a: Pos, b: Pos) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
 /** Every living unit sits on its own passable tile inside the map. */
@@ -35,8 +30,12 @@ function playCombat(c: Combat, policy: Policy, r: () => number): string | null {
       if (!enemies.length) break;
       if (policy === 'greedy') {
         const near = enemies.sort((a, b) => dist(u.pos, a.pos) - dist(u.pos, b.pos))[0];
-        const moves = c.moveTargets(u.id);
-        if (moves.length) c.move(u.id, moves.sort((a, b) => dist(a, near.pos) - dist(b, near.pos))[0]);
+        // Like a player reading the intents: attack from a tile no enemy is aiming at, else close in.
+        const path = c.grid.distancesTo(near.pos, c.props.map((p) => p.pos));
+        const aimed = (p: Pos) => c.intents.some((i) => i.target.x === p.x && i.target.y === p.y);
+        const score = (p: Pos) => (dist(p, near.pos) === 1 ? 0 : 1000) + (aimed(p) ? 100 : 0) + (path.get(`${p.x},${p.y}`) ?? 99);
+        const best = [u.pos, ...c.moveTargets(u.id)].sort((a, b) => score(a) - score(b))[0];
+        if (best !== u.pos) c.move(u.id, best);
         const acts = ['attack', ...(u.skills ?? [])].filter((a) => c.actTargets(u.id, a).length);
         for (const a of acts) {
           const t = c.actTargets(u.id, a).find((p) => enemies.some((e) => e.pos.x === p.x && e.pos.y === p.y));
@@ -63,8 +62,8 @@ function playCombat(c: Combat, policy: Policy, r: () => number): string | null {
 }
 
 export function playRun(seed: number, policy: Policy = 'random') {
-  const r = rng(seed);
-  const run = startRun(starterRoster());
+  const r = makeRng(seed);
+  const run = startRun(starterRoster(), undefined, undefined, seed);
   let error: string | null = null;
   let stalled = false;
   for (let guard = 0; guard < 30 && run.status() === 'ongoing' && !error && !stalled; guard++) {
@@ -104,10 +103,16 @@ describe('simulated runs', () => {
   });
   test('a sensible policy beats the run sometimes but not always', () => {
     let won = 0;
-    for (let seed = 1; seed <= 100; seed++) if (playRun(seed, 'greedy').status === 'won') won++;
+    let stalls = 0;
+    for (let seed = 1; seed <= 100; seed++) {
+      const res = playRun(seed, 'greedy');
+      if (res.status === 'won') won++;
+      if (res.stalled) stalls++;
+    }
     let rnd = 0;
     for (let seed = 1; seed <= 100; seed++) if (playRun(seed).status === 'won') rnd++;
-    console.log(`win rate: greedy ${won}%, random ${rnd}%`);
+    console.log(`win rate: greedy ${won}%, random ${rnd}%, greedy stalls ${stalls}`);
+    expect(stalls).toBeLessThanOrEqual(5);
     expect(won).toBeGreaterThan(5);
     expect(won).toBeLessThan(95);
   });

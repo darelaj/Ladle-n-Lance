@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import { parseMap } from './grid';
-import { MAPS } from '../data/maps';
 
 const tiny = { min: 1, max: 11 };
 const has = (ps: { x: number; y: number }[], x: number, y: number) => ps.some((p) => p.x === x && p.y === y);
@@ -48,17 +47,6 @@ describe('parseMap', () => {
     const g = parseMap(['P..E'], tiny);
     expect(g.spawns.party).toEqual([{ x: 0, y: 0 }]);
     expect(g.spawns.enemy).toEqual([{ x: 3, y: 0 }]);
-  });
-});
-
-describe('data maps', () => {
-  test.each(Object.entries(MAPS))('%s loads with expected size and a void tile', (_n, m) => {
-    const g = parseMap(m.rows);
-    expect(g.width).toBe(m.size);
-    expect(g.height).toBe(m.size);
-    expect(g.spawns.party.length).toBeGreaterThan(0);
-    expect(g.spawns.enemy.length).toBeGreaterThan(0);
-    expect(m.rows.some((r) => r.includes('#'))).toBe(true);
   });
 });
 

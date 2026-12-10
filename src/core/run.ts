@@ -1,14 +1,17 @@
 import { CLASSES } from '../data/classes';
 import { ENCOUNTERS, RUN_NODES } from '../data/encounters';
 import { ENEMIES } from '../data/enemies';
-import { MAPS } from '../data/maps';
 import { makeRecruit, RECRUITS } from '../data/recruits';
+import { THEMES } from '../data/themes';
+import type { ThemeId } from '../data/themes';
 import { equip, toUnit } from './character';
 import type { Character } from './character';
 import { awardClassPoint, changeClass, recordEvent, recordSkillUse, startSkills } from './classes';
 import { createCombat } from './combat';
 import type { Combat } from './combat';
 import { parseMap } from './grid';
+import { generateMap } from './mapgen';
+import { makeRng } from './rng';
 import { scheduleTide } from './terrain';
 import { fail, OK } from './types';
 import type { Result, Unit } from './types';
@@ -35,7 +38,12 @@ export class Run {
   /** Gear already taken at camps. */
   claimed = new Set<string>();
 
-  constructor(readonly roster: Character[]) {
+  /** One look and feel for the whole run. */
+  readonly theme: ThemeId;
+
+  constructor(readonly roster: Character[], readonly seed = Math.floor(Math.random() * 2 ** 31)) {
+    const themes = Object.keys(THEMES) as ThemeId[];
+    this.theme = themes[Math.floor(makeRng(seed)() * themes.length)];
     this.activeIds = roster.slice(0, MAX_PARTY).map((c) => c.id);
   }
 
@@ -111,8 +119,9 @@ export class Run {
     if (node.kind !== 'combat' && node.kind !== 'boss') return fail('no fight here');
     if (this.combat) return fail('a fight is already going');
     const enc = ENCOUNTERS[node.encounter!];
-    const map = MAPS[enc.map];
-    const grid = parseMap(map.rows);
+    const rng = makeRng(this.seed * 31 + this.index);
+    const map = generateMap(THEMES[this.theme], enc.size, rng, enc.boss);
+    const grid = parseMap(map.rows, undefined, map.heights);
     const party = this.activeIds.filter((id) => !this.fallen.has(id)).map((id) => this.roster.find((c) => c.id === id)!);
     if (party.length === 0) return fail('nobody in the party can fight');
     if (party.length > grid.spawns.party.length) return fail('map has too few party spawns');
@@ -123,9 +132,19 @@ export class Run {
         return { id: `${type}${i + 1}`, side: 'enemy', pos: { ...grid.spawns.enemy[i] }, hp: d.hp, maxHp: d.hp, moved: false, acted: false, move: d.move, damage: d.damage };
       }),
     ];
-    const props = (map.props ?? []).map((p, i) => ({ id: `prop${i}`, kind: p.kind, pos: { x: p.x, y: p.y } }));
+    const props = map.props.map((p, i) => ({ id: `prop${i}`, kind: p.kind, pos: { x: p.x, y: p.y } }));
     this.combat = createCombat(grid, units, props);
-    if (enc.tide) scheduleTide(this.combat, enc.tide.tiles, enc.tide.inTurns);
+    if (enc.tideIn) {
+      // Two free floor tiles, as close to the middle column as chance allows.
+      const mid = Math.floor(enc.size / 2);
+      const tiles = grid.tiles
+        .flatMap((row, y) => row.map((t, x) => ({ x, y, kind: t.kind, order: Math.abs(x - mid) + rng() * 1.5 })))
+        .filter((t) => t.kind === 'floor' && this.combat!.isFree(t))
+        .sort((a, b) => a.order - b.order)
+        .slice(0, 2)
+        .map(({ x, y }) => ({ x, y }));
+      scheduleTide(this.combat, tiles, enc.tideIn);
+    }
     return OK;
   }
 
@@ -161,7 +180,7 @@ export class Run {
  * Begins a run with the persistent roster (the same Character objects are changed in place).
  * Everyone resets to Civilian with no gear, except one member who may start with `permanentClassId`.
  */
-export function startRun(roster: Character[], permanentClassId?: string, permanentCharId?: string): Run {
+export function startRun(roster: Character[], permanentClassId?: string, permanentCharId?: string, seed?: number): Run {
   if (permanentClassId && !CLASSES[permanentClassId]) throw new Error(`unknown class ${permanentClassId}`);
   const special = permanentClassId ? (roster.find((c) => c.id === permanentCharId) ?? roster[0]) : undefined;
   for (const ch of roster) {
@@ -172,5 +191,5 @@ export function startRun(roster: Character[], permanentClassId?: string, permane
     ch.gear = {};
     if (!ch.discovered.includes(classId)) ch.discovered.push(classId);
   }
-  return new Run(roster);
+  return new Run(roster, seed);
 }
