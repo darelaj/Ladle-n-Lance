@@ -1,0 +1,60 @@
+import { describe, expect, test } from 'vitest';
+import { THEMES } from '../data/themes';
+import { parseMap } from './grid';
+import type { Grid, TileKind } from './grid';
+import { generateMap } from './mapgen';
+import { makeRng } from './rng';
+
+type Id = keyof typeof THEMES;
+const SIZES = [7, 9, 11] as const;
+const build = (id: Id, size: 7 | 9 | 11, seed: number, boss = false) => {
+  const m = generateMap(THEMES[id], size, makeRng(seed), boss);
+  return { m, g: parseMap(m.rows, undefined, m.heights) };
+};
+const count = (g: Grid, kind: TileKind) => g.tiles.flat().filter((t) => t.kind === kind).length;
+const hasCliff = (g: Grid) =>
+  g.tiles.some((row, y) =>
+    row.some((t, x) => [g.tiles[y][x + 1], g.tiles[y + 1]?.[x]].some((n) => n && n.kind !== 'void' && t.kind !== 'void' && Math.abs(n.height - t.height) >= 2)),
+  );
+
+describe('generateMap', () => {
+  test.each(Object.keys(THEMES) as Id[])('%s: every seed is playable', (id) => {
+    for (const size of SIZES) {
+      for (let seed = 1; seed <= 200; seed++) {
+        const { m, g } = build(id, size, seed);
+        expect([g.width, g.height]).toEqual([size, size]);
+        expect(m.rows.join('')).toContain('#'); // not the flat fallback
+        expect(g.spawns.party).toHaveLength(4);
+        expect(g.spawns.enemy.length).toBeGreaterThanOrEqual(3);
+        // every walkable tile can be reached from the party and walked back from
+        const props = m.props.map((p) => ({ x: p.x, y: p.y }));
+        const open = g.tiles.flat().filter((t) => t.kind !== 'void').length - props.length;
+        expect(g.reachable(g.spawns.party[0], 999, props)).toHaveLength(open - 1);
+        expect(g.distancesTo(g.spawns.party[0], props).size).toBeGreaterThanOrEqual(open - 1);
+        const taken = [...g.spawns.party, ...g.spawns.enemy, ...props];
+        expect(new Set(taken.map((p) => `${p.x},${p.y}`)).size).toBe(taken.length);
+        expect(props.every((p) => g.passable(p))).toBe(true);
+      }
+    }
+  });
+
+  test('same seed same map, different seeds different maps', () => {
+    expect(build('alley', 9, 7).m).toEqual(build('alley', 9, 7).m);
+    const all = new Set(Array.from({ length: 50 }, (_, s) => JSON.stringify(build('alley', 9, s + 1).m)));
+    expect(all.size).toBeGreaterThanOrEqual(45);
+  });
+
+  test('themes play differently', () => {
+    const sum = (id: Id, f: (g: Grid) => number) => Array.from({ length: 50 }, (_, s) => f(build(id, 9, s + 1).g)).reduce((a, b) => a + b, 0);
+    expect(sum('docks', (g) => count(g, 'water'))).toBeGreaterThan(2 * sum('alley', (g) => count(g, 'water')));
+    expect(sum('kitchen', (g) => count(g, 'slick'))).toBeGreaterThan(2 * sum('alley', (g) => count(g, 'slick')));
+    expect(sum('rooftops', (g) => (hasCliff(g) ? 1 : 0))).toBeGreaterThanOrEqual(40);
+  });
+
+  test('the boss arena puts the first enemy spawn on a dais', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const { g } = build('docks', 11, seed, true);
+      expect(g.heightAt(g.spawns.enemy[0])).toBe(2);
+    }
+  });
+});

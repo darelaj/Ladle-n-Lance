@@ -1,0 +1,23 @@
+/** How a run's maps look and play. voids/water/slick/dirty are shares of all tiles; wellChance is the odds of one well. */
+export type Theme = {
+  name: string;
+  color: number;
+  voids: number;
+  water: number;
+  slick: number;
+  dirty: number;
+  hills: number;
+  maxHeight: number;
+  barrels: number;
+  buckets: number;
+  wellChance: number;
+};
+
+export const THEMES = {
+  alley: { name: 'Back Alley', color: 0x4a4f57, voids: 0.1, water: 0.03, slick: 0.02, dirty: 0.08, hills: 1, maxHeight: 2, barrels: 3, buckets: 1, wellChance: 0.5 },
+  docks: { name: 'Flooded Docks', color: 0x5a4a3a, voids: 0.06, water: 0.22, slick: 0.06, dirty: 0, hills: 1, maxHeight: 1, barrels: 1, buckets: 2, wellChance: 0.2 },
+  rooftops: { name: 'Rooftops', color: 0x7a4a44, voids: 0.12, water: 0, slick: 0.03, dirty: 0.02, hills: 3, maxHeight: 3, barrels: 2, buckets: 1, wellChance: 0.2 },
+  kitchen: { name: 'Market Kitchen', color: 0x8a7a5a, voids: 0.05, water: 0.04, slick: 0.14, dirty: 0.12, hills: 1, maxHeight: 1, barrels: 1, buckets: 2, wellChance: 0.8 },
+} satisfies Record<string, Theme>;
+
+export type ThemeId = keyof typeof THEMES;
