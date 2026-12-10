@@ -1,13 +1,13 @@
 import type { RunNode } from '../core/run';
 
 /** `tideIn`: two tiles flood after that many turns. The map itself is generated per run. */
-export type Encounter = { size: 7 | 9 | 11; enemies: string[]; tideIn?: number; boss?: boolean };
+export type Encounter = { size: 12 | 14 | 16; enemies: string[]; tideIn?: number; boss?: boolean };
 
 export const ENCOUNTERS: Record<string, Encounter> = {
-  alley: { size: 7, enemies: ['rat', 'thug'], tideIn: 3 },
-  yard: { size: 9, enemies: ['thug', 'thug', 'rat'], tideIn: 3 },
-  dock: { size: 9, enemies: ['brute', 'thug'] },
-  boss: { size: 11, enemies: ['boss', 'thug', 'thug'], tideIn: 4, boss: true },
+  alley: { size: 12, enemies: ['thug', 'rat', 'rat'], tideIn: 3 },
+  yard: { size: 14, enemies: ['thug', 'rat', 'rat', 'rat'], tideIn: 3 },
+  dock: { size: 14, enemies: ['brute', 'rat', 'rat'] },
+  boss: { size: 16, enemies: ['boss', 'thug', 'rat', 'rat'], tideIn: 4, boss: true },
 };
 
 /** One area: a few fights, a recruit, camps in between, then the boss. */

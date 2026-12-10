@@ -91,7 +91,7 @@ export class Grid {
  * Legend: # void, . floor, ~ water, = slick, , dirty, W well, P party spawn, E enemy spawn.
  * Maps with both P and E are rejected unless every E can walk to some P.
  */
-export function parseMap(ascii: string[], limits = { min: 7, max: 11 }, heights?: string[]): Grid {
+export function parseMap(ascii: string[], limits = { min: 7, max: 16 }, heights?: string[]): Grid {
   const h = ascii.length;
   const w = ascii[0]?.length ?? 0;
   if (ascii.some((r) => r.length !== w)) throw new Error('map rows must have equal length');

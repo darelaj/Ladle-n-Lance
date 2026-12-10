@@ -57,10 +57,10 @@ describe('actions and outcome', () => {
 
 describe('enemy intents', () => {
   test('endPartyTurn returns next-turn intents and enemies execute exactly the shown intent', () => {
-    const c = createCombat(grid(['.......']), [u('a', 'party', 0, 0), u('e', 'enemy', 4, 0)]);
+    const c = createCombat(grid(['.........']), [u('a', 'party', 0, 0), u('e', 'enemy', 5, 0)]);
     const shown = c.intents;
     expect(shown).toEqual([{ unitId: 'e', action: 'attack', target: { x: 0, y: 0 } }]);
-    const next = c.endPartyTurn(); // e moves 2: 4 -> 2, not adjacent, no damage
+    const next = c.endPartyTurn(); // e moves 3: 5 -> 2, not adjacent, no damage
     expect(at(c, 'e')).toEqual({ x: 2, y: 0 });
     expect(hp(c, 'a')).toBe(10);
     expect(next).toEqual([{ unitId: 'e', action: 'attack', target: { x: 0, y: 0 } }]);

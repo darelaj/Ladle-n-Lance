@@ -14,9 +14,9 @@ describe('parseMap', () => {
     expect(has(r, 1, 1)).toBe(true);
   });
 
-  test('rejects size outside 7-11 and ragged rows', () => {
+  test('rejects size outside 7-16 and ragged rows', () => {
     expect(() => parseMap(['...', '...', '...'])).toThrow();
-    expect(() => parseMap(Array(12).fill('.'.repeat(12)))).toThrow();
+    expect(() => parseMap(Array(17).fill('.'.repeat(17)))).toThrow();
     expect(() => parseMap(['..', '.'], tiny)).toThrow();
   });
 

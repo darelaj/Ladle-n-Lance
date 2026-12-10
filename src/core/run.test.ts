@@ -165,7 +165,7 @@ describe('whole run', () => {
     expect(kinds).toContain('recruit');
     expect(run.roster.length).toBe(4);
     expect(kinds.filter((k) => k === 'combat').length).toBeGreaterThanOrEqual(3);
-    expect(ENCOUNTERS[run.nodes.at(-1)!.encounter!].size).toBe(11);
+    expect(ENCOUNTERS[run.nodes.at(-1)!.encounter!].size).toBe(16);
   });
   test('cannot fight at camp or skip an unfinished combat', () => {
     const run = startRun(starterRoster());

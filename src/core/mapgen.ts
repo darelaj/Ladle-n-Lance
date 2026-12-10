@@ -3,7 +3,7 @@ import { parseMap } from './grid';
 import type { Pos } from './grid';
 
 export type GeneratedMap = { rows: string[]; heights: string[]; props: { kind: 'bucket' | 'barrel'; x: number; y: number }[] };
-type Size = 7 | 9 | 11;
+type Size = 12 | 14 | 16;
 
 const DIRS: Pos[] = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
 const ATTEMPTS = 50;
@@ -25,14 +25,16 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): Gene
   const cells = (xs: number[], from: number, to: number) => xs.flatMap((x) => Array.from({ length: to - from + 1 }, (_, i) => ({ x, y: from + i })));
 
   // Party on the left, enemies on the right. The boss arena has a dais with the boss on its top step.
-  const left = cells([0, 1], 1, size - 2);
+  const mid = Math.floor(size / 2);
+  const left = cells([0, 1], mid - 3, mid + 2);
   for (let i = 0; i < 4; i++) {
     const p = take(left);
     glyph[p.y][p.x] = 'P';
   }
-  if (boss) for (let y = 3; y <= 7; y++) [height[y][size - 2], height[y][size - 1]] = [1, 2];
-  const right = cells([size - 2, size - 1], boss ? 4 : 1, boss ? 7 : size - 2);
-  const foes = boss ? [{ x: size - 1, y: 3 }] : [];
+  const top = mid - 3;
+  if (boss) for (let y = top; y <= top + 5; y++) [height[y][size - 2], height[y][size - 1]] = [1, 2];
+  const right = cells([size - 2, size - 1], boss ? top + 1 : mid - 4, boss ? top + 5 : mid + 3);
+  const foes = boss ? [{ x: size - 1, y: top }] : [];
   while (foes.length < 5) foes.push(take(right));
   foes.forEach((p) => (glyph[p.y][p.x] = 'E'));
 
@@ -41,9 +43,11 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): Gene
   const raise = (p: Pos, h: number) => {
     if (middle(p)) height[p.y][p.x] = Math.max(height[p.y][p.x], h);
   };
-  for (let i = 0; i < theme.hills; i++) {
-    const w = size === 7 ? 2 : 2 + int(2);
-    const d = size === 7 ? 2 : 2 + int(2);
+  // Hills and props are written for a 9x9 area and grow with the map (hills slower, or paths get cut).
+  const scale = (size * size) / 81;
+  for (let i = 0; i < Math.round((theme.hills * size) / 9); i++) {
+    const w = 2 + int(3);
+    const d = 2 + int(3);
     const x0 = 2 + int(size - 3 - w);
     const y0 = int(size - d + 1);
     const level = 1 + int(theme.maxHeight);
@@ -78,7 +82,10 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): Gene
   put('=', share(theme.slick));
 
   const props: GeneratedMap['props'] = [];
-  const kinds = [...Array<'barrel'>(theme.barrels).fill('barrel'), ...Array<'bucket'>(theme.buckets).fill('bucket')];
+  const kinds = [
+    ...Array<'barrel'>(Math.round(theme.barrels * scale)).fill('barrel'),
+    ...Array<'bucket'>(Math.round(theme.buckets * scale)).fill('bucket'),
+  ];
   const floor = free.filter((p) => glyph[p.y][p.x] === '.');
   for (const kind of kinds) {
     if (!floor.length) break;

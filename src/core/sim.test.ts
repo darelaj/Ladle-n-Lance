@@ -92,7 +92,8 @@ export function playRun(seed: number, policy: Policy = 'random') {
 }
 void SKILLS; void changeClass;
 
-describe('simulated runs', () => {
+// Big maps make a full run slow, so these get more time than the default.
+describe('simulated runs', { timeout: 60_000 }, () => {
   test('200 random runs never crash, stack units or leave the map', () => {
     const bad: string[] = [];
     for (let seed = 1; seed <= 200; seed++) {
