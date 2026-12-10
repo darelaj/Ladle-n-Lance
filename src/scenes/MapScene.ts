@@ -27,7 +27,7 @@ export class MapScene extends Phaser.Scene {
     });
 
     const party = run.roster
-      .map((c) => `${run.activeIds.includes(c.id) ? '[x]' : '[ ]'} ${c.name} (${c.classId})${run.fallen.has(c.id) ? ' TUMBANG' : ''}`)
+      .map((c) => `${run.activeIds.includes(c.id) ? '[x]' : '[ ]'} ${c.name} (${c.classId})${run.fallen.has(c.id) ? ' FALLEN' : ''}`)
       .join('\n');
     text(this, 24, 130, `Roster (${run.roster.length}):\n${party}`);
     const news = [...run.discovered.map((d) => `${run.roster.find((c) => c.id === d.charId)!.name} discovered ${d.classId}`), ...session.notes];
