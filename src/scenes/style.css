@@ -1,0 +1,100 @@
+:root {
+  --night: #12162a;
+  --window-top: #2d386b;
+  --window-bottom: #1d2447;
+  --brass: #d9a441;
+  --brass-dark: #7d5c22;
+  --paper: #f3e9d2;
+  --muted: #a9b0d1;
+  --herb: #6fbf6a;
+  --tomato: #e0604a;
+}
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); }
+body { font-family: 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif; }
+#game { position: fixed; inset: 0; }
+#ui, .fullscreen {
+  color: var(--paper);
+}
+#ui { position: fixed; inset: 0; pointer-events: none; font-size: 15px; line-height: 1.4; }
+
+h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); color: var(--brass); text-shadow: 3px 3px 0 #000; }
+h2 { margin: 0 0 8px; font-size: 18px; color: var(--brass); }
+.window > .btn, .window > .row { margin-top: 10px; }
+p { margin: 0; }
+
+/* The signature window: blue field, double brass frame. */
+.window {
+  box-sizing: border-box;
+  pointer-events: auto;
+  background: linear-gradient(var(--window-top), var(--window-bottom));
+  border: 3px solid var(--brass);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px var(--night), inset 0 0 0 4px var(--brass-dark), 0 4px 0 rgb(0 0 0 / 45%);
+  padding: 14px 16px;
+}
+
+.btn {
+  font: inherit;
+  color: var(--paper);
+  background: #353f78;
+  border: 2px solid #6b78b5;
+  border-radius: 3px;
+  padding: 6px 12px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.btn:hover:not(:disabled) { border-color: var(--brass); background: #424e93; }
+.btn:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.active, .btn.primary { background: var(--brass); border-color: var(--paper); color: var(--night); font-weight: 700; }
+.btn.primary:hover:not(:disabled) { background: #ecbb5a; }
+.btn.big { font-size: 20px; padding: 10px 26px; }
+
+.fullscreen { position: fixed; top: 12px; right: 12px; z-index: 2; font-size: 14px; }
+
+/* Menu screens (title, run map, camp). */
+.screen { position: absolute; inset: 0; overflow: auto; pointer-events: auto; display: flex; padding: 56px 20px 20px; }
+.sheet { width: min(1040px, 100%); margin: auto; display: flex; flex-direction: column; gap: 14px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 6px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row.spread { justify-content: space-between; }
+.stack > .btn { text-align: left; }
+.party-row { display: grid; grid-template-columns: 40px 1fr; gap: 6px; }
+.muted { color: var(--muted); }
+.note { color: var(--brass); }
+.error { color: #ffab9c; min-height: 1.4em; }
+
+.track { display: flex; flex-wrap: wrap; gap: 8px; }
+.node { border: 2px solid #4d578c; border-radius: 3px; padding: 8px 14px; color: var(--muted); }
+.node.done { opacity: 0.4; }
+.node.here { border-color: var(--brass); background: var(--brass); color: var(--night); font-weight: 700; }
+
+/* Combat HUD: windows sit in the corners, which the diamond-shaped map leaves empty. */
+.hud > * { position: absolute; }
+.turn { top: 12px; left: 12px; }
+.zoom { top: 12px; right: 130px; display: flex; gap: 6px; }
+.info { top: 60px; right: 12px; width: 220px; }
+.unit { bottom: 12px; left: 12px; width: 240px; }
+.actions { bottom: 12px; right: 12px; width: 240px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.skills { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 2px solid var(--brass-dark); }
+.actions .end { width: 100%; margin-top: 10px; }
+.toast { bottom: 16px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.result { inset: 0; display: flex; align-items: center; justify-content: center; background: rgb(0 0 0 / 55%); pointer-events: auto; }
+.result .window { text-align: center; padding: 28px 48px; }
+.empty { display: none; }
+
+.meter { height: 10px; background: var(--night); border: 1px solid #000; margin: 4px 0; }
+.meter .fill { height: 100%; }
+.meter .party { background: var(--herb); }
+.meter .enemy { background: var(--tomato); }
+
+@media (max-width: 720px) {
+  #ui { font-size: 12px; }
+  .unit, .actions { width: 46vw; }
+  .window { padding: 8px 10px; }
+  .btn { padding: 4px 6px; }
+  .info, .toast { display: none; }
+}

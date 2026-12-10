@@ -1,36 +1,36 @@
 import Phaser from 'phaser';
 import type { Combat } from '../core/combat';
 import type { Pos } from '../core/grid';
+import type { Unit } from '../core/types';
 import { SKILLS } from '../data/classes';
 import { THEMES } from '../data/themes';
-import { depthOf, isCovered, isoCenter, isoOrigin, pickTile } from './iso';
+import { button, el, meter, mount, panel } from './dom';
+import { depthOf, isCovered, isoBounds, isoCenter, isoOrigin, pickTile } from './iso';
 import type { Point } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawProp, drawUnit } from './isoDraw';
-import { arrow, COLOR, makeButton } from './ui';
-import type { Button } from './ui';
+import { arrow, className, COLOR } from './ui';
 import { finishCombat, session } from './session';
 
 const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well']];
-/** The board takes the left part of the screen; the panel sits to its right. */
-const BOARD = { w: 720, h: 540 };
-const PANEL_X = 728;
-const PANEL_W = 220;
-/** Above every tile: highlights outlines, arrows and labels stay readable behind tall blocks. */
+/** Above every tile: highlight outlines, arrows and labels stay readable behind tall blocks. */
 const TOP = 1000;
+const MAX_ZOOM = 3;
+const DRAG_SLOP = 6;
+
+type Part = 'turn' | 'zoom' | 'info' | 'unit' | 'actions' | 'toast' | 'result';
 
 export class CombatScene extends Phaser.Scene {
   private combat!: Combat;
   private origin: Point = { x: 0, y: 0 };
-  private tileText!: Phaser.GameObjects.Text;
-  private hovered: Pos | null = null;
   private selected: string | null = null;
   private mode = 'move';
-  private message = 'Click a green unit.';
+  private message = '';
   private gfx!: Phaser.GameObjects.Graphics;
   private dynamic: Phaser.GameObjects.GameObject[] = [];
-  private buttons: Record<string, Button> = {};
-  private skillButtons: Button[] = [];
-  private info!: Phaser.GameObjects.Text;
+  private parts!: Record<Part, HTMLElement>;
+  private hovered: Pos | null = null;
+  /** Where the pointer went down on the board, and whether it has since moved far enough to be a drag. */
+  private press: { x: number; y: number; dragged: boolean } | null = null;
   private finished = false;
 
   constructor() {
@@ -38,7 +38,9 @@ export class CombatScene extends Phaser.Scene {
   }
 
   private center = (p: Pos) => isoCenter(p, this.combat.grid.heightAt(p), this.origin);
-  private name = (mode: string) => BASE.find(([m]) => m === mode)?.[1] ?? SKILLS[mode]?.name ?? mode;
+  private actionName = (mode: string) => BASE.find(([m]) => m === mode)?.[1] ?? SKILLS[mode]?.name ?? mode;
+  private unitName = (u: Unit) =>
+    session.run.roster.find((c) => c.id === u.id)?.name ?? u.id.replace(/^(\D+)(\d+)$/, (_, kind: string, n: string) => `${kind[0].toUpperCase()}${kind.slice(1)} ${n}`);
 
   create() {
     const run = session.run;
@@ -47,50 +49,104 @@ export class CombatScene extends Phaser.Scene {
       return;
     }
     this.combat = run.combat;
-    this.origin = isoOrigin(this.combat.grid, BOARD);
-    this.hovered = null;
+    // The map is centred on world (0, 0), where the camera looks.
+    this.origin = isoOrigin(this.combat.grid, { w: 0, h: 0 });
     this.selected = null;
     this.mode = 'move';
-    this.message = 'Click a green unit.';
+    this.message = 'Pick one of your units.';
+    this.hovered = null;
+    this.press = null;
     this.dynamic = [];
-    this.skillButtons = [];
     this.finished = false;
-
     this.gfx = this.add.graphics().setDepth(TOP);
-    const style = { fontFamily: 'monospace', fontSize: '14px', color: '#dddddd', wordWrap: { width: PANEL_W } };
-    this.info = this.add.text(PANEL_X, 16, '', style);
-    this.tileText = this.add.text(PANEL_X, 112, '', { ...style, color: '#9fb3c8', fontSize: '12px' });
-    makeButton(this, PANEL_X, 140, PANEL_W, 38, 'End turn', () => this.endTurn());
-    BASE.forEach(([action, label], i) => {
-      this.buttons[action] = makeButton(this, PANEL_X + (i % 2) * 114, 186 + Math.floor(i / 2) * 40, 106, 34, label, () => this.chooseMode(action));
-    });
-    const onDown = (p: Phaser.Input.Pointer) => this.onTile(p);
-    const onMove = (p: Phaser.Input.Pointer) => this.hover(this.tileAt(p));
-    this.input.on('pointerdown', onDown).on('pointermove', onMove);
-    this.events.once('shutdown', () => this.input.off('pointerdown', onDown).off('pointermove', onMove));
+
+    const hud = mount(this, 'hud');
+    const names: Part[] = ['turn', 'zoom', 'info', 'unit', 'actions', 'toast', 'result'];
+    this.parts = Object.fromEntries(names.map((n) => [n, el('div', { class: 'empty' })])) as Record<Part, HTMLElement>;
+    hud.append(...Object.values(this.parts));
+    this.show('zoom', el('div', { class: 'zoom' }, button('Zoom out', () => this.zoom(-1)), button('Zoom in', () => this.zoom(1))));
+
+    this.frame();
+    this.listen();
     this.render();
   }
 
-  private buildSkillButtons() {
-    this.skillButtons.forEach((b) => b.destroy());
-    this.skillButtons = [];
-    const u = this.selected ? this.combat.order().find((x) => x.id === this.selected) : undefined;
-    (u?.skills ?? []).forEach((id, i) => {
-      const b = makeButton(this, PANEL_X, 312 + i * 34, PANEL_W, 30, SKILLS[id].name, () => this.chooseMode(id));
-      this.buttons[id] = b;
-      this.skillButtons.push(b);
+  private show(part: Part, node: HTMLElement | null) {
+    const next = node ?? el('div', { class: 'empty' });
+    this.parts[part].replaceWith(next);
+    this.parts[part] = next;
+  }
+
+  /** The largest whole-number zoom that shows the whole map (smaller than 1 only on tiny windows). */
+  private fitZoom() {
+    const map = isoBounds(this.combat.grid);
+    const fit = Math.min(this.scale.width / (map.right - map.left), this.scale.height / (map.bottom - map.top));
+    return fit < 1 ? fit : Math.min(MAX_ZOOM, Math.floor(fit));
+  }
+
+  private frame() {
+    this.cameras.main.setZoom(this.fitZoom()).centerOn(0, 0);
+  }
+
+  private zoom(step: number) {
+    const cam = this.cameras.main;
+    const low = Math.min(1, this.fitZoom());
+    const next = step > 0 ? Math.floor(cam.zoom) + 1 : Math.ceil(cam.zoom) - 1;
+    cam.setZoom(Math.max(low, Math.min(MAX_ZOOM, next)));
+  }
+
+  private listen() {
+    const down = (p: Phaser.Input.Pointer) => {
+      this.press = { x: p.x, y: p.y, dragged: false };
+    };
+    const move = (p: Phaser.Input.Pointer) => {
+      const press = this.press;
+      if (press && p.isDown && (press.dragged || Math.hypot(p.x - press.x, p.y - press.y) > DRAG_SLOP)) {
+        const cam = this.cameras.main;
+        cam.scrollX -= (p.x - press.x) / cam.zoom;
+        cam.scrollY -= (p.y - press.y) / cam.zoom;
+        this.press = { x: p.x, y: p.y, dragged: true };
+        return;
+      }
+      this.hover(this.tileAt(p));
+    };
+    const up = (p: Phaser.Input.Pointer) => {
+      const press = this.press;
+      this.press = null;
+      if (press && !press.dragged) this.onTile(p);
+    };
+    const wheel = (_p: unknown, _over: unknown, _dx: number, dy: number) => this.zoom(dy > 0 ? -1 : 1);
+    const resize = () => this.frame();
+    this.input.on('pointerdown', down).on('pointermove', move).on('pointerup', up).on('wheel', wheel);
+    this.scale.on('resize', resize);
+    this.events.once('shutdown', () => {
+      this.input.off('pointerdown', down).off('pointermove', move).off('pointerup', up).off('wheel', wheel);
+      this.scale.off('resize', resize);
     });
   }
 
+  /** Tiles with something standing on them. */
+  private occupied(): Pos[] {
+    return [...this.combat.order().map((u) => u.pos), ...this.combat.props.map((p) => p.pos)];
+  }
+
+  private tileAt(pointer: Phaser.Input.Pointer): Pos | null {
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    return pickTile(this.combat.grid, world, this.origin, this.occupied());
+  }
+
+  private hover(p: Pos | null) {
+    if (p?.x === this.hovered?.x && p?.y === this.hovered?.y) return;
+    this.hovered = p;
+    this.renderInfo();
+    if (this.combat.outcome() === 'ongoing') this.renderBoard();
+  }
+
   private chooseMode(action: string) {
-    if (this.combat.outcome() !== 'ongoing') return;
-    if (!this.selected) {
-      this.message = 'Select a unit first.';
-    } else {
-      this.mode = this.mode === action ? 'move' : action;
-      const n = this.mode === 'move' ? 0 : this.combat.actTargets(this.selected, this.mode).length;
-      this.message = this.mode !== 'move' && n === 0 ? 'No targets for that action.' : '';
-    }
+    if (this.combat.outcome() !== 'ongoing' || !this.selected) return;
+    this.mode = this.mode === action ? 'move' : action;
+    const n = this.mode === 'move' ? 0 : this.combat.actTargets(this.selected, this.mode).length;
+    this.message = this.mode !== 'move' && n === 0 ? 'No targets for that action.' : '';
     this.render();
   }
 
@@ -103,49 +159,33 @@ export class CombatScene extends Phaser.Scene {
     this.render();
   }
 
-  private tileAt(pointer: Phaser.Input.Pointer): Pos | null {
-    const c = this.combat;
-    if (pointer.x >= BOARD.w) return null;
-    return pickTile(c.grid, pointer, this.origin, this.occupied());
-  }
-
-  /** Tiles with something standing on them. */
-  private occupied(): Pos[] {
-    return [...this.combat.order().map((u) => u.pos), ...this.combat.props.map((p) => p.pos)];
-  }
-
-  private hover(p: Pos | null) {
-    if (p?.x === this.hovered?.x && p?.y === this.hovered?.y) return;
-    this.hovered = p;
-    const t = p && this.combat.grid.tiles[p.y][p.x];
-    this.tileText.setText(t ? `Tile: ${t.kind}, height ${t.height}` : '');
-    if (this.combat.outcome() === 'ongoing') this.render();
-  }
-
   private onTile(pointer: Phaser.Input.Pointer) {
     const c = this.combat;
     if (c.outcome() !== 'ongoing') return;
     const t = this.tileAt(pointer);
     if (!t) return;
     const here = c.at(t);
-    let reselect = false;
     if (this.selected && this.mode !== 'move') {
       const r = c.act(this.selected, this.mode, t);
-      this.message = r.ok ? `${this.name(this.mode)}!` : `Can't: ${r.error}`;
+      this.message = r.ok ? `${this.actionName(this.mode)}!` : `Can't: ${r.error}`;
       if (r.ok) this.mode = 'move';
     } else if (here && here.side === 'party') {
       this.selected = here.id;
       this.message = '';
-      reselect = true;
     } else if (this.selected) {
       const r = c.move(this.selected, t);
       this.message = r.ok ? '' : `Can't: ${r.error}`;
     }
-    if (reselect) this.buildSkillButtons();
     this.render();
   }
 
   private render() {
+    this.renderBoard();
+    this.renderHud();
+    this.renderInfo();
+  }
+
+  private renderBoard() {
     const c = this.combat;
     const g = this.gfx;
     g.clear();
@@ -157,8 +197,8 @@ export class CombatScene extends Phaser.Scene {
       this.dynamic.push(o);
       return o;
     };
-    const label = (x: number, y: number, s: string, color = '#ffffff') => {
-      const t = this.add.text(x, y, s, { fontFamily: 'monospace', fontSize: '11px', color, stroke: '#101216', strokeThickness: 3 });
+    const label = (x: number, y: number, s: string, color: string) => {
+      const t = this.add.text(x, y, s, { fontFamily: 'Trebuchet MS, sans-serif', fontSize: '11px', fontStyle: 'bold', color, stroke: '#101216', strokeThickness: 3, resolution: 3 });
       this.dynamic.push(t.setOrigin(0.5).setDepth(TOP + 1));
     };
 
@@ -192,39 +232,71 @@ export class CombatScene extends Phaser.Scene {
       arrow(g, a.x, a.y - 10, b.x, b.y, COLOR.intent);
     });
 
+    const occupied = this.occupied();
     c.order().forEach((u) => {
       const at = this.center(u.pos);
       const done = u.side === 'party' && u.moved && u.acted;
       const color = u.side === 'party' ? COLOR.party : COLOR.enemy;
       drawUnit(layer(u.pos, 2), at, color, done ? 0.5 : 1);
-      if (isCovered(c.grid, u.pos, this.origin, this.occupied())) drawGhost(g, at, color);
-      // Just the HP by default, so labels do not cover the units behind; the full line on hover or selection.
+      if (isCovered(c.grid, u.pos, this.origin, occupied)) drawGhost(g, at, color);
+      // Just the HP by default, so labels do not cover the units behind; the name on hover or selection.
       const focus = u.id === this.selected || (this.hovered?.x === u.pos.x && this.hovered?.y === u.pos.y);
-      const status = `${u.wet ? ' wet' : ''}${u.prone ? ' down' : ''}`;
-      label(at.x, at.y - 37, focus ? `${u.id} ${u.hp}/${u.maxHp}${status}` : `${u.hp}${status}`, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
+      label(at.x, at.y - 37, focus ? `${this.unitName(u)} ${u.hp}` : `${u.hp}`, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
     });
+  }
 
-    for (const [action, btn] of Object.entries(this.buttons)) if (btn.active) btn.setActive2(this.mode === action);
-    const lines = [
-      `Turn ${c.turn}`,
-      sel ? `${sel.id}: move ${sel.moved ? 'x' : 'ok'}, act ${sel.acted ? 'x' : 'ok'}` : 'No unit selected',
-      this.mode === 'move' ? 'Mode: move' : `Mode: ${this.name(this.mode)}`,
-      this.message,
-    ];
-    this.info.setText(lines.join('\n'));
+  /** The window about whatever the pointer is over. */
+  private renderInfo() {
+    const p = this.hovered;
+    if (!p) return this.show('info', null);
+    const c = this.combat;
+    const t = c.grid.tiles[p.y][p.x];
+    const u = c.at(p);
+    const ground = el('p', { class: 'muted' }, `${t.kind[0].toUpperCase()}${t.kind.slice(1)}, height ${t.height}`);
+    if (!u) return this.show('info', panel('info', null, ground));
+    const intent = c.intents.find((i) => i.unitId === u.id);
+    const target = intent && c.at(intent.target);
+    this.show('info', panel('info', this.unitName(u),
+      el('p', {}, `HP ${u.hp} of ${u.maxHp}`),
+      meter(u.hp, u.maxHp, u.side),
+      u.wet || u.prone ? el('p', { class: 'note' }, [u.wet && 'Wet', u.prone && 'Knocked down'].filter(Boolean).join(', ')) : null,
+      intent ? el('p', {}, target ? `Will attack ${this.unitName(target)}` : 'Will move in') : null,
+      ground));
+  }
+
+  private renderHud() {
+    const c = this.combat;
+    const sel = this.selected ? c.order().find((u) => u.id === this.selected) : undefined;
+    const character = sel && session.run.roster.find((x) => x.id === sel.id);
+
+    this.show('turn', panel('turn', `Turn ${c.turn}`, el('p', { class: 'muted' }, THEMES[session.run.theme].name)));
+
+    this.show('unit', sel
+      ? panel('unit', this.unitName(sel),
+          character ? el('p', { class: 'muted' }, className(character.classId)) : null,
+          el('p', {}, `HP ${sel.hp} of ${sel.maxHp}`),
+          meter(sel.hp, sel.maxHp, 'party'),
+          el('p', {}, `Move ${sel.moved ? 'used' : 'ready'}, action ${sel.acted ? 'used' : 'ready'}`))
+      : null);
+
+    const action = (id: string, label: string) => button(label, () => this.chooseMode(id), { class: this.mode === id ? 'active' : '', disabled: !sel || sel.acted });
+    this.show('actions', panel('actions', null,
+      el('div', { class: 'grid2' }, ...BASE.map(([id, label]) => action(id, label))),
+      sel?.skills?.length ? el('div', { class: 'skills' }, ...sel.skills.map((id) => action(id, SKILLS[id].name))) : null,
+      button('End turn', () => this.endTurn(), { class: 'primary end' })));
+
+    this.show('toast', this.message ? panel('toast', null, el('p', {}, this.message)) : null);
 
     const out = c.outcome();
-    if (out !== 'ongoing') {
-      const shade = this.add.rectangle(480, 270, 960, 540, 0x000000, 0.6).setDepth(TOP + 2);
-      const text = this.add.text(480, 220, out === 'won' ? 'VICTORY!' : 'DEFEAT', { fontFamily: 'monospace', fontSize: '56px', color: '#ffffff' }).setOrigin(0.5).setDepth(TOP + 3);
-      const next = makeButton(this, 380, 290, 200, 48, 'Continue', () => {
-        if (this.finished) return;
-        this.finished = true;
-        finishCombat(out);
-        this.scene.start('map');
-      });
-      next.setDepth(TOP + 3);
-      this.dynamic.push(shade, text, next);
-    }
+    if (out === 'ongoing') return this.show('result', null);
+    this.show('result', el('div', { class: 'result' },
+      panel('', null,
+        el('h1', {}, out === 'won' ? 'Victory!' : 'Defeat'),
+        button('Continue', () => {
+          if (this.finished) return;
+          this.finished = true;
+          finishCombat(out);
+          this.scene.start('map');
+        }, { class: 'primary big' }))));
   }
 }

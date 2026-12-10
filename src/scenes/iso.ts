@@ -15,8 +15,8 @@ export const isoCenter = (p: Pos, height: number, origin: Point): Point => ({
 /** Draw order: tiles nearer the viewer are on top. Layers: 0 block, 1 highlight, 2 unit or prop. */
 export const depthOf = (p: Pos, layer: number) => (p.x + p.y) * 10 + layer;
 
-/** The origin that centres the whole map, heights included, in an area. */
-export function isoOrigin(grid: Grid, area: { w: number; h: number }): Point {
+/** The box the map covers, heights included, when drawn from origin (0, 0). */
+export function isoBounds(grid: Grid) {
   const o = { x: 0, y: 0 };
   let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
   grid.tiles.forEach((row, y) =>
@@ -28,6 +28,12 @@ export function isoOrigin(grid: Grid, area: { w: number; h: number }): Point {
       bottom = Math.max(bottom, c.y + HH + t.height * ISO.step + ISO.base);
     }),
   );
+  return { left, right, top, bottom };
+}
+
+/** The origin that centres the whole map in an area. */
+export function isoOrigin(grid: Grid, area: { w: number; h: number }): Point {
+  const { left, right, top, bottom } = isoBounds(grid);
   return { x: Math.round((area.w - left - right) / 2), y: Math.round((area.h - top - bottom) / 2) };
 }
 
