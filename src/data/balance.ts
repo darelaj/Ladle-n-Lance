@@ -13,4 +13,7 @@ export const balance = {
   masteryWins: 5,
   baseHp: 6,
   hpPerTubuh: 2,
+  /** Levels a unit can walk up / down in one step. */
+  jumpUp: 1,
+  jumpDown: 2,
 };

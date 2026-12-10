@@ -61,3 +61,27 @@ describe('data maps', () => {
     expect(m.rows.some((r) => r.includes('#'))).toBe(true);
   });
 });
+
+describe('heights', () => {
+  test('default to 0', () => {
+    expect(parseMap(['..'], tiny).heightAt({ x: 1, y: 0 })).toBe(0);
+  });
+
+  test('walking climbs 1 and drops 2, no more', () => {
+    const g = parseMap(['.....'], tiny, ['01310']);
+    expect(g.reachable({ x: 0, y: 0 }, 5, []).map((p) => p.x)).toEqual([1]);
+    expect(g.reachable({ x: 2, y: 0 }, 5, []).map((p) => p.x).sort()).toEqual([0, 1, 3, 4]);
+  });
+
+  test('rejects bad height rows and spawns cut off by height', () => {
+    expect(() => parseMap(['..'], tiny, ['0'])).toThrow(/height/i);
+    expect(() => parseMap(['..'], tiny, ['0a'])).toThrow(/height/i);
+    expect(() => parseMap(['..', '..'], tiny, ['00'])).toThrow(/height/i);
+    expect(() => parseMap(['P.E'], tiny, ['020'])).toThrow(/path/i);
+  });
+
+  test('distancesTo walks around a step that is too high', () => {
+    const g = parseMap(['...', '...', '...'], tiny, ['020', '010', '000']);
+    expect(g.distancesTo({ x: 2, y: 0 }).get('0,0')).toBe(4);
+  });
+});
