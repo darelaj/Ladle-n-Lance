@@ -41,6 +41,23 @@ function validMeta(m: unknown): m is Meta {
     (m.roster as { id: string; mastered: string[] }[]).some((c) => c.id === p.charId && c.mastered.includes(p.classId as string));
 }
 
+// Characters were renamed after the first release; older saves still use these ids.
+const RENAMED: Record<string, string> = { sari: 'sally', bimo: 'bob', dewi: 'daisy', joko: 'jack', rina: 'rita', tono: 'tom', mira: 'mia' };
+
+/** Moves old characters to their new id and name, unless the save already has the new one. */
+function renameOld(data: unknown): void {
+  if (!isObj(data) || !Array.isArray(data.roster)) return;
+  const roster = data.roster.filter(isObj);
+  for (const c of roster) {
+    const id = String(c.id);
+    const next = Object.hasOwn(RENAMED, id) ? RENAMED[id] : undefined;
+    if (!next || roster.some((o) => o.id === next)) continue;
+    if (isObj(data.permanent) && data.permanent.charId === id) data.permanent.charId = next;
+    c.id = next;
+    c.name = next[0].toUpperCase() + next.slice(1);
+  }
+}
+
 export const serialize = (meta: Meta): string => JSON.stringify(meta);
 
 /** Anything missing, broken, from another version or not making sense gives a fresh game. */
@@ -48,6 +65,7 @@ export function load(raw: string | null): Meta {
   if (!raw) return newMeta();
   try {
     const data: unknown = JSON.parse(raw);
+    renameOld(data);
     return validMeta(data) ? data : newMeta();
   } catch {
     return newMeta();

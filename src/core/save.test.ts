@@ -58,3 +58,28 @@ describe('storage', () => {
     expect(readSave(undefined)).toEqual(newMeta()); // no localStorage in node
   });
 });
+
+describe('saves from before the English names', () => {
+  const old = (...pairs: [string, string][]) => {
+    const meta = newMeta();
+    meta.roster = pairs.map(([id, name], i) => ({ ...structuredClone(meta.roster[i]), id, name }));
+    return meta;
+  };
+
+  test('get the English names and keep their progress', () => {
+    const meta = old(['sari', 'Sari'], ['bimo', 'Bimo'], ['joko', 'Joko']);
+    meta.runs = 3;
+    meta.roster[1].mastered = ['civilian'];
+    meta.permanent = { charId: 'bimo', classId: 'civilian' };
+    const got = load(serialize(meta));
+    expect(got.runs).toBe(3);
+    expect(got.roster.map((c) => [c.id, c.name])).toEqual([['sally', 'Sally'], ['bob', 'Bob'], ['jack', 'Jack']]);
+    expect(got.roster[1].mastered).toEqual(['civilian']);
+    expect(got.permanent).toEqual({ charId: 'bob', classId: 'civilian' });
+  });
+
+  test('leave an old character alone when the new one is already there', () => {
+    const got = load(serialize(old(['joko', 'Joko'], ['jack', 'Jack'])));
+    expect(got.roster.map((c) => c.id)).toEqual(['joko', 'jack']);
+  });
+});
