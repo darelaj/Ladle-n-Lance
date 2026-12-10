@@ -32,6 +32,10 @@ const near = (c: Combat, p: Pos) =>
 const kindAt = (c: Combat, p: Pos) => c.grid.tiles[p.y][p.x].kind;
 const adjacentProp = (c: Combat, p: Pos) => c.props.find((o) => dist(o.pos, p) === 1);
 
+/** Damage change for hitting `to` from `from`. */
+export const heightMod = (c: Combat, from: Pos, to: Pos) => Math.sign(c.grid.heightAt(from) - c.grid.heightAt(to)) * balance.heightDamage;
+const reach = (c: Combat, from: Pos, to: Pos) => (c.grid.inBounds(to) && c.grid.heightAt(from) > c.grid.heightAt(to) ? balance.highRange : 0);
+
 /** Why the effect cannot be used on `target`, or null when it can. */
 export function checkEffect(c: Combat, u: Unit, e: Effect, target: Pos): string | null {
   const victim = c.at(target);
@@ -43,7 +47,7 @@ export function checkEffect(c: Combat, u: Unit, e: Effect, target: Pos): string 
       const r = e.range ?? 1;
       if (r === 1) return d === 1 ? null : 'target not adjacent';
       if (!inLine(u.pos, target)) return 'target not in line';
-      return d <= r ? null : 'target out of range';
+      return d <= r + reach(c, u.pos, target) ? null : 'target out of range';
     }
     case 'push':
       if (!foe) return 'no enemy on target tile';
@@ -55,7 +59,7 @@ export function checkEffect(c: Combat, u: Unit, e: Effect, target: Pos): string 
     case 'throw':
       if (!adjacentProp(c, u.pos)) return 'no prop next to the unit';
       if (!c.grid.passable(target)) return 'cannot throw there';
-      return d >= 1 && d <= balance.throwRange + (u.throwBonus ?? 0) ? null : 'target out of throw range';
+      return d >= 1 && d <= balance.throwRange + (u.throwBonus ?? 0) + reach(c, u.pos, target) ? null : 'target out of throw range';
     case 'mop':
       if (!c.grid.passable(target) || kindAt(c, target) === 'well') return 'cannot mop there';
       return d >= 1 && d <= e.range ? null : 'target out of range';
@@ -77,7 +81,7 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
     case 'attack': {
       const v = victim!;
       if (near(c, u.pos).some((p) => kindAt(c, p) === 'water')) c.emit(u.id, 'attack_beside_water');
-      c.damage(v, Math.max(1, e.dmg + (u.damage ?? 0)) * (v.prone && e.proneMult ? e.proneMult : 1));
+      c.damage(v, Math.max(1, e.dmg + (u.damage ?? 0) + heightMod(c, u.pos, v.pos)) * (v.prone && e.proneMult ? e.proneMult : 1));
       if (v.hp === 0) c.emit(u.id, 'final_blow');
       return;
     }

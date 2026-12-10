@@ -19,4 +19,8 @@ export const balance = {
   /** Pushed or pulled further down than this, a unit takes fallDamage per extra level. */
   safeDrop: 1,
   fallDamage: 2,
+  /** Damage added when attacking from above, removed when attacking from below. */
+  heightDamage: 1,
+  /** Extra range for ranged attacks and throws from above. */
+  highRange: 1,
 };

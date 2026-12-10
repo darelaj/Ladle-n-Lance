@@ -2,7 +2,7 @@ import { balance } from '../data/balance';
 import type { Grid, Pos } from './grid';
 import type { Prop } from './objects';
 import { SKILLS } from '../data/classes';
-import { BASE_EFFECTS, checkEffect, runEffect } from './skillfx';
+import { BASE_EFFECTS, checkEffect, heightMod, runEffect } from './skillfx';
 import type { Effect } from './skillfx';
 import { floodTile } from './terrain';
 import { fail, OK } from './types';
@@ -192,7 +192,7 @@ export class Combat {
     e.pos = { ...best };
     const victim = this.at(target);
     if (victim && victim.side === 'party' && dist(e.pos, target) === 1) {
-      this.damage(victim, Math.max(1, balance.attackDamage + (e.damage ?? 0)));
+      this.damage(victim, Math.max(1, balance.attackDamage + (e.damage ?? 0) + heightMod(this, e.pos, victim.pos)));
     }
   }
 }

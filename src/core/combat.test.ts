@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { parseMap } from './grid';
 import { createCombat } from './combat';
 import type { Unit } from './types';
+import type { Prop } from './objects';
+import { checkEffect } from './skillfx';
 import { balance } from '../data/balance';
 
 const grid = (rows: string[]) => parseMap(rows, { min: 1, max: 11 });
@@ -242,5 +244,36 @@ describe('character stats in combat', () => {
     expect(base.act('a', 'throw', far).ok).toBe(false);
     const buffed = createCombat(g(['.........', '.........']), [{ ...u('a', 'party', 0, 0), throwBonus: 1 }, u('e', 'enemy', 8, 1)], props);
     expect(buffed.act('a', 'throw', far).ok).toBe(true);
+  });
+});
+
+describe('height advantage', () => {
+  const make = (rows: string, heights: string, units: Unit[], props: Prop[] = []) =>
+    createCombat(parseMap([rows], { min: 1, max: 11 }, [heights]), units, props);
+
+  test('attacking down hits harder, attacking up weaker', () => {
+    const down = make('..', '10', [u('a', 'party', 0, 0), u('e', 'enemy', 1, 0)]);
+    down.act('a', 'attack', { x: 1, y: 0 });
+    expect(hp(down, 'e')).toBe(6);
+    const up = make('..', '01', [u('a', 'party', 0, 0), u('e', 'enemy', 1, 0)]);
+    up.act('a', 'attack', { x: 1, y: 0 });
+    expect(hp(up, 'e')).toBe(8);
+  });
+  test('enemies get the same bonus', () => {
+    const c = make('..', '01', [u('a', 'party', 0, 0), u('e', 'enemy', 1, 0)]);
+    c.endPartyTurn();
+    expect(hp(c, 'a')).toBe(6);
+  });
+  test('high ground throws one tile further', () => {
+    const bucket: Prop[] = [{ id: 'b', kind: 'bucket', pos: { x: 1, y: 0 } }];
+    const units = [u('a', 'party', 0, 0), u('e', 'enemy', 6, 0)];
+    const targets = (h: string) => make('.......', h, units, bucket).actTargets('a', 'throw').map((p) => p.x);
+    expect(targets('1000000')).toContain(5);
+    expect(targets('0000000')).not.toContain(5);
+  });
+  test('high ground extends a ranged attack but not a melee one', () => {
+    const c = make('....', '1000', [u('a', 'party', 0, 0), u('e', 'enemy', 3, 0)]);
+    expect(checkEffect(c, c.units[0], { kind: 'attack', dmg: 1, range: 2 }, { x: 3, y: 0 })).toBeNull();
+    expect(checkEffect(c, c.units[0], { kind: 'attack', dmg: 1 }, { x: 3, y: 0 })).not.toBeNull();
   });
 });
