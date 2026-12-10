@@ -1,3 +1,13 @@
+/* Pixelify Sans, SIL Open Font License: see assets/fonts/OFL.txt */
+@font-face {
+  font-family: 'Pixelify Sans';
+  src: url('../../assets/fonts/pixelify-sans-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  /* Its 2 reads like 8 and its 5 like S, so digits and brackets come from the fallback font. */
+  unicode-range: U+0000-0027, U+002A-002F, U+003A-00FF, U+2013-201D;
+}
+
 :root {
   --night: #12162a;
   --window-top: #2d386b;
@@ -16,7 +26,7 @@ body { font-family: 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif; }
 #ui, .fullscreen {
   color: var(--paper);
 }
-#ui { position: fixed; inset: 0; pointer-events: none; font-size: 15px; line-height: 1.4; }
+#ui { position: fixed; inset: 0; pointer-events: none; font-size: 17px; font-weight: 500; line-height: 1.4; }
 
 h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); color: var(--brass); text-shadow: 3px 3px 0 #000; }
 h2 { margin: 0 0 8px; font-size: 18px; color: var(--brass); }
@@ -51,7 +61,7 @@ p { margin: 0; }
 .btn.primary:hover:not(:disabled) { background: #ecbb5a; }
 .btn.big { font-size: 20px; padding: 10px 26px; }
 
-.fullscreen { position: fixed; top: 12px; right: 12px; z-index: 2; font-size: 14px; }
+.fullscreen { position: fixed; top: 12px; right: 12px; z-index: 2; font-size: 16px; font-weight: 500; }
 
 /* Menu screens (title, run map, camp). */
 .screen { position: absolute; inset: 0; overflow: auto; pointer-events: auto; display: flex; padding: 56px 20px 20px; }
@@ -92,7 +102,7 @@ p { margin: 0; }
 .meter .enemy { background: var(--tomato); }
 
 @media (max-width: 720px) {
-  #ui { font-size: 12px; }
+  #ui { font-size: 13px; }
   .unit, .actions { width: 46vw; }
   .window { padding: 8px 10px; }
   .btn { padding: 4px 6px; }

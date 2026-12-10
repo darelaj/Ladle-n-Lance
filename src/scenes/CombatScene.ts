@@ -198,7 +198,7 @@ export class CombatScene extends Phaser.Scene {
       return o;
     };
     const label = (x: number, y: number, s: string, color: string) => {
-      const t = this.add.text(x, y, s, { fontFamily: 'Trebuchet MS, sans-serif', fontSize: '11px', fontStyle: 'bold', color, stroke: '#101216', strokeThickness: 3, resolution: 3 });
+      const t = this.add.text(x, y, s, { fontFamily: '"Pixelify Sans", "Trebuchet MS", sans-serif', fontSize: '12px', fontStyle: 'bold', color, stroke: '#101216', strokeThickness: 3, resolution: 3 });
       this.dynamic.push(t.setOrigin(0.5).setDepth(TOP + 1));
     };
 

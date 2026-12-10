@@ -21,7 +21,7 @@ Panel menutupi unit; klik pada panel ikut menggerakkan unit; teks game selain In
 
 ## Arah visual
 - Warna: malam `#12162a` (latar), biru jendela `#232c55`, kuningan `#d9a441` (bingkai dan sorotan), kertas `#f3e9d2` (teks), herba `#6fbf6a` (party), tomat `#e0604a` (musuh).
-- Font: Pixelify Sans bila tersedia; **belum diunduh**, menunggu izin pemilik. Cadangan: font sistem.
+- Font: Pixelify Sans, diunduh atas izin pemilik (OFL) ke `assets/fonts/`. Angka dan kurung memakai font cadangan karena bentuknya mudah tertukar.
 - Satu ciri: jendela berbingkai ganda kuningan. Sisanya tenang.
 
 ## Diserahkan ke pembangun
