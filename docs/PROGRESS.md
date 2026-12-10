@@ -28,7 +28,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 5 | Generator peta acak | [x] | `mapgen.ts` + `data/themes.ts` (4 suasana), tanpa jumlah minimum petak. |
 | 6 | Pasang generator ke run dan seimbangkan | [x] | `data/maps.ts` dihapus. Bot simulasi ditulis ulang (membaca niat musuh): menang 33% (v1 76% karena bot menghindar tanpa sengaja). Angka musuh tidak diubah; rasa sulitnya belum dicoba manusia. |
 | 7 | Matematika isometrik | [x] | `scenes/iso.ts` (murni, dites): proyeksi, urutan gambar, klik petak dan figur. |
-| 8 | Combat isometrik | [x] | Seni sementara di `scenes/isoDraw.ts`; layar 960x540. Dicek di browser: pilih, sorotan, dorong dari tebing, menang, arena boss. Unit di belakang tebing sebagian tertutup (label tetap terlihat). |
+| 8 | Combat isometrik | [x] | Seni sementara di `scenes/isoDraw.ts`; layar 960x540. Dicek di browser: pilih, sorotan, dorong dari tebing, menang, arena boss. Unit yang tertutup digambar tembus (`isCovered`) dan tetap bisa diklik; label papan hanya angka HP, nama muncul saat disorot/dipilih. |
 
 ## Asumsi dan pertanyaan terbuka
 

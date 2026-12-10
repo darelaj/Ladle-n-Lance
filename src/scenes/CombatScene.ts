@@ -3,9 +3,9 @@ import type { Combat } from '../core/combat';
 import type { Pos } from '../core/grid';
 import { SKILLS } from '../data/classes';
 import { THEMES } from '../data/themes';
-import { depthOf, isoCenter, isoOrigin, pickTile } from './iso';
+import { depthOf, isCovered, isoCenter, isoOrigin, pickTile } from './iso';
 import type { Point } from './iso';
-import { dashedDiamond, diamond, drawBlock, drawProp, drawUnit } from './isoDraw';
+import { dashedDiamond, diamond, drawBlock, drawGhost, drawProp, drawUnit } from './isoDraw';
 import { arrow, COLOR, makeButton } from './ui';
 import type { Button } from './ui';
 import { finishCombat, session } from './session';
@@ -22,6 +22,7 @@ export class CombatScene extends Phaser.Scene {
   private combat!: Combat;
   private origin: Point = { x: 0, y: 0 };
   private tileText!: Phaser.GameObjects.Text;
+  private hovered: Pos | null = null;
   private selected: string | null = null;
   private mode = 'move';
   private message = 'Click a green unit.';
@@ -47,6 +48,7 @@ export class CombatScene extends Phaser.Scene {
     }
     this.combat = run.combat;
     this.origin = isoOrigin(this.combat.grid, BOARD);
+    this.hovered = null;
     this.selected = null;
     this.mode = 'move';
     this.message = 'Click a green unit.';
@@ -63,7 +65,7 @@ export class CombatScene extends Phaser.Scene {
       this.buttons[action] = makeButton(this, PANEL_X + (i % 2) * 114, 186 + Math.floor(i / 2) * 40, 106, 34, label, () => this.chooseMode(action));
     });
     const onDown = (p: Phaser.Input.Pointer) => this.onTile(p);
-    const onMove = (p: Phaser.Input.Pointer) => this.showTile(this.tileAt(p));
+    const onMove = (p: Phaser.Input.Pointer) => this.hover(this.tileAt(p));
     this.input.on('pointerdown', onDown).on('pointermove', onMove);
     this.events.once('shutdown', () => this.input.off('pointerdown', onDown).off('pointermove', onMove));
     this.render();
@@ -104,12 +106,20 @@ export class CombatScene extends Phaser.Scene {
   private tileAt(pointer: Phaser.Input.Pointer): Pos | null {
     const c = this.combat;
     if (pointer.x >= BOARD.w) return null;
-    return pickTile(c.grid, pointer, this.origin, [...c.order().map((u) => u.pos), ...c.props.map((p) => p.pos)]);
+    return pickTile(c.grid, pointer, this.origin, this.occupied());
   }
 
-  private showTile(p: Pos | null) {
+  /** Tiles with something standing on them. */
+  private occupied(): Pos[] {
+    return [...this.combat.order().map((u) => u.pos), ...this.combat.props.map((p) => p.pos)];
+  }
+
+  private hover(p: Pos | null) {
+    if (p?.x === this.hovered?.x && p?.y === this.hovered?.y) return;
+    this.hovered = p;
     const t = p && this.combat.grid.tiles[p.y][p.x];
     this.tileText.setText(t ? `Tile: ${t.kind}, height ${t.height}` : '');
+    if (this.combat.outcome() === 'ongoing') this.render();
   }
 
   private onTile(pointer: Phaser.Input.Pointer) {
@@ -185,9 +195,13 @@ export class CombatScene extends Phaser.Scene {
     c.order().forEach((u) => {
       const at = this.center(u.pos);
       const done = u.side === 'party' && u.moved && u.acted;
-      drawUnit(layer(u.pos, 2), at, u.side === 'party' ? COLOR.party : COLOR.enemy, done ? 0.5 : 1);
-      label(at.x, at.y - 46, u.id, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
-      label(at.x, at.y - 35, `${u.hp}/${u.maxHp}${u.wet ? ' wet' : ''}${u.prone ? ' down' : ''}`);
+      const color = u.side === 'party' ? COLOR.party : COLOR.enemy;
+      drawUnit(layer(u.pos, 2), at, color, done ? 0.5 : 1);
+      if (isCovered(c.grid, u.pos, this.origin, this.occupied())) drawGhost(g, at, color);
+      // Just the HP by default, so labels do not cover the units behind; the full line on hover or selection.
+      const focus = u.id === this.selected || (this.hovered?.x === u.pos.x && this.hovered?.y === u.pos.y);
+      const status = `${u.wet ? ' wet' : ''}${u.prone ? ' down' : ''}`;
+      label(at.x, at.y - 37, focus ? `${u.id} ${u.hp}/${u.maxHp}${status}` : `${u.hp}${status}`, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
     });
 
     for (const [action, btn] of Object.entries(this.buttons)) if (btn.active) btn.setActive2(this.mode === action);

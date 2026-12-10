@@ -50,6 +50,12 @@ export function drawUnit(g: Phaser.GameObjects.Graphics, c: Point, color: number
   g.fillStyle(color, alpha).fillRect(c.x - 7, c.y - 29, 14, 4);
 }
 
+/** A see-through outline for a unit that something in front is hiding. */
+export function drawGhost(g: Phaser.GameObjects.Graphics, c: Point, color: number) {
+  g.fillStyle(color, 0.45).fillRoundedRect(c.x - 8, c.y - 16, 16, 16, 5).fillCircle(c.x, c.y - 22, 7);
+  g.lineStyle(2, 0xffffff, 0.9).strokeRoundedRect(c.x - 9, c.y - 17, 18, 18, 6).strokeCircle(c.x, c.y - 22, 8);
+}
+
 export function drawProp(g: Phaser.GameObjects.Graphics, c: Point, kind: 'bucket' | 'barrel') {
   const color = COLOR[kind];
   const w = kind === 'barrel' ? 20 : 16;

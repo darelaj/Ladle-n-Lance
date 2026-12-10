@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseMap } from '../core/grid';
-import { isoCenter, isoOrigin, pickTile } from './iso';
+import { isCovered, isoCenter, isoOrigin, pickTile } from './iso';
 
 const o = { x: 0, y: 0 };
 const g = (rows: string[], h?: string[]) => parseMap(rows, { min: 1, max: 11 }, h);
@@ -22,6 +22,19 @@ describe('isometric projection', () => {
     expect(pickTile(grid, { x: 0, y: 10 }, o)).toEqual({ x: 0, y: 0 });
     expect(pickTile(grid, { x: 0, y: 10 }, o, [{ x: 1, y: 1 }])).toEqual({ x: 1, y: 1 });
     expect(pickTile(grid, { x: 0, y: 0 }, o, [{ x: 1, y: 1 }])).toEqual({ x: 0, y: 0 });
+  });
+  test('knows when a unit is hidden behind terrain or a figure in front', () => {
+    const flat = g(['...', '...', '...']);
+    const wall = g(['...', '...', '...'], ['000', '030', '000']);
+    const step = g(['...', '...', '...'], ['000', '010', '000']);
+    const back = { x: 0, y: 0 };
+    expect(isCovered(flat, back, o, [back, { x: 1, y: 1 }])).toBe(false);
+    expect(isCovered(wall, back, o, [back])).toBe(true);
+    expect(isCovered(step, back, o, [back, { x: 1, y: 1 }])).toBe(true);
+  });
+  test('a hidden unit can still be clicked through the block in front', () => {
+    const wall = g(['..', '..'], ['00', '03']);
+    expect(pickTile(wall, { x: 0, y: -10 }, o, [{ x: 0, y: 0 }])).toEqual({ x: 0, y: 0 });
   });
   test('void tiles cannot be picked', () => {
     expect(pickTile(g(['#.', '..']), { x: 0, y: 0 }, o)).toBeNull();
