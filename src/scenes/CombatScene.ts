@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { Combat } from '../core/combat';
+import type { ActPreview, Combat } from '../core/combat';
 import type { Pos } from '../core/grid';
 import type { Fx, StatusId, Unit } from '../core/types';
 import { SKILLS } from '../data/classes';
@@ -524,6 +524,46 @@ export class CombatScene extends Phaser.Scene {
       if (this.carry && this.hovered && tiles.some((p) => p.x === this.hovered!.x && p.y === this.hovered!.y)) {
         g.lineStyle(3, 0xffffff, 1).strokePoints(diamond(this.center(this.hovered), 3), true);
       }
+      // move mode: warn with a red outline when hovering a walkable tile aimed at by an enemy
+      if (!this.deploying && this.mode === 'move' && this.hovered && tiles.some((p) => p.x === this.hovered!.x && p.y === this.hovered!.y)) {
+        if (c.intents.some((i) => i.target.x === this.hovered!.x && i.target.y === this.hovered!.y)) {
+          g.lineStyle(3, COLOR.intent, 1).strokePoints(diamond(this.center(this.hovered), 2), true);
+        }
+      }
+    }
+
+    const preview = this.activePreview();
+    if (preview) {
+      for (const p of preview.blasts) {
+        layer(p, 1).fillStyle(0xff6a24, 0.45).fillPoints(diamond(this.center(p), 3), true);
+        g.lineStyle(2, 0xffe066, 0.95).strokePoints(diamond(this.center(p), 3), true);
+      }
+      for (const p of preview.splashes) {
+        layer(p, 1).fillStyle(0x5bc0ff, 0.38).fillPoints(diamond(this.center(p), 3), true);
+        g.lineStyle(2, 0xb5e6ff, 0.9).strokePoints(diamond(this.center(p), 3), true);
+      }
+      for (const h of preview.hits) {
+        const fromPt = this.center(h.from);
+        if (h.movedTo) {
+          const toPt = this.center(h.movedTo);
+          arrow(g, fromPt.x, fromPt.y - 6, toPt.x, toPt.y - 6, 0xffc857);
+          g.lineStyle(2, 0xffc857, 0.95).strokePoints(diamond(toPt, 4), true);
+        }
+        const parts: string[] = [];
+        if (h.voidFall) parts.push('VOID!');
+        else if (h.killed) parts.push('KILL!');
+        else if (h.hpDelta < 0) parts.push(`${h.hpDelta}`);
+        else if (h.hpDelta > 0) parts.push(`+${h.hpDelta} HP`);
+        if (h.notes.includes('Slam!')) parts.push('SLAM');
+        if (h.notes.includes('Steam!')) parts.push('STEAM');
+        if (h.notes.includes('Cleansed')) parts.push('CLEANSE');
+        if (h.notes.includes('Knocked down')) parts.push('PRONE');
+        for (const st of h.addedStatuses) parts.push(`+${STATUS[st].tag}`);
+        if (parts.length) {
+          const col = h.hpDelta > 0 ? '#8df08a' : h.side === 'party' && (h.hpDelta < 0 || h.killed) ? '#ff5555' : h.killed ? '#ff7070' : '#ffe08a';
+          label(fromPt.x, fromPt.y - 46, parts.join(' '), col);
+        }
+      }
     }
 
     c.props.forEach((p) => {
@@ -574,6 +614,11 @@ export class CombatScene extends Phaser.Scene {
     });
   }
 
+  private activePreview(): ActPreview | null {
+    if (this.stage || this.deploying || !this.selected || this.mode === 'move' || !this.hovered) return null;
+    return this.combat.previewAct(this.selected, this.mode, this.hovered);
+  }
+
   /** The window about whatever the pointer is over. */
   private renderInfo() {
     const p = this.hovered;
@@ -584,10 +629,31 @@ export class CombatScene extends Phaser.Scene {
     const ground = el('p', { class: 'muted' }, t.kind === 'wall'
       ? 'Building / Cliff — blocks movement & shots, wall slam +2'
       : `${t.kind[0].toUpperCase()}${t.kind.slice(1)}, height ${t.height}`);
-    if (!u) return this.show('info', panel('info', null, ground));
+
+    const preview = this.activePreview();
+    const previewLines = preview?.hits.map((h) => {
+      const targetUnit = c.units.find((x) => x.id === h.id)!;
+      const name = this.unitName(targetUnit);
+      const summary = h.voidFall ? 'falls into void!' : h.killed ? `${h.hpDelta} HP (KILL!)` : h.hpDelta < 0 ? `${h.hpDelta} HP` : h.hpDelta > 0 ? `+${h.hpDelta} HP` : 'pushed';
+      const extras = [...h.notes.filter((n) => n !== 'Void!'), ...h.addedStatuses.map((s) => STATUS[s].name)];
+      const friendly = h.side === 'party' && (h.hpDelta < 0 || h.killed);
+      return el('p', { class: friendly ? 'error' : 'note' }, `${name}: ${summary}${extras.length ? ` · ${extras.join(', ')}` : ''}${friendly ? ' (ally!)' : ''}`);
+    }) ?? [];
+
+    const moveDanger = !this.deploying && this.selected && this.mode === 'move'
+      && c.moveTargets(this.selected).some((m) => m.x === p.x && m.y === p.y)
+      && c.intents.some((i) => i.target.x === p.x && i.target.y === p.y);
+
+    if (!u) {
+      return this.show('info', panel('info', previewLines.length ? `Preview: ${this.actionName(this.mode)}` : null,
+        ...previewLines,
+        moveDanger ? el('p', { class: 'error' }, 'Aimed at by enemy!') : null,
+        ground));
+    }
     const intent = c.intents.find((i) => i.unitId === u.id);
     const target = intent && c.at(intent.target);
     this.show('info', panel('info', this.unitName(u),
+      ...previewLines,
       el('p', {}, `HP ${u.hp} of ${u.maxHp}`),
       meter(u.hp, u.maxHp, u.side),
       u.wet || u.prone || statuses(u).length

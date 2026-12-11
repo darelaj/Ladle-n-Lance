@@ -1,5 +1,6 @@
 import { balance } from '../data/balance';
-import type { Grid, Pos } from './grid';
+import { Grid } from './grid';
+import type { Pos } from './grid';
 import type { Prop } from './objects';
 import { SKILLS } from '../data/classes';
 import { BASE_EFFECTS, checkEffect, heightMod, runEffect } from './skillfx';
@@ -15,6 +16,24 @@ const STATUS_NAME: Record<StatusId, string> = { poison: 'Poisoned', burn: 'On fi
 const better = (a: number[], b: number[]) => {
   const i = a.findIndex((v, n) => v !== b[n]);
   return i >= 0 && a[i] < b[i];
+};
+
+export type UnitPreview = {
+  id: string;
+  side: Side;
+  from: Pos;
+  movedTo: Pos | null;
+  hpDelta: number;
+  killed: boolean;
+  voidFall: boolean;
+  addedStatuses: StatusId[];
+  notes: string[];
+};
+
+export type ActPreview = {
+  hits: UnitPreview[];
+  blasts: Pos[];
+  splashes: Pos[];
 };
 
 export class Combat {
@@ -167,6 +186,54 @@ export class Combat {
       }
     }
     return out;
+  }
+
+  /** Dry-run an action on a cloned board to preview exact damage, slides, chain reactions and statuses without mutating live state. */
+  previewAct(unitId: string, action: string, target: Pos): ActPreview | null {
+    const actor = this.partyUnit(unitId);
+    if (typeof actor === 'string' || actor.acted || this.checkAct(actor, action, target)) return null;
+    const simGrid = new Grid(structuredClone(this.grid.tiles), structuredClone(this.grid.spawns));
+    const sim = new Combat(simGrid, structuredClone(this.units), structuredClone(this.props));
+    const res = sim.act(unitId, action, target);
+    if (!res.ok) return null;
+    const fx = sim.takeFx();
+    const dedup = (list: Pos[]) => {
+      const seen = new Set<string>();
+      return list.filter((p) => {
+        const k = `${p.x},${p.y}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    };
+    const blasts = dedup(fx.filter((f): f is Extract<Fx, { type: 'blast' }> => f.type === 'blast').map((f) => f.pos));
+    const splashes = dedup(fx.filter((f): f is Extract<Fx, { type: 'splash' }> => f.type === 'splash').map((f) => f.pos));
+    const hits: UnitPreview[] = [];
+    for (const before of this.units) {
+      if (before.hp <= 0) continue;
+      const after = sim.units.find((u) => u.id === before.id)!;
+      const hpDelta = after.hp - before.hp;
+      const moved = after.pos.x !== before.pos.x || after.pos.y !== before.pos.y;
+      const notes = fx.filter((f): f is Extract<Fx, { type: 'note' }> => f.type === 'note' && f.id === before.id).map((f) => f.text);
+      const beforeSt = new Set(Object.keys(before.status ?? {}));
+      const addedStatuses = (Object.keys(after.status ?? {}) as StatusId[]).filter((s) => !beforeSt.has(s));
+      const killed = after.hp <= 0;
+      const voidFall = notes.includes('Void!');
+      if (hpDelta !== 0 || moved || addedStatuses.length > 0 || notes.length > 0 || killed) {
+        hits.push({
+          id: before.id,
+          side: before.side,
+          from: { ...before.pos },
+          movedTo: moved ? { ...after.pos } : null,
+          hpDelta,
+          killed,
+          voidFall,
+          addedStatuses,
+          notes,
+        });
+      }
+    }
+    return { hits, blasts, splashes };
   }
 
   /** Runs the enemies on the intents they showed, then starts the next party turn. */

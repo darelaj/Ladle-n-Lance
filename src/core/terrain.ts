@@ -43,7 +43,10 @@ function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number)
     if (fall >= u.hp) break;
   }
   if (u.pos.x !== from.x || u.pos.y !== from.y) c.show({ type: 'slide', id, from, to: { ...u.pos } });
-  if (lost) return c.damage(u, u.hp);
+  if (lost) {
+    c.show({ type: 'note', id, pos: { ...u.pos }, text: 'Void!' });
+    return c.damage(u, u.hp);
+  }
   if (fall) c.damage(u, fall);
   if (slam && u.hp > 0) {
     c.show({ type: 'note', id, pos: { ...u.pos }, text: 'Slam!' });

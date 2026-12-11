@@ -325,3 +325,58 @@ describe('deployment', () => {
     expect(ended.canDeploy()).toBe(false);
   });
 });
+
+describe('tactical preview (previewAct)', () => {
+  test('returns null on invalid target and never mutates live combat state', () => {
+    const c = createCombat(grid(['.===...', '.......']), [
+      { ...u('a', 'party', 0, 0), skills: ['oil_flask'] },
+      u('e1', 'enemy', 1, 0, 20),
+      u('b', 'party', 3, 0, 20),
+    ], [{ id: 'bar', kind: 'barrel', pos: { x: 4, y: 0 } }]);
+
+    expect(c.previewAct('a', 'oil_flask', { x: 0, y: 1 })).toBeNull();
+
+    const p = c.previewAct('a', 'oil_flask', { x: 1, y: 0 });
+    expect(p).not.toBeNull();
+    // Live combat is untouched
+    expect(c.units.find((x) => x.id === 'a')!.acted).toBe(false);
+    expect(hp(c, 'e1')).toBe(20);
+    expect(hp(c, 'b')).toBe(20);
+    expect(c.props).toHaveLength(1);
+    expect(c.grid.tiles[0][1].kind).toBe('slick');
+    expect(c.takeFx()).toEqual([]);
+
+    // Preview reports blast tiles and friendly fire on ally `b`
+    expect(p!.blasts.length).toBeGreaterThanOrEqual(4);
+    const allyHit = p!.hits.find((h) => h.id === 'b')!;
+    expect(allyHit.side).toBe('party');
+    expect(allyHit.hpDelta).toBe(-(balance.igniteDamage + balance.barrelDamage));
+    expect(allyHit.addedStatuses).toContain('burn');
+  });
+
+  test('predicts push into wall (Slam) and push into void (voidFall + killed)', () => {
+    const wallMap = createCombat(grid(['...B.']), [u('a', 'party', 0, 0), u('e', 'enemy', 1, 0, 10)]);
+    const slam = wallMap.previewAct('a', 'push', { x: 1, y: 0 })!;
+    expect(slam.hits[0].movedTo).toEqual({ x: 2, y: 0 });
+    expect(slam.hits[0].hpDelta).toBe(-balance.wallSlamDamage);
+    expect(slam.hits[0].notes).toContain('Slam!');
+
+    const voidMap = createCombat(grid(['..#..']), [u('a', 'party', 0, 0), u('e', 'enemy', 1, 0, 70)]);
+    const fall = voidMap.previewAct('a', 'push', { x: 1, y: 0 })!;
+    expect(fall.hits[0].killed).toBe(true);
+    expect(fall.hits[0].voidFall).toBe(true);
+  });
+
+  test('predicts heal and cleanse without mutating unit', () => {
+    const c = createCombat(grid(['.....']), [
+      { ...u('a', 'party', 0, 0), skills: ['herbal_bun'] },
+      { ...u('b', 'party', 1, 0, 10), maxHp: 20, status: { poison: 2 } },
+      u('e', 'enemy', 4, 0),
+    ]);
+    const p = c.previewAct('a', 'herbal_bun', { x: 1, y: 0 })!;
+    expect(p.hits[0].hpDelta).toBe(3);
+    expect(p.hits[0].notes).toContain('Cleansed');
+    expect(hp(c, 'b')).toBe(10);
+    expect(c.units.find((x) => x.id === 'b')!.status?.poison).toBe(2);
+  });
+});
