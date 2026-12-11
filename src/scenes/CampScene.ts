@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { learnSkill } from '../core/classes';
 import { CLASSES, SKILLS } from '../data/classes';
 import { button, el, mount, panel } from './dom';
+import { classTreeView } from './tree';
 import { characterSheet, picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { className } from './ui';
@@ -9,6 +10,8 @@ import { session } from './session';
 
 export class CampScene extends Phaser.Scene {
   private selected = '';
+  /** The class whose tree is shown. */
+  private view = '';
   private message = '';
   private root!: HTMLElement;
 
@@ -19,6 +22,7 @@ export class CampScene extends Phaser.Scene {
   create() {
     this.root = mount(this, 'screen');
     this.selected = session.run.roster[0].id;
+    this.view = session.run.roster[0].classId;
     this.message = '';
     this.refresh();
   }
@@ -33,8 +37,6 @@ export class CampScene extends Phaser.Scene {
     const ch = run.roster.find((c) => c.id === this.selected)!;
     const def = CLASSES[ch.classId];
     const skillName = (id: string) => SKILLS[id]?.name ?? id;
-    const learnable = def.skills.filter((s) => !ch.learned.includes(s.id));
-    const others = ch.discovered.filter((d) => d !== ch.classId);
     const active = run.activeIds.filter((i) => !run.fallen.has(i)).length;
 
     this.root.replaceChildren(
@@ -44,7 +46,7 @@ export class CampScene extends Phaser.Scene {
           ...run.roster.map((c) => {
             const inParty = run.activeIds.includes(c.id);
             const toggle = () => err(run.setActiveParty(inParty ? run.activeIds.filter((id) => id !== c.id) : [...run.activeIds, c.id]));
-            const face = el('button', { class: `portrait${c.id === this.selected ? ' active' : ''}`, onClick: act(() => { this.selected = c.id; }) },
+            const face = el('button', { class: `portrait${c.id === this.selected ? ' active' : ''}`, onClick: act(() => { this.selected = c.id; this.view = c.classId; }) },
               picture(portraitUrl(c.id), 'face', ''), el('span', {}, c.name));
             return el('div', { class: run.fallen.has(c.id) ? 'member fallen' : 'member' },
               face,
@@ -55,15 +57,13 @@ export class CampScene extends Phaser.Scene {
             wear: (id) => act(() => err(run.takeGear(ch.id, id)))(),
             remove: (slot) => act(() => err(run.removeGear(ch.id, slot)))(),
           })),
-        el('div', { class: 'cols' },
-          panel('', `Skills of ${ch.name}`,
-            el('p', {}, ch.learned.map(skillName).join(', ') + (ch.inherited ? ` (+ inherited ${skillName(ch.inherited)})` : '')),
-            el('p', { class: 'muted' }, `Trait: ${ch.trait}`),
-            el('p', { class: 'muted' }, `Weakness: ${def.weakness}`),
-            others.length ? button(`Switch to ${className(others[0])}`, act(() => err(run.changeClass(ch.id, others[0])))) : null),
-          panel('', `Class points: ${ch.classPoints}`,
-            el('div', { class: 'stack' },
-              ...learnable.map((s) => button(`Learn ${s.name}${s.ultimate ? ' (ultimate)' : ''}`, act(() => err(learnSkill(ch, s.id)))))))),
+        panel('', `Skill tree: ${ch.classPoints} class ${ch.classPoints === 1 ? 'point' : 'points'}`,
+          el('div', { class: 'row' },
+            ...ch.discovered.map((id) => button(`${className(id)}${id === ch.classId ? ' (now)' : ''}`, act(() => { this.view = id; }), { class: id === this.view ? 'active' : '' }))),
+          this.view === ch.classId
+            ? el('p', { class: 'muted' }, `Weakness: ${def.weakness}. Trait: ${ch.trait}${ch.inherited ? `. Inherited: ${skillName(ch.inherited)}` : ''}`)
+            : button(`Switch to ${className(this.view)} (resets skills and points)`, act(() => err(run.changeClass(ch.id, this.view)))),
+          ...classTreeView(ch, this.view, (id) => act(() => err(learnSkill(ch, id)))())),
         el('p', { class: 'error' }, this.message),
         el('div', { class: 'row spread' },
           el('span', {}),

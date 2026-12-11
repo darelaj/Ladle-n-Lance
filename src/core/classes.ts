@@ -45,15 +45,31 @@ export function awardClassPoint(ch: Character): void {
   ch.classPoints += 1;
 }
 
+/** Why the tree does not allow this skill yet, points aside. */
+function blocked(ch: Character, skill: SkillDef): 'closed' | 'locked' | null {
+  const tree = CLASSES[ch.classId].skills;
+  if (skill.branch && tree.some((s) => s.branch && s.branch !== skill.branch && ch.learned.includes(s.id))) return 'closed';
+  const missing = skill.requires?.some((r) => !ch.learned.includes(r)) || (skill.requiresAny && !skill.requiresAny.some((r) => ch.learned.includes(r)));
+  return missing ? 'locked' : null;
+}
+
+/** 'ready' can be learned now, 'open' only lacks a point, 'closed' lost to the other branch. */
+export type SkillState = 'learned' | 'ready' | 'open' | 'locked' | 'closed';
+
+export function skillState(ch: Character, skillId: string): SkillState {
+  const skill = CLASSES[ch.classId].skills.find((s) => s.id === skillId);
+  if (!skill) return 'locked';
+  if (ch.learned.includes(skillId)) return 'learned';
+  return blocked(ch, skill) ?? (ch.classPoints > 0 ? 'ready' : 'open');
+}
+
 export function learnSkill(ch: Character, skillId: string): Result {
   const skill = CLASSES[ch.classId].skills.find((s) => s.id === skillId);
   if (!skill) return fail('skill is not in this class');
   if (ch.learned.includes(skillId)) return fail('already learned');
   if (ch.classPoints < 1) return fail('no class point');
-  if (skill.requires?.some((r) => !ch.learned.includes(r))) return fail('prerequisite missing');
-  if (skill.requiresAny && !skill.requiresAny.some((r) => ch.learned.includes(r))) return fail('prerequisite missing');
-  const taken = CLASSES[ch.classId].skills.find((s) => s.branch && s.branch !== skill.branch && ch.learned.includes(s.id));
-  if (skill.branch && taken) return fail('the other branch is already taken');
+  const why = blocked(ch, skill);
+  if (why) return fail(why === 'closed' ? 'the other branch is already taken' : 'prerequisite missing');
   ch.learned.push(skillId);
   ch.classPoints -= 1;
   return OK;

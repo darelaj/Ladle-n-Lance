@@ -1,0 +1,43 @@
+import { describe, expect, test } from 'vitest';
+import { CLASSES } from '../data/classes';
+import { UNIVERSAL } from '../data/universal';
+import { classTree, radialTree } from './treeLayout';
+
+describe('class tree layout', () => {
+  const tree = classTree(CLASSES.civilian.skills);
+  const at = (id: string) => tree.nodes.find((n) => n.id === id)!;
+
+  test('grows upward: start skills at the bottom, the ultimate on top', () => {
+    expect(at('strike').y).toBe(at('shove').y);
+    expect(at('grit').y).toBeLessThan(at('strike').y);
+    expect(at('kick').y).toBeLessThan(at('grit').y);
+    expect(at('mob_rage').y).toBeLessThan(at('kick').y);
+  });
+  test('branch a is left of branch b, a lone skill sits in the middle', () => {
+    expect(at('kick').x).toBeLessThan(at('improvise').x);
+    expect(at('grit').x).toBe(0.5);
+  });
+  test('every node is inside the box and linked from what it needs', () => {
+    expect(tree.nodes).toHaveLength(6);
+    expect(tree.nodes.every((n) => n.x > 0 && n.x < 1 && n.y > 0 && n.y < 1)).toBe(true);
+    expect(tree.links).toContainEqual({ from: 'kick', to: 'mob_rage' });
+    expect(tree.links).toContainEqual({ from: 'strike', to: 'grit' });
+  });
+});
+
+describe('universal tree layout', () => {
+  const tree = radialTree(Object.values(UNIVERSAL));
+
+  test('one node per level, chained outward from the middle', () => {
+    const levels = Object.values(UNIVERSAL).reduce((n, u) => n + u.maxLevel, 0);
+    expect(tree.nodes).toHaveLength(levels);
+    const radius = (id: string) => {
+      const n = tree.nodes.find((x) => x.id === id)!;
+      return Math.hypot(n.x - 0.5, n.y - 0.5);
+    };
+    expect(radius('body:1')).toBeGreaterThan(radius('body:0'));
+    expect(tree.links).toContainEqual({ from: 'hub', to: 'body:0' });
+    expect(tree.links).toContainEqual({ from: 'body:0', to: 'body:1' });
+    expect(tree.nodes.every((n) => n.x > 0 && n.x < 1 && n.y > 0 && n.y < 1)).toBe(true);
+  });
+});

@@ -2,9 +2,9 @@ import Phaser from 'phaser';
 import { effectiveStats, spendUniversalPoint } from '../core/character';
 import { setPermanent } from '../core/meta';
 import { CLASSES } from '../data/classes';
-import { UNIVERSAL } from '../data/universal';
 import { button, el, mount, panel } from './dom';
-import { ATTR_LABEL, className } from './ui';
+import { universalTreeView } from './tree';
+import { className } from './ui';
 import { newRun, resetSave, saveNow, session } from './session';
 
 export class TitleScene extends Phaser.Scene {
@@ -57,14 +57,12 @@ export class TitleScene extends Phaser.Scene {
             el('p', {}, `Trait: ${ch.trait}`),
             el('p', {}, `HP ${s.maxHp}, move ${s.move}, damage +${s.damage}`),
             el('p', { class: 'muted' }, `Wins to master a class: ${s.masteryWins}. Progress: ${progress.join(', ') || 'none yet'}`)),
-          panel('', `Universal points: ${ch.universalPoints}`,
-            el('div', { class: 'stack' },
-              ...Object.values(UNIVERSAL).map((n) =>
-                button(`${n.name} ${ch.universal[n.id] ?? 0}/${n.maxLevel} (${ATTR_LABEL[n.attr] ?? n.attr})`, act(() => {
-                  const r = spendUniversalPoint(ch, n.id);
-                  if (r.ok) saveNow();
-                  return r.ok ? '' : r.error;
-                }))))),
+          panel('wide', `Universal points: ${ch.universalPoints}`,
+            ...universalTreeView(ch, (nodeId) => act(() => {
+              const r = spendUniversalPoint(ch, nodeId);
+              if (r.ok) saveNow();
+              return r.ok ? '' : r.error;
+            })())),
         ),
         el('p', { class: 'error' }, this.message),
         el('div', { class: 'row spread' },

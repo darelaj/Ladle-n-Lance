@@ -1,0 +1,124 @@
+// Skill trees as round nodes joined by lines (class tree at camp, universal tree on the title screen).
+import { skillState } from '../core/classes';
+import type { SkillState } from '../core/classes';
+import type { Character } from '../core/character';
+import type { Effect } from '../core/skillfx';
+import { CLASSES } from '../data/classes';
+import { UNIVERSAL } from '../data/universal';
+import { el } from './dom';
+import { picture } from './sheet';
+import { portraitUrl } from './sprites';
+import { classTree, radialTree } from './treeLayout';
+import type { Layout } from './treeLayout';
+import { ATTR_LABEL, className } from './ui';
+
+export const CLASS_COLOR: Record<string, string> = { civilian: '#e8c14a', fisherman: '#55a8ff', janitor: '#5fd47a', butcher: '#ff6b5c', plumber: '#ff9d42' };
+const ATTR_COLOR: Record<string, string> = { tubuh: '#ff6b5c', tenaga: '#ff9d42', kelincahan: '#5fd47a', akal: '#55a8ff', nyali: '#b48cff', bakat: '#e8c14a' };
+
+/** 24x24 line icons. */
+const ICON = {
+  attack: 'M4 20l4-4M6 14l4 4M9 15L20 4v5l-9 8',
+  push: 'M4 5v14M8 12h12M15 7l5 5-5 5',
+  pull: 'M14 4v10a5 5 0 0 1-10 0v-2M10 8l4-4 4 4',
+  throw: 'M3 19C6 6 15 4 20 12M20 5v7h-7',
+  mop: 'M19 3l-8 10M11 13l-7 4 4 4 6-6z',
+  channel: 'M12 3c-4 6-6 9-6 12a6 6 0 0 0 12 0c0-3-2-6-6-12z',
+  heart: 'M12 20s-8-5-8-11a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z',
+  feet: 'M4 6l6 6-6 6M12 6l6 6-6 6',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+  shield: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
+  star: 'M12 3l3 6 6 1-4 4 1 7-6-3-6 3 1-7-4-4 6-1z',
+};
+const KIND_ICON: Record<Effect['kind'], string> = { attack: ICON.attack, push: ICON.push, pull: ICON.pull, throw: ICON.throw, mop: ICON.mop, channel: ICON.channel, use_well: ICON.channel, passive: ICON.heart };
+const ATTR_ICON: Record<string, string> = { tubuh: ICON.heart, tenaga: ICON.attack, kelincahan: ICON.feet, akal: ICON.eye, nyali: ICON.shield, bakat: ICON.star };
+
+function describe(e: Effect): string {
+  switch (e.kind) {
+    case 'attack': return `Hit for ${e.dmg}${e.range ? ` from up to ${e.range} tiles` : ''}${e.proneMult ? `, x${e.proneMult} on knocked down enemies` : ''}.`;
+    case 'push': return `Push ${e.dist} ${e.dist > 1 ? 'tiles' : 'tile'}${e.dmg ? ` and deal ${e.dmg}` : ''}.`;
+    case 'pull': return `Pull ${e.dist} tiles, from up to ${e.range} away.`;
+    case 'throw': return 'Throw the barrel or bucket next to you.';
+    case 'mop': return `Make a tile within ${e.range} slippery.`;
+    case 'channel': return `Next to water or a well: flood a tile within ${e.range}.`;
+    case 'use_well': return 'Heal at the well.';
+    case 'passive': return `Always on: ${[e.hp && `HP +${e.hp}`, e.move && `Move +${e.move}`, e.dmg && `Damage +${e.dmg}`].filter(Boolean).join(', ')}.`;
+  }
+}
+
+type Spot = { state: SkillState; icon: string; label?: string; tip: string; big?: boolean; color: string; onClick?: () => void };
+
+function svg(tag: string, attrs: Record<string, string>) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+}
+
+function drawTree(cls: string, layout: Layout, spots: Record<string, Spot>, hint: HTMLElement, hub?: HTMLElement) {
+  const at = (id: string) => layout.nodes.find((n) => n.id === id) ?? { x: 0.5, y: 0.5 };
+  const lines = svg('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none' });
+  for (const link of layout.links) {
+    const a = at(link.from), b = at(link.to), mid = ((a.y + b.y) / 2) * 100;
+    const lit = spots[link.to].state === 'learned';
+    const path = svg('path', {
+      d: `M${a.x * 100} ${a.y * 100}C${a.x * 100} ${mid} ${b.x * 100} ${mid} ${b.x * 100} ${b.y * 100}`,
+      class: lit ? 'lit' : spots[link.to].state === 'closed' ? 'closed' : '',
+    });
+    path.style.setProperty('--c', spots[link.to].color);
+    lines.append(path);
+  }
+
+  const nodes = layout.nodes.map((n) => {
+    const s = spots[n.id];
+    const icon = svg('svg', { viewBox: '0 0 24 24' });
+    icon.append(svg('path', { d: s.icon }));
+    const dot = el('button', { class: 'dot', title: s.tip, onClick: s.onClick }) as HTMLButtonElement;
+    dot.append(icon);
+    dot.setAttribute('aria-label', s.tip);
+    const node = el('div', { class: `skill ${s.state}${s.big ? ' big' : ''}` }, dot, s.label ? el('span', {}, s.label) : null);
+    node.style.left = `${n.x * 100}%`;
+    node.style.top = `${n.y * 100}%`;
+    node.style.setProperty('--c', s.color);
+    node.addEventListener('mouseenter', () => { hint.textContent = s.tip; });
+    return node;
+  });
+
+  const box = el('div', { class: `tree ${cls}` }, ...nodes, hub);
+  box.prepend(lines);
+  return box;
+}
+
+const STATE_NOTE: Record<SkillState, string> = { learned: 'Learned.', ready: 'Click to learn.', open: 'Needs a class point.', locked: 'Locked.', closed: 'Closed: you took the other branch.' };
+
+/** The tree of `classId`; only the character's current class can be learned from. */
+export function classTreeView(ch: Character, classId: string, learn: (skillId: string) => void): HTMLElement[] {
+  const hint = el('p', { class: 'muted hint' }, 'Point at a skill to read it.');
+  const skills = CLASSES[classId].skills;
+  const color = CLASS_COLOR[classId] ?? CLASS_COLOR.civilian;
+  const spots = Object.fromEntries(skills.map((s) => {
+    const state: SkillState = classId === ch.classId ? skillState(ch, s.id) : 'locked';
+    const note = classId === ch.classId ? STATE_NOTE[state] : `Switch to ${className(classId)} first.`;
+    return [s.id, {
+      state, color, icon: KIND_ICON[s.effect.kind], label: s.name, big: s.ultimate,
+      tip: `${s.name}${s.ultimate ? ' (ultimate)' : ''}: ${describe(s.effect)} ${note}`,
+      onClick: state === 'ready' ? () => learn(s.id) : undefined,
+    }];
+  }));
+  return [drawTree('class', classTree(skills), spots, hint), hint];
+}
+
+/** The permanent upgrades around the character, one node per level. */
+export function universalTreeView(ch: Character, spend: (nodeId: string) => void): HTMLElement[] {
+  const hint = el('p', { class: 'muted hint' }, 'Permanent upgrades. Point at one to read it.');
+  const upgrades = Object.values(UNIVERSAL);
+  const spots = Object.fromEntries(upgrades.flatMap((u) => Array.from({ length: u.maxLevel }, (_, level) => {
+    const have = ch.universal[u.id] ?? 0;
+    const state: SkillState = level < have ? 'learned' : level > have ? 'locked' : ch.universalPoints > 0 ? 'ready' : 'open';
+    return [`${u.id}:${level}`, {
+      state, color: ATTR_COLOR[u.attr], icon: ATTR_ICON[u.attr], label: level === u.maxLevel - 1 ? ATTR_LABEL[u.attr] : undefined,
+      tip: `${u.name} ${level + 1}/${u.maxLevel} (${ATTR_LABEL[u.attr]}). ${state === 'learned' ? 'Taken.' : state === 'ready' ? 'Click to take it.' : state === 'open' ? 'Needs a universal point.' : 'Take the level below first.'}`,
+      onClick: state === 'ready' ? () => spend(u.id) : undefined,
+    }];
+  })));
+  const hub = el('div', { class: 'hub' }, picture(portraitUrl(ch.id), 'face', ch.name));
+  return [drawTree('universal', radialTree(upgrades), spots, hint, hub), hint];
+}

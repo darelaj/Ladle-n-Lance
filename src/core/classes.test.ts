@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { CLASSES, SKILLS } from '../data/classes';
 import { balance } from '../data/balance';
 import { newCharacter } from './character';
-import { activeSkills, awardClassPoint, changeClass, inheritSkill, learnSkill, recordEvent, recordSkillUse } from './classes';
+import { activeSkills, awardClassPoint, changeClass, inheritSkill, learnSkill, recordEvent, recordSkillUse, skillState } from './classes';
 
 const pts = (ch: ReturnType<typeof newCharacter>, n: number) => { for (let i = 0; i < n; i++) awardClassPoint(ch); };
 
@@ -120,5 +120,29 @@ describe('inheritSkill', () => {
   test('passive skills are not actions', () => {
     const ch = ready();
     expect(activeSkills(ch)).not.toContain('grit');
+  });
+});
+
+describe('skill states', () => {
+  const civilian = () => newCharacter('a', 'A');
+
+  test('learned, ready and locked follow the tree and the points', () => {
+    const ch = civilian();
+    expect(skillState(ch, 'strike')).toBe('learned');
+    expect(skillState(ch, 'grit')).toBe('open'); // reachable, no point
+    ch.classPoints = 1;
+    expect(skillState(ch, 'grit')).toBe('ready');
+    expect(skillState(ch, 'kick')).toBe('locked');
+  });
+  test('taking one branch closes the other', () => {
+    const ch = civilian();
+    ch.classPoints = 3;
+    learnSkill(ch, 'grit');
+    learnSkill(ch, 'kick');
+    expect(skillState(ch, 'improvise')).toBe('closed');
+    expect(skillState(ch, 'mob_rage')).toBe('ready');
+  });
+  test('skills of another class are locked', () => {
+    expect(skillState(civilian(), 'cleave')).toBe('locked');
   });
 });
