@@ -29,9 +29,16 @@ export function loadTiles(scene: Phaser.Scene) {
   for (const [path, url] of Object.entries(PROPS)) scene.load.image(`prop:${nameOf(path)}`, url);
 }
 
+/** Atlases already set to smooth sampling. Phaser re-uploads the whole image on every `setFilter`, so only once each. */
+const smoothed = new WeakSet<Phaser.Textures.Texture>();
+
 export function blockImage(scene: Phaser.Scene, theme: string, frame: number, at: Point) {
   // The paint is not pixel art: sample it smoothly, unlike the sprites standing on it.
-  scene.textures.get(key(theme)).setFilter(Phaser.Textures.FilterMode.LINEAR);
+  const texture = scene.textures.get(key(theme));
+  if (!smoothed.has(texture)) {
+    texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    smoothed.add(texture);
+  }
   return scene.add.image(at.x, at.y, key(theme), frame).setOrigin(0.5, CENTRE).setScale(1 / DENSITY);
 }
 
