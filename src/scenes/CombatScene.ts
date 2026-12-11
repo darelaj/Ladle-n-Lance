@@ -504,37 +504,8 @@ export class CombatScene extends Phaser.Scene {
         const at = this.center(p);
         if (counts) this.dynamic.push(blockImage(this, theme, blockFrame(t.kind, p, t.height, counts)!, at).setDepth(depthOf(p, 0)));
         else drawBlock(layer(p, 0), at, t.kind, t.kind === 'floor' ? floor : COLOR[t.kind], t.height);
-        // Draw a pitched building roof / stone crown on impassable `wall` tiles so they read clearly as tall buildings/cliffs.
-        if (t.kind === 'wall') {
-          const pts = diamond(at, 0);
-          const apex = new Phaser.Math.Vector2(at.x, at.y - 20);
-          const roof = layer(p, 2);
-          const roofLeft = theme === 'rooftops' ? 0x9b4b3e : theme === 'docks' ? 0x4b5c66 : theme === 'kitchen' ? 0x7c5a3f : 0x5c433b;
-          const roofRight = theme === 'rooftops' ? 0x723329 : theme === 'docks' ? 0x334047 : theme === 'kitchen' ? 0x573d2a : 0x3f2c26;
-          // Left roof slope (top -> apex -> bottom -> left)
-          roof.fillStyle(roofLeft, 1).fillPoints([pts[0], apex, pts[2], pts[3]], true);
-          // Right roof slope (top -> right -> bottom -> apex)
-          roof.fillStyle(roofRight, 1).fillPoints([pts[0], pts[1], pts[2], apex], true);
-          roof.lineStyle(1.5, 0x1a1310, 0.9);
-          roof.strokePoints([pts[0], pts[1], pts[2], pts[3]], true);
-          roof.lineBetween(pts[0].x, pts[0].y, apex.x, apex.y);
-          roof.lineBetween(pts[2].x, pts[2].y, apex.x, apex.y);
-          roof.lineBetween(pts[1].x, pts[1].y, apex.x, apex.y);
-          roof.lineBetween(pts[3].x, pts[3].y, apex.x, apex.y);
-        } else if (t.height >= 2) {
-          const pts = diamond(at, 1);
-          const edges: [Pos, number, number][] = [
-            [{ x, y: y - 1 }, 0, 1],
-            [{ x: x + 1, y }, 1, 2],
-            [{ x, y: y + 1 }, 2, 3],
-            [{ x: x - 1, y }, 3, 0],
-          ];
-          const rim = layer(p, 1);
-          rim.lineStyle(1.5, 0xf5d9a6, 0.45);
-          for (const [nb, a, b] of edges) {
-            const drop = !c.grid.passable(nb) ? t.height : t.height - c.grid.heightAt(nb);
-            if (drop >= 2) rim.lineBetween(pts[a].x, pts[a].y, pts[b].x, pts[b].y);
-          }
+        if (t.kind === 'wall' && this.textures.exists('prop:roof')) {
+          this.dynamic.push(this.add.image(at.x, at.y + 16, 'prop:roof').setOrigin(0.5, 1).setDepth(depthOf(p, 2)));
         }
       }),
     );
