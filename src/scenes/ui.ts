@@ -6,6 +6,7 @@ export const COLOR = {
   slick: 0x7fd1d6,
   dirty: 0x6b4f2a,
   well: 0x8a8aa8,
+  wall: 0x3e322c,
   party: 0x3fae5a,
   enemy: 0xd04a4a,
   bucket: 0x5ab0ff,

@@ -28,7 +28,7 @@ describe('generateMap', () => {
         expect(g.spawns.enemy.length).toBeGreaterThanOrEqual(5);
         // every walkable tile can be reached from the party and walked back from
         const props = m.props.map((p) => ({ x: p.x, y: p.y }));
-        const open = g.tiles.flat().filter((t) => t.kind !== 'void').length - props.length;
+        const open = g.tiles.flat().filter((t) => t.kind !== 'void' && t.kind !== 'wall').length - props.length;
         expect(g.reachable(g.spawns.party[0], 999, props)).toHaveLength(open - 1);
         expect(g.distancesTo(g.spawns.party[0], props).size).toBeGreaterThanOrEqual(open - 1);
         const taken = [...g.spawns.party, ...g.spawns.enemy, ...props];

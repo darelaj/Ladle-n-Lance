@@ -504,8 +504,24 @@ export class CombatScene extends Phaser.Scene {
         const at = this.center(p);
         if (counts) this.dynamic.push(blockImage(this, theme, blockFrame(t.kind, p, t.height, counts)!, at).setDepth(depthOf(p, 0)));
         else drawBlock(layer(p, 0), at, t.kind, t.kind === 'floor' ? floor : COLOR[t.kind], t.height);
-        // Subtle rim highlight along cliff drops (>= 2 levels) so tall buildings & cliffs read clearly.
-        if (t.height >= 2) {
+        // Draw a pitched building roof / stone crown on impassable `wall` tiles so they read clearly as tall buildings/cliffs.
+        if (t.kind === 'wall') {
+          const pts = diamond(at, 0);
+          const apex = new Phaser.Math.Vector2(at.x, at.y - 20);
+          const roof = layer(p, 2);
+          const roofLeft = theme === 'rooftops' ? 0x9b4b3e : theme === 'docks' ? 0x4b5c66 : theme === 'kitchen' ? 0x7c5a3f : 0x5c433b;
+          const roofRight = theme === 'rooftops' ? 0x723329 : theme === 'docks' ? 0x334047 : theme === 'kitchen' ? 0x573d2a : 0x3f2c26;
+          // Left roof slope (top -> apex -> bottom -> left)
+          roof.fillStyle(roofLeft, 1).fillPoints([pts[0], apex, pts[2], pts[3]], true);
+          // Right roof slope (top -> right -> bottom -> apex)
+          roof.fillStyle(roofRight, 1).fillPoints([pts[0], pts[1], pts[2], apex], true);
+          roof.lineStyle(1.5, 0x1a1310, 0.9);
+          roof.strokePoints([pts[0], pts[1], pts[2], pts[3]], true);
+          roof.lineBetween(pts[0].x, pts[0].y, apex.x, apex.y);
+          roof.lineBetween(pts[2].x, pts[2].y, apex.x, apex.y);
+          roof.lineBetween(pts[1].x, pts[1].y, apex.x, apex.y);
+          roof.lineBetween(pts[3].x, pts[3].y, apex.x, apex.y);
+        } else if (t.height >= 2) {
           const pts = diamond(at, 1);
           const edges: [Pos, number, number][] = [
             [{ x, y: y - 1 }, 0, 1],
@@ -594,7 +610,9 @@ export class CombatScene extends Phaser.Scene {
     const c = this.combat;
     const t = c.grid.tiles[p.y][p.x];
     const u = c.at(p);
-    const ground = el('p', { class: 'muted' }, `${t.kind[0].toUpperCase()}${t.kind.slice(1)}, height ${t.height}`);
+    const ground = el('p', { class: 'muted' }, t.kind === 'wall'
+      ? 'Building / Cliff — blocks movement & shots, wall slam +2'
+      : `${t.kind[0].toUpperCase()}${t.kind.slice(1)}, height ${t.height}`);
     if (!u) return this.show('info', panel('info', null, ground));
     const intent = c.intents.find((i) => i.unitId === u.id);
     const target = intent && c.at(intent.target);

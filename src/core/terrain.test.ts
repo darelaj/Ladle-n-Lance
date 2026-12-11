@@ -219,4 +219,25 @@ describe('chain terrain reactions', () => {
     expect(c.grid.tiles[0][2].kind).toBe('slick');
     expect(c.takeFx().some((f) => f.type === 'note' && f.text === 'Mud!')).toBe(true);
   });
+
+  test('wall tile is impassable, blocks ranged shots, and deals Wall Slam damage on push instead of killing like void', () => {
+    const c = mk(
+      ['...B.'],
+      [u('a', 'party', 0, 0, 20), u('e', 'enemy', 1, 0, 20)],
+    );
+    expect(c.grid.passable({ x: 3, y: 0 })).toBe(false);
+    push(c, 'e', E, 4);
+    const e = c.units.find((x) => x.id === 'e')!;
+    expect(e.pos).toEqual({ x: 2, y: 0 });
+    expect(e.hp).toBe(20 - balance.wallSlamDamage);
+    expect(c.takeFx().some((f) => f.type === 'note' && f.text === 'Slam!')).toBe(true);
+
+    // Ranged enemy shot is blocked by wall
+    const d = mk(
+      ['..B..'],
+      [u('a', 'party', 0, 0, 20), { ...u('e', 'enemy', 4, 0, 20), range: 4, move: 0 }],
+    );
+    d.endPartyTurn();
+    expect(d.units.find((x) => x.id === 'a')!.hp).toBe(20);
+  });
 });

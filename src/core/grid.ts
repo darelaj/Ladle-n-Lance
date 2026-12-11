@@ -1,5 +1,5 @@
 export type Pos = { x: number; y: number };
-export type TileKind = 'floor' | 'void' | 'water' | 'slick' | 'dirty' | 'well';
+export type TileKind = 'floor' | 'void' | 'water' | 'slick' | 'dirty' | 'well' | 'wall';
 export type Tile = { kind: TileKind; height: number };
 
 import { balance } from '../data/balance';
@@ -11,6 +11,7 @@ const GLYPH: Record<string, TileKind> = {
   '=': 'slick',
   ',': 'dirty',
   W: 'well',
+  B: 'wall',
   P: 'floor', // party spawn
   E: 'floor', // enemy spawn
 };
@@ -31,9 +32,11 @@ export class Grid {
     return Number.isInteger(p.x) && Number.isInteger(p.y) && p.x >= 0 && p.y >= 0 && p.x < this.width && p.y < this.height;
   }
 
-  /** In bounds and not void. Water, slick, dirty and well tiles can be walked on. */
+  /** In bounds and neither void nor solid building/cliff wall. Water, slick, dirty and well tiles can be walked on. */
   passable(p: Pos): boolean {
-    return this.inBounds(p) && this.tiles[p.y][p.x].kind !== 'void';
+    if (!this.inBounds(p)) return false;
+    const k = this.tiles[p.y][p.x].kind;
+    return k !== 'void' && k !== 'wall';
   }
 
   heightAt(p: Pos): number {
@@ -120,7 +123,7 @@ export function parseMap(ascii: string[], limits = { min: 7, max: 16 }, heights?
       if (!kind) throw new Error(`unknown map glyph '${ch}' at ${x},${y}`);
       if (ch === 'P') spawns.party.push({ x, y });
       if (ch === 'E') spawns.enemy.push({ x, y });
-      return { kind, height: Number(heights?.[y][x] ?? 0) };
+      return { kind, height: Number(heights?.[y][x] ?? (ch === 'B' ? 3 : 0)) };
     }),
   );
   const grid = new Grid(tiles, spawns);

@@ -296,7 +296,7 @@ export class Combat {
     let hit: Unit | undefined;
     while (!hit && !same(p, target)) {
       p = { x: p.x + step.x, y: p.y + step.y };
-      if (this.props.some((o) => same(o.pos, p))) break;
+      if (this.grid.tiles[p.y][p.x].kind === 'wall' || this.props.some((o) => same(o.pos, p))) break;
       hit = this.at(p);
     }
     this.show({ type: 'shot', from: { ...e.pos }, to: { ...p } });

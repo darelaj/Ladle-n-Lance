@@ -21,13 +21,18 @@ function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number)
   if (!u) return;
   const from = { ...u.pos };
   let fall = 0;
+  let slam = 0;
   let lost = false;
   for (let i = 0; i < steps; i++) {
     const s = stepOf(u.pos);
     const next = { x: u.pos.x + s.x, y: u.pos.y + s.y };
     if (s.x === 0 && s.y === 0) break;
-    if (!c.grid.passable(next)) {
+    if (!c.grid.inBounds(next) || c.grid.tiles[next.y][next.x].kind === 'void') {
       lost = true;
+      break;
+    }
+    if (c.grid.tiles[next.y][next.x].kind === 'wall') {
+      slam = balance.wallSlamDamage;
       break;
     }
     if (!c.isFree(next)) break;
@@ -40,7 +45,11 @@ function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number)
   if (u.pos.x !== from.x || u.pos.y !== from.y) c.show({ type: 'slide', id, from, to: { ...u.pos } });
   if (lost) return c.damage(u, u.hp);
   if (fall) c.damage(u, fall);
-  if (c.grid.tiles[u.pos.y][u.pos.x].kind === 'water') {
+  if (slam && u.hp > 0) {
+    c.show({ type: 'note', id, pos: { ...u.pos }, text: 'Slam!' });
+    c.damage(u, slam);
+  }
+  if (u.hp > 0 && c.grid.tiles[u.pos.y][u.pos.x].kind === 'water') {
     douseUnit(c, u);
     c.show({ type: 'splash', pos: { ...u.pos } });
   }

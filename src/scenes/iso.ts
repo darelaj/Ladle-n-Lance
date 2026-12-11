@@ -30,8 +30,9 @@ function placeHash({ x, y }: Pos) {
 export function blockFrame(kind: TileKind, p: Pos, height: number, counts: BlockCounts): number | null {
   if (kind === 'void') return null;
   const h = placeHash(p);
-  // about one floor in eight carries a detail
-  const group = kind === 'floor' && counts.detail && h % 8 === 0 ? 'detail' : kind;
+  // about one floor in eight carries a detail; wall borrows floor's side walls
+  const base = kind === 'wall' ? 'floor' : kind;
+  const group = base === 'floor' && counts.detail && h % 8 === 0 ? 'detail' : base;
   const first = COLUMNS.slice(0, COLUMNS.indexOf(group)).reduce((n, k) => n + counts[k], 0);
   const total = COLUMNS.reduce((n, k) => n + counts[k], 0);
   return Math.min(height, 3) * total + first + ((h >>> 3) % counts[group]);

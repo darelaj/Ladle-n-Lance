@@ -116,6 +116,23 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): Gene
       const x2 = 2 + Math.floor(span / 2) + int(Math.max(1, Math.floor(span / 2) - w2 + 1));
       placeStructure(x2, size - 4 - int(2), w2, 2 + int(2), 1 + int(2), { x: 0, y: -1 });
     }
+
+    // Impassable tall building / sheer cliff pillar(s) framing the arena (cover + Wall Slam).
+    const wallCount = size >= 14 ? 2 : 1;
+    for (let i = 0; i < wallCount; i++) {
+      const bw = 1 + int(2);
+      const bd = 1 + int(2);
+      const bx = 2 + int(Math.max(1, span - bw + 1));
+      const by = i === 0 ? 0 : size - bd;
+      for (let y = by; y < by + bd; y++) {
+        for (let x = bx; x < bx + bw; x++) {
+          if (glyph[y][x] === '.') {
+            glyph[y][x] = 'B';
+            height[y][x] = 3;
+          }
+        }
+      }
+    }
   }
 
   // Ground features go on low, empty tiles and grow in cohesive, connected clusters.
@@ -171,6 +188,6 @@ function playable(m: GeneratedMap): boolean {
   }
   const props = m.props.map((p) => ({ x: p.x, y: p.y }));
   const start = grid.spawns.party[0];
-  const open = grid.tiles.flat().filter((t) => t.kind !== 'void').length - props.length;
+  const open = grid.tiles.flat().filter((t) => t.kind !== 'void' && t.kind !== 'wall').length - props.length;
   return grid.reachable(start, open, props).length === open - 1 && grid.distancesTo(start, props).size === open;
 }
