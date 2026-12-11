@@ -1,5 +1,6 @@
 // Small helpers for the HTML layer that sits over the canvas (menus and the combat HUD).
 import type Phaser from 'phaser';
+import { isMuted, playSfx, toggleMute } from './audio';
 
 type Child = Node | string | null | false | undefined;
 type Attrs = { class?: string; title?: string; onClick?: () => void; disabled?: boolean };
@@ -35,9 +36,19 @@ export function mount(scene: Phaser.Scene, cls: string): HTMLElement {
   return root;
 }
 
-/** One fullscreen switch for every screen. The whole page goes fullscreen so the HTML layer comes along. */
+/** Corner controls for every screen (sound mute + fullscreen). The whole page goes fullscreen so the HTML layer comes along. */
 export function addFullscreenButton() {
-  if (!document.fullscreenEnabled) return;
-  const toggle = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
-  document.body.append(button('Fullscreen', toggle, { class: 'fullscreen' }));
+  const bar = el('div', { class: 'top-controls' });
+  const label = () => (isMuted() ? 'Sound: Off' : 'Sound: On');
+  const soundBtn = button(label(), () => {
+    toggleMute();
+    soundBtn.textContent = label();
+    if (!isMuted()) playSfx('click');
+  }, { class: 'corner-btn' });
+  bar.append(soundBtn);
+  if (document.fullscreenEnabled) {
+    const toggle = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+    bar.append(button('Fullscreen', toggle, { class: 'corner-btn' }));
+  }
+  document.body.append(bar);
 }
