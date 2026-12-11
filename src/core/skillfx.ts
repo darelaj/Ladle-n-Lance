@@ -2,12 +2,13 @@ import { balance } from '../data/balance';
 import type { Combat } from './combat';
 import type { Pos } from './grid';
 import { throwProp } from './objects';
-import { floodTile, pull, push } from './terrain';
-import type { Unit } from './types';
+import { floodTile, igniteAt, pull, push } from './terrain';
+import type { StatusId, Unit } from './types';
 
 /** What a skill (or base action) does. Skills are data: a kind plus numbers. */
 export type Effect =
-  | { kind: 'attack'; dmg: number; range?: number; proneMult?: number }
+  | { kind: 'attack'; dmg: number; range?: number; proneMult?: number; inflicts?: StatusId }
+  | { kind: 'heal'; amount: number; range: number; cleanse?: boolean }
   | { kind: 'push'; dist: number; dmg?: number }
   | { kind: 'pull'; dist: number; range: number }
   | { kind: 'throw' }
@@ -43,7 +44,8 @@ export function checkEffect(c: Combat, u: Unit, e: Effect, target: Pos): string 
   const d = dist(u.pos, target);
   switch (e.kind) {
     case 'attack': {
-      if (!foe) return 'no enemy on target tile';
+      const barrel = e.inflicts === 'burn' && c.props.some((o) => o.kind === 'barrel' && o.pos.x === target.x && o.pos.y === target.y);
+      if (!foe && !barrel) return 'no enemy on target tile';
       const r = e.range ?? 1;
       if (r === 1) return d === 1 ? null : 'target not adjacent';
       if (!inLine(u.pos, target)) return 'target not in line';
@@ -69,6 +71,9 @@ export function checkEffect(c: Combat, u: Unit, e: Effect, target: Pos): string 
       return d >= 1 && d <= e.range ? null : 'target out of range';
     case 'use_well':
       return c.grid.inBounds(target) && kindAt(c, target) === 'well' && d === 1 ? null : 'no well next to the unit';
+    case 'heal':
+      if (!victim || victim.side !== u.side) return 'no ally on target tile';
+      return d <= e.range ? null : 'target out of range';
     case 'passive':
       return 'passive skill';
   }
@@ -79,10 +84,24 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
   const victim = c.at(target);
   switch (e.kind) {
     case 'attack': {
+      if (victim) {
+        if (near(c, u.pos).some((p) => kindAt(c, p) === 'water')) c.emit(u.id, 'attack_beside_water');
+        c.damage(victim, Math.max(1, e.dmg + (u.damage ?? 0) + heightMod(c, u.pos, victim.pos)) * (victim.prone && e.proneMult ? e.proneMult : 1));
+        if (e.inflicts && victim.hp > 0) c.afflict(victim, e.inflicts);
+        if (victim.hp === 0) c.emit(u.id, 'final_blow');
+      }
+      if (e.inflicts === 'burn') igniteAt(c, target);
+      return;
+    }
+    case 'heal': {
       const v = victim!;
-      if (near(c, u.pos).some((p) => kindAt(c, p) === 'water')) c.emit(u.id, 'attack_beside_water');
-      c.damage(v, Math.max(1, e.dmg + (u.damage ?? 0) + heightMod(c, u.pos, v.pos)) * (v.prone && e.proneMult ? e.proneMult : 1));
-      if (v.hp === 0) c.emit(u.id, 'final_blow');
+      const gain = Math.min(v.maxHp - v.hp, e.amount);
+      v.hp += gain;
+      if (gain > 0) c.show({ type: 'note', id: v.id, pos: { ...v.pos }, text: `+${gain} HP` });
+      if (e.cleanse && v.status && Object.keys(v.status).length) {
+        v.status = {};
+        c.show({ type: 'note', id: v.id, pos: { ...v.pos }, text: 'Cleansed' });
+      }
       return;
     }
     case 'push':

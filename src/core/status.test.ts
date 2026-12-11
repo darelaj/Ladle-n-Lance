@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { balance } from '../data/balance';
+import { CLASSES } from '../data/classes';
+import { GEAR } from '../data/gear';
+import { recordEvent } from './classes';
 import { ENEMIES } from '../data/enemies';
 import { RECRUITS, starterRoster } from '../data/recruits';
 import { TRAITS } from '../data/traits';
@@ -135,5 +138,71 @@ describe('what happened, for the screen to play', () => {
     expect(c.takeFx()).toEqual([]);
     c.act('a', 'push', { x: 1, y: 0 });
     expect(c.takeFx()).toContainEqual({ type: 'slide', id: 'e', from: { x: 1, y: 0 }, to: { x: 3, y: 0 } });
+  });
+});
+
+describe('baker and apothecary', () => {
+  test('baker heal restores ally or self HP and cleanse removes bad statuses', () => {
+    const c = createCombat(grid(['.....']), [
+      u('a', 'party', 0, 0, { hp: 10, maxHp: 20, skills: ['warm_loaf', 'herbal_bun'] }),
+      u('b', 'party', 1, 0, { hp: 12, maxHp: 20, status: { poison: 2, burn: 1 } }),
+      u('e', 'enemy', 4, 0),
+    ]);
+    expect(c.act('a', 'warm_loaf', { x: 0, y: 0 }).ok).toBe(true); // self-heal
+    expect(unit(c, 'a').hp).toBeGreaterThan(10);
+    c.endPartyTurn();
+    const beforeHeal = unit(c, 'b').hp;
+    expect(c.act('a', 'herbal_bun', { x: 1, y: 0 }).ok).toBe(true); // ally heal + cleanse
+    expect(unit(c, 'b').hp).toBe(beforeHeal + 3);
+    expect(unit(c, 'b').status).toEqual({});
+  });
+
+  test('apothecary skills inflict status; dazed enemy skips attack; bosses resist dazed but take poison', () => {
+    const c = createCombat(grid(['.....']), [
+      u('a', 'party', 0, 0, { hp: 20, skills: ['dizzy_dust', 'bitter_vial'] }),
+      u('e', 'enemy', 1, 0, { hp: 20 }),
+    ]);
+    expect(c.act('a', 'dizzy_dust', { x: 1, y: 0 }).ok).toBe(true);
+    expect(unit(c, 'e').status?.dazed).toBe(1);
+    c.endPartyTurn();
+    expect(unit(c, 'a').hp).toBe(20); // dazed enemy did not attack
+
+    expect(ENEMIES.boss.resist).toBe(1);
+    expect(ENEMIES.boss2.resist).toBe(1);
+    expect(ENEMIES.boss3.resist).toBe(1);
+
+    const b = createCombat(grid(['.....']), [
+      u('a', 'party', 0, 0, { hp: 20, skills: ['dizzy_dust', 'bitter_vial'] }),
+      u('boss1', 'enemy', 1, 0, { hp: 50, resist: ENEMIES.boss.resist }),
+    ]);
+    expect(b.act('a', 'dizzy_dust', { x: 1, y: 0 }).ok).toBe(true);
+    expect(unit(b, 'boss1').status?.dazed).toBeUndefined(); // resisted
+    b.endPartyTurn();
+    expect(b.act('a', 'bitter_vial', { x: 1, y: 0 }).ok).toBe(true);
+    expect(unit(b, 'boss1').status?.poison).toBe(1); // 2 - 1 resist
+  });
+
+  test('baker and apothecary unlock via combat events and have class gear', () => {
+    const c = createCombat(grid(['.....']), [
+      u('a', 'party', 0, 0),
+      u('b', 'party', 1, 0),
+      u('e', 'enemy', 2, 0, { inflicts: 'poison' }),
+    ]);
+    c.endPartyTurn();
+    expect(c.events.some((e) => e.unitId === 'a' && e.event === 'end_turn_beside_ally')).toBe(true);
+    expect(c.events.some((e) => e.unitId === 'b' && e.event === 'suffer_status')).toBe(true);
+
+    const ch = newCharacter('c1', 'Sally');
+    expect(CLASSES.baker.mods?.damage).toBe(-1);
+    expect(CLASSES.apothecary.mods?.maxHp).toBe(-2);
+    for (let i = 0; i < 3; i++) recordEvent(ch, 'end_turn_beside_ally');
+    for (let i = 0; i < 2; i++) recordEvent(ch, 'suffer_status');
+    expect(ch.discovered).toContain('baker');
+    expect(ch.discovered).toContain('apothecary');
+
+    expect(GEAR.rolling_pin?.fits).toBe('baker');
+    expect(GEAR.oven_mitts?.fits).toBe('baker');
+    expect(GEAR.mortar?.fits).toBe('apothecary');
+    expect(GEAR.herbal_satchel?.fits).toBe('apothecary');
   });
 });

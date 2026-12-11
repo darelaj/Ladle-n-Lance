@@ -7,8 +7,8 @@ import { activeSkills, awardClassPoint, changeClass, inheritSkill, learnSkill, r
 const pts = (ch: ReturnType<typeof newCharacter>, n: number) => { ch.classPoints += n; };
 
 describe('class data', () => {
-  test('five version-1 classes with the spec unlock rules', () => {
-    expect(Object.keys(CLASSES).sort()).toEqual(['butcher', 'civilian', 'fisherman', 'janitor', 'plumber']);
+  test('seven classes with the spec unlock rules', () => {
+    expect(Object.keys(CLASSES).sort()).toEqual(['apothecary', 'baker', 'butcher', 'civilian', 'fisherman', 'janitor', 'plumber']);
     expect(CLASSES.fisherman.unlock).toEqual({ event: 'attack_beside_water', count: 3 });
     expect(CLASSES.janitor.unlock).toEqual({ event: 'turn_on_dirty', count: 3 });
     expect(CLASSES.butcher.unlock).toEqual({ event: 'final_blow', count: 3 });

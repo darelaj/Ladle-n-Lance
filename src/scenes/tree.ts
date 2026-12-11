@@ -38,12 +38,13 @@ const ICON = {
   chest: 'M3 10c0-4 3-5 9-5s9 1 9 5v9H3zM3 11h18M12 10v4',
   skull: 'M12 3c-5 0-8 3-8 8 0 3 2 4 3 5v4h10v-4c1-1 3-2 3-5 0-5-3-8-8-8zM9 11v1M15 11v1M10 20v-2M14 20v-2',
 };
-const KIND_ICON: Record<Effect['kind'], string> = { attack: ICON.attack, push: ICON.push, pull: ICON.pull, throw: ICON.throw, mop: ICON.mop, channel: ICON.channel, use_well: ICON.channel, passive: ICON.heart };
+const KIND_ICON: Record<Effect['kind'], string> = { attack: ICON.attack, heal: ICON.heart, push: ICON.push, pull: ICON.pull, throw: ICON.throw, mop: ICON.mop, channel: ICON.channel, use_well: ICON.channel, passive: ICON.heart };
 const ATTR_ICON: Record<string, string> = { tubuh: ICON.heart, tenaga: ICON.attack, kelincahan: ICON.feet, akal: ICON.eye, nyali: ICON.shield, bakat: ICON.star };
 
 function describe(e: Effect): string {
   switch (e.kind) {
-    case 'attack': return `Hit for ${e.dmg}${e.range ? ` from up to ${e.range} tiles` : ''}${e.proneMult ? `, x${e.proneMult} on knocked down enemies` : ''}.`;
+    case 'attack': return `Hit for ${e.dmg}${e.range ? ` from up to ${e.range} tiles` : ''}${e.proneMult ? `, x${e.proneMult} on knocked down enemies` : ''}${e.inflicts ? `, inflicts ${e.inflicts}` : ''}.`;
+    case 'heal': return `Heal ${e.amount} HP${e.cleanse ? ' and cleanse statuses' : ''} within ${e.range} tiles.`;
     case 'push': return `Push ${e.dist} ${e.dist > 1 ? 'tiles' : 'tile'}${e.dmg ? ` and deal ${e.dmg}` : ''}.`;
     case 'pull': return `Pull ${e.dist} tiles, from up to ${e.range} away.`;
     case 'throw': return 'Throw the barrel or bucket next to you.';
@@ -144,7 +145,10 @@ const NODE_COLOR: Record<RunNode['kind'], string> = { camp: '#e8c14a', combat: '
 
 /** What waits at a node, in one line. */
 export function describeNode(n: RunNode): string {
-  if (n.kind === 'camp') return `Camp: set your party and skills. New gear: ${(n.gear ?? []).map((id) => GEAR[id].name).join(', ')}.`;
+  if (n.kind === 'camp') {
+    const gear = (n.gear ?? []).map((id) => GEAR[id].name).join(', ');
+    return gear ? `Camp: set your party and skills. New gear: ${gear}.` : 'Camp: set your party and skills.';
+  }
   if (n.kind === 'recruit') return 'Recruit: someone may join the crew.';
   if (n.kind === 'shop') return 'Shop: spend coins on gear, lessons and patching up.';
   if (n.kind === 'treasure') return `Treasure: ${balance.treasureCoins} coins and a piece of gear.`;

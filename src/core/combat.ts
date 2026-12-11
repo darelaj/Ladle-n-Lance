@@ -4,7 +4,7 @@ import type { Prop } from './objects';
 import { SKILLS } from '../data/classes';
 import { BASE_EFFECTS, checkEffect, heightMod, runEffect } from './skillfx';
 import type { Effect } from './skillfx';
-import { floodTile } from './terrain';
+import { floodTile, igniteAt } from './terrain';
 import { fail, OK } from './types';
 import type { CombatEvent, Fx, Intent, Result, Side, StatusId, Unit } from './types';
 
@@ -66,6 +66,7 @@ export class Combat {
   /** Put a status on a unit, shortened by its resist. */
   afflict(u: Unit, status: StatusId) {
     if (u.hp <= 0) return;
+    if (u.side === 'party') this.emit(u.id, 'suffer_status');
     const turns = balance.status[status].turns - (u.resist ?? 0);
     if (turns <= 0) return this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'Resisted' });
     u.status = { ...u.status, [status]: turns };
@@ -171,14 +172,17 @@ export class Combat {
   /** Runs the enemies on the intents they showed, then starts the next party turn. */
   endPartyTurn(): Intent[] {
     if (this.outcome() !== 'ongoing') return [];
-    this.order()
-      .filter((u) => u.side === 'party' && this.grid.tiles[u.pos.y][u.pos.x].kind === 'dirty')
-      .forEach((u) => this.emit(u.id, 'turn_on_dirty'));
+    const party = this.order().filter((u) => u.side === 'party');
+    for (const u of party) {
+      if (this.grid.tiles[u.pos.y][u.pos.x].kind === 'dirty') this.emit(u.id, 'turn_on_dirty');
+      if (party.some((o) => o !== u && dist(u.pos, o.pos) === 1)) this.emit(u.id, 'end_turn_beside_ally');
+    }
+    const dazedEnemies = new Set(this.order().filter((u) => u.side === 'enemy' && u.status?.dazed).map((u) => u.id));
     this.tickStatuses();
     for (const intent of this.plan) {
       if (this.outcome() !== 'ongoing') break;
       const e = this.order().find((u) => u.id === intent.unitId);
-      if (e) this.enemyStep(e, intent.target);
+      if (e) this.enemyStep(e, intent.target, dazedEnemies.has(e.id));
     }
     this.tickTides();
     this.units.forEach((u) => { u.moved = false; u.acted = !!u.status?.dazed; });
@@ -252,7 +256,7 @@ export class Combat {
   }
 
   /** Move into position for the intent's tile, then hit it: up close, or by throwing along a line. */
-  private enemyStep(e: Unit, target: Pos) {
+  private enemyStep(e: Unit, target: Pos, dazed = false) {
     if (e.prone) {
       e.prone = false; // spends the turn getting up
       return;
@@ -272,7 +276,7 @@ export class Combat {
       this.show({ type: 'move', id: e.id, path: [{ ...e.pos }, ...this.grid.path(e.pos, best, blockers)] });
       e.pos = { ...best };
     }
-    if (!aims(e.pos)) return;
+    if (dazed || !aims(e.pos)) return;
     if (e.range) return this.shoot(e, target);
     const victim = this.at(target);
     if (victim?.side === 'party') this.strike(e, victim);
@@ -282,6 +286,7 @@ export class Combat {
     const dmg = balance.attackDamage + (e.damage ?? 0) + (victim.frail ?? 0) + heightMod(this, e.pos, victim.pos);
     this.damage(victim, Math.max(1, dmg));
     if (e.inflicts && victim.side === 'party') this.afflict(victim, e.inflicts);
+    if (e.inflicts === 'burn') igniteAt(this, victim.pos);
   }
 
   /** The first prop or unit on the way takes it; a reflecting unit sends it back. */
@@ -295,7 +300,10 @@ export class Combat {
       hit = this.at(p);
     }
     this.show({ type: 'shot', from: { ...e.pos }, to: { ...p } });
-    if (!hit) return;
+    if (!hit) {
+      if (e.inflicts === 'burn') igniteAt(this, p);
+      return;
+    }
     if (!hit.reflect) return this.strike(e, hit);
     this.show({ type: 'note', id: hit.id, pos: { ...hit.pos }, text: 'Reflected' });
     this.show({ type: 'shot', from: { ...hit.pos }, to: { ...e.pos } });
