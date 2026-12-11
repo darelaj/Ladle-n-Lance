@@ -174,7 +174,8 @@ describe('whole run', () => {
     let guard = 0;
     while (run.status() === 'ongoing' && guard++ < 120) {
       if (!run.options().length) kinds.push(run.current().kind);
-      step(run);
+      const wantRecruit = !kinds.includes('recruit') ? run.nodes.findIndex((n) => n.kind === 'recruit') : undefined;
+      step(run, wantRecruit !== undefined && wantRecruit >= 0 ? wantRecruit : undefined);
     }
     expect(run.status()).toBe('won');
     expect(kinds[0]).toBe('camp');

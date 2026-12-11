@@ -3,8 +3,8 @@ import type { Attr, Character } from '../core/character';
 import { makeRng } from '../core/rng';
 import { TRAITS } from './traits';
 
-/** All crew sprite folders that have full standing + walking art. Multiple characters may share a sprite. */
-export const CREW_SPRITES = ['sally', 'bob', 'daisy', 'jack', 'rita', 'tom', 'mia'] as const;
+/** All crew sprite folders. Multiple randomized characters may share a sprite. */
+export const CREW_SPRITES = ['sally', 'bob', 'daisy', 'jack', 'rita', 'tom', 'mia', 'bram', 'pippa', 'hector', 'clover'] as const;
 
 const ATTRS: Attr[] = ['tubuh', 'tenaga', 'kelincahan', 'akal', 'nyali', 'bakat'];
 const TRAIT_IDS = Object.keys(TRAITS);
