@@ -63,6 +63,37 @@ export class Combat {
     return 'ongoing';
   }
 
+  /** The party can still be rearranged: nobody has done anything yet. */
+  canDeploy(): boolean {
+    return this.turn === 1 && this.units.every((u) => !u.moved && !u.acted);
+  }
+
+  /** Where the party may start: open ground close to the map's party spawns (allies' tiles included). */
+  deployZone(): Pos[] {
+    const out: Pos[] = [];
+    for (let y = 0; y < this.grid.height; y++) {
+      for (let x = 0; x < this.grid.width; x++) {
+        const p = { x, y };
+        const near = this.grid.spawns.party.some((s) => dist(s, p) <= balance.deployRange);
+        if (near && (this.isFree(p) || this.at(p)?.side === 'party')) out.push(p);
+      }
+    }
+    return out;
+  }
+
+  /** Place a unit before the fight; an ally already there takes its old tile. */
+  deploy(id: string, to: Pos): Result {
+    const u = this.partyUnit(id);
+    if (typeof u === 'string') return fail(u);
+    if (!this.canDeploy()) return fail('the fight has begun');
+    if (!this.deployZone().some((p) => same(p, to))) return fail('outside the starting area');
+    const ally = this.at(to);
+    if (ally) ally.pos = { ...u.pos };
+    u.pos = { ...to };
+    this.plan = this.makePlan();
+    return OK;
+  }
+
   move(id: string, to: Pos): Result {
     const u = this.partyUnit(id);
     if (typeof u === 'string') return fail(u);

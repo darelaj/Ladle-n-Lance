@@ -284,3 +284,44 @@ test('an enemy walks around a cliff instead of waiting under it', () => {
   for (let i = 0; i < 6; i++) c.endPartyTurn();
   expect(hp(c, 'a')).toBeLessThan(10);
 });
+
+describe('deployment', () => {
+  // two party spawns on the left, a void inside the zone, the enemy far away
+  const rows = ['P......', '.#.....', 'P.....E'];
+  const start = () => createCombat(grid(rows), [u('a', 'party', 0, 0), u('b', 'party', 0, 2), u('e', 'enemy', 6, 2)], [{ id: 'barrel1', kind: 'barrel', pos: { x: 1, y: 0 } }]);
+  const keys = (ps: { x: number; y: number }[]) => ps.map((p) => `${p.x},${p.y}`).sort();
+
+  test('the zone is the open ground within reach of the spawns', () => {
+    // radius 2 around (0,0) and (0,2), without the void (1,1) and the barrel (1,0)
+    expect(keys(start().deployZone())).toEqual(['0,0', '0,1', '0,2', '1,2', '2,0', '2,2']);
+  });
+  test('placing a unit does not use its move, and the enemy aims at the new spot', () => {
+    const c = start();
+    expect(c.deploy('b', { x: 2, y: 2 }).ok).toBe(true);
+    expect(at(c, 'b')).toEqual({ x: 2, y: 2 });
+    expect(c.units.find((x) => x.id === 'b')!.moved).toBe(false);
+    expect(c.intents[0].target).toEqual({ x: 2, y: 2 });
+  });
+  test('placing a unit on an ally swaps them', () => {
+    const c = start();
+    expect(c.deploy('a', { x: 0, y: 2 }).ok).toBe(true);
+    expect(at(c, 'a')).toEqual({ x: 0, y: 2 });
+    expect(at(c, 'b')).toEqual({ x: 0, y: 0 });
+  });
+  test('rejects tiles outside the zone and enemy units', () => {
+    const c = start();
+    expect(c.deploy('a', { x: 4, y: 0 }).ok).toBe(false);
+    expect(c.deploy('a', { x: 1, y: 0 }).ok).toBe(false); // barrel
+    expect(c.deploy('e', { x: 2, y: 0 }).ok).toBe(false);
+  });
+  test('closes once the fight has begun', () => {
+    const moved = start();
+    expect(moved.canDeploy()).toBe(true);
+    expect(moved.move('a', { x: 0, y: 1 }).ok).toBe(true); // the barrel and the void wall off the rest
+    expect(moved.canDeploy()).toBe(false);
+    expect(moved.deploy('b', { x: 2, y: 2 }).ok).toBe(false);
+    const ended = start();
+    ended.endPartyTurn();
+    expect(ended.canDeploy()).toBe(false);
+  });
+});

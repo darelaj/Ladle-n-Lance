@@ -39,6 +39,8 @@ export class CombatScene extends Phaser.Scene {
   /** The figure following the pointer while a unit is dragged. */
   private carry: (Phaser.GameObjects.Image | Phaser.GameObjects.Graphics) | null = null;
   private finished = false;
+  /** Before the first turn: the player arranges the crew. */
+  private deploying = false;
   private facing = new Map<string, Facing>();
   /** The unit now walking; its own sprite is on the move and input waits. */
   private walking: string | null = null;
@@ -68,7 +70,8 @@ export class CombatScene extends Phaser.Scene {
     this.origin = isoOrigin(this.combat.grid, { w: 0, h: 0 });
     this.selected = null;
     this.mode = 'move';
-    this.message = 'Pick one of your units.';
+    this.deploying = this.combat.canDeploy();
+    this.message = this.deploying ? 'Drag your crew to arrange them.' : 'Pick one of your units.';
     this.hovered = null;
     this.press = null;
     this.carry = null;
@@ -213,7 +216,7 @@ export class CombatScene extends Phaser.Scene {
     if (started) {
       this.selected = id;
       this.mode = 'move';
-      this.message = 'Drop on a blue tile.';
+      this.message = this.deploying ? 'Drop on a gold tile.' : 'Drop on a blue tile.';
       const who = artOf(u);
       if (hasSprite(this, who)) this.carry = standingSprite(this, who, this.facingFor(u), world);
       else {
@@ -236,9 +239,10 @@ export class CombatScene extends Phaser.Scene {
     this.message = '';
     if (u && to && (to.x !== u.pos.x || to.y !== u.pos.y)) {
       const from = { ...u.pos };
-      const r = this.combat.move(id, to);
-      if (r.ok) this.facing.set(id, facingOf(from, to));
-      else this.message = `Can't: ${r.error}`;
+      const r = this.deploying ? this.combat.deploy(id, to) : this.combat.move(id, to);
+      // placed units keep facing the enemy side; moved ones face where they went
+      if (!r.ok) this.message = `Can't: ${r.error}`;
+      else if (!this.deploying) this.facing.set(id, facingOf(from, to));
     }
     this.render();
   }
@@ -250,6 +254,13 @@ export class CombatScene extends Phaser.Scene {
     if (this.combat.outcome() === 'ongoing') this.renderBoard();
   }
 
+  private beginBattle() {
+    this.deploying = false;
+    this.selected = null;
+    this.message = 'Pick one of your units.';
+    this.render();
+  }
+
   private chooseMode(action: string) {
     if (this.combat.outcome() !== 'ongoing' || !this.selected) return;
     this.mode = this.mode === action ? 'move' : action;
@@ -259,7 +270,7 @@ export class CombatScene extends Phaser.Scene {
   }
 
   private endTurn() {
-    if (this.walking || this.combat.outcome() !== 'ongoing') return;
+    if (this.deploying || this.walking || this.combat.outcome() !== 'ongoing') return;
     this.combat.endPartyTurn();
     this.mode = 'move';
     if (this.selected && !this.combat.order().some((u) => u.id === this.selected)) this.selected = null;
@@ -282,6 +293,9 @@ export class CombatScene extends Phaser.Scene {
     } else if (here && here.side === 'party') {
       this.selected = here.id;
       this.message = '';
+    } else if (this.selected && this.deploying) {
+      const r = c.deploy(this.selected, t);
+      this.message = r.ok ? '' : `Can't: ${r.error}`;
     } else if (this.selected) {
       const mover = c.order().find((u) => u.id === this.selected);
       const from = mover && { ...mover.pos };
@@ -329,14 +343,14 @@ export class CombatScene extends Phaser.Scene {
     c.warnings.forEach((p) => dashedDiamond(g, this.center(p), COLOR.warn));
 
     const sel = this.selected ? c.order().find((u) => u.id === this.selected) : undefined;
-    if (sel) {
-      const tiles = this.mode === 'move' ? c.moveTargets(sel.id) : c.actTargets(sel.id, this.mode);
-      const color = this.mode === 'move' ? COLOR.move : COLOR.target;
+    if (sel || this.deploying) {
+      const tiles = this.deploying ? c.deployZone() : this.mode === 'move' ? c.moveTargets(sel!.id) : c.actTargets(sel!.id, this.mode);
+      const color = this.deploying ? COLOR.select : this.mode === 'move' ? COLOR.move : COLOR.target;
       tiles.forEach((p) => {
-        layer(p, 1).fillStyle(color, 0.5).fillPoints(diamond(this.center(p), 4), true);
+        layer(p, 1).fillStyle(color, this.deploying ? 0.3 : 0.5).fillPoints(diamond(this.center(p), 4), true);
         g.lineStyle(1, color, 0.9).strokePoints(diamond(this.center(p), 6), true);
       });
-      g.lineStyle(3, COLOR.select, 1).strokePoints(diamond(this.center(sel.pos), 4), true);
+      if (sel) g.lineStyle(3, COLOR.select, 1).strokePoints(diamond(this.center(sel.pos), 4), true);
       // while dragging, outline where the unit would land
       if (this.carry && this.hovered && tiles.some((p) => p.x === this.hovered!.x && p.y === this.hovered!.y)) {
         g.lineStyle(3, 0xffffff, 1).strokePoints(diamond(this.center(this.hovered), 3), true);
@@ -411,18 +425,20 @@ export class CombatScene extends Phaser.Scene {
     const sel = this.selected ? c.order().find((u) => u.id === this.selected) : undefined;
     const character = sel && session.run.roster.find((x) => x.id === sel.id);
 
-    this.show('turn', panel('turn', `Turn ${c.turn}`, el('p', { class: 'muted' }, THEMES[session.run.theme].name)));
+    this.show('turn', panel('turn', this.deploying ? 'Set up' : `Turn ${c.turn}`, el('p', { class: 'muted' }, THEMES[session.run.theme].name)));
 
     this.show('unit', sel
       ? panel('unit', this.unitName(sel),
           character ? el('p', { class: 'muted' }, className(character.classId)) : null,
           el('p', {}, `HP ${sel.hp} of ${sel.maxHp}`),
           meter(sel.hp, sel.maxHp, 'party'),
-          el('p', {}, `Move ${sel.moved ? 'used' : 'ready'}, action ${sel.acted ? 'used' : 'ready'}`))
+          this.deploying ? null : el('p', {}, `Move ${sel.moved ? 'used' : 'ready'}, action ${sel.acted ? 'used' : 'ready'}`))
       : null);
 
     const action = (id: string, label: string) => button(label, () => this.chooseMode(id), { class: this.mode === id ? 'active' : '', disabled: !sel || sel.acted });
-    this.show('actions', panel('actions', null,
+    this.show('actions', this.deploying
+      ? panel('actions', null, button('Begin battle', () => this.beginBattle(), { class: 'primary end' }))
+      : panel('actions', null,
       el('div', { class: 'grid2' }, ...BASE.map(([id, label]) => action(id, label))),
       sel?.skills?.length ? el('div', { class: 'skills' }, ...sel.skills.map((id) => action(id, SKILLS[id].name))) : null,
       button('End turn', () => this.endTurn(), { class: 'primary end' })));

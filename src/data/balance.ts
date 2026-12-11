@@ -1,5 +1,7 @@
 // Every tunable number lives here (starting values, to be tuned in Task 10).
 export const balance = {
+  /** How far from a party spawn a unit may be placed before the fight. */
+  deployRange: 2,
   moveRange: 4,
   enemyMoveRange: 3,
   attackDamage: 3,
