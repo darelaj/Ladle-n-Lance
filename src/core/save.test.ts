@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { newMeta } from './meta';
-import { CREW_SPRITES } from '../data/recruits';
+import { CREW_SPRITES, generateRecruit } from '../data/recruits';
 import { load, loadRun, readRunSave, readSave, RUN_SAVE_KEY, serialize, writeRunSave, writeSave } from './save';
 import { startRun } from './run';
 
@@ -73,6 +73,21 @@ describe('storage', () => {
     }
     const reloaded = load(serialize(first));
     expect(reloaded.roster.map((c) => [c.id, c.name, c.sprite])).toEqual(first.roster.map((c) => [c.id, c.name, c.sprite]));
+  });
+
+  test('includes android, mech, and big_mech_suit sprites across generated rosters', () => {
+    expect(CREW_SPRITES).toContain('android');
+    expect(CREW_SPRITES).toContain('mech');
+    expect(CREW_SPRITES).toContain('big_mech_suit');
+
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const ch = generateRecruit([], 1000 + i);
+      if (ch.sprite) seen.add(ch.sprite);
+    }
+    expect(seen.has('android')).toBe(true);
+    expect(seen.has('mech')).toBe(true);
+    expect(seen.has('big_mech_suit')).toBe(true);
   });
 });
 

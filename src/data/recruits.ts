@@ -4,7 +4,11 @@ import { makeRng } from '../core/rng';
 import { TRAITS } from './traits';
 
 /** All crew sprite folders. Multiple randomized characters may share a sprite. */
-export const CREW_SPRITES = ['sally', 'bob', 'daisy', 'jack', 'rita', 'tom', 'mia', 'bram', 'pippa', 'hector', 'clover'] as const;
+export const CREW_SPRITES = [
+  'sally', 'bob', 'daisy', 'jack', 'rita', 'tom', 'mia',
+  'bram', 'pippa', 'hector', 'clover',
+  'android', 'mech', 'big_mech_suit',
+] as const;
 
 const ATTRS: Attr[] = ['tubuh', 'tenaga', 'kelincahan', 'akal', 'nyali', 'bakat'];
 const TRAIT_IDS = Object.keys(TRAITS);
@@ -16,6 +20,7 @@ const NAMES = [
   'Caleb', 'Margo', 'Rufus', 'Hazel', 'Alden', 'Freya', 'Percy', 'Della',
   'Orson', 'Sylvie', 'Garrick', 'Nettie', 'Hugo', 'Tilda', 'Otto', 'Beatrice',
   'Milo', 'Cora', 'Buster', 'Nell', 'Jasper', 'Etta', 'Wally', 'Gretel', 'Finn',
+  'Unit-7', 'Bolt', 'Aegis', 'Rivet', 'Nova', 'Titan', 'Circuit', 'Cogsworth',
 ];
 
 type Template = { id: string; name: string; trait: string; sprite?: string; attrs: Partial<Record<Attr, number>> };
