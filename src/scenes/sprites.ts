@@ -12,6 +12,9 @@ const FILES = import.meta.glob('../../assets/sprites/*/{rotations,walk}/{south,n
 /** Where the feet are: at the bottom of the 64x64 standing art, row 69 of the 80x80 walk frames. */
 const FEET = { stand: 1, walk: 69 / 80 };
 
+/** Pixels a four-legged body reaches below the tile centre, so it stands over it and not behind it. */
+const SINK: Record<string, number> = { rat: 6 };
+
 export function loadSprites(scene: Phaser.Scene) {
   for (const [path, url] of Object.entries(FILES)) {
     const [who, kind, file] = path.split('/').slice(-3);
@@ -24,7 +27,7 @@ export function loadSprites(scene: Phaser.Scene) {
 export const hasSprite = (scene: Phaser.Scene, who: string) => scene.textures.exists(`${who}:south-east`);
 
 export const standingSprite = (scene: Phaser.Scene, who: string, facing: Facing, at: Point) =>
-  scene.add.image(at.x, at.y + 2, `${who}:${facing}`).setOrigin(0.5, FEET.stand);
+  scene.add.image(at.x, at.y + 2 + (SINK[who] ?? 0), `${who}:${facing}`).setOrigin(0.5, FEET.stand);
 
 export const walkingSprite = (scene: Phaser.Scene, who: string, at: Point) => scene.add.sprite(at.x, at.y + 2, `${who}:south-east`).setOrigin(0.5, FEET.walk);
 
