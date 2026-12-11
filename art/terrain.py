@@ -39,17 +39,21 @@ def block(n):
                 px = [p for p in sheet.crop((left, top, left + K, top + K)).get_flattened_data() if not is_key(p)]
                 if len(px) > K * K // 2:
                     break
+            px = px or [(40, 40, 44)]  # a corner the painting fell short of
             out.putpixel((x, y), tuple(sorted(c[i] for c in px)[len(px) // 2] for i in range(3)))
+    # the outermost pixels still carry magenta, so repeat the ones just inside (the rim is lit later anyway)
+    for x in range(W):
+        t, bottom = top_edge(x), 31 - top_edge(x) + H - 32
+        out.putpixel((x, t), out.getpixel((x, t + 2)))
+        out.putpixel((x, t + 1), out.getpixel((x, t + 2)))
+        out.putpixel((x, bottom), out.getpixel((x, bottom - 1)))
+    for y in range(H):
+        out.putpixel((0, y), out.getpixel((1, y)))
+        out.putpixel((W - 1, y), out.getpixel((W - 2, y)))
     return out
 
 
 blocks = [block(n) for n in range(8)]
-# the painted stains are too faint to read at game size, so push brown on the dirty top face
-for x in range(W):
-    for y in range(top_edge(x), 31 - top_edge(x) + 1):
-        r, g, b = blocks[6].getpixel((x, y))
-        if r > b + 6:
-            blocks[6].putpixel((x, y), (min(255, int(r * 1.2)), int(g * 0.95), int(b * 0.6)))
 strip = Image.new("RGB", (W * 8, H))
 for n, b in enumerate(blocks):
     strip.paste(b, (W * n, 0))

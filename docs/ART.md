@@ -158,7 +158,7 @@ THEME: [THEME]
 
 All 8 blocks share the SAME side walls. Only the top face differs:
 Row 1: (1) plain floor, (2) plain floor, small variation, (3) plain floor, another variation, (4) plain floor with one small detail.
-Row 2: (5) WATER: clearly blue with two or three light ripple lines. (6) SLIPPERY: the floor under a glossy pale-cyan wet film with white glints. (7) DIRTY: the floor with greasy brown stains and crumbs. (8) WELL: the floor with a round stone-rimmed hole of dark water, rim almost level with the floor.
+Row 2: (5) WATER: clearly blue with two or three light ripple lines. (6) SLIPPERY: the floor under a glossy pale-cyan wet film with white glints. (7) DIRTY: the floor with large, saturated brown greasy blotches covering about half of the top face, plus crumbs. (8) WELL: the floor with a round stone-rimmed hole of dark water, rim almost level with the floor.
 
 Rules:
 - The top face is completely flat: nothing stands up or sticks out above it, nothing hangs over the sides.
