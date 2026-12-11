@@ -1,4 +1,5 @@
 // The character sheet at camp: attributes, worn gear around the figure, and the bag.
+import { displayClassName } from '../core/classes';
 import { effectiveStats } from '../core/character';
 import type { Character, GearSlot } from '../core/character';
 import type { StatMods } from '../core/types';
@@ -77,7 +78,7 @@ export function characterSheet(ch: Character, bag: string[], actions: Actions): 
   const rows = (pairs: [string, string | number][]) => el('dl', { class: 'stats' }, ...pairs.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, String(v))]));
 
   return [
-    panel('', `${ch.name}, ${className(ch.classId)}`,
+    panel('', `${ch.name}, ${displayClassName(ch)}`,
       rows(Object.entries(ch.attrs).map(([k, v]) => [ATTR_LABEL[k], v])),
       el('hr'),
       rows([['Health', s.maxHp], ['Move', s.move], ['Damage bonus', s.damage], ['Push bonus', s.shove], ['Throw bonus', s.throwBonus], ['Resist', s.resist]])),

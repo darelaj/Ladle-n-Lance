@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { liveUnlockUpdates } from '../core/classes';
+import { displayClassName, liveUnlockUpdates } from '../core/classes';
 import type { ActPreview, Combat } from '../core/combat';
 import type { Pos } from '../core/grid';
 import type { Fx, StatusId, Unit } from '../core/types';
@@ -1033,7 +1033,7 @@ export class CombatScene extends Phaser.Scene {
             picture(portraitUrl(sel.sprite ?? sel.id), 'unit-face', ''),
             el('div', { class: 'unit-title' },
               el('strong', {}, this.unitName(sel)),
-              character ? el('span', {}, className(character.classId)) : null)),
+              character ? el('span', {}, displayClassName(character)) : null)),
           el('div', { class: 'flex justify-between text-sm' },
             el('span', { class: 'muted' }, 'HP'),
             el('span', { class: 'font-bold' }, `${sel.hp} / ${sel.maxHp}`)),

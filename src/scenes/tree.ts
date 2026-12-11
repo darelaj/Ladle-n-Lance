@@ -26,6 +26,9 @@ export const CLASS_COLOR: Record<string, string> = {
   apothecary: '#b48cff',
   smith: '#e07a5f',
   courier: '#38d9c0',
+  android: '#4dd0e1',
+  mech: '#e69f4c',
+  juggernaut: '#c85a3a',
 };
 const ATTR_COLOR: Record<string, string> = { tubuh: '#ff6b5c', tenaga: '#ff9d42', kelincahan: '#5fd47a', akal: '#55a8ff', nyali: '#b48cff', bakat: '#e8c14a' };
 

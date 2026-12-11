@@ -3,7 +3,7 @@ import { balance } from '../data/balance';
 import { GEAR } from '../data/gear';
 import { TRAITS } from '../data/traits';
 import { UNIVERSAL } from '../data/universal';
-import { activeSkills, startSkills } from './classes';
+import { activeSkills, defaultClassFor, startSkills } from './classes';
 import type { Pos } from './grid';
 import { fail, OK } from './types';
 import type { Result, Side, StatMods, Stats, Unit } from './types';
@@ -31,27 +31,31 @@ export type Character = {
   classPoints: number;
   skillUses: Record<string, number>;
   inherited: string | null;
+  /** Class id when evolved to its apex form (null/undefined otherwise). */
+  evolvedClass?: string | null;
   // mastery (Task 9): combats won per class, and the classes mastered
   classWins: Record<string, number>;
   mastered: string[];
 };
 
 export function newCharacter(id: string, name: string, over: Partial<Character> = {}): Character {
+  const baseClass = over.classId ?? defaultClassFor(over.sprite);
   return {
     id,
     name,
     attrs: { tubuh: 1, tenaga: 1, kelincahan: 1, akal: 1, nyali: 1, bakat: 1 },
     trait: '',
-    classId: 'civilian',
+    classId: baseClass,
     universal: {},
     universalPoints: 0,
     gear: {},
-    discovered: ['civilian'],
+    discovered: [baseClass],
     events: {},
-    learned: startSkills('civilian'),
+    learned: startSkills(baseClass),
     classPoints: 0,
     skillUses: {},
     inherited: null,
+    evolvedClass: null,
     classWins: {},
     mastered: [],
     ...over,
@@ -102,6 +106,7 @@ export function effectiveStats(ch: Character): Stats {
   };
   for (const [id, level] of Object.entries(ch.universal)) add(s, UNIVERSAL[id]?.perLevel, level);
   add(s, CLASSES[ch.classId].mods);
+  if (ch.evolvedClass === ch.classId) add(s, CLASSES[ch.classId].evolution?.mods);
   add(s, TRAITS[ch.trait]?.mods);
   for (const id of [...ch.learned, ...(ch.inherited ? [ch.inherited] : [])]) {
     const eff = CLASSES[ch.classId].skills.find((k) => k.id === id)?.effect;

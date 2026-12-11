@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { balance } from '../data/balance';
 import { endRun, newMeta, recordCombatWin, recordWinners, setPermanent } from './meta';
 import { startRun } from './run';
-import { changeClass } from './classes';
+import { changeClass, defaultClassFor } from './classes';
 
 const wins = (meta: ReturnType<typeof newMeta>, id: string, n: number) => {
   const ch = meta.roster.find((c) => c.id === id)!;
@@ -16,10 +16,11 @@ describe('mastery', () => {
     const meta = newMeta();
     const [a, b] = meta.roster;
     a.attrs.bakat = 2; // standard masteryWins threshold
+    const base = a.classId;
     const out = wins(meta, a.id, balance.masteryWins);
     expect(out.slice(0, -1).every((o) => o.length === 0)).toBe(true);
-    expect(out.at(-1)).toEqual(['civilian']);
-    expect(a.mastered).toEqual(['civilian']);
+    expect(out.at(-1)).toEqual([base]);
+    expect(a.mastered).toEqual([base]);
     expect(a.universalPoints).toBe(1);
     expect(b.universalPoints).toBe(0);
     expect(wins(meta, a.id, 3).flat()).toEqual([]); // no second reward
@@ -33,14 +34,14 @@ describe('mastery', () => {
     wins(meta, a.id, 3);
     changeClass(a, 'butcher');
     wins(meta, a.id, 3);
-    expect(a.classWins).toEqual({ civilian: 3, butcher: 3 });
+    expect(a.classWins).toEqual({ [defaultClassFor(a.sprite)]: 3, butcher: 3 });
     expect(a.mastered).toEqual([]);
   });
   test('talent makes mastery come sooner', () => {
     const meta = newMeta();
     const a = meta.roster[0];
     a.attrs.bakat = 8; // two wins fewer
-    expect(wins(meta, a.id, 3).at(-1)).toEqual(['civilian']);
+    expect(wins(meta, a.id, 3).at(-1)).toEqual([a.classId]);
   });
   test('only those who were still standing count', () => {
     const meta = newMeta();
@@ -53,8 +54,8 @@ describe('mastery', () => {
     run.combat!.units.filter((u) => u.side === 'enemy').forEach((u) => (u.hp = 0));
     run.finishCombat('won');
     expect(recordWinners(meta, run)).toEqual([]);
-    const count = (id: string) => meta.roster.find((ch) => ch.id === id)!.classWins.civilian ?? 0;
-    expect([count(a.id), count(b.id), count(c.id)]).toEqual([1, 0, 1]);
+    const count = (ch: typeof a) => meta.roster.find((x) => x.id === ch.id)!.classWins[ch.classId] ?? 0;
+    expect([count(a), count(b), count(c)]).toEqual([1, 0, 1]);
   });
 });
 
@@ -95,7 +96,7 @@ describe('permanent class', () => {
     expect(setPermanent(meta, a.id, 'butcher').ok).toBe(true);
     expect(setPermanent(meta, b.id, 'butcher').ok).toBe(false);
     const run = startRun(meta.roster, meta.permanent!.classId, meta.permanent!.charId);
-    expect(run.roster.map((c) => c.classId)).toEqual(['butcher', 'civilian', 'civilian']);
+    expect(run.roster.map((c) => c.classId)).toEqual(['butcher', defaultClassFor(meta.roster[1].sprite), defaultClassFor(meta.roster[2].sprite)]);
     expect(setPermanent(meta, null, null).ok).toBe(true);
     expect(meta.permanent).toBeNull();
   });

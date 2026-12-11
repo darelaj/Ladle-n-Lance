@@ -14,6 +14,7 @@ export const balance = {
   wellHeal: 2,
   inheritUses: 5,
   classPointsPerWin: 2,
+  evolveCost: 2,
   /** Coins for winning each encounter. */
   coins: {
     alley: 20, cellar: 30, yard: 25, dock: 30, gang: 45, boss: 50,

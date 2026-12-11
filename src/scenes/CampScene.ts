@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { describeTrait } from '../data/traits';
-import { inheritSkill, learnSkill, unlockProgress } from '../core/classes';
+import { canEvolve, displayClassName, evolveClass, inheritSkill, learnSkill, unlockProgress } from '../core/classes';
 import { balance } from '../data/balance';
 import { CLASSES, SKILLS } from '../data/classes';
 import { button, el, meter, mount, panel } from './dom';
@@ -88,16 +88,19 @@ export class CampScene extends Phaser.Scene {
             })),
           panel('', `Skill tree — ${ch.classPoints} class ${ch.classPoints === 1 ? 'point' : 'points'}`,
             el('div', { class: 'row' },
-              ...Object.keys(CLASSES).map((id) => {
-                const p = unlockProgress(ch, id);
-                const label = p.unlocked
-                  ? `${className(id)}${id === ch.classId ? ' (now)' : ''}`
-                  : `Locked: ${className(id)} (${p.done}/${p.need})`;
-                return button(label, act(() => { this.view = id; }), {
-                  class: id === this.view ? 'active' : p.unlocked ? '' : 'opacity-75',
-                  title: p.unlocked ? CLASSES[id].role : `Unlock: ${CLASSES[id].unlockHint} (${p.done}/${p.need})`,
-                });
-              })),
+              ...Object.keys(CLASSES)
+                .filter((id) => !CLASSES[id].innateFor || ch.discovered.includes(id) || CLASSES[id].innateFor!.includes(ch.sprite ?? ch.id))
+                .map((id) => {
+                  const p = unlockProgress(ch, id);
+                  const title = id === ch.classId ? displayClassName(ch) : className(id);
+                  const label = p.unlocked
+                    ? `${title}${id === ch.classId ? ' (now)' : ''}`
+                    : `Locked: ${className(id)} (${p.done}/${p.need})`;
+                  return button(label, act(() => { this.view = id; }), {
+                    class: id === this.view ? 'active' : p.unlocked ? '' : 'opacity-75',
+                    title: p.unlocked ? CLASSES[id].role : `Unlock: ${CLASSES[id].unlockHint} (${p.done}/${p.need})`,
+                  });
+                })),
             el('div', { class: 'mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm' },
               el('span', { class: 'text-brass-bright font-bold' }, viewDef.role),
               el('span', { class: 'muted' }, `Weakness: ${viewDef.weakness}`)),
@@ -116,6 +119,18 @@ export class CampScene extends Phaser.Scene {
                           ...inheritable.map((id) => button(`Inherit ${skillName(id)}`, act(() => err(inheritSkill(ch, id))), { title: 'Carry this skill into any other class' })))
                       : null)
                 : button(`Switch to ${className(this.view)} (resets skills and points)`, act(() => err(run.changeClass(ch.id, this.view)))),
+            el('div', { class: 'rounded border border-brass-dark/80 bg-[#1a130f] px-3 py-2 mt-2 text-sm' },
+              el('div', { class: 'row spread' },
+                el('span', { class: 'text-brass-bright font-bold' }, `Evolution: ${viewDef.evolution.name}`),
+                this.view === ch.classId && ch.evolvedClass === ch.classId
+                  ? el('span', { class: 'badge poison' }, 'Evolved')
+                  : el('span', { class: 'badge' }, `${balance.evolveCost} pts`)),
+              el('p', { class: 'text-xs muted mt-0.5' }, `Grants skill ${viewDef.evolution.skill.name} · ${Object.entries(viewDef.evolution.mods).map(([k, v]) => `${k === 'maxHp' ? 'HP' : k === 'shove' ? 'Push' : k[0].toUpperCase() + k.slice(1)} +${v}`).join(', ')}`),
+              this.view === ch.classId && ch.evolvedClass !== ch.classId
+                ? canEvolve(ch).ok
+                  ? button(`Evolve into ${viewDef.evolution.name} (${balance.evolveCost} pts)`, act(() => err(evolveClass(ch))), { class: 'primary mt-1.5' })
+                  : el('p', { class: 'text-xs muted mt-1' }, `Requirement: Learn Ultimate + ${balance.evolveCost} class points.`)
+                : null),
             el('p', { class: 'text-xs muted mt-2' }, 'Start -> Mid -> Pick 1 of 3 branches -> Ultimate · Right side: Passives'),
             ...classTreeView(ch, this.view, (id) => act(() => err(learnSkill(ch, id)))())),
         ),

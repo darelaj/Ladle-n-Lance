@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { RUN_NODES } from '../data/encounters';
 import { starterRoster } from '../data/recruits';
 import { SKILLS, CLASSES } from '../data/classes';
-import { learnSkill, changeClass } from './classes';
+import { learnSkill, changeClass, evolveClass } from './classes';
 import { MAX_PARTY, startRun } from './run';
 import type { Combat } from './combat';
 import type { Pos } from './grid';
@@ -89,6 +89,7 @@ export function playRun(seed: number, policy: Policy = 'random') {
         for (const g of run.bag()) if (r() < 0.5) run.takeGear(ch.id, g);
         const cls = CLASSES[ch.classId];
         for (const s of cls.skills) if (r() < 0.7) learnSkill(ch, s.id);
+        if (policy === 'greedy') evolveClass(ch);
         const options = ch.discovered.filter((d) => d !== ch.classId);
         if (options.length && r() < 0.3) run.changeClass(ch.id, options[Math.floor(r() * options.length)]);
       }

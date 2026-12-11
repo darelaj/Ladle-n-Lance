@@ -9,7 +9,7 @@ import { GEAR } from '../data/gear';
 import { equip, toUnit } from './character';
 import type { GearSlot } from './character';
 import type { Character } from './character';
-import { awardClassPoint, changeClass, recordEvent, recordSkillUse, startSkills } from './classes';
+import { awardClassPoint, changeClass, defaultClassFor, recordEvent, recordSkillUse, startSkills } from './classes';
 import { createCombat } from './combat';
 import type { Combat } from './combat';
 import { parseMap } from './grid';
@@ -408,10 +408,11 @@ export function startRun(roster: Character[], permanentClassId?: string, permane
   if (permanentClassId && !CLASSES[permanentClassId]) throw new Error(`unknown class ${permanentClassId}`);
   const special = permanentClassId ? (roster.find((c) => c.id === permanentCharId) ?? roster[0]) : undefined;
   for (const ch of roster) {
-    const classId = ch === special ? permanentClassId! : 'civilian';
+    const classId = ch === special ? permanentClassId! : defaultClassFor(ch.sprite);
     ch.classId = classId;
     ch.learned = startSkills(classId);
     ch.classPoints = 0;
+    ch.evolvedClass = null;
     ch.gear = {};
     if (!ch.discovered.includes(classId)) ch.discovered.push(classId);
   }

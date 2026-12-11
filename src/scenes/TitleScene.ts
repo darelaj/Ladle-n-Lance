@@ -95,13 +95,15 @@ export class TitleScene extends Phaser.Scene {
                   const badge = mastered
                     ? el('span', { class: 'badge poison' }, 'Mastered')
                     : prog.unlocked
-                      ? el('span', { class: 'badge text-brass-bright border-brass' }, 'Unlocked')
-                      : el('span', { class: 'badge' }, `${prog.done}/${prog.need}`);
+                      ? el('span', { class: 'badge text-brass-bright border-brass' }, c.innateFor ? 'Innate' : 'Unlocked')
+                      : c.innateFor
+                        ? el('span', { class: 'badge' }, 'Innate')
+                        : el('span', { class: 'badge' }, `${prog.done}/${prog.need}`);
                   return el('div', { class: 'rounded border border-brass-dark/60 bg-[#1a130f] px-2.5 py-1.5' },
                     el('div', { class: 'row spread' },
-                      el('strong', { class: 'text-brass-bright' }, `${className(c.id)} — ${c.role}`),
+                      el('strong', { class: 'text-brass-bright' }, `${className(c.id)} -> ${c.evolution.name}`),
                       badge),
-                    el('p', { class: 'muted text-xs mt-0.5' }, c.unlockHint));
+                    el('p', { class: 'muted text-xs mt-0.5' }, `${c.role} · ${c.unlockHint}`));
                 }))),
             panel('', 'Save data',
               el('p', { class: 'muted text-sm mb-2' }, 'Mastery progress and universal points are saved locally.'),

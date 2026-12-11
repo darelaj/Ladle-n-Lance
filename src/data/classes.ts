@@ -23,6 +23,11 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'jog', name: 'Jog', side: true, requires: ['shove'], effect: { kind: 'passive', move: 1 } },
       { id: 'second_wind', name: 'Second Wind', side: true, requires: ['jog'], effect: { kind: 'passive', hp: 3 } },
     ],
+    evolution: {
+      name: 'Folk Hero',
+      mods: { maxHp: 3, move: 1, damage: 1 },
+      skill: { id: 'rallying_cry', name: 'Rallying Cry', effect: { kind: 'heal', amount: 5, range: 4, cleanse: true } },
+    },
   },
   fisherman: {
     id: 'fisherman',
@@ -43,6 +48,11 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'sea_legs', name: 'Sea Legs', side: true, requires: ['hook'], effect: { kind: 'passive', hp: 3 } },
       { id: 'old_salt', name: 'Old Salt', side: true, requires: ['sea_legs'], effect: { kind: 'passive', dmg: 1 } },
     ],
+    evolution: {
+      name: 'Sea Captain',
+      mods: { maxHp: 2, shove: 1, damage: 1 },
+      skill: { id: 'kraken_haul', name: 'Kraken Haul', effect: { kind: 'pull', dist: 6, range: 8 } },
+    },
   },
   janitor: {
     id: 'janitor',
@@ -64,6 +74,11 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'soft_soles', name: 'Soft Soles', side: true, requires: ['mop'], effect: { kind: 'passive', move: 1 } },
       { id: 'long_gloves', name: 'Long Gloves', side: true, requires: ['soft_soles'], effect: { kind: 'passive', hp: 3 } },
     ],
+    evolution: {
+      name: 'Hazmat Chief',
+      mods: { maxHp: 3, resist: 1, damage: 1 },
+      skill: { id: 'toxic_deluge', name: 'Toxic Deluge', effect: { kind: 'attack', dmg: 6, range: 4, inflicts: 'poison' } },
+    },
   },
   butcher: {
     id: 'butcher',
@@ -85,6 +100,11 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'thick_skin', name: 'Thick Skin', side: true, requires: ['cleave'], effect: { kind: 'passive', hp: 3 } },
       { id: 'iron_gut', name: 'Iron Gut', side: true, requires: ['thick_skin'], effect: { kind: 'passive', dmg: 1 } },
     ],
+    evolution: {
+      name: 'Executioner',
+      mods: { maxHp: 3, move: 1, damage: 1 },
+      skill: { id: 'guillotine', name: 'Guillotine', effect: { kind: 'attack', dmg: 8, proneMult: 2 } },
+    },
   },
   plumber: {
     id: 'plumber',
@@ -105,6 +125,11 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'tool_belt', name: 'Tool Belt', side: true, requires: ['channel'], effect: { kind: 'passive', dmg: 1 } },
       { id: 'work_boots', name: 'Work Boots', side: true, requires: ['tool_belt'], effect: { kind: 'passive', hp: 3 } },
     ],
+    evolution: {
+      name: 'Hydromancer',
+      mods: { maxHp: 3, shove: 1, resist: 1 },
+      skill: { id: 'tidal_surge', name: 'Tidal Surge', effect: { kind: 'push', dist: 5, dmg: 4 } },
+    },
   },
   baker: {
     id: 'baker',
@@ -126,6 +151,11 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'yeast_rise', name: 'Yeast Rise', side: true, requires: ['warm_loaf'], effect: { kind: 'passive', hp: 3 } },
       { id: 'hot_oven', name: 'Hot Oven', side: true, requires: ['yeast_rise'], effect: { kind: 'passive', move: 1 } },
     ],
+    evolution: {
+      name: 'Grand Patissier',
+      mods: { maxHp: 4, move: 1, resist: 1 },
+      skill: { id: 'royal_banquet', name: 'Royal Banquet', effect: { kind: 'heal', amount: 10, range: 6, cleanse: true } },
+    },
   },
   apothecary: {
     id: 'apothecary',
@@ -147,6 +177,11 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'iron_stomach', name: 'Iron Stomach', side: true, requires: ['bitter_vial'], effect: { kind: 'passive', hp: 3 } },
       { id: 'potent_mix', name: 'Potent Mix', side: true, requires: ['iron_stomach'], effect: { kind: 'passive', dmg: 1 } },
     ],
+    evolution: {
+      name: 'Grand Alchemist',
+      mods: { maxHp: 3, damage: 1, resist: 1 },
+      skill: { id: 'philosopher_fire', name: 'Philosopher Fire', effect: { kind: 'attack', dmg: 7, range: 5, inflicts: 'burn' } },
+    },
   },
   smith: {
     id: 'smith',
@@ -168,6 +203,11 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'iron_apron', name: 'Iron Apron', side: true, requires: ['forge_bash'], effect: { kind: 'passive', hp: 4 } },
       { id: 'tempered_grip', name: 'Tempered Grip', side: true, requires: ['iron_apron'], effect: { kind: 'passive', dmg: 1 } },
     ],
+    evolution: {
+      name: 'Forgemaster',
+      mods: { maxHp: 4, shove: 1, damage: 1 },
+      skill: { id: 'volcanic_anvil', name: 'Volcanic Anvil', effect: { kind: 'attack', dmg: 8, range: 3, inflicts: 'burn' } },
+    },
   },
   courier: {
     id: 'courier',
@@ -189,9 +229,95 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'light_feet', name: 'Light Feet', side: true, requires: ['dash_strike'], effect: { kind: 'passive', move: 1 } },
       { id: 'second_breath', name: 'Second Breath', side: true, requires: ['light_feet'], effect: { kind: 'passive', hp: 3 } },
     ],
+    evolution: {
+      name: 'Windrunner',
+      mods: { maxHp: 2, move: 1, damage: 1 },
+      skill: { id: 'sonic_delivery', name: 'Sonic Delivery', effect: { kind: 'attack', dmg: 7, range: 5, inflicts: 'dazed' } },
+    },
+  },
+  android: {
+    id: 'android',
+    role: 'Precision Tech & Utility',
+    unlock: { event: 'start', count: 0 },
+    unlockHint: 'Default class for Android crew',
+    innateFor: ['android'],
+    weakness: 'Relies on tech skills',
+    mods: { resist: 1 },
+    skills: [
+      { id: 'pulse_jab', name: 'Pulse Jab', start: true, effect: { kind: 'attack', dmg: 3 } },
+      { id: 'arc_bolt', name: 'Arc Bolt', requires: ['pulse_jab'], effect: { kind: 'attack', dmg: 3, range: 3 } },
+      { id: 'taser_dart', name: 'Taser Dart', branch: 'a', requires: ['arc_bolt'], effect: { kind: 'attack', dmg: 3, range: 4, inflicts: 'dazed' } },
+      { id: 'emp_surge', name: 'EMP Surge', branch: 'a', requires: ['taser_dart'], effect: { kind: 'attack', dmg: 5, range: 4, inflicts: 'dazed' } },
+      { id: 'nano_patch', name: 'Nano Patch', branch: 'b', requires: ['arc_bolt'], effect: { kind: 'heal', amount: 4, range: 3 } },
+      { id: 'nano_restore', name: 'Nano Restore', branch: 'b', requires: ['nano_patch'], effect: { kind: 'heal', amount: 6, range: 4, cleanse: true } },
+      { id: 'mag_tether', name: 'Mag Tether', branch: 'c', requires: ['arc_bolt'], effect: { kind: 'pull', dist: 3, range: 4 } },
+      { id: 'rail_shove', name: 'Rail Shove', branch: 'c', requires: ['mag_tether'], effect: { kind: 'push', dist: 3, dmg: 3 } },
+      { id: 'overclock_beam', name: 'Overclock Beam', ultimate: true, requiresAny: ['emp_surge', 'nano_restore', 'rail_shove'], effect: { kind: 'attack', dmg: 7, range: 5, inflicts: 'dazed' } },
+      { id: 'servo_boost', name: 'Servo Boost', side: true, requires: ['pulse_jab'], effect: { kind: 'passive', move: 1 } },
+      { id: 'alloy_plating', name: 'Alloy Plating', side: true, requires: ['servo_boost'], effect: { kind: 'passive', hp: 3 } },
+    ],
+    evolution: {
+      name: 'Prime Android',
+      mods: { maxHp: 3, move: 1, resist: 1 },
+      skill: { id: 'singularity_pulse', name: 'Singularity Pulse', effect: { kind: 'attack', dmg: 8, range: 5, inflicts: 'dazed' } },
+    },
+  },
+  mech: {
+    id: 'mech',
+    role: 'Armored Bruiser & Burner',
+    unlock: { event: 'start', count: 0 },
+    unlockHint: 'Default class for Mech crew',
+    innateFor: ['mech'],
+    weakness: 'Short initial reach',
+    mods: { maxHp: 2 },
+    skills: [
+      { id: 'pincer_clamp', name: 'Pincer Clamp', start: true, effect: { kind: 'push', dist: 2, dmg: 2 } },
+      { id: 'vent_flare', name: 'Vent Flare', requires: ['pincer_clamp'], effect: { kind: 'attack', dmg: 3, range: 2, inflicts: 'burn' } },
+      { id: 'piston_ram', name: 'Piston Ram', branch: 'a', requires: ['vent_flare'], effect: { kind: 'push', dist: 3, dmg: 3 } },
+      { id: 'hydraulic_crush', name: 'Hydraulic Crush', branch: 'a', requires: ['piston_ram'], effect: { kind: 'push', dist: 4, dmg: 4 } },
+      { id: 'boiler_jet', name: 'Boiler Jet', branch: 'b', requires: ['vent_flare'], effect: { kind: 'attack', dmg: 4, range: 3, inflicts: 'burn' } },
+      { id: 'furnace_blast', name: 'Furnace Blast', branch: 'b', requires: ['boiler_jet'], effect: { kind: 'attack', dmg: 6, range: 3, inflicts: 'burn' } },
+      { id: 'winch_hook', name: 'Winch Hook', branch: 'c', requires: ['vent_flare'], effect: { kind: 'pull', dist: 3, range: 5 } },
+      { id: 'clamp_breaker', name: 'Clamp Breaker', branch: 'c', requires: ['winch_hook'], effect: { kind: 'attack', dmg: 5, proneMult: 2 } },
+      { id: 'meltdown_core', name: 'Meltdown Core', ultimate: true, requiresAny: ['hydraulic_crush', 'furnace_blast', 'clamp_breaker'], effect: { kind: 'attack', dmg: 8, range: 3, inflicts: 'burn' } },
+      { id: 'riveted_hull', name: 'Riveted Hull', side: true, requires: ['pincer_clamp'], effect: { kind: 'passive', hp: 4 } },
+      { id: 'steam_drive', name: 'Steam Drive', side: true, requires: ['riveted_hull'], effect: { kind: 'passive', move: 1 } },
+    ],
+    evolution: {
+      name: 'Siege Mech',
+      mods: { maxHp: 4, shove: 1, damage: 1 },
+      skill: { id: 'inferno_salvo', name: 'Inferno Salvo', effect: { kind: 'attack', dmg: 8, range: 4, inflicts: 'burn' } },
+    },
+  },
+  juggernaut: {
+    id: 'juggernaut',
+    role: 'Colossal Siege Suit',
+    unlock: { event: 'start', count: 0 },
+    unlockHint: 'Default class for Big Mech Suit crew',
+    innateFor: ['big_mech_suit'],
+    weakness: 'Colossal weight (Move -1)',
+    mods: { maxHp: 4, move: -1, resist: 1, damage: 1 },
+    skills: [
+      { id: 'titan_slam', name: 'Titan Slam', start: true, effect: { kind: 'push', dist: 2, dmg: 3 } },
+      { id: 'reactor_lob', name: 'Reactor Lob', requires: ['titan_slam'], effect: { kind: 'throw' } },
+      { id: 'battering_charge', name: 'Battering Charge', branch: 'a', requires: ['reactor_lob'], effect: { kind: 'push', dist: 4, dmg: 3 } },
+      { id: 'wall_crusher', name: 'Wall Crusher', branch: 'a', requires: ['battering_charge'], effect: { kind: 'push', dist: 5, dmg: 4 } },
+      { id: 'thermal_punch', name: 'Thermal Punch', branch: 'b', requires: ['reactor_lob'], effect: { kind: 'attack', dmg: 4, inflicts: 'burn' } },
+      { id: 'superheated_fist', name: 'Superheated Fist', branch: 'b', requires: ['thermal_punch'], effect: { kind: 'attack', dmg: 6, inflicts: 'burn' } },
+      { id: 'quake_stomp', name: 'Quake Stomp', branch: 'c', requires: ['reactor_lob'], effect: { kind: 'attack', dmg: 4, inflicts: 'dazed' } },
+      { id: 'colossus_drop', name: 'Colossus Drop', branch: 'c', requires: ['quake_stomp'], effect: { kind: 'attack', dmg: 5, inflicts: 'dazed', proneMult: 2 } },
+      { id: 'orbital_drop', name: 'Orbital Drop', ultimate: true, requiresAny: ['wall_crusher', 'superheated_fist', 'colossus_drop'], effect: { kind: 'attack', dmg: 8, range: 2, inflicts: 'burn' } },
+      { id: 'fortress_plate', name: 'Fortress Plate', side: true, requires: ['titan_slam'], effect: { kind: 'passive', hp: 5 } },
+      { id: 'power_gauntlets', name: 'Power Gauntlets', side: true, requires: ['fortress_plate'], effect: { kind: 'passive', dmg: 1 } },
+    ],
+    evolution: {
+      name: 'Dreadnought',
+      mods: { maxHp: 5, shove: 1, damage: 1 },
+      skill: { id: 'cataclysm_slam', name: 'Cataclysm Slam', effect: { kind: 'push', dist: 5, dmg: 6 } },
+    },
   },
 };
 
 export const SKILLS: Record<string, SkillDef> = Object.fromEntries(
-  Object.values(CLASSES).flatMap((c) => c.skills.map((s) => [s.id, s])),
+  Object.values(CLASSES).flatMap((c) => [...c.skills, c.evolution.skill].map((s) => [s.id, s])),
 );

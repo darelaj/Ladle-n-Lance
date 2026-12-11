@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { CLASSES, SKILLS } from '../data/classes';
 import { balance } from '../data/balance';
-import { newCharacter } from './character';
-import { activeSkills, awardClassPoint, changeClass, inheritSkill, learnSkill, liveUnlockUpdates, recordEvent, recordSkillUse, skillState, unlockProgress } from './classes';
+import { effectiveStats, newCharacter } from './character';
+import { activeSkills, awardClassPoint, canEvolve, changeClass, defaultClassFor, displayClassName, evolveClass, inheritSkill, learnSkill, liveUnlockUpdates, recordEvent, recordSkillUse, skillState, unlockProgress } from './classes';
 
 const pts = (ch: ReturnType<typeof newCharacter>, n: number) => { ch.classPoints += n; };
 
 describe('class data', () => {
-  test('nine classes with the spec unlock rules', () => {
-    expect(Object.keys(CLASSES).sort()).toEqual(['apothecary', 'baker', 'butcher', 'civilian', 'courier', 'fisherman', 'janitor', 'plumber', 'smith']);
+  test('twelve classes with the spec unlock rules and default mechanical classes', () => {
+    expect(Object.keys(CLASSES).sort()).toEqual(['android', 'apothecary', 'baker', 'butcher', 'civilian', 'courier', 'fisherman', 'janitor', 'juggernaut', 'mech', 'plumber', 'smith']);
     expect(CLASSES.fisherman.unlock).toEqual({ event: 'attack_beside_water', count: 3 });
     expect(CLASSES.janitor.unlock).toEqual({ event: 'turn_on_dirty', count: 3 });
     expect(CLASSES.butcher.unlock).toEqual({ event: 'final_blow', count: 3 });
@@ -17,6 +17,11 @@ describe('class data', () => {
     expect(CLASSES.apothecary.unlock).toEqual({ event: 'suffer_status', count: 2 });
     expect(CLASSES.smith.unlock).toEqual({ event: 'throw_prop', count: 2 });
     expect(CLASSES.courier.unlock).toEqual({ event: 'high_ground_hit', count: 2 });
+    expect(defaultClassFor('android')).toBe('android');
+    expect(defaultClassFor('mech')).toBe('mech');
+    expect(defaultClassFor('big_mech_suit')).toBe('juggernaut');
+    expect(defaultClassFor('sally')).toBe('civilian');
+    expect(defaultClassFor(undefined)).toBe('civilian');
   });
   test.each(Object.values(CLASSES))('$id tree: three exclusive branches two deep, a side line, one ultimate, valid prerequisites', (c) => {
     expect(c.skills.length).toBeGreaterThanOrEqual(11);
@@ -42,6 +47,9 @@ describe('class data', () => {
     expect(c.weakness).not.toBe('');
     expect(c.role).not.toBe('');
     expect(c.unlockHint).not.toBe('');
+    expect(c.evolution).toBeDefined();
+    expect(c.evolution.name).not.toBe('');
+    expect(SKILLS[c.evolution.skill.id]).toBe(c.evolution.skill);
     const ids = new Set(c.skills.map((s) => s.id));
     for (const s of c.skills) {
       [...(s.requires ?? []), ...(s.requiresAny ?? [])].forEach((r) => expect(ids.has(r)).toBe(true));
@@ -201,5 +209,56 @@ describe('points', () => {
     awardClassPoint(ch);
     expect(ch.classPoints).toBe(balance.classPointsPerWin);
     expect(balance.classPointsPerWin).toBe(2);
+  });
+});
+
+describe('default classes & evolution', () => {
+  test('android, mech, and big_mech_suit start in their own classes instead of civilian', () => {
+    const a = newCharacter('a1', 'Unit-7', { sprite: 'android' });
+    expect(a.classId).toBe('android');
+    expect(a.discovered).toEqual(['android']);
+    expect(a.learned).toEqual(['pulse_jab']);
+
+    const m = newCharacter('m1', 'Bolt', { sprite: 'mech' });
+    expect(m.classId).toBe('mech');
+    expect(m.discovered).toEqual(['mech']);
+    expect(m.learned).toEqual(['pincer_clamp']);
+
+    const j = newCharacter('j1', 'Titan', { sprite: 'big_mech_suit' });
+    expect(j.classId).toBe('juggernaut');
+    expect(j.discovered).toEqual(['juggernaut']);
+    expect(j.learned).toEqual(['titan_slam']);
+  });
+
+  test('evolving requires ultimate + evolveCost points, boosts stats & adds apex skill, and resets on class change', () => {
+    const ch = newCharacter('a1', 'Unit-7', { sprite: 'android' });
+    expect(displayClassName(ch)).toBe('Android');
+    expect(canEvolve(ch).ok).toBe(false);
+
+    pts(ch, 4 + balance.evolveCost);
+    ['arc_bolt', 'taser_dart', 'emp_surge', 'overclock_beam'].forEach((id) => expect(learnSkill(ch, id).ok).toBe(true));
+
+    // remove points below cost to test guard
+    const savedPts = ch.classPoints;
+    ch.classPoints = balance.evolveCost - 1;
+    expect(canEvolve(ch).ok).toBe(false);
+    expect(evolveClass(ch).ok).toBe(false);
+
+    ch.classPoints = savedPts;
+    const beforeHp = effectiveStats(ch).maxHp;
+    expect(canEvolve(ch).ok).toBe(true);
+    expect(evolveClass(ch).ok).toBe(true);
+    expect(ch.classPoints).toBe(savedPts - balance.evolveCost);
+    expect(ch.evolvedClass).toBe('android');
+    expect(displayClassName(ch)).toBe(CLASSES.android.evolution.name);
+    expect(ch.learned).toContain(CLASSES.android.evolution.skill.id);
+    expect(activeSkills(ch)).toContain(CLASSES.android.evolution.skill.id);
+    expect(effectiveStats(ch).maxHp).toBe(beforeHp + (CLASSES.android.evolution.mods.maxHp ?? 0));
+    expect(canEvolve(ch).ok).toBe(false);
+
+    ch.discovered.push('smith');
+    changeClass(ch, 'smith');
+    expect(ch.evolvedClass).toBeNull();
+    expect(displayClassName(ch)).toBe('Smith');
   });
 });

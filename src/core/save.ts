@@ -23,6 +23,7 @@ function validCharacter(c: unknown): boolean {
   const cls = typeof c.classId === 'string' ? CLASSES[c.classId] : undefined;
   if (typeof c.id !== 'string' || !c.id || typeof c.name !== 'string' || typeof c.trait !== 'string' || !cls) return false;
   if (c.sprite !== undefined && (typeof c.sprite !== 'string' || !c.sprite)) return false;
+  if (c.evolvedClass !== undefined && c.evolvedClass !== null && (typeof c.evolvedClass !== 'string' || !CLASSES[c.evolvedClass])) return false;
   if (!isObj(c.attrs) || !['tubuh', 'tenaga', 'kelincahan', 'akal', 'nyali', 'bakat'].every((a) => isCount((c.attrs as Record<string, unknown>)[a]))) return false;
   if (!isObj(c.universal) || !Object.entries(c.universal).every(([k, v]) => UNIVERSAL[k] && isCount(v) && v <= UNIVERSAL[k].maxLevel)) return false;
   if (!isObj(c.gear) || !Object.entries(c.gear).every(([slot, id]) => typeof id === 'string' && GEAR[id]?.slot === slot)) return false;
@@ -30,7 +31,7 @@ function validCharacter(c: unknown): boolean {
   return (
     isCount(c.universalPoints) && isCount(c.classPoints) &&
     strings(c.discovered, known) && strings(c.mastered, known) &&
-    strings(c.learned, (id) => cls.skills.some((s) => s.id === id)) &&
+    strings(c.learned, (id) => cls.skills.some((s) => s.id === id) || cls.evolution?.skill.id === id) &&
     numbers(c.events, () => true) && numbers(c.skillUses, (k) => !!SKILLS[k]) && numbers(c.classWins, known) &&
     (c.inherited === null || (typeof c.inherited === 'string' && !!SKILLS[c.inherited]))
   );

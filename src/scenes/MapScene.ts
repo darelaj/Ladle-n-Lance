@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { describeTrait } from '../data/traits';
+import { displayClassName } from '../core/classes';
 import type { Result } from '../core/types';
 import { balance } from '../data/balance';
 import { ENCOUNTERS } from '../data/encounters';
@@ -37,7 +38,7 @@ export class MapScene extends Phaser.Scene {
             el('div', { class: 'stack' },
               ...run.roster.map((c) =>
                 el('div', { class: `flex items-center justify-between gap-2 text-sm ${run.fallen.has(c.id) ? 'muted line-through' : ''}` },
-                  el('span', {}, `${c.name} — ${className(c.classId)}`),
+                  el('span', {}, `${c.name} — ${displayClassName(c)}`),
                   el('span', { class: 'badge' }, run.fallen.has(c.id) ? 'Fallen' : run.activeIds.includes(c.id) ? 'Active' : 'Bench'))))),
           news.length ? panel('', 'News', ...news.map((line) => el('p', { class: 'note text-sm' }, line))) : null,
           this.nextStep(),

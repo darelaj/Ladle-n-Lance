@@ -4,6 +4,7 @@ import { ENCOUNTERS, RUN_NODES } from '../data/encounters';
 import { GEAR } from '../data/gear';
 import { RECRUITS, starterRoster } from '../data/recruits';
 import { newCharacter } from './character';
+import { defaultClassFor } from './classes';
 import { startRun } from './run';
 import type { Run } from './run';
 
@@ -87,15 +88,17 @@ describe('active party', () => {
 });
 
 describe('start of a run', () => {
-  test('everyone starts as a civilian except one permanent class', () => {
+  test('everyone starts in their default class except one permanent class', () => {
     const roster = starterRoster();
     roster[0].classId = 'butcher';
     roster[0].discovered.push('butcher');
+    roster[0].evolvedClass = 'butcher';
     roster[1].gear.tool = 'cleaver';
     roster[1].classPoints = 3;
     const run = startRun(roster, 'fisherman');
-    expect(run.roster.map((c) => c.classId)).toEqual(['fisherman', 'civilian', 'civilian']);
+    expect(run.roster.map((c) => c.classId)).toEqual(['fisherman', defaultClassFor(roster[1].sprite), defaultClassFor(roster[2].sprite)]);
     expect(run.roster[0].discovered).toContain('fisherman');
+    expect(run.roster[0].evolvedClass).toBeNull();
     expect(run.roster[1].gear).toEqual({});
     expect(run.roster[1].classPoints).toBe(0);
   });

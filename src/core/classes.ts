@@ -21,22 +21,35 @@ export type SkillDef = {
   side?: boolean;
   ultimate?: boolean;
 };
+export type EvolutionDef = { name: string; mods: StatMods; skill: SkillDef };
+
 export type ClassDef = {
   id: string;
   role: string;
   unlock: { event: string; count: number };
   unlockHint: string;
+  /** Sprites that start in this class by default instead of Civilian. */
+  innateFor?: string[];
   skills: SkillDef[];
   weakness: string;
   /** The weakness as numbers, when it has any. */
   mods?: StatMods;
+  evolution: EvolutionDef;
 };
+
+export const SPRITE_DEFAULT_CLASS: Record<string, string> = {
+  android: 'android',
+  mech: 'mech',
+  big_mech_suit: 'juggernaut',
+};
+
+export const defaultClassFor = (sprite?: string): string => (sprite && SPRITE_DEFAULT_CLASS[sprite]) || 'civilian';
 
 /** Counts progress toward unlocking a class for `ch`. */
 export function unlockProgress(ch: Character, classId: string): { done: number; need: number; unlocked: boolean } {
   const c = CLASSES[classId];
   const unlocked = ch.discovered.includes(classId);
-  if (!c || c.unlock.count <= 0) return { done: 0, need: 0, unlocked };
+  if (!c || c.unlock.count <= 0 || (c.innateFor && !unlocked)) return { done: 0, need: 0, unlocked };
   const raw = ch.events[c.unlock.event] ?? 0;
   return { done: unlocked ? c.unlock.count : Math.min(raw, c.unlock.count), need: c.unlock.count, unlocked };
 }
@@ -123,6 +136,34 @@ export function changeClass(ch: Character, classId: string): void {
   ch.classId = classId;
   ch.learned = startSkills(classId);
   ch.classPoints = 0;
+  ch.evolvedClass = null;
+}
+
+export function canEvolve(ch: Character): Result {
+  const cls = CLASSES[ch.classId];
+  if (!cls?.evolution) return fail('no evolution for this class');
+  if (ch.evolvedClass === ch.classId) return fail('already evolved');
+  const ult = cls.skills.find((s) => s.ultimate);
+  if (!ult || !ch.learned.includes(ult.id)) return fail('learn the ultimate skill first');
+  if (ch.classPoints < balance.evolveCost) return fail(`needs ${balance.evolveCost} class points`);
+  return OK;
+}
+
+export function evolveClass(ch: Character): Result {
+  const check = canEvolve(ch);
+  if (!check.ok) return check;
+  const evo = CLASSES[ch.classId].evolution;
+  ch.classPoints -= balance.evolveCost;
+  ch.evolvedClass = ch.classId;
+  if (!ch.learned.includes(evo.skill.id)) ch.learned.push(evo.skill.id);
+  return OK;
+}
+
+export function displayClassName(ch: Character): string {
+  if (ch.evolvedClass === ch.classId && CLASSES[ch.classId]?.evolution) {
+    return CLASSES[ch.classId].evolution.name;
+  }
+  return ch.classId.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 }
 
 export function recordSkillUse(ch: Character, skillId: string): void {
