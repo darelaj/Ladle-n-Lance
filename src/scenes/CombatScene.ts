@@ -84,7 +84,7 @@ export class CombatScene extends Phaser.Scene {
   }
 
   private unitName = (u: Unit) =>
-    session.run.roster.find((c) => c.id === u.id)?.name ?? u.id.replace(/^(\D+)(\d+)$/, (_, kind: string, n: string) => `${kind[0].toUpperCase()}${kind.slice(1)} ${n}`);
+    session.run.roster.find((c) => c.id === u.id)?.name ?? u.id.replace(/^(\D+)(\d+)$/, (_, kind: string, n: string) => `${kind[0].toUpperCase()}${kind.replace(/_/g, ' ').slice(1)} ${n}`);
 
   preload() {
     loadSprites(this);

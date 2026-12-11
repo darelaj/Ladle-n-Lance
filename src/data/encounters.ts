@@ -15,16 +15,16 @@ export const ENCOUNTERS: Record<string, Encounter> = {
   ambush: { size: 12, enemies: ['thug', 'harpooneer', 'plague_rat'], tideIn: 3 },
   sewer: { size: 12, enemies: ['plague_rat', 'plague_rat', 'thrower'], tideIn: 2 },
   bridge: { size: 14, enemies: ['bouncer', 'harpooneer', 'rat'], tideIn: 3 },
-  warehouse: { size: 14, enemies: ['bouncer', 'thrower', 'plague_rat'] },
-  gauntlet: { size: 14, enemies: ['brute', 'harpooneer', 'thrower'], tideIn: 3 },
+  warehouse: { size: 14, enemies: ['dread_mech', 'thrower', 'plague_rat'] },
+  gauntlet: { size: 14, enemies: ['dread_mech', 'harpooneer', 'thrower'], tideIn: 3 },
   boss2: { size: 16, enemies: ['boss2', 'harpooneer', 'plague_rat'], tideIn: 3, boss: true },
   // Area 3
   courtyard: { size: 14, enemies: ['bouncer', 'thug', 'plague_rat', 'rat'] },
-  spire: { size: 14, enemies: ['bouncer', 'harpooneer', 'thrower'], tideIn: 3 },
-  citadel: { size: 14, enemies: ['brute', 'bouncer', 'plague_rat'], tideIn: 2 },
-  vault: { size: 14, enemies: ['brute', 'bouncer', 'harpooneer'] },
-  sanctum: { size: 16, enemies: ['brute', 'harpooneer', 'thrower', 'plague_rat'], tideIn: 3 },
-  boss3: { size: 16, enemies: ['boss3', 'bouncer', 'thrower', 'plague_rat'], tideIn: 3, boss: true },
+  spire: { size: 14, enemies: ['dread_mech', 'harpooneer', 'thrower'], tideIn: 3 },
+  citadel: { size: 14, enemies: ['dread_suit', 'bouncer', 'plague_rat'], tideIn: 2 },
+  vault: { size: 14, enemies: ['dread_suit', 'bouncer', 'harpooneer'] },
+  sanctum: { size: 16, enemies: ['dread_mech', 'bouncer', 'thrower', 'plague_rat'], tideIn: 3 },
+  boss3: { size: 16, enemies: ['boss3', 'dread_mech', 'thrower', 'plague_rat'], tideIn: 3, boss: true },
 };
 
 /**

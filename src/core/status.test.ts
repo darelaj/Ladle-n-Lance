@@ -4,6 +4,7 @@ import { CLASSES } from '../data/classes';
 import { GEAR } from '../data/gear';
 import { recordEvent } from './classes';
 import { ENEMIES } from '../data/enemies';
+import { ENCOUNTERS } from '../data/encounters';
 import { RECRUITS, starterRoster } from '../data/recruits';
 import { TRAITS } from '../data/traits';
 import { effectiveStats, newCharacter, toUnit } from './character';
@@ -224,5 +225,21 @@ describe('baker and apothecary', () => {
 
     expect(GEAR.forging_hammer?.fits).toBe('smith');
     expect(GEAR.messenger_cap?.fits).toBe('courier');
+  });
+
+  test('villain mechs (dread_mech and dread_suit) exist in ENEMIES and appear in Area 2-3 encounters', () => {
+    expect(ENEMIES.dread_mech).toBeDefined();
+    expect(ENEMIES.dread_mech.inflicts).toBe('burn');
+    expect(ENEMIES.dread_mech.resist).toBe(1);
+    expect(ENEMIES.dread_mech.range).toBe(3);
+
+    expect(ENEMIES.dread_suit).toBeDefined();
+    expect(ENEMIES.dread_suit.inflicts).toBe('dazed');
+    expect(ENEMIES.dread_suit.resist).toBe(1);
+    expect(ENEMIES.dread_suit.hp).toBeGreaterThanOrEqual(40);
+
+    const encs = Object.values(ENCOUNTERS);
+    expect(encs.some((e) => e.enemies.includes('dread_mech'))).toBe(true);
+    expect(encs.some((e) => e.enemies.includes('dread_suit'))).toBe(true);
   });
 });
