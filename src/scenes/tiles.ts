@@ -18,11 +18,20 @@ const CENTRE = 16 / 84;
 
 const key = (theme: string) => `tiles:${theme}`;
 
+// the throwables, 32x32 art from assets/props/
+const PROPS = import.meta.glob('../../assets/props/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const nameOf = (path: string) => path.split('/').pop()!.replace('.png', '');
+
 export function loadTiles(scene: Phaser.Scene) {
   for (const [path, url] of Object.entries(FILES)) {
-    scene.load.spritesheet(key(path.split('/').pop()!.replace('.png', '')), url, { frameWidth: 64 * DENSITY, frameHeight: 84 * DENSITY });
+    scene.load.spritesheet(key(nameOf(path)), url, { frameWidth: 64 * DENSITY, frameHeight: 84 * DENSITY });
   }
+  for (const [path, url] of Object.entries(PROPS)) scene.load.image(`prop:${nameOf(path)}`, url);
 }
 
 export const blockImage = (scene: Phaser.Scene, theme: string, frame: number, at: Point) =>
   scene.add.image(at.x, at.y, key(theme), frame).setOrigin(0.5, CENTRE).setScale(1 / DENSITY);
+
+/** A barrel or bucket standing on the tile centred at `at`. */
+export const propImage = (scene: Phaser.Scene, kind: 'bucket' | 'barrel', at: Point) =>
+  scene.add.image(at.x, at.y + 6, `prop:${kind}`).setOrigin(0.5, 1);

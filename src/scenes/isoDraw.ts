@@ -56,14 +56,8 @@ export function drawGhost(g: Phaser.GameObjects.Graphics, c: Point, color: numbe
   g.lineStyle(2, 0xffffff, 0.9).strokeRoundedRect(c.x - 9, c.y - 17, 18, 18, 6).strokeCircle(c.x, c.y - 22, 8);
 }
 
-export function drawProp(g: Phaser.GameObjects.Graphics, c: Point, kind: 'bucket' | 'barrel') {
-  const color = COLOR[kind];
-  const w = kind === 'barrel' ? 20 : 16;
-  const h = kind === 'barrel' ? 22 : 14;
-  g.fillStyle(0x000000, 0.35).fillEllipse(c.x, c.y + 2, w + 6, 10);
-  g.fillStyle(shade(color, 0.7), 1).fillRect(c.x - w / 2, c.y - h, w, h).fillEllipse(c.x, c.y, w, 8);
-  g.fillStyle(color, 1).fillEllipse(c.x, c.y - h, w, 8);
-  g.lineStyle(2, 0x3a2a14, 0.9).lineBetween(c.x - w / 2, c.y - h / 2, c.x + w / 2, c.y - h / 2);
+export function drawShadow(g: Phaser.GameObjects.Graphics, c: Point) {
+  g.fillStyle(0x000000, 0.35).fillEllipse(c.x, c.y + 3, 28, 12);
 }
 
 export function dashedDiamond(g: Phaser.GameObjects.Graphics, c: Point, color: number) {

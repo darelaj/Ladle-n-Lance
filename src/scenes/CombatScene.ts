@@ -7,11 +7,11 @@ import { THEMES } from '../data/themes';
 import { button, el, meter, mount, panel } from './dom';
 import { blockFrame, depthOf, facingOf, isCovered, isoBounds, isoCenter, isoOrigin, pickTile } from './iso';
 import type { Facing, Point, Standing } from './iso';
-import { dashedDiamond, diamond, drawBlock, drawGhost, drawProp, drawUnit } from './isoDraw';
+import { dashedDiamond, diamond, drawBlock, drawGhost, drawShadow, drawUnit } from './isoDraw';
 import { arrow, className, COLOR } from './ui';
 import { finishCombat, session } from './session';
 import { hasSprite, loadSprites, playWalk, standingSprite, walkingSprite } from './sprites';
-import { blockCounts, blockImage, loadTiles } from './tiles';
+import { blockCounts, blockImage, loadTiles, propImage } from './tiles';
 
 const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well']];
 /** Above every tile: highlight outlines, arrows and labels stay readable behind tall blocks. */
@@ -276,7 +276,10 @@ export class CombatScene extends Phaser.Scene {
       g.lineStyle(3, COLOR.select, 1).strokePoints(diamond(this.center(sel.pos), 4), true);
     }
 
-    c.props.forEach((p) => drawProp(layer(p.pos, 2), this.center(p.pos), p.kind));
+    c.props.forEach((p) => {
+      drawShadow(layer(p.pos, 2), this.center(p.pos));
+      this.dynamic.push(propImage(this, p.kind, this.center(p.pos)).setDepth(depthOf(p.pos, 2)));
+    });
 
     c.intents.forEach((i) => {
       const from = c.order().find((u) => u.id === i.unitId);
