@@ -15,8 +15,8 @@ export type SkillDef = {
   requires?: string[];
   /** At least one of these must be learned first. */
   requiresAny?: string[];
-  /** The tree forks once: learning one branch locks out the other. */
-  branch?: 'a' | 'b';
+  /** The tree forks once: learning one branch locks out the others. */
+  branch?: 'a' | 'b' | 'c';
   ultimate?: boolean;
 };
 export type ClassDef = {

@@ -87,7 +87,7 @@ function drawTree(cls: string, layout: Layout, spots: Record<string, Spot>, hint
   return box;
 }
 
-const STATE_NOTE: Record<SkillState, string> = { learned: 'Learned.', ready: 'Click to learn.', open: 'Needs a class point.', locked: 'Locked.', closed: 'Closed: you took the other branch.' };
+const STATE_NOTE: Record<SkillState, string> = { learned: 'Learned.', ready: 'Click to learn.', open: 'Needs a class point.', locked: 'Locked.', closed: 'Closed: you took another branch.' };
 
 /** The tree of `classId`; only the character's current class can be learned from. */
 export function classTreeView(ch: Character, classId: string, learn: (skillId: string) => void): HTMLElement[] {

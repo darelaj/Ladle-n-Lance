@@ -14,12 +14,20 @@ describe('class data', () => {
     expect(CLASSES.butcher.unlock).toEqual({ event: 'final_blow', count: 3 });
     expect(CLASSES.plumber.unlock).toEqual({ event: 'use_well', count: 2 });
   });
-  test.each(Object.values(CLASSES))('$id tree: 5-6 skills, one ultimate, one fork, valid prerequisites', (c) => {
-    expect(c.skills.length).toBeGreaterThanOrEqual(5);
-    expect(c.skills.length).toBeLessThanOrEqual(6);
+  test.each(Object.values(CLASSES))('$id tree: three exclusive branches, a side passive, one ultimate, valid prerequisites', (c) => {
+    expect(c.skills.length).toBeGreaterThanOrEqual(7);
+    expect(c.skills.length).toBeLessThanOrEqual(8);
     expect(c.skills.filter((s) => s.ultimate)).toHaveLength(1);
     expect(c.skills.filter((s) => s.branch === 'a').length).toBeGreaterThan(0);
     expect(c.skills.filter((s) => s.branch === 'b').length).toBeGreaterThan(0);
+    expect(c.skills.filter((s) => s.branch === 'c').length).toBeGreaterThan(0);
+    // every branch leads to the ultimate
+    const ultimate = c.skills.find((s) => s.ultimate)!;
+    expect([...ultimate.requiresAny!].sort()).toEqual(c.skills.filter((s) => s.branch).map((s) => s.id).sort());
+    // one extra passive off the main line, which no other skill needs
+    const needed = new Set(c.skills.flatMap((s) => [...(s.requires ?? []), ...(s.requiresAny ?? [])]));
+    const side = c.skills.filter((s) => s.effect.kind === 'passive' && !needed.has(s.id));
+    expect(side).toHaveLength(1);
     expect(c.skills.some((s) => s.start)).toBe(true);
     expect(c.weakness).not.toBe('');
     const ids = new Set(c.skills.map((s) => s.id));

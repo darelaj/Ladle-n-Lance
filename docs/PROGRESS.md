@@ -38,6 +38,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 15 | Menu aksi di samping karakter | [x] | `renderMenu/placeMenu` di CombatScene: hanya aksi/skill yang punya target dari posisi sekarang (kosong = 'Nothing in reach'); saat membidik menyusut jadi tombol Cancel. Panel kanan bawah tinggal End turn / Begin battle. |
 | 16 | Lembar karakter dan tas gear di camp | [x] | `scenes/sheet.ts`: atribut, 3 slot di sekitar figur, tas 15 petak (klik atau seret). `Run.bag()` = gear semua camp yang sudah dicapai dan tidak dipakai siapa pun; `takeGear` menukar isi slot, `removeGear` melepas (hanya di camp). Gear yang tidak diambil kini tetap di tas. Ikon 16x16 dari `art/icons.py` ke `assets/gear/`. |
 | 17 | UI pohon skill | [x] | `scenes/tree.ts` + `treeLayout.ts` (murni, dites): pohon class di camp (tab class yang sudah ditemukan; class lain hanya pratinjau sampai tombol Switch) dan pohon universal melingkar di layar judul. Status simpul dari `skillState` di core/classes.ts. |
+| 18 | Cabang tambahan class tree | [x] | Tiap class: cabang eksklusif a/b/c (semua menuju ultimate) + 1 pasif samping. Cabang tetap 1 skill: satu run hanya memberi sekitar 3 poin yang bisa dipakai. Angka skill baru belum disetel lewat permainan manusia. |
 
 ## Asumsi dan pertanyaan terbuka
 

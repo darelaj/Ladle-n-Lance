@@ -13,12 +13,17 @@ describe('class tree layout', () => {
     expect(at('kick').y).toBeLessThan(at('grit').y);
     expect(at('mob_rage').y).toBeLessThan(at('kick').y);
   });
-  test('branch a is left of branch b, a lone skill sits in the middle', () => {
+  test('branches run left to right, a lone main skill sits in the middle', () => {
     expect(at('kick').x).toBeLessThan(at('improvise').x);
+    expect(at('improvise').x).toBeLessThan(at('grab').x);
     expect(at('grit').x).toBe(0.5);
   });
+  test('a side passive stands apart on the right, level with the main skill', () => {
+    expect(at('jog').y).toBe(at('grit').y);
+    expect(at('jog').x).toBeGreaterThan(0.8);
+  });
   test('every node is inside the box and linked from what it needs', () => {
-    expect(tree.nodes).toHaveLength(6);
+    expect(tree.nodes).toHaveLength(8);
     expect(tree.nodes.every((n) => n.x > 0 && n.x < 1 && n.y > 0 && n.y < 1)).toBe(true);
     expect(tree.links).toContainEqual({ from: 'kick', to: 'mob_rage' });
     expect(tree.links).toContainEqual({ from: 'strike', to: 'grit' });
