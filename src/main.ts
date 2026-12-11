@@ -9,7 +9,7 @@ import './scenes/style.css';
 new Phaser.Game({
   type: Phaser.AUTO,
   pixelArt: true,
-  backgroundColor: '#12162a',
+  backgroundColor: '#161210',
   // The canvas is as big as the window; the board camera does the (whole-number) zooming.
   scale: { parent: 'game', mode: Phaser.Scale.RESIZE },
   scene: [TitleScene, MapScene, CampScene, CombatScene],

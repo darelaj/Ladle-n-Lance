@@ -3,6 +3,7 @@ import { describeTrait } from '../data/traits';
 import { learnSkill } from '../core/classes';
 import { CLASSES, SKILLS } from '../data/classes';
 import { button, el, mount, panel } from './dom';
+import { playMusic, playSfx } from './audio';
 import { classTreeView } from './tree';
 import { characterSheet, picture } from './sheet';
 import { portraitUrl } from './sprites';
@@ -21,6 +22,7 @@ export class CampScene extends Phaser.Scene {
   }
 
   create() {
+    playMusic('calm');
     this.root = mount(this, 'screen');
     this.selected = session.run.roster[0].id;
     this.view = session.run.roster[0].classId;
@@ -31,6 +33,7 @@ export class CampScene extends Phaser.Scene {
   private refresh() {
     const run = session.run;
     const act = (fn: () => string | void) => () => {
+      playSfx('click');
       this.message = fn() ?? '';
       this.refresh();
     };
@@ -42,7 +45,18 @@ export class CampScene extends Phaser.Scene {
 
     this.root.replaceChildren(
       el('div', { class: 'sheet' },
-        el('header', {}, el('h1', {}, 'Camp'), el('p', { class: 'muted' }, `Active party: ${active} of 4`)),
+        el('header', { class: 'window hero-bar' },
+          el('div', { class: 'hero-title' },
+            el('h1', {}, 'Camp'),
+            el('div', { class: 'hero-meta' },
+              el('span', { class: 'pill area' }, `Area ${run.area + 1} / ${run.totalAreas}`),
+              el('span', { class: 'pill' }, `Active party: ${active} of 4`),
+              el('span', { class: 'pill coins' }, `${run.coins} coins`))),
+          button('Continue', () => {
+            const r = run.leaveCamp();
+            if (r.ok) this.scene.start('map');
+            else { this.message = r.error; this.refresh(); }
+          }, { class: 'primary big' })),
         el('div', { class: 'crew' },
           ...run.roster.map((c) => {
             const inParty = run.activeIds.includes(c.id);
@@ -53,26 +67,21 @@ export class CampScene extends Phaser.Scene {
               face,
               button(run.fallen.has(c.id) ? 'Fallen' : inParty ? 'In party' : 'Benched', act(toggle), { class: inParty ? 'active' : '', title: inParty ? 'Remove from party' : 'Add to party' }));
           })),
-        el('div', { class: 'cols' },
-          ...characterSheet(ch, run.bag(), {
-            wear: (id) => act(() => err(run.takeGear(ch.id, id)))(),
-            remove: (slot) => act(() => err(run.removeGear(ch.id, slot)))(),
-          })),
-        panel('', `Skill tree: ${ch.classPoints} class ${ch.classPoints === 1 ? 'point' : 'points'}`,
-          el('div', { class: 'row' },
-            ...ch.discovered.map((id) => button(`${className(id)}${id === ch.classId ? ' (now)' : ''}`, act(() => { this.view = id; }), { class: id === this.view ? 'active' : '' }))),
-          this.view === ch.classId
-            ? el('p', { class: 'muted' }, `Weakness: ${def.weakness}. Trait: ${describeTrait(ch.trait)}${ch.inherited ? `. Inherited: ${skillName(ch.inherited)}` : ''}`)
-            : button(`Switch to ${className(this.view)} (resets skills and points)`, act(() => err(run.changeClass(ch.id, this.view)))),
-          ...classTreeView(ch, this.view, (id) => act(() => err(learnSkill(ch, id)))())),
-        el('p', { class: 'error' }, this.message),
-        el('div', { class: 'row spread' },
-          el('span', {}),
-          button('Continue', () => {
-            const r = run.leaveCamp();
-            if (r.ok) this.scene.start('map');
-            else { this.message = r.error; this.refresh(); }
-          }, { class: 'primary big' })),
+        this.message ? el('p', { class: 'error' }, this.message) : null,
+        el('div', { class: 'camp-grid' },
+          el('div', { class: 'stack' },
+            ...characterSheet(ch, run.bag(), {
+              wear: (id) => act(() => err(run.takeGear(ch.id, id)))(),
+              remove: (slot) => act(() => err(run.removeGear(ch.id, slot)))(),
+            })),
+          panel('', `Skill tree — ${ch.classPoints} class ${ch.classPoints === 1 ? 'point' : 'points'}`,
+            el('div', { class: 'row' },
+              ...ch.discovered.map((id) => button(`${className(id)}${id === ch.classId ? ' (now)' : ''}`, act(() => { this.view = id; }), { class: id === this.view ? 'active' : '' }))),
+            this.view === ch.classId
+              ? el('p', { class: 'muted text-sm mt-2' }, `Weakness: ${def.weakness}. Trait: ${describeTrait(ch.trait)}${ch.inherited ? `. Inherited: ${skillName(ch.inherited)}` : ''}`)
+              : button(`Switch to ${className(this.view)} (resets skills and points)`, act(() => err(run.changeClass(ch.id, this.view)))),
+            ...classTreeView(ch, this.view, (id) => act(() => err(learnSkill(ch, id)))())),
+        ),
       ),
     );
   }

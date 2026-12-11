@@ -10,7 +10,9 @@ import type { Facing, Point, Standing } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawShadow, drawUnit } from './isoDraw';
 import { arrow, className, COLOR } from './ui';
 import { finishCombat, session } from './session';
-import { hasSprite, loadSprites, playWalk, standingSprite, walkingSprite } from './sprites';
+import { playMusic, playSfx } from './audio';
+import { hasSprite, loadSprites, playWalk, portraitUrl, standingSprite, walkingSprite } from './sprites';
+import { picture } from './sheet';
 import { blockCounts, blockImage, loadTiles, propImage } from './tiles';
 
 const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well']];
@@ -21,7 +23,7 @@ const DRAG_SLOP = 6;
 const STEP_MS = 160;
 const kindOf = (u: Unit) => u.id.replace(/\d+$/, '');
 /** Kinds without art of their own borrow another's, tinted to tell them apart. */
-const BORROWED: Record<string, { art: string; tint: number }> = { thrower: { art: 'thug', tint: 0x9fe0a0 } };
+const BORROWED: Record<string, { art: string; tint: number }> = {};
 /** Art is shared by every enemy of a kind: 'rat2' uses 'rat'. */
 const artOf = (u: Unit) => BORROWED[kindOf(u)]?.art ?? kindOf(u);
 const STATUS: Record<StatusId, { tag: string; color: string; name: string }> = {
@@ -34,7 +36,7 @@ const FONT = '"Pixelify Sans", "Trebuchet MS", sans-serif';
 /** Where units stood and how they were before what is being played back. */
 type Stage = Map<string, Pick<Unit, 'pos' | 'hp' | 'status' | 'prone'>>;
 
-type Part = 'turn' | 'zoom' | 'info' | 'unit' | 'actions' | 'menu' | 'toast' | 'result';
+type Part = 'turn' | 'party' | 'zoom' | 'info' | 'unit' | 'actions' | 'menu' | 'toast' | 'result';
 
 export class CombatScene extends Phaser.Scene {
   private combat!: Combat;
@@ -51,6 +53,7 @@ export class CombatScene extends Phaser.Scene {
   /** The figure following the pointer while a unit is dragged. */
   private carry: (Phaser.GameObjects.Image | Phaser.GameObjects.Graphics) | null = null;
   private finished = false;
+  private resultPlayed = false;
   /** Before the first turn: the player arranges the crew. */
   private deploying = false;
   private facing = new Map<string, Facing>();
@@ -96,13 +99,15 @@ export class CombatScene extends Phaser.Scene {
     this.carry = null;
     this.dynamic = [];
     this.finished = false;
+    this.resultPlayed = false;
+    playMusic('combat');
     this.facing = new Map();
     this.walking = null;
     this.stage = null;
     this.gfx = this.add.graphics().setDepth(TOP);
 
     const hud = mount(this, 'hud');
-    const names: Part[] = ['turn', 'zoom', 'info', 'unit', 'actions', 'menu', 'toast', 'result'];
+    const names: Part[] = ['turn', 'party', 'zoom', 'info', 'unit', 'actions', 'menu', 'toast', 'result'];
     this.parts = Object.fromEntries(names.map((n) => [n, el('div', { class: 'empty' })])) as Record<Part, HTMLElement>;
     hud.append(...Object.values(this.parts));
     this.show('zoom', el('div', { class: 'zoom' }, button('Zoom out', () => this.zoom(-1)), button('Zoom in', () => this.zoom(1))));
@@ -230,6 +235,7 @@ export class CombatScene extends Phaser.Scene {
       const facing = facingOf(at, next);
       this.facing.set(u.id, facing);
       playWalk(sprite.setDepth(Math.max(depthOf(at, 2), depthOf(next, 2))), who, facing);
+      playSfx('step');
       const to = this.center(next);
       this.tweens.add({ targets: sprite, x: to.x, y: to.y + 2, duration: STEP_MS, onComplete: () => step(i + 1, next) });
     };
@@ -273,6 +279,9 @@ export class CombatScene extends Phaser.Scene {
         this.walk(u, from, f.path.slice(1), arrive);
       } else {
         // shoved, or no art to animate: glide there
+        if (f.type === 'slide') {
+          playSfx(!this.combat.grid.passable(to) ? 'fall' : 'shove');
+        }
         this.walking = u.id;
         const body = this.figure(u, this.center(from)).setDepth(Math.max(depthOf(from, 3), depthOf(to, 3)));
         const end = this.center(to);
@@ -285,6 +294,7 @@ export class CombatScene extends Phaser.Scene {
       return;
     }
     if (f.type === 'shot') {
+      playSfx('shot');
       const a = this.center(f.from);
       const b = this.center(f.to);
       const bottle = this.add.circle(a.x, a.y - 24, 4, 0xffb347).setStrokeStyle(2, 0x3a1d00).setDepth(TOP + 3);
@@ -299,9 +309,18 @@ export class CombatScene extends Phaser.Scene {
     }
     const at = this.center(f.pos);
     if (f.type === 'splash') {
+      playSfx('splash');
       const ring = this.add.ellipse(at.x, at.y, 16, 8).setStrokeStyle(2, 0x9ed8ff).setDepth(TOP + 2);
       this.tweens.add({ targets: ring, scaleX: 4, scaleY: 4, alpha: 0, duration: 350, onComplete: () => ring.destroy() });
       after(150);
+      return;
+    }
+    if (f.type === 'blast') {
+      playSfx('blast');
+      const flame = this.add.ellipse(at.x, at.y - 6, 22, 12, 0xff7b29, 0.85).setStrokeStyle(2, 0xffe066).setDepth(TOP + 2);
+      this.tweens.add({ targets: flame, scaleX: 2.6, scaleY: 2.6, alpha: 0, duration: 280, onComplete: () => flame.destroy() });
+      this.renderBoard();
+      after(120);
       return;
     }
     const rise = (s: string, color: string) => {
@@ -309,11 +328,15 @@ export class CombatScene extends Phaser.Scene {
       this.tweens.add({ targets: t, y: t.y - 22, alpha: 0, duration: 750, ease: 'Quad.easeIn', onComplete: () => t.destroy() });
     };
     if (f.type === 'note') {
+      if (f.text === 'Knocked down') playSfx('slip');
+      else if (f.text === 'Reflected') playSfx('reflect');
+      else if (f.text === 'Steam!') playSfx('steam');
       rise(f.text, '#ffe08a');
       after(200);
       return;
     }
     const now = stage.get(f.id)!;
+    playSfx('hit');
     now.hp = Math.max(0, now.hp - f.amount);
     rise(`-${f.amount}`, '#ff8a7a');
     const flash = this.add.circle(at.x, at.y - 16, 10, 0xffffff, 0.9).setDepth(TOP + 2);
@@ -368,7 +391,10 @@ export class CombatScene extends Phaser.Scene {
       const r = this.deploying ? this.combat.deploy(id, to) : this.combat.move(id, to);
       // placed units keep facing the enemy side; moved ones face where they went
       if (!r.ok) this.message = `Can't: ${r.error}`;
-      else if (!this.deploying) this.facing.set(id, facingOf(from, to));
+      else {
+        playSfx('step');
+        if (!this.deploying) this.facing.set(id, facingOf(from, to));
+      }
     }
     this.render();
   }
@@ -381,6 +407,7 @@ export class CombatScene extends Phaser.Scene {
   }
 
   private beginBattle() {
+    playSfx('turn');
     this.deploying = false;
     this.selected = null;
     this.message = 'Pick one of your units.';
@@ -389,6 +416,7 @@ export class CombatScene extends Phaser.Scene {
 
   private chooseMode(action: string) {
     if (this.combat.outcome() !== 'ongoing' || !this.selected) return;
+    playSfx('click');
     this.mode = this.mode === action ? 'move' : action;
     const n = this.mode === 'move' ? 0 : this.combat.actTargets(this.selected, this.mode).length;
     this.message = this.mode !== 'move' && n === 0 ? 'No targets for that action.' : '';
@@ -397,6 +425,7 @@ export class CombatScene extends Phaser.Scene {
 
   private endTurn() {
     if (this.deploying || this.busy || this.combat.outcome() !== 'ongoing') return;
+    playSfx('turn');
     const before = this.snapshot();
     this.combat.endPartyTurn();
     this.mode = 'move';
@@ -422,10 +451,12 @@ export class CombatScene extends Phaser.Scene {
         return this.play(before);
       }
     } else if (here && here.side === 'party') {
+      playSfx('click');
       this.selected = here.id;
       this.message = '';
     } else if (this.selected && this.deploying) {
       const r = c.deploy(this.selected, t);
+      if (r.ok) playSfx('step');
       this.message = r.ok ? '' : `Can't: ${r.error}`;
     } else if (this.selected) {
       const mover = c.order().find((u) => u.id === this.selected);
@@ -433,7 +464,10 @@ export class CombatScene extends Phaser.Scene {
       const others = [...c.order().filter((u) => u !== mover).map((u) => u.pos), ...c.props.map((p) => p.pos)];
       const r = c.move(this.selected, t);
       this.message = r.ok ? '' : `Can't: ${r.error}`;
-      if (r.ok && mover && from && hasSprite(this, artOf(mover))) this.walk(mover, from, c.grid.path(from, t, others), () => this.render());
+      if (r.ok) {
+        if (mover && from && hasSprite(this, artOf(mover))) this.walk(mover, from, c.grid.path(from, t, others), () => this.render());
+        else playSfx('step');
+      }
     }
     this.render();
   }
@@ -467,8 +501,25 @@ export class CombatScene extends Phaser.Scene {
       row.forEach((t, x) => {
         if (t.kind === 'void') return;
         const p = { x, y };
-        if (counts) this.dynamic.push(blockImage(this, theme, blockFrame(t.kind, p, t.height, counts)!, this.center(p)).setDepth(depthOf(p, 0)));
-        else drawBlock(layer(p, 0), this.center(p), t.kind, t.kind === 'floor' ? floor : COLOR[t.kind], t.height);
+        const at = this.center(p);
+        if (counts) this.dynamic.push(blockImage(this, theme, blockFrame(t.kind, p, t.height, counts)!, at).setDepth(depthOf(p, 0)));
+        else drawBlock(layer(p, 0), at, t.kind, t.kind === 'floor' ? floor : COLOR[t.kind], t.height);
+        // Subtle rim highlight along cliff drops (>= 2 levels) so tall buildings & cliffs read clearly.
+        if (t.height >= 2) {
+          const pts = diamond(at, 1);
+          const edges: [Pos, number, number][] = [
+            [{ x, y: y - 1 }, 0, 1],
+            [{ x: x + 1, y }, 1, 2],
+            [{ x, y: y + 1 }, 2, 3],
+            [{ x: x - 1, y }, 3, 0],
+          ];
+          const rim = layer(p, 1);
+          rim.lineStyle(1.5, 0xf5d9a6, 0.45);
+          for (const [nb, a, b] of edges) {
+            const drop = !c.grid.passable(nb) ? t.height : t.height - c.grid.heightAt(nb);
+            if (drop >= 2) rim.lineBetween(pts[a].x, pts[a].y, pts[b].x, pts[b].y);
+          }
+        }
       }),
     );
     c.warnings.forEach((p) => dashedDiamond(g, this.center(p), COLOR.warn));
@@ -568,11 +619,12 @@ export class CombatScene extends Phaser.Scene {
     const action = (id: string) => button(this.actionName(id), () => this.chooseMode(id));
     const basic = usable(BASE.map(([id]) => id));
     const skills = usable(sel.skills ?? []);
+    // nothing to offer: no window at all, so it does not cover the board
+    if (this.mode === 'move' && !basic.length && !skills.length) return this.show('menu', null);
     this.show('menu', this.mode === 'move'
       ? panel('menu', null,
           ...basic.map(action),
-          skills.length ? el('div', { class: basic.length ? 'skills' : 'skills first' }, ...skills.map(action)) : null,
-          basic.length || skills.length ? null : el('p', { class: 'muted' }, 'Nothing in reach'))
+          skills.length ? el('div', { class: basic.length ? 'skills' : 'skills first' }, ...skills.map(action)) : null)
       : panel('menu', null,
           el('p', { class: 'muted' }, `${this.actionName(this.mode)}: pick a target`),
           button('Cancel', () => this.chooseMode(this.mode), { class: 'active' })));
@@ -605,15 +657,55 @@ export class CombatScene extends Phaser.Scene {
     const sel = this.selected ? c.order().find((u) => u.id === this.selected) : undefined;
     const character = sel && session.run.roster.find((x) => x.id === sel.id);
 
-    this.show('turn', panel('turn', this.deploying ? 'Set up' : `Turn ${c.turn}`, el('p', { class: 'muted' }, THEMES[session.run.theme].name)));
+    this.show('turn', panel('turn', this.deploying ? 'Set up' : `Turn ${c.turn}`,
+      el('div', { class: 'hero-meta' },
+        el('span', { class: 'pill area text-xs' }, `Area ${session.run.area + 1}`),
+        el('span', { class: 'muted text-sm' }, THEMES[session.run.theme].name))));
+
+    const partyUnits = c.order().filter((u) => u.side === 'party');
+    this.show('party', partyUnits.length
+      ? el('div', { class: 'party-strip' },
+          ...partyUnits.map((u) => el('button', {
+            class: `party-chip${u.id === this.selected ? ' selected' : ''}`,
+            onClick: () => {
+              if (this.busy || c.outcome() !== 'ongoing') return;
+              playSfx('click');
+              this.selected = u.id;
+              this.mode = 'move';
+              this.message = '';
+              this.render();
+            },
+          },
+          picture(portraitUrl(u.id), 'chip-face', ''),
+          el('div', { class: 'chip-meta' },
+            el('div', { class: 'chip-top' },
+              el('span', { class: 'truncate' }, this.unitName(u)),
+              this.deploying ? null : el('span', { class: 'pips', title: 'Purple: move ready, Gold: action ready' },
+                el('span', { class: `pip move${!u.moved ? ' on' : ''}` }),
+                el('span', { class: `pip act${!u.acted && !u.status?.dazed ? ' on' : ''}` }))),
+            meter(u.hp, u.maxHp, 'party')))))
+      : null);
+
+    const badgeList = (u: Unit) => {
+      const items: HTMLElement[] = statuses(u).map((id) => el('span', { class: `badge ${id}` }, `${STATUS[id].name} (${u.status![id]})`));
+      if (u.wet) items.push(el('span', { class: 'badge wet' }, 'Wet'));
+      if (u.prone) items.push(el('span', { class: 'badge prone' }, 'Prone'));
+      return items.length ? el('div', { class: 'badges' }, ...items) : null;
+    };
 
     this.show('unit', sel
-      ? panel('unit', this.unitName(sel),
-          character ? el('p', { class: 'muted' }, className(character.classId)) : null,
-          el('p', {}, `HP ${sel.hp} of ${sel.maxHp}`),
+      ? panel('unit', null,
+          el('div', { class: 'unit-head' },
+            picture(portraitUrl(sel.id), 'unit-face', ''),
+            el('div', { class: 'unit-title' },
+              el('strong', {}, this.unitName(sel)),
+              character ? el('span', {}, className(character.classId)) : null)),
+          el('div', { class: 'flex justify-between text-sm' },
+            el('span', { class: 'muted' }, 'HP'),
+            el('span', { class: 'font-bold' }, `${sel.hp} / ${sel.maxHp}`)),
           meter(sel.hp, sel.maxHp, 'party'),
-          this.deploying ? null : el('p', {}, `Move ${sel.moved ? 'used' : 'ready'}, action ${sel.status?.dazed ? 'lost (dazed)' : sel.acted ? 'used' : 'ready'}`),
-          statuses(sel).length ? el('p', { class: 'note' }, statuses(sel).map((id) => `${STATUS[id].name} (${sel.status![id]})`).join(', ')) : null)
+          this.deploying ? null : el('p', { class: 'text-sm muted mt-1' }, `Move ${sel.moved ? 'used' : 'ready'} · Action ${sel.status?.dazed ? 'dazed' : sel.acted ? 'used' : 'ready'}`),
+          badgeList(sel))
       : null);
 
     this.show('actions', panel('actions', null, this.deploying
@@ -625,6 +717,10 @@ export class CombatScene extends Phaser.Scene {
 
     const out = c.outcome();
     if (out === 'ongoing' || this.busy) return this.show('result', null);
+    if (!this.resultPlayed) {
+      this.resultPlayed = true;
+      playSfx(out === 'won' ? 'win' : 'lose');
+    }
     this.show('result', el('div', { class: 'result' },
       panel('', null,
         el('h1', {}, out === 'won' ? 'Victory!' : 'Defeat'),

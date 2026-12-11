@@ -4,6 +4,9 @@ import { effectiveStats, spendUniversalPoint } from '../core/character';
 import { setPermanent } from '../core/meta';
 import { CLASSES } from '../data/classes';
 import { button, el, mount, panel } from './dom';
+import { playMusic, playSfx } from './audio';
+import { picture } from './sheet';
+import { portraitUrl } from './sprites';
 import { universalTreeView } from './tree';
 import { className } from './ui';
 import { newRun, resetSave, saveNow, session } from './session';
@@ -19,6 +22,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create() {
+    playMusic('calm');
     this.root = mount(this, 'screen');
     this.selected = session.meta.roster[0].id;
     this.message = '';
@@ -29,6 +33,7 @@ export class TitleScene extends Phaser.Scene {
   private refresh() {
     const meta = session.meta;
     const act = (fn: () => string | void) => () => {
+      playSfx('click');
       this.message = fn() ?? '';
       this.refresh();
     };
@@ -47,39 +52,52 @@ export class TitleScene extends Phaser.Scene {
 
     this.root.replaceChildren(
       el('div', { class: 'sheet' },
-        el('header', {}, el('h1', {}, 'Ladle & Lance'), el('p', { class: 'muted' }, `Runs finished: ${meta.runs}`)),
-        el('div', { class: 'cols' },
-          panel('', 'Your crew',
-            el('div', { class: 'stack' },
-              ...meta.roster.map((c) => button(`${c.name}  (${c.mastered.length} mastered)`, act(() => { this.selected = c.id; }), { class: c.id === this.selected ? 'active' : '' }))),
-            el('p', { class: 'note' }, `Permanent class: ${cur}`),
-            options.length ? button('Change permanent class', act(cycle)) : null),
-          panel('', ch.name,
-            el('p', {}, `Trait: ${describeTrait(ch.trait)}`),
-            el('p', {}, `HP ${s.maxHp}, move ${s.move}, damage +${s.damage}`),
-            el('p', { class: 'muted' }, `Wins to master a class: ${s.masteryWins}. Progress: ${progress.join(', ') || 'none yet'}`)),
-          panel('wide', `Universal points: ${ch.universalPoints}`,
+        el('header', { class: 'window hero-bar' },
+          el('div', { class: 'hero-title' },
+            el('h1', {}, 'Ladle & Lance'),
+            el('div', { class: 'hero-meta' },
+              el('span', { class: 'pill' }, `Runs finished: ${meta.runs}`),
+              el('span', { class: 'pill area' }, `Permanent: ${cur}`))),
+          button('Start run', () => {
+            playSfx('turn');
+            newRun();
+            this.scene.start('map');
+          }, { class: 'primary big' })),
+        el('div', { class: 'crew' },
+          ...meta.roster.map((c) => el('button', {
+            class: `portrait${c.id === this.selected ? ' active' : ''}`,
+            onClick: act(() => { this.selected = c.id; }),
+          }, picture(portraitUrl(c.id), 'face', ''), el('span', {}, c.name), el('span', { class: 'text-xs muted' }, `${c.mastered.length} mastered`)))),
+        el('div', { class: 'title-grid' },
+          el('div', { class: 'stack' },
+            panel('', ch.name,
+              el('p', { class: 'mb-1.5' }, `Trait: ${describeTrait(ch.trait)}`),
+              el('div', { class: 'badges mb-2' },
+                el('span', { class: 'badge' }, `HP ${s.maxHp}`),
+                el('span', { class: 'badge' }, `Move ${s.move}`),
+                el('span', { class: 'badge' }, `Dmg +${s.damage}`),
+                el('span', { class: 'badge' }, `Mastery ${s.masteryWins} wins`)),
+              el('p', { class: 'muted text-sm' }, `Progress: ${progress.join(', ') || 'none yet'}`),
+              options.length ? button('Change permanent class', act(cycle)) : null),
+            panel('', 'Save data',
+              el('p', { class: 'muted text-sm mb-2' }, 'Mastery progress and universal points are saved locally.'),
+              button(this.confirmReset ? 'Really delete save?' : 'Delete save', () => {
+                if (!this.confirmReset) {
+                  this.confirmReset = true;
+                  this.refresh();
+                  return;
+                }
+                resetSave();
+                this.scene.restart();
+              }, { class: 'danger' })),
+            this.message ? el('p', { class: 'error' }, this.message) : null),
+          panel('', `Universal points: ${ch.universalPoints}`,
             ...universalTreeView(ch, (nodeId) => act(() => {
               const r = spendUniversalPoint(ch, nodeId);
               if (r.ok) saveNow();
               return r.ok ? '' : r.error;
             })())),
         ),
-        el('p', { class: 'error' }, this.message),
-        el('div', { class: 'row spread' },
-          button(this.confirmReset ? 'Really delete save?' : 'Delete save', () => {
-            if (!this.confirmReset) {
-              this.confirmReset = true;
-              this.refresh();
-              return;
-            }
-            resetSave();
-            this.scene.restart();
-          }),
-          button('Start run', () => {
-            newRun();
-            this.scene.start('map');
-          }, { class: 'primary big' })),
       ),
     );
   }

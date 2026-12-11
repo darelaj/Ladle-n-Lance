@@ -8,6 +8,7 @@ import { GEAR } from '../data/gear';
 import { RECRUITS } from '../data/recruits';
 import { THEMES } from '../data/themes';
 import { button, el, mount, panel } from './dom';
+import { playMusic, playSfx } from './audio';
 import { describeGear } from './sheet';
 import { describeNode, NODE_LABEL, runMapView } from './tree';
 import { attrLine, className } from './ui';
@@ -19,19 +20,27 @@ export class MapScene extends Phaser.Scene {
   }
 
   create() {
+    playMusic('calm');
     const run = session.run;
     const root = mount(this, 'screen');
     const news = [...run.discovered.map((d) => `${run.roster.find((c) => c.id === d.charId)!.name} discovered ${className(d.classId)}`), ...session.notes];
     root.append(
       el('div', { class: 'sheet' },
-        el('header', {}, el('h1', {}, THEMES[run.theme].name), el('p', { class: 'coins' }, `${run.coins} coins`)),
-        ...runMapView(run, (i) => this.choose(i)),
+        el('header', { class: 'window hero-bar' },
+          el('div', { class: 'hero-title' },
+            el('div', { class: 'hero-meta' },
+              el('span', { class: 'pill area' }, `Area ${run.area + 1} / ${run.totalAreas}`),
+              el('span', { class: 'pill coins' }, `${run.coins} coins`)),
+            el('h1', {}, THEMES[run.theme].name))),
+        panel('', 'Route', ...runMapView(run, (i) => this.choose(i))),
         el('div', { class: 'cols' },
           panel('', 'Crew',
-            ...run.roster.map((c) =>
-              el('p', { class: run.fallen.has(c.id) ? 'muted' : '' },
-                `${c.name}, ${className(c.classId)}${run.fallen.has(c.id) ? ' (fallen)' : run.activeIds.includes(c.id) ? '' : ' (resting)'}`))),
-          news.length ? panel('', 'News', ...news.map((line) => el('p', { class: 'note' }, line))) : null,
+            el('div', { class: 'stack' },
+              ...run.roster.map((c) =>
+                el('div', { class: `flex items-center justify-between gap-2 text-sm ${run.fallen.has(c.id) ? 'muted line-through' : ''}` },
+                  el('span', {}, `${c.name} — ${className(c.classId)}`),
+                  el('span', { class: 'badge' }, run.fallen.has(c.id) ? 'Fallen' : run.activeIds.includes(c.id) ? 'Active' : 'Bench'))))),
+          news.length ? panel('', 'News', ...news.map((line) => el('p', { class: 'note text-sm' }, line))) : null,
           this.nextStep(),
         ),
       ),
@@ -48,8 +57,12 @@ export class MapScene extends Phaser.Scene {
     const message = el('p', { class: 'error' });
     const buy = (deal: () => Result) => () => {
       const r = deal();
-      if (r.ok) this.scene.restart();
-      else message.textContent = r.error;
+      if (r.ok) {
+        playSfx('coin');
+        this.scene.restart();
+      } else {
+        message.textContent = r.error;
+      }
     };
     const { gear, lesson, revive } = balance.shop;
     return panel('wide', 'Shop',
@@ -81,6 +94,7 @@ export class MapScene extends Phaser.Scene {
       return panel('', NODE_LABEL.treasure,
         el('p', {}, 'A chest nobody is watching.'),
         button('Open it', () => {
+          playSfx('coin');
           const loot = run.openTreasure()!;
           session.notes.push(`The chest held ${loot.coins} coins${loot.gear ? ` and a ${GEAR[loot.gear].name}` : ''}.`);
           this.scene.restart();
