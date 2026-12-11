@@ -36,6 +36,8 @@ export type ActPreview = {
   splashes: Pos[];
 };
 
+export type CombatMods = { wallSlamBonus?: number; koHeal?: number };
+
 export class Combat {
   /** All units, including defeated ones (hp 0) so results can be read afterwards. */
   readonly units: Unit[];
@@ -47,7 +49,7 @@ export class Combat {
   private plan: Intent[] = [];
   private fx: Fx[] = [];
 
-  constructor(readonly grid: Grid, units: Unit[], props: Prop[] = []) {
+  constructor(readonly grid: Grid, units: Unit[], props: Prop[] = [], readonly mods: CombatMods = {}) {
     this.units = units.map((u) => ({ ...u, pos: { ...u.pos } }));
     this.props = props.map((p) => ({ ...p, pos: { ...p.pos } }));
     const seen: Pos[] = [];
@@ -157,7 +159,14 @@ export class Combat {
     if (u.acted) return fail(u.status?.dazed ? 'dazed' : 'already acted this turn');
     const err = this.checkAct(u, action, target);
     if (err) return fail(err);
+    const enemyAliveBefore = this.units.filter((x) => x.side === 'enemy' && x.hp > 0).length;
     runEffect(this, u, this.effectFor(u, action)!, target);
+    const kills = enemyAliveBefore - this.units.filter((x) => x.side === 'enemy' && x.hp > 0).length;
+    if (kills > 0 && this.mods.koHeal && u.hp > 0 && u.hp < u.maxHp) {
+      const gain = Math.min(u.maxHp - u.hp, this.mods.koHeal * kills);
+      u.hp += gain;
+      if (gain > 0) this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: `+${gain} HP` });
+    }
     if (SKILLS[action]) this.emit(u.id, 'skill_used', action);
     u.acted = true;
     return OK;
@@ -193,7 +202,7 @@ export class Combat {
     const actor = this.partyUnit(unitId);
     if (typeof actor === 'string' || actor.acted || this.checkAct(actor, action, target)) return null;
     const simGrid = new Grid(structuredClone(this.grid.tiles), structuredClone(this.grid.spawns));
-    const sim = new Combat(simGrid, structuredClone(this.units), structuredClone(this.props));
+    const sim = new Combat(simGrid, structuredClone(this.units), structuredClone(this.props), this.mods);
     const res = sim.act(unitId, action, target);
     if (!res.ok) return null;
     const fx = sim.takeFx();
@@ -378,6 +387,6 @@ export class Combat {
   }
 }
 
-export function createCombat(grid: Grid, units: Unit[], props: Prop[] = []): Combat {
-  return new Combat(grid, units, props);
+export function createCombat(grid: Grid, units: Unit[], props: Prop[] = [], mods: CombatMods = {}): Combat {
+  return new Combat(grid, units, props, mods);
 }

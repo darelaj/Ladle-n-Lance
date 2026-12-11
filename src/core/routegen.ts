@@ -58,14 +58,14 @@ export function generateAreaRoute(area: number, seed: number): RunNode[] {
   const spec = AREA_SPECS[area] ?? AREA_SPECS[0];
   const rng = makeRng(seed * 97 + area * 1009 + 13);
 
-  const stops: ('shop' | 'recruit' | 'treasure')[] = ['shop', 'recruit', 'treasure'];
+  const stops: ('shop' | 'recruit' | 'treasure' | 'event')[] = ['shop', 'recruit', 'treasure', 'event'];
   const col1Count = rng() < 0.55 ? 2 : 3;
   const col2Count = rng() < 0.45 ? 2 : 3;
   const col3Count = rng() < 0.5 ? 1 : 2;
   const col5Count = rng() < 0.55 ? 2 : 3;
   const col6Count = rng() < 0.45 ? 2 : 3;
 
-  // Shuffle stops so every area has all three kinds (shop, recruit, treasure) across col 2 & col 6.
+  // Shuffle stops so every area has all four kinds (shop, recruit, treasure, event) across col 2 & col 6.
   const firstStops = shuffle(stops, rng);
   const col2Kinds = firstStops.slice(0, col2Count);
   const missing = firstStops.slice(col2Count);

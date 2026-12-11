@@ -28,6 +28,10 @@ const step = (run: Run, goal?: number) => {
   else if (k === 'recruit') run.resolveRecruit(true);
   else if (k === 'shop') run.leaveShop();
   else if (k === 'treasure') run.openTreasure();
+  else if (k === 'event') {
+    const idx = Math.max(0, run.currentEvent()?.choices.findIndex((c) => !c.costCoins || run.coins >= c.costCoins) ?? 0);
+    run.resolveEvent(idx);
+  }
   else { expect(run.startCombat().ok).toBe(true); killEnemies(run); run.finishCombat('won'); }
 };
 /** Play forward until standing on a node of this kind, ready to act there. */

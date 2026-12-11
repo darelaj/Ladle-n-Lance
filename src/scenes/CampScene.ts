@@ -3,6 +3,7 @@ import { describeTrait } from '../data/traits';
 import { canEvolve, displayClassName, evolveClass, inheritSkill, learnSkill, unlockProgress } from '../core/classes';
 import { balance } from '../data/balance';
 import { CLASSES, SKILLS } from '../data/classes';
+import { RELICS } from '../data/relics';
 import { button, el, meter, mount, panel } from './dom';
 import { playMusic, playSfx } from './audio';
 import { classTreeView } from './tree';
@@ -58,7 +59,8 @@ export class CampScene extends Phaser.Scene {
             el('div', { class: 'hero-meta' },
               el('span', { class: 'pill area' }, `Area ${run.area + 1} / ${run.totalAreas}`),
               el('span', { class: 'pill' }, `Active party: ${active} of 4`),
-              el('span', { class: 'pill coins' }, `${run.coins} coins`))),
+              el('span', { class: 'pill coins' }, `${run.coins} coins`),
+              ...run.relics.map((id) => el('span', { class: 'pill points', title: RELICS[id]?.desc }, RELICS[id]?.name ?? id)))),
           button('Continue', () => {
             const r = run.leaveCamp();
             if (r.ok) {
@@ -85,7 +87,7 @@ export class CampScene extends Phaser.Scene {
             ...characterSheet(ch, run.bag(), {
               wear: (id) => act(() => err(run.takeGear(ch.id, id)))(),
               remove: (slot) => act(() => err(run.removeGear(ch.id, slot)))(),
-            })),
+            }, run.statOpts())),
           panel('', `Skill tree — ${ch.classPoints} class ${ch.classPoints === 1 ? 'point' : 'points'}`,
             el('div', { class: 'row' },
               ...Object.keys(CLASSES)

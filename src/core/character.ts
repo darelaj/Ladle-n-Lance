@@ -1,6 +1,7 @@
 import { CLASSES } from '../data/classes';
 import { balance } from '../data/balance';
 import { GEAR } from '../data/gear';
+import { RELICS } from '../data/relics';
 import { TRAITS } from '../data/traits';
 import { UNIVERSAL } from '../data/universal';
 import { activeSkills, defaultClassFor, startSkills } from './classes';
@@ -91,8 +92,26 @@ function add(s: Stats, m: StatMods = {}, times = 1) {
   s.reflect = s.reflect || !!m.reflect;
 }
 
-/** Everything that shapes a character in combat: attributes, upgrades, class, gear. */
-export function effectiveStats(ch: Character): Stats {
+export type StatOptions = { gearLevels?: Record<string, number>; relics?: string[] };
+
+/** Gear mods scaled by upgrade level (+1/+2): each positive numeric mod gets +level, or +2*level HP if reflect-only. */
+export function upgradedGearMods(gearId: string, level = 0): StatMods {
+  const base = GEAR[gearId]?.mods ?? {};
+  if (level <= 0) return base;
+  const out: StatMods = { ...base };
+  let boosted = false;
+  for (const key of ['maxHp', 'move', 'damage', 'shove', 'throwBonus', 'resist'] as const) {
+    if ((out[key] ?? 0) > 0) {
+      out[key] = (out[key] ?? 0) + level;
+      boosted = true;
+    }
+  }
+  if (!boosted) out.maxHp = (out.maxHp ?? 0) + level * 2;
+  return out;
+}
+
+/** Everything that shapes a character in combat: attributes, upgrades, class, gear, and run relics. */
+export function effectiveStats(ch: Character, opts: StatOptions = {}): Stats {
   const a = ch.attrs;
   const s: Stats = {
     maxHp: balance.baseHp + a.tubuh * balance.hpPerTubuh,
@@ -114,17 +133,18 @@ export function effectiveStats(ch: Character): Stats {
   }
   for (const id of Object.values(ch.gear)) {
     const g = GEAR[id];
-    add(s, g.mods);
+    add(s, upgradedGearMods(id, opts.gearLevels?.[id] ?? 0));
     if (g.fits === ch.classId) add(s, g.bonus);
   }
+  for (const rid of opts.relics ?? []) add(s, RELICS[rid]?.mods);
   s.maxHp = Math.max(1, s.maxHp);
   s.move = Math.max(1, s.move);
   return s;
 }
 
 /** A combat unit for this character, at full health, with its stats and usable skills. */
-export function toUnit(ch: Character, pos: Pos, side: Side = 'party'): Unit {
-  const s = effectiveStats(ch);
+export function toUnit(ch: Character, pos: Pos, side: Side = 'party', opts: StatOptions = {}): Unit {
+  const s = effectiveStats(ch, opts);
   return {
     id: ch.id, sprite: ch.sprite ?? ch.id, side, pos, hp: s.maxHp, maxHp: s.maxHp, moved: false, acted: false,
     skills: activeSkills(ch), move: s.move, damage: s.damage, shove: s.shove, throwBonus: s.throwBonus,

@@ -157,9 +157,9 @@ export function universalTreeView(ch: Character, spend: (nodeId: string) => void
   return [drawTree('universal', radialTree(upgrades), spots, hint, { hub }), hint];
 }
 
-export const NODE_LABEL: Record<RunNode['kind'], string> = { camp: 'Camp', combat: 'Fight', recruit: 'Recruit', shop: 'Shop', treasure: 'Treasure', boss: 'Boss' };
-const NODE_ICON: Record<RunNode['kind'], string> = { camp: ICON.tent, combat: ICON.attack, recruit: ICON.person, shop: ICON.bag, treasure: ICON.chest, boss: ICON.skull };
-const NODE_COLOR: Record<RunNode['kind'], string> = { camp: '#e8c14a', combat: '#ff6b5c', recruit: '#5fd47a', shop: '#55a8ff', treasure: '#ff9d42', boss: '#ff4d6d' };
+export const NODE_LABEL: Record<RunNode['kind'], string> = { camp: 'Camp', combat: 'Fight', recruit: 'Recruit', shop: 'Shop', treasure: 'Treasure', event: 'Event', boss: 'Boss' };
+const NODE_ICON: Record<RunNode['kind'], string> = { camp: ICON.tent, combat: ICON.attack, recruit: ICON.person, shop: ICON.bag, treasure: ICON.chest, event: ICON.star, boss: ICON.skull };
+const NODE_COLOR: Record<RunNode['kind'], string> = { camp: '#e8c14a', combat: '#ff6b5c', recruit: '#5fd47a', shop: '#55a8ff', treasure: '#ff9d42', event: '#c084fc', boss: '#ff4d6d' };
 
 /** What waits at a node, in one line. */
 export function describeNode(n: RunNode): string {
@@ -168,8 +168,9 @@ export function describeNode(n: RunNode): string {
     return gear ? `Camp: set your party and skills. New gear: ${gear}.` : 'Camp: set your party and skills.';
   }
   if (n.kind === 'recruit') return 'Recruit: someone may join the crew.';
-  if (n.kind === 'shop') return 'Shop: spend coins on gear, lessons and patching up.';
+  if (n.kind === 'shop') return 'Shop: spend coins on gear, lessons, upgrades and patching up.';
   if (n.kind === 'treasure') return `Treasure: ${balance.treasureCoins} coins and a piece of gear.`;
+  if (n.kind === 'event') return 'Event: a chance encounter with a choice to make.';
   const enc = ENCOUNTERS[n.encounter!];
   const reward = balance.coins[n.encounter!];
   return `${NODE_LABEL[n.kind]}: ${enc.enemies.join(', ')}${reward ? `. Reward ${reward} coins` : ''}.`;

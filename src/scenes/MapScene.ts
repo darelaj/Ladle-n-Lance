@@ -5,6 +5,7 @@ import type { Result } from '../core/types';
 import { balance } from '../data/balance';
 import { ENCOUNTERS } from '../data/encounters';
 import { GEAR } from '../data/gear';
+import { RELICS } from '../data/relics';
 import { THEMES } from '../data/themes';
 import { button, el, mount, panel } from './dom';
 import { playMusic, playSfx } from './audio';
@@ -30,7 +31,8 @@ export class MapScene extends Phaser.Scene {
           el('div', { class: 'hero-title' },
             el('div', { class: 'hero-meta' },
               el('span', { class: 'pill area' }, `Area ${run.area + 1} / ${run.totalAreas}`),
-              el('span', { class: 'pill coins' }, `${run.coins} coins`)),
+              el('span', { class: 'pill coins' }, `${run.coins} coins`),
+              ...run.relics.map((id) => el('span', { class: 'pill points', title: RELICS[id]?.desc }, RELICS[id]?.name ?? id))),
             el('h1', {}, THEMES[run.theme].name))),
         panel('', 'Route', ...runMapView(run, (i) => this.choose(i))),
         el('div', { class: 'cols' },
@@ -67,6 +69,7 @@ export class MapScene extends Phaser.Scene {
       }
     };
     const { gear, lesson, revive } = balance.shop;
+    const upgradeables = run.upgradeableGear();
     return panel('wide', 'Shop',
       el('p', { class: 'muted' }, `You have ${run.coins} coins. Gear goes into the bag; put it on at camp.`),
       el('div', { class: 'stack' },
@@ -74,6 +77,18 @@ export class MapScene extends Phaser.Scene {
         ...run.roster.map((c) => run.fallen.has(c.id)
           ? button(`Patch up ${c.name}: ${revive} coins`, buy(() => run.revive(c.id)))
           : button(`Lesson for ${c.name} (+1 class point): ${lesson} coins`, buy(() => run.buyLesson(c.id))))),
+      upgradeables.length
+        ? el('div', { class: 'stack mt-3 pt-2 border-t border-brass-dark/60' },
+            el('strong', { class: 'text-brass-bright text-sm' }, 'Forge — Upgrade Gear (max +2)'),
+            ...upgradeables.map((id) => {
+              const lvl = run.gearLevels[id] ?? 0;
+              const cost = run.upgradeCost(id)!;
+              return button(`Upgrade ${GEAR[id].name}${lvl > 0 ? ` +${lvl}` : ''} -> +${lvl + 1} (${cost} coins)`, buy(() => run.upgradeGear(id)), {
+                disabled: run.coins < cost,
+                title: describeGear(id, lvl + 1),
+              });
+            }))
+        : null,
       message,
       button('Leave shop', () => { run.leaveShop(); saveNow(); this.scene.restart(); }, { class: 'primary' }));
   }
@@ -86,12 +101,47 @@ export class MapScene extends Phaser.Scene {
       return panel('', status === 'won' ? 'Run over: victory!' : 'Run over: defeat',
         button('To title', () => this.scene.start('title'), { class: 'primary' }));
     }
+    if (run.relicChoices.length > 0) {
+      return panel('wide', 'Boss Victory — Choose 1 Relic',
+        el('p', { class: 'muted text-sm mb-2' }, 'Pick one permanent run Relic before continuing into the next area:'),
+        el('div', { class: 'stack' },
+          ...run.relicChoices.map((id) => {
+            const r = RELICS[id];
+            return button(`${r.name} — ${r.desc}`, () => {
+              playSfx('coin');
+              run.pickRelic(id);
+              session.notes.push(`Relic gained: ${r.name}`);
+              saveNow();
+              this.scene.restart();
+            }, { class: 'primary' });
+          })));
+    }
     if (run.options().length) {
       return panel('', 'Choose your way',
         el('div', { class: 'stack' }, ...run.options().map((i) => button(describeNode(run.nodes[i]), () => this.choose(i)))));
     }
     const node = run.current();
     if (node.kind === 'shop') return this.shop();
+    if (node.kind === 'event') {
+      const ev = run.currentEvent();
+      const message = el('p', { class: 'error' });
+      if (!ev) return panel('', 'Event', el('p', {}, 'The alley is quiet.'));
+      return panel('wide', ev.title,
+        el('p', { class: 'mb-2' }, ev.text),
+        el('div', { class: 'stack' },
+          ...ev.choices.map((c, idx) => button(`${c.label} — ${c.desc}`, () => {
+            const res = run.resolveEvent(idx);
+            if (res.ok) {
+              playSfx('coin');
+              if (res.note) session.notes.push(res.note);
+              saveNow();
+              this.scene.restart();
+            } else {
+              message.textContent = res.error;
+            }
+          }, { disabled: !!c.costCoins && run.coins < c.costCoins, class: idx === 0 ? 'primary' : '' }))),
+        message);
+    }
     if (node.kind === 'treasure') {
       return panel('', NODE_LABEL.treasure,
         el('p', {}, 'A chest nobody is watching.'),

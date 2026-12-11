@@ -1,5 +1,7 @@
 import { CLASSES, SKILLS } from '../data/classes';
+import { EVENTS } from '../data/events';
 import { GEAR } from '../data/gear';
+import { RELICS } from '../data/relics';
 import { UNIVERSAL } from '../data/universal';
 import { newMeta, SAVE_VERSION } from './meta';
 import type { Meta } from './meta';
@@ -119,6 +121,10 @@ function validRunSnapshot(x: unknown, roster: Character[]): x is RunSnapshot {
   if (!strings(x.fallen, inRoster) || !strings(x.lastWinners, inRoster)) return false;
   if (!numbers(x.wins, inRoster)) return false;
   if (!Array.isArray(x.discovered) || !x.discovered.every((d) => isObj(d) && typeof d.charId === 'string' && inRoster(d.charId) && typeof d.classId === 'string' && validClass(d.classId))) return false;
+  if (x.relics !== undefined && !strings(x.relics, (id) => !!RELICS[id])) return false;
+  if (x.relicChoices !== undefined && !strings(x.relicChoices, (id) => !!RELICS[id])) return false;
+  if (x.gearLevels !== undefined && !numbers(x.gearLevels, (id) => !!GEAR[id])) return false;
+  if (x.eventId !== undefined && x.eventId !== null && (typeof x.eventId !== 'string' || !EVENTS.some((e) => e.id === x.eventId))) return false;
   // Verify node index and ways fit the generated area route for this seed
   const probe = restoreRun(roster, { ...(x as RunSnapshot), index: 0, path: [0], ways: [] });
   const len = probe.nodes.length;

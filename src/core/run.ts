@@ -2,12 +2,15 @@ import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 import { ENCOUNTERS } from '../data/encounters';
 import { ENEMIES } from '../data/enemies';
+import { EVENTS } from '../data/events';
+import type { EventDef } from '../data/events';
 import { generateRecruit } from '../data/recruits';
+import { RELICS } from '../data/relics';
 import { THEMES } from '../data/themes';
 import type { ThemeId } from '../data/themes';
 import { GEAR } from '../data/gear';
 import { equip, toUnit } from './character';
-import type { GearSlot } from './character';
+import type { GearSlot, StatOptions } from './character';
 import type { Character } from './character';
 import { awardClassPoint, changeClass, defaultClassFor, recordEvent, recordSkillUse, startSkills } from './classes';
 import { createCombat } from './combat';
@@ -21,7 +24,7 @@ import { fail, OK } from './types';
 import type { Result, Unit } from './types';
 
 export type RunNode = {
-  kind: 'camp' | 'combat' | 'recruit' | 'shop' | 'treasure' | 'boss';
+  kind: 'camp' | 'combat' | 'recruit' | 'shop' | 'treasure' | 'event' | 'boss';
   /** Step of the way, for drawing the map. */
   col: number;
   /** Indexes of the nodes this one leads to; none at the end of the run. */
@@ -45,6 +48,10 @@ export type RunSnapshot = {
   wins: Record<string, number>;
   lastWinners: string[];
   discovered: { charId: string; classId: string }[];
+  relics?: string[];
+  relicChoices?: string[];
+  gearLevels?: Record<string, number>;
+  eventId?: string | null;
 };
 
 export const RUN_SNAPSHOT_VERSION = 1;
@@ -74,6 +81,10 @@ export class Run {
   lastWinners: string[] = [];
   /** Classes found during this run. */
   discovered: { charId: string; classId: string }[] = [];
+  relics: string[] = [];
+  relicChoices: string[] = [];
+  gearLevels: Record<string, number> = {};
+  eventId: string | null = null;
   combat: Combat | null = null;
   /** Set once `endRun` has paid out this run. */
   settled = false;
@@ -123,6 +134,12 @@ export class Run {
       if (!this.loot.includes(id)) this.loot.push(id);
     }
     this.stock = this.current().kind === 'shop' ? this.findable().slice(0, balance.shop.stock) : [];
+    if (this.current().kind === 'event') {
+      const rng = makeRng(this.seed * 41 + this.area * 101 + index);
+      this.eventId = EVENTS[Math.floor(rng() * EVENTS.length)].id;
+    } else {
+      this.eventId = null;
+    }
   }
 
   /** The current node is done with: walk on, move to the next area, or wait for a choice at a fork. */
@@ -260,14 +277,120 @@ export class Run {
     return OK;
   }
 
+  upgradeCost(gearId: string): number | null {
+    const lvl = this.gearLevels[gearId] ?? 0;
+    return lvl < balance.shop.upgrade.length ? balance.shop.upgrade[lvl] : null;
+  }
+
+  upgradeableGear(): string[] {
+    return [...new Set(this.loot)].filter((id) => this.upgradeCost(id) !== null);
+  }
+
+  upgradeGear(gearId: string): Result {
+    if (!this.at('shop') || !this.loot.includes(gearId)) return fail('cannot upgrade that here');
+    const cost = this.upgradeCost(gearId);
+    if (cost === null) return fail('already at max upgrade');
+    const r = this.pay(cost);
+    if (!r.ok) return r;
+    this.gearLevels[gearId] = (this.gearLevels[gearId] ?? 0) + 1;
+    return OK;
+  }
+
+  statOpts(): StatOptions {
+    return { gearLevels: this.gearLevels, relics: this.relics };
+  }
+
+  private coinBonus(base: number): number {
+    const mult = 1 + this.relics.reduce((sum, id) => sum + (RELICS[id]?.coinMult ?? 0), 0);
+    return Math.round(base * mult);
+  }
+
+  private grantRandomRelic(seedOffset: number): string | null {
+    const pool = Object.keys(RELICS).filter((id) => !this.relics.includes(id));
+    if (!pool.length) return null;
+    const rng = makeRng(this.seed * 73 + this.area * 211 + this.index + seedOffset);
+    const id = pool[Math.floor(rng() * pool.length)];
+    this.relics.push(id);
+    return id;
+  }
+
+  pickRelic(id: string): Result {
+    if (this.status() !== 'ongoing' || !this.relicChoices.includes(id)) return fail('relic not offered');
+    if (!this.relics.includes(id)) this.relics.push(id);
+    this.relicChoices = [];
+    return OK;
+  }
+
+  currentEvent(): EventDef | null {
+    if (!this.at('event') || !this.eventId) return null;
+    return EVENTS.find((e) => e.id === this.eventId) ?? EVENTS[0];
+  }
+
+  resolveEvent(choiceIndex: number): Result & { note?: string } {
+    const ev = this.currentEvent();
+    const choice = ev?.choices[choiceIndex];
+    if (!ev || !choice) return fail('no event choice available');
+    if (choice.costCoins) {
+      const r = this.pay(choice.costCoins);
+      if (!r.ok) return r;
+    }
+    const notes: string[] = [];
+    if (choice.coins) {
+      this.coins += choice.coins;
+      notes.push(`+${choice.coins} coins`);
+    }
+    if (choice.relic) {
+      const rid = this.grantRandomRelic(choiceIndex + 1);
+      if (rid) notes.push(`Relic: ${RELICS[rid].name}`);
+      else { this.coins += 25; notes.push('+25 coins'); }
+    }
+    if (choice.classPoints) {
+      for (const ch of this.roster) if (!this.fallen.has(ch.id)) ch.classPoints += choice.classPoints;
+      notes.push(`+${choice.classPoints} class point`);
+    }
+    if (choice.upgradeGear) {
+      const gid = this.upgradeableGear()[0];
+      if (gid) {
+        this.gearLevels[gid] = (this.gearLevels[gid] ?? 0) + 1;
+        notes.push(`${GEAR[gid].name} +${this.gearLevels[gid]}`);
+      } else {
+        this.coins += 15;
+        notes.push('+15 coins');
+      }
+    }
+    if (choice.revive) {
+      if (this.fallen.size > 0) {
+        this.fallen.clear();
+        notes.push('Revived fallen crew');
+      } else {
+        this.coins += 10;
+        notes.push('+10 coins');
+      }
+    }
+    if (choice.gear) {
+      const gid = this.findable()[0];
+      if (gid) {
+        this.loot.push(gid);
+        notes.push(`Found ${GEAR[gid].name}`);
+      } else {
+        this.coins += 15;
+        notes.push('+15 coins');
+      }
+    }
+    this.eventId = null;
+    this.advance();
+    return { ok: true, note: `${ev.title}: ${notes.join(', ') || 'Done.'}` };
+  }
+
   /** Take what is in the chest and walk on. Null when there is no chest here. */
   openTreasure(): { coins: number; gear?: string } | null {
     if (!this.at('treasure')) return null;
     const gear = this.findable()[0];
     if (gear) this.loot.push(gear);
-    this.coins += balance.treasureCoins;
+    const coins = this.coinBonus(balance.treasureCoins);
+    this.coins += coins;
     this.advance();
-    return { coins: balance.treasureCoins, gear };
+    return { coins, gear };
   }
 
   /** Preview the randomized recruit waiting at this node, or null if not at a recruit node. */
@@ -300,15 +423,20 @@ export class Run {
     const party = this.activeIds.filter((id) => !this.fallen.has(id)).map((id) => this.roster.find((c) => c.id === id)!);
     if (party.length === 0) return fail('nobody in the party can fight');
     if (party.length > grid.spawns.party.length) return fail('map has too few party spawns');
+    const opts = this.statOpts();
     const units: Unit[] = [
-      ...party.map((ch, i) => toUnit(ch, { ...grid.spawns.party[i] })),
+      ...party.map((ch, i) => toUnit(ch, { ...grid.spawns.party[i] }, 'party', opts)),
       ...enc.enemies.map((type, i): Unit => {
         const d = ENEMIES[type];
         return { id: `${type}${i + 1}`, side: 'enemy', pos: { ...grid.spawns.enemy[i] }, hp: d.hp, maxHp: d.hp, moved: false, acted: false, move: d.move, damage: d.damage, range: d.range, inflicts: d.inflicts, resist: d.resist };
       }),
     ];
     const props = map.props.map((p, i) => ({ id: `prop${i}`, kind: p.kind, pos: { x: p.x, y: p.y } }));
-    this.combat = createCombat(grid, units, props);
+    const combatMods = {
+      wallSlamBonus: this.relics.reduce((sum, id) => sum + (RELICS[id]?.wallSlamBonus ?? 0), 0),
+      koHeal: this.relics.reduce((sum, id) => sum + (RELICS[id]?.koHeal ?? 0), 0),
+    };
+    this.combat = createCombat(grid, units, props, combatMods);
     if (enc.tideIn) {
       // Two free floor tiles, as close to the middle column as chance allows.
       const mid = Math.floor(enc.size / 2);
@@ -343,11 +471,24 @@ export class Run {
       return;
     }
     this.lastWinners = members.filter(({ unit }) => unit.hp > 0).map(({ ch }) => ch.id);
+    const extraPts = this.relics.reduce((sum, id) => sum + (RELICS[id]?.extraClassPoints ?? 0), 0);
     for (const id of this.lastWinners) {
-      awardClassPoint(this.roster.find((x) => x.id === id)!);
+      const winner = this.roster.find((x) => x.id === id)!;
+      awardClassPoint(winner);
+      winner.classPoints += extraPts;
       this.wins[id] = (this.wins[id] ?? 0) + 1;
     }
-    this.coins += balance.coins[this.current().encounter!] ?? 0;
+    const wasBoss = this.current().kind === 'boss';
+    this.coins += this.coinBonus(balance.coins[this.current().encounter!] ?? 0);
+    if (wasBoss && this.area + 1 < this.areas.length) {
+      const pool = Object.keys(RELICS).filter((id) => !this.relics.includes(id));
+      const rng = makeRng(this.seed * 89 + this.area * 307 + this.relics.length);
+      const picked: string[] = [];
+      while (picked.length < 3 && pool.length) {
+        picked.push(...pool.splice(Math.floor(rng() * pool.length), 1));
+      }
+      this.relicChoices = picked;
+    }
     this.advance();
   }
 
@@ -369,6 +510,10 @@ export class Run {
       wins: { ...this.wins },
       lastWinners: [...this.lastWinners],
       discovered: this.discovered.map((d) => ({ ...d })),
+      relics: [...this.relics],
+      relicChoices: [...this.relicChoices],
+      gearLevels: { ...this.gearLevels },
+      eventId: this.eventId,
     };
   }
 
@@ -387,6 +532,10 @@ export class Run {
     this.wins = { ...snap.wins };
     this.lastWinners = [...snap.lastWinners];
     this.discovered = snap.discovered.map((d) => ({ ...d }));
+    this.relics = [...(snap.relics ?? [])];
+    this.relicChoices = [...(snap.relicChoices ?? [])];
+    this.gearLevels = { ...(snap.gearLevels ?? {}) };
+    this.eventId = snap.eventId ?? null;
     this.combat = null;
     this.lost = false;
     this.settled = false;

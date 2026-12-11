@@ -32,7 +32,7 @@ function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number)
       break;
     }
     if (c.grid.tiles[next.y][next.x].kind === 'wall') {
-      slam = balance.wallSlamDamage;
+      slam = balance.wallSlamDamage + (c.mods.wallSlamBonus ?? 0);
       break;
     }
     if (!c.isFree(next)) break;

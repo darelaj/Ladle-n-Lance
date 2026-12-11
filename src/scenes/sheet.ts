@@ -1,7 +1,7 @@
 // The character sheet at camp: attributes, worn gear around the figure, and the bag.
 import { displayClassName } from '../core/classes';
-import { effectiveStats } from '../core/character';
-import type { Character, GearSlot } from '../core/character';
+import { effectiveStats, upgradedGearMods } from '../core/character';
+import type { Character, GearSlot, StatOptions } from '../core/character';
 import type { StatMods } from '../core/types';
 import { GEAR } from '../data/gear';
 import { el, panel } from './dom';
@@ -16,10 +16,11 @@ const MOD_LABEL: Record<string, string> = { maxHp: 'HP', move: 'Move', damage: '
 const mods = (m: StatMods = {}) =>
   Object.entries(m).map(([k, v]) => (k === 'reflect' ? 'Reflects' : `${MOD_LABEL[k] ?? k} ${(v as number) > 0 ? '+' : ''}${v}`)).join(', ');
 
-/** "Cleaver (tool): Damage +1. As Butcher: Damage +1". */
-export function describeGear(id: string) {
+/** "Cleaver +1 (tool): Damage +2. As Butcher: Damage +1". */
+export function describeGear(id: string, level = 0) {
   const g = GEAR[id];
-  return `${g.name} (${g.slot}): ${mods(g.mods)}${g.fits ? `. As ${className(g.fits)}: ${mods(g.bonus)}` : ''}`;
+  const label = level > 0 ? `${g.name} +${level}` : g.name;
+  return `${label} (${g.slot}): ${mods(upgradedGearMods(id, level))}${g.fits ? `. As ${className(g.fits)}: ${mods(g.bonus)}` : ''}`;
 }
 
 export function picture(url: string, cls: string, alt: string) {
@@ -32,7 +33,7 @@ export function picture(url: string, cls: string, alt: string) {
 
 type Actions = { wear: (gearId: string) => void; remove: (slot: GearSlot) => void };
 
-export function characterSheet(ch: Character, bag: string[], actions: Actions): HTMLElement[] {
+export function characterSheet(ch: Character, bag: string[], actions: Actions, opts: StatOptions = {}): HTMLElement[] {
   const hint = el('p', { class: 'muted hint' }, 'Click or drag an item to wear it.');
   /** What is being dragged: 'bag:<gear>' or 'slot:<slot>'. */
   const draggable = (node: HTMLElement, data: string) => {
@@ -48,8 +49,10 @@ export function characterSheet(ch: Character, bag: string[], actions: Actions): 
   };
 
   const item = (id: string, data: string, onClick: () => void) => {
-    const node = el('button', { class: 'cell filled', title: describeGear(id), onClick }, picture(ICONS[`../../assets/gear/${id}.png`], 'icon', GEAR[id].name));
-    node.addEventListener('mouseenter', () => { hint.textContent = describeGear(id); });
+    const lvl = opts.gearLevels?.[id] ?? 0;
+    const tip = describeGear(id, lvl);
+    const node = el('button', { class: 'cell filled', title: tip, onClick }, picture(ICONS[`../../assets/gear/${id}.png`], 'icon', GEAR[id].name));
+    node.addEventListener('mouseenter', () => { hint.textContent = tip; });
     draggable(node, data);
     return node;
   };
@@ -74,7 +77,7 @@ export function characterSheet(ch: Character, bag: string[], actions: Actions): 
     if (from === 'slot') actions.remove(slot as GearSlot);
   });
 
-  const s = effectiveStats(ch);
+  const s = effectiveStats(ch, opts);
   const rows = (pairs: [string, string | number][]) => el('dl', { class: 'stats' }, ...pairs.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, String(v))]));
 
   return [

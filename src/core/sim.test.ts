@@ -69,10 +69,13 @@ export function playRun(seed: number, policy: Policy = 'random') {
   for (let guard = 0; guard < 180 && run.status() === 'ongoing' && !error && !stalled; guard++) {
     const node = run.current();
     const options = run.options();
-    if (options.length) {
+    if (run.relicChoices.length) {
+      run.pickRelic(run.relicChoices[Math.floor(r() * run.relicChoices.length)]);
+    } else if (options.length) {
       run.choose(options[Math.floor(r() * options.length)]);
     } else if (node.kind === 'shop') {
       for (const id of [...run.stock]) if (r() < 0.5) run.buyGear(id);
+      for (const id of run.upgradeableGear()) if (r() < 0.5) run.upgradeGear(id);
       for (const ch of run.roster) {
         run.revive(ch.id);
         if (r() < 0.5) run.buyLesson(ch.id);
@@ -80,6 +83,10 @@ export function playRun(seed: number, policy: Policy = 'random') {
       run.leaveShop();
     } else if (node.kind === 'treasure') {
       run.openTreasure();
+    } else if (node.kind === 'event') {
+      const ev = run.currentEvent();
+      const idx = ev ? ev.choices.findIndex((c) => !c.costCoins || run.coins >= c.costCoins) : 0;
+      run.resolveEvent(Math.max(0, idx));
     } else if (node.kind === 'camp') {
       if (policy === 'greedy') {
         const alive = run.roster.filter((c) => !run.fallen.has(c.id)).slice(0, MAX_PARTY).map((c) => c.id);
