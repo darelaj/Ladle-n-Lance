@@ -22,7 +22,7 @@ const STEP_MS = 160;
 /** Art is shared by every enemy of a kind: 'rat2' uses 'rat'. */
 const artOf = (u: Unit) => u.id.replace(/\d+$/, '');
 
-type Part = 'turn' | 'zoom' | 'info' | 'unit' | 'actions' | 'toast' | 'result';
+type Part = 'turn' | 'zoom' | 'info' | 'unit' | 'actions' | 'menu' | 'toast' | 'result';
 
 export class CombatScene extends Phaser.Scene {
   private combat!: Combat;
@@ -82,7 +82,7 @@ export class CombatScene extends Phaser.Scene {
     this.gfx = this.add.graphics().setDepth(TOP);
 
     const hud = mount(this, 'hud');
-    const names: Part[] = ['turn', 'zoom', 'info', 'unit', 'actions', 'toast', 'result'];
+    const names: Part[] = ['turn', 'zoom', 'info', 'unit', 'actions', 'menu', 'toast', 'result'];
     this.parts = Object.fromEntries(names.map((n) => [n, el('div', { class: 'empty' })])) as Record<Part, HTMLElement>;
     hud.append(...Object.values(this.parts));
     this.show('zoom', el('div', { class: 'zoom' }, button('Zoom out', () => this.zoom(-1)), button('Zoom in', () => this.zoom(1))));
@@ -420,6 +420,47 @@ export class CombatScene extends Phaser.Scene {
       ground));
   }
 
+  /** The selected unit's actions, in a small window beside it. While aiming it shrinks so it hides no targets. */
+  private renderMenu(sel: Unit | undefined) {
+    const c = this.combat;
+    if (!sel || sel.acted || this.deploying || this.walking || this.carry || c.outcome() !== 'ongoing') return this.show('menu', null);
+    // only what would hit something from here
+    const usable = (ids: string[]) => ids.filter((id) => c.actTargets(sel.id, id).length);
+    const action = (id: string) => button(this.actionName(id), () => this.chooseMode(id));
+    const basic = usable(BASE.map(([id]) => id));
+    const skills = usable(sel.skills ?? []);
+    this.show('menu', this.mode === 'move'
+      ? panel('menu', null,
+          ...basic.map(action),
+          skills.length ? el('div', { class: basic.length ? 'skills' : 'skills first' }, ...skills.map(action)) : null,
+          basic.length || skills.length ? null : el('p', { class: 'muted' }, 'Nothing in reach'))
+      : panel('menu', null,
+          el('p', { class: 'muted' }, `${this.actionName(this.mode)}: pick a target`),
+          button('Cancel', () => this.chooseMode(this.mode), { class: 'active' })));
+    this.placeMenu();
+  }
+
+  /** Keep the menu beside its unit while the map pans and zooms. */
+  private placeMenu() {
+    const menu = this.parts.menu;
+    const sel = this.selected ? this.combat.order().find((u) => u.id === this.selected) : undefined;
+    if (!sel || menu.className === 'empty') return;
+    const cam = this.cameras.main;
+    const at = this.center(sel.pos);
+    const x = (at.x - cam.scrollX - cam.width / 2) * cam.zoom + cam.width / 2;
+    const y = (at.y - cam.scrollY - cam.height / 2) * cam.zoom + cam.height / 2;
+    // a tile and a half away, on the other side when there is no room on the right
+    const gap = 48 * cam.zoom;
+    const left = x + gap + menu.offsetWidth > cam.width - 8 ? x - gap - menu.offsetWidth : x + gap;
+    const top = Math.max(8, Math.min(cam.height - menu.offsetHeight - 8, y - 20 * cam.zoom - menu.offsetHeight / 2));
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.top = `${Math.round(top)}px`;
+  }
+
+  update() {
+    if (this.parts) this.placeMenu();
+  }
+
   private renderHud() {
     const c = this.combat;
     const sel = this.selected ? c.order().find((u) => u.id === this.selected) : undefined;
@@ -435,13 +476,10 @@ export class CombatScene extends Phaser.Scene {
           this.deploying ? null : el('p', {}, `Move ${sel.moved ? 'used' : 'ready'}, action ${sel.acted ? 'used' : 'ready'}`))
       : null);
 
-    const action = (id: string, label: string) => button(label, () => this.chooseMode(id), { class: this.mode === id ? 'active' : '', disabled: !sel || sel.acted });
-    this.show('actions', this.deploying
-      ? panel('actions', null, button('Begin battle', () => this.beginBattle(), { class: 'primary end' }))
-      : panel('actions', null,
-      el('div', { class: 'grid2' }, ...BASE.map(([id, label]) => action(id, label))),
-      sel?.skills?.length ? el('div', { class: 'skills' }, ...sel.skills.map((id) => action(id, SKILLS[id].name))) : null,
-      button('End turn', () => this.endTurn(), { class: 'primary end' })));
+    this.show('actions', panel('actions', null, this.deploying
+      ? button('Begin battle', () => this.beginBattle(), { class: 'primary end' })
+      : button('End turn', () => this.endTurn(), { class: 'primary end' })));
+    this.renderMenu(sel);
 
     this.show('toast', this.message ? panel('toast', null, el('p', {}, this.message)) : null);
 

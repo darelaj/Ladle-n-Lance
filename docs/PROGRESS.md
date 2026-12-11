@@ -35,6 +35,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 12 | Balok medan | [x] | `art/terrain.py` + `scenes/tiles.ts`: atlas `assets/tiles/<suasana>.png` menggantikan balok gambar sementara. Prompt di `docs/ART.md`. Jumlah variasi bebas: lembar tambahan `<suasana>-2|-floor|-water|-slick|-dirty|-well` (maks 64 variasi per suasana). Asumsi: "lebih banyak block" = lebih banyak variasi gambar, bukan jenis petak baru. Keempat suasana sudah punya atlas (skylight rooftops dilewati). Tong dan ember: `assets/props/*.png` 32x32 (PixelLab pixen). Img2img PixelLab pada balok medan membuatnya datar, jangan dipakai untuk balok. Saldo PixelLab trial sisa 2,75. |
 | 13 | Bar HP dan seret-lepas | [x] | Bar HP di atas tiap unit (`hpBarWidth` di iso.ts). Unit party yang belum bergerak bisa diseret ke petak biru; menyeret dari tempat lain tetap menggeser peta. Klik-lalu-klik tetap jalan (dengan animasi jalan; seret-lepas langsung menaruh). |
 | 14 | Fase menata posisi awal | [x] | `Combat.canDeploy/deployZone/deploy` (petak terbuka berjarak <= `balance.deployRange` dari spawn party; menaruh di atas kawan = tukar; niat musuh ikut berubah). Scene mulai dalam mode 'Set up' sampai tombol Begin battle. Bot simulasi tidak memakai penataan ini. |
+| 15 | Menu aksi di samping karakter | [x] | `renderMenu/placeMenu` di CombatScene: hanya aksi/skill yang punya target dari posisi sekarang (kosong = 'Nothing in reach'); saat membidik menyusut jadi tombol Cancel. Panel kanan bawah tinggal End turn / Begin battle. |
 
 ## Asumsi dan pertanyaan terbuka
 

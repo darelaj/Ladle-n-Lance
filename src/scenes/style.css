@@ -89,9 +89,12 @@ p { margin: 0; }
 .info { top: 60px; right: 12px; width: 220px; }
 .unit { bottom: 12px; left: 12px; width: 240px; }
 .actions { bottom: 12px; right: 12px; width: 240px; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.skills { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 2px solid var(--brass-dark); }
-.actions .end { width: 100%; margin-top: 10px; }
+.menu { width: 124px; display: flex; flex-direction: column; gap: 4px; padding: 6px; }
+.menu .btn { padding: 2px 6px; min-height: 0; margin: 0; }
+.menu .skills.first { margin: 0; padding: 0; border: 0; }
+.menu p { margin: 0; text-align: center; }
+.skills { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding-top: 6px; border-top: 2px solid var(--brass-dark); }
+.actions .end { width: 100%; }
 .toast { bottom: 16px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
 .result { inset: 0; display: flex; align-items: center; justify-content: center; background: rgb(0 0 0 / 55%); pointer-events: auto; }
 .result .window { text-align: center; padding: 28px 48px; }
