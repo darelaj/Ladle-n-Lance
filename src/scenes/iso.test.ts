@@ -69,21 +69,34 @@ describe('sprites on the board', () => {
 });
 
 describe('block art atlas', () => {
-  // 8 columns (floor x4, water, slick, dirty, well), one row per height
-  test('a kind and height pick a frame', () => {
-    expect(blockFrame('water', { x: 0, y: 0 }, 0)).toBe(4);
-    expect(blockFrame('well', { x: 0, y: 0 }, 2)).toBe(23);
-    expect(blockFrame('dirty', { x: 5, y: 3 }, 9)).toBe(30); // no art above height 3
+  // columns in this order, as many of each as the theme's sheets give; one row per height
+  const counts = { floor: 6, detail: 3, water: 2, slick: 1, dirty: 9, well: 1 };
+  const total = 22;
+  const places = Array.from({ length: 400 }, (_, i) => ({ x: i % 20, y: Math.floor(i / 20) }));
+  const used = (kind: 'floor' | 'water' | 'slick' | 'dirty' | 'well') => [...new Set(places.map((p) => blockFrame(kind, p, 0, counts)!))].sort((a, b) => a - b);
+  const range = (from: number, n: number) => Array.from({ length: n }, (_, i) => from + i);
+
+  test('every variant of a kind turns up, and only its own', () => {
+    expect(used('floor')).toEqual(range(0, 9)); // plain and detailed floors
+    expect(used('water')).toEqual(range(9, 2));
+    expect(used('slick')).toEqual([11]);
+    expect(used('dirty')).toEqual(range(12, 9));
+    expect(used('well')).toEqual([21]);
+  });
+  test('height picks the row, and there is no art above height 3', () => {
+    expect(blockFrame('well', { x: 0, y: 0 }, 2, counts)).toBe(2 * total + 21);
+    expect(blockFrame('well', { x: 0, y: 0 }, 9, counts)).toBe(3 * total + 21);
   });
   test('void has no block', () => {
-    expect(blockFrame('void', { x: 0, y: 0 }, 0)).toBeNull();
+    expect(blockFrame('void', { x: 0, y: 0 }, 0, counts)).toBeNull();
   });
-  test('floor tiles vary by place, the same every time, with the detailed one rare', () => {
-    const frames = Array.from({ length: 144 }, (_, i) => blockFrame('floor', { x: i % 12, y: Math.floor(i / 12) }, 0)!);
-    const count = (f: number) => frames.filter((n) => n === f).length;
-    expect(frames.every((f) => f >= 0 && f <= 3)).toBe(true);
-    expect([0, 1, 2, 3].every((f) => count(f) > 0)).toBe(true);
-    expect(count(3)).toBeLessThan(count(0));
-    expect(blockFrame('floor', { x: 4, y: 7 }, 0)).toBe(blockFrame('floor', { x: 4, y: 7 }, 0));
+  test('a place keeps its variant, and detailed floors are the minority', () => {
+    const detailed = places.filter((p) => blockFrame('floor', p, 0, counts)! >= 6).length;
+    expect(detailed).toBeGreaterThan(0);
+    expect(detailed).toBeLessThan(places.length / 4);
+    expect(blockFrame('floor', { x: 4, y: 7 }, 0, counts)).toBe(blockFrame('floor', { x: 4, y: 7 }, 0, counts));
+  });
+  test('a theme without detailed floors uses the plain ones', () => {
+    expect(places.every((p) => blockFrame('floor', p, 0, { ...counts, detail: 0 })! < 6)).toBe(true);
   });
 });

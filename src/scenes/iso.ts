@@ -15,16 +15,26 @@ export const isoCenter = (p: Pos, height: number, origin: Point): Point => ({
 /** Draw order: tiles nearer the viewer are on top. Layers: 0 block, 1 highlight, 2 unit or prop. */
 export const depthOf = (p: Pos, layer: number) => (p.x + p.y) * 10 + layer;
 
-/** Columns of a block atlas after the four floor variants. */
-const BLOCK_COLUMN = { water: 4, slick: 5, dirty: 6, well: 7 };
-/** Which floor variant a place gets; 3 has a detail on it, so it turns up least. */
-const FLOOR_MIX = [0, 1, 2, 0, 1, 2, 0, 3];
+/** How many variants a theme's block atlas holds, in column order. `detail` is floor with something on it. */
+export type BlockCounts = { floor: number; detail: number; water: number; slick: number; dirty: number; well: number };
+const COLUMNS = ['floor', 'detail', 'water', 'slick', 'dirty', 'well'] as const;
 
-/** Frame in a theme's block atlas (8 columns, one row per height 0-3), or null for void. */
-export function blockFrame(kind: TileKind, p: Pos, height: number): number | null {
+/** A well scattered number for a place, always the same. */
+function placeHash({ x, y }: Pos) {
+  let h = Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/** Frame in a theme's block atlas (one row per height 0-3), or null for void. */
+export function blockFrame(kind: TileKind, p: Pos, height: number, counts: BlockCounts): number | null {
   if (kind === 'void') return null;
-  const column = kind === 'floor' ? FLOOR_MIX[(p.x * 7 + p.y * 13 + p.x * p.y * 5) % FLOOR_MIX.length] : BLOCK_COLUMN[kind];
-  return Math.min(height, 3) * 8 + column;
+  const h = placeHash(p);
+  // about one floor in eight carries a detail
+  const group = kind === 'floor' && counts.detail && h % 8 === 0 ? 'detail' : kind;
+  const first = COLUMNS.slice(0, COLUMNS.indexOf(group)).reduce((n, k) => n + counts[k], 0);
+  const total = COLUMNS.reduce((n, k) => n + counts[k], 0);
+  return Math.min(height, 3) * total + first + ((h >>> 3) % counts[group]);
 }
 
 /** The box the map covers, heights included, when drawn from origin (0, 0). */

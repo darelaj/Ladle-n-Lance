@@ -1,20 +1,46 @@
-"""Cut a Gemini terrain sheet (painted over assets/source/terrain/template.png) into a block atlas.
+"""Cut a theme's Gemini terrain sheets (painted over assets/source/terrain/template.png) into one atlas.
 
 Usage, from the repo root: python art/terrain.py alley
-Writes assets/tiles/<theme>.png: 8 columns (floor x4, water, slick, dirty, well) by 4 rows
-(height 0-3), each frame 64x84 with the top face's centre at (32, 16).
+
+Takes every sheet of the theme in assets/source/terrain/, any number of them:
+  <theme>.webp                      the base: floor x3, floor with a detail, water, slick, dirty, well
+  <theme>-2.webp, <theme>-3.webp    more sheets laid out like the base
+  <theme>-floor.webp (-floor-2 ...) 4 plain floors, then 4 floors with a detail
+  <theme>-water.webp, -slick, -dirty, -well (-dirty-2 ...)   8 variants of that kind
+Side walls always come from the base's first block, so only top faces differ between sheets.
+
+Writes assets/tiles/<theme>.png (one column per variant, 4 rows for heights 0-3, frames 64x84,
+top face centred at (32, 16)) and <theme>.json with the number of variants of each kind.
 """
+import json
+import re
 import sys
+from pathlib import Path
 from PIL import Image
 
 K = 4                         # sheet pixels per art pixel, as in the template
 STEP, BASE, LEVELS = 14, 10, 4  # as ISO in src/scenes/iso.ts
 W, H = 64, 32 + 3 * STEP + BASE
-KEY = (255, 0, 255)
+KINDS = ["floor", "detail", "water", "slick", "dirty", "well"]
+MIXED = ["floor", "floor", "floor", "detail", "water", "slick", "dirty", "well"]
+FLOORS = ["floor"] * 4 + ["detail"] * 4
+SOURCE = Path("assets/source/terrain")
 
 theme = sys.argv[1]
-sheet = Image.open(f"assets/source/terrain/{theme}.webp").convert("RGB")
-assert sheet.size == (1344, 756), f"sheet is {sheet.size}, the template is 1344x756"
+base = SOURCE / f"{theme}.webp"
+if not base.exists():
+    sys.exit(f"No base sheet for '{theme}': save it as {base.as_posix()}")
+
+
+def layout(path):
+    """The kind of each of a sheet's 8 blocks, from its file name."""
+    suffix = path.stem[len(theme):]
+    if re.fullmatch(r"(-\d+)?", suffix):
+        return MIXED
+    named = re.fullmatch(r"-(floor|water|slick|dirty|well)(-\d+)?", suffix)
+    if not named:
+        sys.exit(f"Do not know what {path.name} holds; see the names at the top of art/terrain.py")
+    return FLOORS if named[1] == "floor" else [named[1]] * 8
 
 
 def top_edge(x):
@@ -27,7 +53,7 @@ def is_key(p):
     return p[0] > p[1] + 45 and p[2] > p[1] + 45
 
 
-def block(n):
+def block(sheet, n):
     """One painted block, full height, back at one pixel per art pixel."""
     x0, y0 = 168 + 336 * (n % 4) - W * K // 2, 24 + 372 * (n // 4)
     out = Image.new("RGB", (W, H))
@@ -53,14 +79,36 @@ def block(n):
     return out
 
 
-blocks = [block(n) for n in range(8)]
-strip = Image.new("RGB", (W * 8, H))
+found = {kind: [] for kind in KINDS}
+others = sorted(q for q in SOURCE.glob(f"{theme}-*") if q.suffix in (".webp", ".png"))
+for path in [base, *others]:
+    kinds = layout(path)
+    sheet = Image.open(path).convert("RGB")
+    if sheet.size != (1344, 756):
+        sys.exit(f"{path.name} is {sheet.size}, the template is 1344x756")
+    for n, kind in enumerate(kinds):
+        found[kind].append(block(sheet, n))
+
+# one wall for the whole theme: put each top face on the base's first block
+wall = found["floor"][0]
+blocks = []
+for kind in KINDS:
+    for painted in found[kind]:
+        b = wall.copy()
+        for x in range(W):
+            for y in range(top_edge(x), 31 - top_edge(x) + 1):
+                b.putpixel((x, y), painted.getpixel((x, y)))
+        blocks.append(b)
+
+total = len(blocks)
+assert total <= 64, f"{total} variants make the atlas wider than 4096 pixels"
+strip = Image.new("RGB", (W * total, H))
 for n, b in enumerate(blocks):
     strip.paste(b, (W * n, 0))
-strip = strip.quantize(64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+strip = strip.quantize(96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
 
-atlas = Image.new("RGBA", (W * 8, H * LEVELS))
-for n in range(8):
+atlas = Image.new("RGBA", (W * total, H * LEVELS))
+for n in range(total):
     for h in range(LEVELS):
         depth = h * STEP + BASE
         for x in range(W):
@@ -74,3 +122,6 @@ for n in range(8):
                     f = 0.55  # one line per level, so heights can be counted
                 atlas.putpixel((W * n + x, H * h + y), (min(255, int(r * f)), min(255, int(g * f)), min(255, int(bl * f)), 255))
 atlas.save(f"assets/tiles/{theme}.png")
+counts = {kind: len(found[kind]) for kind in KINDS}
+Path(f"assets/tiles/{theme}.json").write_text(json.dumps(counts) + "\n")
+print(theme, counts)

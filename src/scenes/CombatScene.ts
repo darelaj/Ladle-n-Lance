@@ -11,7 +11,7 @@ import { dashedDiamond, diamond, drawBlock, drawGhost, drawProp, drawUnit } from
 import { arrow, className, COLOR } from './ui';
 import { finishCombat, session } from './session';
 import { hasSprite, loadSprites, playWalk, standingSprite, walkingSprite } from './sprites';
-import { blockImage, hasTiles, loadTiles } from './tiles';
+import { blockCounts, blockImage, loadTiles } from './tiles';
 
 const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well']];
 /** Above every tile: highlight outlines, arrows and labels stay readable behind tall blocks. */
@@ -244,7 +244,7 @@ export class CombatScene extends Phaser.Scene {
     this.dynamic = [];
     const theme = session.run.theme;
     const floor = THEMES[theme].color;
-    const art = hasTiles(this, theme);
+    const counts = blockCounts(theme);
     const layer = (p: Pos, n: number) => {
       const o = this.add.graphics().setDepth(depthOf(p, n));
       this.dynamic.push(o);
@@ -259,7 +259,7 @@ export class CombatScene extends Phaser.Scene {
       row.forEach((t, x) => {
         if (t.kind === 'void') return;
         const p = { x, y };
-        if (art) this.dynamic.push(blockImage(this, theme, blockFrame(t.kind, p, t.height)!, this.center(p)).setDepth(depthOf(p, 0)));
+        if (counts) this.dynamic.push(blockImage(this, theme, blockFrame(t.kind, p, t.height, counts)!, this.center(p)).setDepth(depthOf(p, 0)));
         else drawBlock(layer(p, 0), this.center(p), t.kind, t.kind === 'floor' ? floor : COLOR[t.kind], t.height);
       }),
     );

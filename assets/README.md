@@ -10,8 +10,8 @@ Semua gambar (dan nanti suara) yang dipakai game disimpan di sini. Game memuatny
 | `sprites/<nama>/rotations/*.png` | 8 arah, kanvas 64x64 transparan, kaki di tepi bawah. 7 kru dan 4 musuh | Lembar di atas, dikembalikan ke pixel asli (pitch 5,26; tikus 10,5, ditengahkan pada badannya; 48 warna) |
 | `sprites/sally/walk/*.png` | Jalan 6 frame (strip 480x80), serong tenggara dan timur laut | PixelLab, karakter `4e6a2681-4734-40b7-aeec-91707fa74f3e` (dari rotasi di atas), template `walking-6-frames` |
 | `sprites/{bob,daisy,jack,rita,tom,mia}/walk/*.png` | Jalan 6 frame (strip 480x80), tenggara dan timur laut | PixelLab dari rotasi masing-masing: bob `ede3c382-e019-490b-a120-0200074efef8`, daisy `b6517aff-6960-4f01-b571-278251c77675`, jack `71340f98-ff4f-496c-9355-ad685e0734c2`, rita `5f97ec07-a8fc-4fdd-9f0f-3fe95798c8b2`, tom `e9658ebe-b566-4b82-895e-af99ddf1940f`, mia `937993a8-aad5-4a63-a7e1-420fa4fec871`. Template `walking-6-frames`, kecuali bob/daisy/jack tenggara dan jack/rita/mia timur laut (mode `v3`). Dirapikan: mia tenggara frame 4 = frame 3; coretan putih mia timur laut dihapus; bob tenggara memakai 3 frame bersih bolak-balik |
-| `source/terrain/<suasana>.webp` | Lembar 8 balok per suasana (baru `alley`) | Gemini web, dibuat pemilik, di atas template |
-| `tiles/<suasana>.png` | Atlas balok 64x84: 8 jenis × tinggi 0-3 | `python art/terrain.py <suasana>` dari lembar di atas |
+| `source/terrain/<suasana>*.webp` | Lembar 8 balok: dasar dan variasi (baru `alley` dasar) | Gemini web, dibuat pemilik, di atas template |
+| `tiles/<suasana>.png`, `.json` | Atlas balok 64x84 (satu kolom per variasi × tinggi 0-3) dan jumlah variasi tiap jenis | `python art/terrain.py <suasana>` dari lembar di atas |
 | `source/terrain/template.png` | Cetakan bentuk 8 balok untuk dilampirkan ke Gemini (lihat `docs/ART.md`) | Digambar skrip Pillow |
 | `tiles/grass-stone.png` | Contoh balok rumput/batu 64x64 | PixelLab isometric tile `3826d1e1-c798-4217-99e8-6b05b3ba3a2b`, seed 7 |
 | `sprites/adventurer-idle.png` | Sprite 32x32, belum dipakai game | Gemini (Antigravity) dengan skill pixel-art-studio |

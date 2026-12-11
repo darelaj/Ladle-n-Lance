@@ -130,13 +130,14 @@ The boss of the market gang. A broad older man with a slicked-back grey mane, lo
 
 # Seni: balok medan
 
-Satu lembar per suasana, berisi 8 balok. Peta tetap dibuat acak oleh kode (`src/core/mapgen.ts`): kode memilih jenis petak dan tingginya, lalu memasang gambar balok yang sesuai.
+Satu lembar dasar per suasana (8 balok), ditambah lembar variasi sebanyak yang mau. Peta tetap dibuat acak oleh kode (`src/core/mapgen.ts`): kode memilih jenis petak dan tingginya, lalu memasang gambar balok yang sesuai.
 
 ## Ukuran yang dipakai game
 
 - Muka atas belah ketupat 64×32 pixel asli (2:1). Tiap tingkat tinggi 14 pixel, alas 10 pixel.
 - Tiap balok digambar sekali dengan tinggi penuh (sisi 52 pixel = tinggi 3). Balok yang lebih rendah dipotong dari atas, jadi garis sisi tiap 14 pixel harus ada.
-- `void` tidak digambar. `floor` punya 4 variasi yang dipilih acak.
+- `void` tidak digambar. Tiap petak memilih satu variasi jenisnya secara acak (tetap sama selama pertarungan). Sekitar 1 dari 8 lantai memakai lantai berdetail.
+- Dinding sisi diambil dari balok pertama lembar dasar; lembar tambahan hanya menyumbang muka atas.
 
 ## Cara membuat
 
@@ -167,6 +168,30 @@ Rules:
 - The four floor tiles must never look like water, slippery or dirty tiles.
 - No text, no numbers, no ground shadow, no props, no characters.
 ```
+
+## Lembar tambahan (menambah variasi)
+
+Lampirkan `template.png` **dan lembar dasar suasana itu** (`assets/source/terrain/<suasana>.webp`), lalu tempel:
+
+```text
+Make another isometric terrain tile sheet that matches the attached base sheet exactly in pixel size, colours, lighting and floor material.
+
+Image 1 is the GEOMETRY TEMPLATE: paint over its 8 blocks, same position, size and angle, flat magenta (#FF00FF) background. Image 2 is the base sheet of this theme: same walls and same floor, but do not repeat its tiles.
+
+[CONTENT]
+
+Rules: top faces completely flat, nothing sticks out above or hangs over; calm and low in contrast; tiles must look good side by side in any order; no text, no props, no characters.
+```
+
+| Nama berkas | `[CONTENT]` |
+| --- | --- |
+| `<suasana>-floor.webp` | `Row 1: four more plain floor tiles, each a slightly different arrangement. Row 2: four floor tiles with one small flat detail each (a crack, a drain grate, a patch of moss, a few pebbles). None may look like water, slippery or dirty.` |
+| `<suasana>-water.webp` | `All 8 are variants of WATER: clearly blue, with different ripple lines.` |
+| `<suasana>-slick.webp` | `All 8 are variants of SLIPPERY: the floor under a glossy pale-cyan wet film with different white glints.` |
+| `<suasana>-dirty.webp` | `All 8 are variants of DIRTY: large, saturated brown greasy blotches covering about half of the top face, in different shapes, plus crumbs.` |
+| `<suasana>-well.webp` | `All 8 are variants of WELL: a round stone-rimmed hole of dark water, rim almost level with the floor, different stones.` |
+
+Lembar berikutnya dengan nama sama diberi angka (`alley-floor-2.webp`). `<suasana>-2.webp` berarti satu lembar lagi bersusunan seperti lembar dasar. Setelah menambah lembar, jalankan lagi `python art/terrain.py <suasana>`.
 
 ## Blok suasana
 
