@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Combat } from '../core/combat';
 import type { Pos } from '../core/grid';
-import type { Unit } from '../core/types';
+import type { Fx, StatusId, Unit } from '../core/types';
 import { SKILLS } from '../data/classes';
 import { THEMES } from '../data/themes';
 import { button, el, meter, mount, panel } from './dom';
@@ -19,8 +19,20 @@ const TOP = 1000;
 const MAX_ZOOM = 4; // the size the tiles are painted at
 const DRAG_SLOP = 6;
 const STEP_MS = 160;
+const kindOf = (u: Unit) => u.id.replace(/\d+$/, '');
+/** Kinds without art of their own borrow another's, tinted to tell them apart. */
+const BORROWED: Record<string, { art: string; tint: number }> = { thrower: { art: 'thug', tint: 0x9fe0a0 } };
 /** Art is shared by every enemy of a kind: 'rat2' uses 'rat'. */
-const artOf = (u: Unit) => u.id.replace(/\d+$/, '');
+const artOf = (u: Unit) => BORROWED[kindOf(u)]?.art ?? kindOf(u);
+const STATUS: Record<StatusId, { tag: string; color: string; name: string }> = {
+  poison: { tag: 'PSN', color: '#9be15d', name: 'Poisoned' },
+  burn: { tag: 'FIRE', color: '#ff9d42', name: 'On fire' },
+  dazed: { tag: 'DAZE', color: '#e6c2ff', name: 'Dazed' },
+};
+const statuses = (u: Unit) => Object.keys(u.status ?? {}) as StatusId[];
+const FONT = '"Pixelify Sans", "Trebuchet MS", sans-serif';
+/** Where units stood and how they were before what is being played back. */
+type Stage = Map<string, Pick<Unit, 'pos' | 'hp' | 'status' | 'prone'>>;
 
 type Part = 'turn' | 'zoom' | 'info' | 'unit' | 'actions' | 'menu' | 'toast' | 'result';
 
@@ -42,8 +54,10 @@ export class CombatScene extends Phaser.Scene {
   /** Before the first turn: the player arranges the crew. */
   private deploying = false;
   private facing = new Map<string, Facing>();
-  /** The unit now walking; its own sprite is on the move and input waits. */
+  /** The unit now on the move; its own sprite is travelling, so the board leaves it out. */
   private walking: string | null = null;
+  /** Set while the results of a turn or action are being played back. */
+  private stage: Stage | null = null;
 
   constructor() {
     super('combat');
@@ -51,6 +65,11 @@ export class CombatScene extends Phaser.Scene {
 
   private center = (p: Pos) => isoCenter(p, this.combat.grid.heightAt(p), this.origin);
   private actionName = (mode: string) => BASE.find(([m]) => m === mode)?.[1] ?? SKILLS[mode]?.name ?? mode;
+  /** Input waits while something is moving on the board. */
+  private get busy() {
+    return this.walking !== null || this.stage !== null;
+  }
+
   private unitName = (u: Unit) =>
     session.run.roster.find((c) => c.id === u.id)?.name ?? u.id.replace(/^(\D+)(\d+)$/, (_, kind: string, n: string) => `${kind[0].toUpperCase()}${kind.slice(1)} ${n}`);
 
@@ -79,6 +98,7 @@ export class CombatScene extends Phaser.Scene {
     this.finished = false;
     this.facing = new Map();
     this.walking = null;
+    this.stage = null;
     this.gfx = this.add.graphics().setDepth(TOP);
 
     const hud = mount(this, 'hud');
@@ -126,7 +146,7 @@ export class CombatScene extends Phaser.Scene {
       // Pressing a party unit that can still move picks it up; anywhere else pans the map.
       const t = this.tileAt(p);
       const u = t && this.combat.at(t);
-      const free = !this.walking && this.combat.outcome() === 'ongoing' && u?.side === 'party' && !u.moved;
+      const free = !this.busy && this.combat.outcome() === 'ongoing' && u?.side === 'party' && !u.moved;
       this.press = { x: p.x, y: p.y, dragged: false, unit: free ? u.id : undefined };
     };
     const move = (p: Phaser.Input.Pointer) => {
@@ -179,16 +199,31 @@ export class CombatScene extends Phaser.Scene {
     return this.facing.get(u.id) ?? (u.side === 'party' ? 'south-east' : 'north-west');
   }
 
-  /** Slide the unit's sprite along its steps, then draw the board as it now is. */
-  private walk(u: Unit, from: Pos, path: Pos[]) {
+  /** A figure of the unit that can be moved about on its own. */
+  private figure(u: Unit, at: Point) {
+    const who = artOf(u);
+    if (hasSprite(this, who)) {
+      const image = standingSprite(this, who, this.facingFor(u), at);
+      const tint = BORROWED[kindOf(u)]?.tint;
+      return tint ? image.setTint(tint) : image;
+    }
+    const g = this.add.graphics().setPosition(at.x, at.y + 2);
+    drawUnit(g, { x: 0, y: 0 }, u.side === 'party' ? COLOR.party : COLOR.enemy, 1);
+    return g;
+  }
+
+  /** Walk the unit's sprite along its steps. */
+  private walk(u: Unit, from: Pos, path: Pos[], done: () => void) {
     this.walking = u.id;
     const who = artOf(u);
     const sprite = walkingSprite(this, who, this.center(from));
+    const tint = BORROWED[kindOf(u)]?.tint;
+    if (tint) sprite.setTint(tint);
     const step = (i: number, at: Pos) => {
       if (i === path.length) {
         sprite.destroy();
         this.walking = null;
-        this.render();
+        done();
         return;
       }
       const next = path[i];
@@ -199,6 +234,92 @@ export class CombatScene extends Phaser.Scene {
       this.tweens.add({ targets: sprite, x: to.x, y: to.y + 2, duration: STEP_MS, onComplete: () => step(i + 1, next) });
     };
     step(0, from);
+  }
+
+  private snapshot(): Stage {
+    return new Map(this.combat.units.map((u) => [u.id, { pos: { ...u.pos }, hp: u.hp, status: { ...u.status }, prone: u.prone }]));
+  }
+
+  /** Show what the rules just did, one thing after another, starting from how the board looked. */
+  private play(before: Stage) {
+    const list = this.combat.takeFx();
+    if (!list.length) return this.render();
+    this.stage = before;
+    const next = (i: number) => {
+      if (i === list.length) {
+        this.stage = null;
+        this.render();
+        return;
+      }
+      this.playOne(list[i], () => next(i + 1));
+    };
+    next(0);
+    this.render();
+  }
+
+  private playOne(f: Fx, done: () => void) {
+    const stage = this.stage!;
+    const after = (ms: number) => this.time.delayedCall(ms, done);
+    if (f.type === 'move' || f.type === 'slide') {
+      const u = this.combat.units.find((x) => x.id === f.id)!;
+      const from = f.type === 'move' ? f.path[0] : f.from;
+      const to = f.type === 'move' ? f.path[f.path.length - 1] : f.to;
+      const arrive = () => {
+        stage.get(u.id)!.pos = { ...to };
+        this.renderBoard();
+        done();
+      };
+      if (f.type === 'move' && hasSprite(this, artOf(u))) {
+        this.walk(u, from, f.path.slice(1), arrive);
+      } else {
+        // shoved, or no art to animate: glide there
+        this.walking = u.id;
+        const body = this.figure(u, this.center(from)).setDepth(Math.max(depthOf(from, 3), depthOf(to, 3)));
+        const end = this.center(to);
+        this.tweens.add({
+          targets: body, x: end.x, y: end.y + 2, duration: f.type === 'slide' ? 180 : STEP_MS * 2, ease: 'Quad.easeOut',
+          onComplete: () => { body.destroy(); this.walking = null; arrive(); },
+        });
+      }
+      this.renderBoard();
+      return;
+    }
+    if (f.type === 'shot') {
+      const a = this.center(f.from);
+      const b = this.center(f.to);
+      const bottle = this.add.circle(a.x, a.y - 24, 4, 0xffb347).setStrokeStyle(2, 0x3a1d00).setDepth(TOP + 3);
+      // a lob: up on the way out, down on the way in
+      const flight = { t: 0 };
+      this.tweens.add({
+        targets: flight, t: 1, duration: 320,
+        onUpdate: () => bottle.setPosition(a.x + (b.x - a.x) * flight.t, a.y - 24 + (b.y - a.y) * flight.t - Math.sin(flight.t * Math.PI) * 30),
+        onComplete: () => { bottle.destroy(); done(); },
+      });
+      return;
+    }
+    const at = this.center(f.pos);
+    if (f.type === 'splash') {
+      const ring = this.add.ellipse(at.x, at.y, 16, 8).setStrokeStyle(2, 0x9ed8ff).setDepth(TOP + 2);
+      this.tweens.add({ targets: ring, scaleX: 4, scaleY: 4, alpha: 0, duration: 350, onComplete: () => ring.destroy() });
+      after(150);
+      return;
+    }
+    const rise = (s: string, color: string) => {
+      const t = this.add.text(at.x, at.y - 30, s, { fontFamily: FONT, fontSize: '14px', fontStyle: 'bold', color, stroke: '#101216', strokeThickness: 3, resolution: 3 }).setOrigin(0.5).setDepth(TOP + 3);
+      this.tweens.add({ targets: t, y: t.y - 22, alpha: 0, duration: 750, ease: 'Quad.easeIn', onComplete: () => t.destroy() });
+    };
+    if (f.type === 'note') {
+      rise(f.text, '#ffe08a');
+      after(200);
+      return;
+    }
+    const now = stage.get(f.id)!;
+    now.hp = Math.max(0, now.hp - f.amount);
+    rise(`-${f.amount}`, '#ff8a7a');
+    const flash = this.add.circle(at.x, at.y - 16, 10, 0xffffff, 0.9).setDepth(TOP + 2);
+    this.tweens.add({ targets: flash, scale: 2.2, alpha: 0, duration: 200, onComplete: () => flash.destroy() });
+    this.renderBoard();
+    after(260);
   }
 
   private tileAt(pointer: Phaser.Input.Pointer): Pos | null {
@@ -275,26 +396,31 @@ export class CombatScene extends Phaser.Scene {
   }
 
   private endTurn() {
-    if (this.deploying || this.walking || this.combat.outcome() !== 'ongoing') return;
+    if (this.deploying || this.busy || this.combat.outcome() !== 'ongoing') return;
+    const before = this.snapshot();
     this.combat.endPartyTurn();
     this.mode = 'move';
     if (this.selected && !this.combat.order().some((u) => u.id === this.selected)) this.selected = null;
     this.message = 'Enemy turn done.';
-    this.render();
+    this.play(before);
   }
 
   private onTile(pointer: Phaser.Input.Pointer) {
     const c = this.combat;
-    if (this.walking || c.outcome() !== 'ongoing') return;
+    if (this.busy || c.outcome() !== 'ongoing') return;
     const t = this.tileAt(pointer);
     if (!t) return;
     const here = c.at(t);
     if (this.selected && this.mode !== 'move') {
       const actor = c.order().find((u) => u.id === this.selected);
+      const before = this.snapshot();
       const r = c.act(this.selected, this.mode, t);
       if (r.ok && actor && (actor.pos.x !== t.x || actor.pos.y !== t.y)) this.facing.set(actor.id, facingOf(actor.pos, t));
       this.message = r.ok ? `${this.actionName(this.mode)}!` : `Can't: ${r.error}`;
-      if (r.ok) this.mode = 'move';
+      if (r.ok) {
+        this.mode = 'move';
+        return this.play(before);
+      }
     } else if (here && here.side === 'party') {
       this.selected = here.id;
       this.message = '';
@@ -307,7 +433,7 @@ export class CombatScene extends Phaser.Scene {
       const others = [...c.order().filter((u) => u !== mover).map((u) => u.pos), ...c.props.map((p) => p.pos)];
       const r = c.move(this.selected, t);
       this.message = r.ok ? '' : `Can't: ${r.error}`;
-      if (r.ok && mover && from && hasSprite(this, artOf(mover))) this.walk(mover, from, c.grid.path(from, t, others));
+      if (r.ok && mover && from && hasSprite(this, artOf(mover))) this.walk(mover, from, c.grid.path(from, t, others), () => this.render());
     }
     this.render();
   }
@@ -333,7 +459,7 @@ export class CombatScene extends Phaser.Scene {
       return o;
     };
     const label = (x: number, y: number, s: string, color: string) => {
-      const t = this.add.text(x, y, s, { fontFamily: '"Pixelify Sans", "Trebuchet MS", sans-serif', fontSize: '12px', fontStyle: 'bold', color, stroke: '#101216', strokeThickness: 3, resolution: 3 });
+      const t = this.add.text(x, y, s, { fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color, stroke: '#101216', strokeThickness: 3, resolution: 3 });
       this.dynamic.push(t.setOrigin(0.5).setDepth(TOP + 1));
     };
 
@@ -348,7 +474,7 @@ export class CombatScene extends Phaser.Scene {
     c.warnings.forEach((p) => dashedDiamond(g, this.center(p), COLOR.warn));
 
     const sel = this.selected ? c.order().find((u) => u.id === this.selected) : undefined;
-    if (sel || this.deploying) {
+    if (!this.stage && (sel || this.deploying)) {
       const tiles = this.deploying ? c.deployZone() : this.mode === 'move' ? c.moveTargets(sel!.id) : c.actTargets(sel!.id, this.mode);
       const color = this.deploying ? COLOR.select : this.mode === 'move' ? COLOR.move : COLOR.target;
       tiles.forEach((p) => {
@@ -367,7 +493,7 @@ export class CombatScene extends Phaser.Scene {
       this.dynamic.push(propImage(this, p.kind, this.center(p.pos)).setDepth(depthOf(p.pos, 2)));
     });
 
-    c.intents.forEach((i) => {
+    (this.stage ? [] : c.intents).forEach((i) => {
       const from = c.order().find((u) => u.id === i.unitId);
       if (!from) return;
       const a = this.center(from.pos);
@@ -376,7 +502,9 @@ export class CombatScene extends Phaser.Scene {
     });
 
     const occupied = this.occupied();
-    c.order().forEach((u) => {
+    // while playing back, draw everyone as they were up to this point
+    const units = this.stage ? c.units.map((u) => ({ ...u, ...this.stage!.get(u.id)! })).filter((u) => u.hp > 0) : c.order();
+    units.forEach((u) => {
       const at = this.center(u.pos);
       // spent units fade, and so does the spot a dragged unit is leaving
       const done = (u.side === 'party' && u.moved && u.acted) || (this.carry !== null && u.id === this.selected);
@@ -387,7 +515,7 @@ export class CombatScene extends Phaser.Scene {
       const art = hasSprite(this, who);
       if (art) {
         layer(u.pos, 2).fillStyle(0x000000, 0.35).fillEllipse(at.x, at.y + 1, 26, 12);
-        const draw = (depth: number, alpha: number) => this.dynamic.push(standingSprite(this, who, this.facingFor(u), at).setDepth(depth).setAlpha(alpha));
+        const draw = (depth: number, alpha: number) => this.dynamic.push((this.figure(u, at) as Phaser.GameObjects.Image).setDepth(depth).setAlpha(alpha));
         draw(depthOf(u.pos, 3), done ? 0.5 : 1);
         if (covered) draw(TOP, 0.45);
       } else {
@@ -403,6 +531,8 @@ export class CombatScene extends Phaser.Scene {
       bar.fillStyle(0x101216, 0.9).fillRect(at.x - width / 2 - 1, head - 2, width + 2, 5);
       bar.fillStyle(u.side === 'party' ? 0x6ee08a : 0xff6b5c, 1).fillRect(at.x - width / 2, head - 1, hpBarWidth(u.hp, u.maxHp, width), 3);
       label(at.x, head - 8, focus ? `${this.unitName(u)} ${u.hp}` : `${u.hp}`, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
+      const marks = [...statuses(u).map((id) => STATUS[id]), ...(u.prone ? [{ tag: 'DOWN', color: '#ffe08a' }] : [])];
+      marks.forEach((m, i) => label(at.x, head - 20 - i * 11, m.tag, m.color));
     });
   }
 
@@ -420,7 +550,11 @@ export class CombatScene extends Phaser.Scene {
     this.show('info', panel('info', this.unitName(u),
       el('p', {}, `HP ${u.hp} of ${u.maxHp}`),
       meter(u.hp, u.maxHp, u.side),
-      u.wet || u.prone ? el('p', { class: 'note' }, [u.wet && 'Wet', u.prone && 'Knocked down'].filter(Boolean).join(', ')) : null,
+      u.wet || u.prone || statuses(u).length
+        ? el('p', { class: 'note' }, [u.wet && 'Wet', u.prone && 'Knocked down', ...statuses(u).map((id) => `${STATUS[id].name} (${u.status![id]})`)].filter(Boolean).join(', '))
+        : null,
+      u.range ? el('p', { class: 'muted' }, `Throws up to ${u.range} tiles in a straight line.`) : null,
+      u.inflicts ? el('p', { class: 'muted' }, `Its hit leaves you ${STATUS[u.inflicts].name.toLowerCase()}.`) : null,
       intent ? el('p', {}, target ? `Will attack ${this.unitName(target)}` : 'Will move in') : null,
       ground));
   }
@@ -428,7 +562,7 @@ export class CombatScene extends Phaser.Scene {
   /** The selected unit's actions, in a small window beside it. While aiming it shrinks so it hides no targets. */
   private renderMenu(sel: Unit | undefined) {
     const c = this.combat;
-    if (!sel || sel.acted || this.deploying || this.walking || this.carry || c.outcome() !== 'ongoing') return this.show('menu', null);
+    if (!sel || sel.acted || this.deploying || this.busy || this.carry || c.outcome() !== 'ongoing') return this.show('menu', null);
     // only what would hit something from here
     const usable = (ids: string[]) => ids.filter((id) => c.actTargets(sel.id, id).length);
     const action = (id: string) => button(this.actionName(id), () => this.chooseMode(id));
@@ -478,7 +612,8 @@ export class CombatScene extends Phaser.Scene {
           character ? el('p', { class: 'muted' }, className(character.classId)) : null,
           el('p', {}, `HP ${sel.hp} of ${sel.maxHp}`),
           meter(sel.hp, sel.maxHp, 'party'),
-          this.deploying ? null : el('p', {}, `Move ${sel.moved ? 'used' : 'ready'}, action ${sel.acted ? 'used' : 'ready'}`))
+          this.deploying ? null : el('p', {}, `Move ${sel.moved ? 'used' : 'ready'}, action ${sel.status?.dazed ? 'lost (dazed)' : sel.acted ? 'used' : 'ready'}`),
+          statuses(sel).length ? el('p', { class: 'note' }, statuses(sel).map((id) => `${STATUS[id].name} (${sel.status![id]})`).join(', ')) : null)
       : null);
 
     this.show('actions', panel('actions', null, this.deploying
@@ -489,7 +624,7 @@ export class CombatScene extends Phaser.Scene {
     this.show('toast', this.message ? panel('toast', null, el('p', {}, this.message)) : null);
 
     const out = c.outcome();
-    if (out === 'ongoing') return this.show('result', null);
+    if (out === 'ongoing' || this.busy) return this.show('result', null);
     this.show('result', el('div', { class: 'result' },
       panel('', null,
         el('h1', {}, out === 'won' ? 'Victory!' : 'Defeat'),

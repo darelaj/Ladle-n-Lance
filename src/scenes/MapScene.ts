@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { describeTrait } from '../data/traits';
 import { newCharacter } from '../core/character';
 import type { Result } from '../core/types';
 import { balance } from '../data/balance';
@@ -100,7 +101,7 @@ export class MapScene extends Phaser.Scene {
       if (!next) return panel('', 'Recruit', el('p', {}, 'No one else to recruit.'), button('Continue', answer(false), { class: 'primary' }));
       const a = newCharacter(next.id, next.name, { attrs: { tubuh: 2, tenaga: 2, kelincahan: 2, akal: 2, nyali: 2, bakat: 2, ...next.attrs } }).attrs;
       return panel('', `${next.name} wants to join`,
-        el('p', {}, `Trait: ${next.trait}`),
+        el('p', {}, `Trait: ${describeTrait(next.trait)}`),
         el('p', { class: 'muted' }, attrLine(a)),
         el('div', { class: 'row' }, button('Accept', answer(true), { class: 'primary' }), button('Decline', answer(false))));
     }

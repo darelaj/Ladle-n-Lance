@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { describeTrait } from '../data/traits';
 import { learnSkill } from '../core/classes';
 import { CLASSES, SKILLS } from '../data/classes';
 import { button, el, mount, panel } from './dom';
@@ -61,7 +62,7 @@ export class CampScene extends Phaser.Scene {
           el('div', { class: 'row' },
             ...ch.discovered.map((id) => button(`${className(id)}${id === ch.classId ? ' (now)' : ''}`, act(() => { this.view = id; }), { class: id === this.view ? 'active' : '' }))),
           this.view === ch.classId
-            ? el('p', { class: 'muted' }, `Weakness: ${def.weakness}. Trait: ${ch.trait}${ch.inherited ? `. Inherited: ${skillName(ch.inherited)}` : ''}`)
+            ? el('p', { class: 'muted' }, `Weakness: ${def.weakness}. Trait: ${describeTrait(ch.trait)}${ch.inherited ? `. Inherited: ${skillName(ch.inherited)}` : ''}`)
             : button(`Switch to ${className(this.view)} (resets skills and points)`, act(() => err(run.changeClass(ch.id, this.view)))),
           ...classTreeView(ch, this.view, (id) => act(() => err(learnSkill(ch, id)))())),
         el('p', { class: 'error' }, this.message),

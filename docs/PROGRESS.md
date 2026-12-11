@@ -41,6 +41,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 18 | Cabang tambahan class tree | [x] | Tiap class: cabang eksklusif a/b/c berisi 2 skill, ultimate di ujung cabang, lini samping 2 pasif (`side: true`). `balance.classPointsPerWin` = 2 (satu run: sekitar 6 poin). Bot greedy menang 54%. Angka skill baru belum disetel lewat permainan manusia. |
 | 19 | Peta bercabang, koin, toko, harta | [x] | Peta tetap di `data/encounters.ts` (`col` + `next`), tiap jalur 3 pertarungan + boss. Asumsi: koin hanya berlaku dalam satu run; toko menjual gear non-camp, +1 poin class, dan membangkitkan yang gugur; harta = koin + 1 gear. Harga di `balance.ts`. Bot greedy menang 46%. |
 | 20 | Tile terrain resolusi penuh | [x] | Atlas 256x336 per frame (tanpa pengecilan), filter LINEAR, tepi tile garis gelap tipis. Papan dibuka dekat (`openZoom` di iso.ts, 3x pada lebar 1920) ke arah kru; `MAX_ZOOM` 4 = ukuran asli lukisan. |
+| 21 | Status, sifat, musuh pelempar, animasi | [x] | Racun/terbakar/linglung (`balance.status`, dikurangi Resist; air memadamkan api, sumur membersihkan). Sifat di `data/traits.ts`. Musuh `thrower` (pinjam gambar thug) melempar lurus; wajan memantulkan. `Combat.takeFx()` diputar di CombatScene. Bot greedy 50%. |
 
 ## Asumsi dan pertanyaan terbuka
 

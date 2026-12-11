@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { describeTrait } from '../data/traits';
 import { effectiveStats, spendUniversalPoint } from '../core/character';
 import { setPermanent } from '../core/meta';
 import { CLASSES } from '../data/classes';
@@ -54,7 +55,7 @@ export class TitleScene extends Phaser.Scene {
             el('p', { class: 'note' }, `Permanent class: ${cur}`),
             options.length ? button('Change permanent class', act(cycle)) : null),
           panel('', ch.name,
-            el('p', {}, `Trait: ${ch.trait}`),
+            el('p', {}, `Trait: ${describeTrait(ch.trait)}`),
             el('p', {}, `HP ${s.maxHp}, move ${s.move}, damage +${s.damage}`),
             el('p', { class: 'muted' }, `Wins to master a class: ${s.masteryWins}. Progress: ${progress.join(', ') || 'none yet'}`)),
           panel('wide', `Universal points: ${ch.universalPoints}`,

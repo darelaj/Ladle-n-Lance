@@ -1,6 +1,7 @@
 import type { Pos } from './grid';
 
 export type Side = 'party' | 'enemy';
+export type StatusId = 'poison' | 'burn' | 'dazed';
 export type Unit = {
   id: string;
   side: Side;
@@ -19,6 +20,21 @@ export type Unit = {
   damage?: number;
   shove?: number;
   throwBonus?: number;
+  /** Turns left of each bad status. */
+  status?: Partial<Record<StatusId, number>>;
+  /** Turns taken off every status that would be put on this unit. */
+  resist?: number;
+  /** Sends thrown things back at the thrower. */
+  reflect?: boolean;
+  /** Enemies: attacks this far in a straight line. */
+  range?: number;
+  /** Enemies: what a hit leaves behind. */
+  inflicts?: StatusId;
+  // traits
+  wellBonus?: number;
+  /** Extra damage taken from every enemy hit. */
+  frail?: number;
+  avoidsWater?: boolean;
 };
 
 /** Numbers derived from a character (attributes, universal tree, class, gear). */
@@ -30,11 +46,11 @@ export type Stats = {
   /** Extra tiles when pushing or pulling. */
   shove: number;
   throwBonus: number;
-  /** Resistance to bad statuses (no status uses it yet). */
+  /** Turns taken off bad statuses. */
   resist: number;
   /** Combat wins needed to master a class. */
   masteryWins: number;
-  /** Bounces projectiles (no projectiles yet). */
+  /** Bounces thrown things back. */
   reflect: boolean;
 };
 export type StatMods = Partial<Stats>;
@@ -42,6 +58,15 @@ export type StatMods = Partial<Stats>;
 /** Things that happened in combat, for class discovery and skill-use counts. */
 export type CombatEvent = { unitId: string; event: string; skillId?: string };
 export type Intent = { unitId: string; action: string; target: Pos };
+
+/** Something that visibly happened, in order, for the screen to play back. */
+export type Fx =
+  | { type: 'move'; id: string; path: Pos[] } // walked; path[0] is where it started
+  | { type: 'slide'; id: string; from: Pos; to: Pos } // pushed or pulled
+  | { type: 'shot'; from: Pos; to: Pos }
+  | { type: 'hit'; id: string; pos: Pos; amount: number }
+  | { type: 'splash'; pos: Pos }
+  | { type: 'note'; id: string; pos: Pos; text: string };
 export type Result = { ok: true } | { ok: false; error: string };
 
 export const OK: Result = { ok: true };

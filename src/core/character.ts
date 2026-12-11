@@ -1,6 +1,7 @@
 import { CLASSES } from '../data/classes';
 import { balance } from '../data/balance';
 import { GEAR } from '../data/gear';
+import { TRAITS } from '../data/traits';
 import { UNIVERSAL } from '../data/universal';
 import { activeSkills, startSkills } from './classes';
 import type { Pos } from './grid';
@@ -99,6 +100,7 @@ export function effectiveStats(ch: Character): Stats {
   };
   for (const [id, level] of Object.entries(ch.universal)) add(s, UNIVERSAL[id]?.perLevel, level);
   add(s, CLASSES[ch.classId].mods);
+  add(s, TRAITS[ch.trait]?.mods);
   for (const id of [...ch.learned, ...(ch.inherited ? [ch.inherited] : [])]) {
     const eff = CLASSES[ch.classId].skills.find((k) => k.id === id)?.effect;
     if (eff?.kind === 'passive') add(s, { maxHp: eff.hp, move: eff.move, damage: eff.dmg });
@@ -119,5 +121,6 @@ export function toUnit(ch: Character, pos: Pos, side: Side = 'party'): Unit {
   return {
     id: ch.id, side, pos, hp: s.maxHp, maxHp: s.maxHp, moved: false, acted: false,
     skills: activeSkills(ch), move: s.move, damage: s.damage, shove: s.shove, throwBonus: s.throwBonus,
+    resist: s.resist, reflect: s.reflect, status: {}, ...TRAITS[ch.trait]?.unit,
   };
 }

@@ -6,10 +6,16 @@ import { BASE_EFFECTS, checkEffect, heightMod, runEffect } from './skillfx';
 import type { Effect } from './skillfx';
 import { floodTile } from './terrain';
 import { fail, OK } from './types';
-import type { CombatEvent, Intent, Result, Side, Unit } from './types';
+import type { CombatEvent, Fx, Intent, Result, Side, StatusId, Unit } from './types';
 
 const dist = (a: Pos, b: Pos) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 const same = (a: Pos, b: Pos) => a.x === b.x && a.y === b.y;
+const STATUS_NAME: Record<StatusId, string> = { poison: 'Poisoned', burn: 'On fire', dazed: 'Dazed' };
+/** Is `a` lexicographically smaller than `b`? */
+const better = (a: number[], b: number[]) => {
+  const i = a.findIndex((v, n) => v !== b[n]);
+  return i >= 0 && a[i] < b[i];
+};
 
 export class Combat {
   /** All units, including defeated ones (hp 0) so results can be read afterwards. */
@@ -20,6 +26,7 @@ export class Combat {
   readonly tides: { tiles: Pos[]; turnsLeft: number }[] = [];
   turn = 1;
   private plan: Intent[] = [];
+  private fx: Fx[] = [];
 
   constructor(readonly grid: Grid, units: Unit[], props: Prop[] = []) {
     this.units = units.map((u) => ({ ...u, pos: { ...u.pos } }));
@@ -45,6 +52,24 @@ export class Combat {
   /** What the enemies will do after the party ends its turn. */
   get intents(): Intent[] {
     return this.plan.map((i) => ({ ...i, target: { ...i.target } }));
+  }
+
+  /** Hands over what has happened since the last call. */
+  takeFx(): Fx[] {
+    return this.fx.splice(0);
+  }
+
+  show(f: Fx) {
+    this.fx.push(f);
+  }
+
+  /** Put a status on a unit, shortened by its resist. */
+  afflict(u: Unit, status: StatusId) {
+    if (u.hp <= 0) return;
+    const turns = balance.status[status].turns - (u.resist ?? 0);
+    if (turns <= 0) return this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'Resisted' });
+    u.status = { ...u.status, [status]: turns };
+    this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: STATUS_NAME[status] });
   }
 
   /** Tiles that will flood at the end of the next turn. */
@@ -109,7 +134,7 @@ export class Combat {
   act(id: string, action: string, target: Pos): Result {
     const u = this.partyUnit(id);
     if (typeof u === 'string') return fail(u);
-    if (u.acted) return fail('already acted this turn');
+    if (u.acted) return fail(u.status?.dazed ? 'dazed' : 'already acted this turn');
     const err = this.checkAct(u, action, target);
     if (err) return fail(err);
     runEffect(this, u, this.effectFor(u, action)!, target);
@@ -126,7 +151,8 @@ export class Combat {
   moveTargets(id: string): Pos[] {
     const u = this.partyUnit(id);
     if (typeof u === 'string' || u.moved) return [];
-    return this.grid.reachable(u.pos, u.move ?? balance.moveRange, this.blockers(u));
+    const open = this.grid.reachable(u.pos, u.move ?? balance.moveRange, this.blockers(u));
+    return u.avoidsWater ? open.filter((p) => this.grid.tiles[p.y][p.x].kind !== 'water') : open;
   }
 
   /** Tiles `act` would accept for this unit and action (for highlighting). */
@@ -148,14 +174,14 @@ export class Combat {
     this.order()
       .filter((u) => u.side === 'party' && this.grid.tiles[u.pos.y][u.pos.x].kind === 'dirty')
       .forEach((u) => this.emit(u.id, 'turn_on_dirty'));
+    this.tickStatuses();
     for (const intent of this.plan) {
-      const e = this.order().find((u) => u.id === intent.unitId);
-      if (!e) continue;
-      this.enemyStep(e, intent.target);
       if (this.outcome() !== 'ongoing') break;
+      const e = this.order().find((u) => u.id === intent.unitId);
+      if (e) this.enemyStep(e, intent.target);
     }
     this.tickTides();
-    this.units.forEach((u) => { u.moved = false; u.acted = false; });
+    this.units.forEach((u) => { u.moved = false; u.acted = !!u.status?.dazed; });
     this.turn++;
     this.plan = this.outcome() === 'ongoing' ? this.makePlan() : [];
     return this.intents;
@@ -174,7 +200,23 @@ export class Combat {
   }
 
   damage(u: Unit, dmg: number) {
-    u.hp = Math.max(0, u.hp - dmg);
+    const amount = Math.min(u.hp, dmg);
+    u.hp -= amount;
+    if (amount > 0) this.show({ type: 'hit', id: u.id, pos: { ...u.pos }, amount });
+  }
+
+  /** Poison and fire bite at the end of the party's turn; water puts fire out. */
+  private tickStatuses() {
+    for (const u of this.order()) {
+      for (const id of Object.keys(u.status ?? {}) as StatusId[]) {
+        if (id === 'burn' && this.grid.tiles[u.pos.y][u.pos.x].kind === 'water') {
+          delete u.status![id];
+          continue;
+        }
+        this.damage(u, balance.status[id].damage);
+        if (--u.status![id]! <= 0) delete u.status![id];
+      }
+    }
   }
 
   private effectFor(u: Unit, action: string): Effect | undefined {
@@ -209,7 +251,7 @@ export class Combat {
       });
   }
 
-  /** Walk toward the intent's tile, then hit whoever is standing on it if adjacent. */
+  /** Move into position for the intent's tile, then hit it: up close, or by throwing along a line. */
   private enemyStep(e: Unit, target: Pos) {
     if (e.prone) {
       e.prone = false; // spends the turn getting up
@@ -217,20 +259,47 @@ export class Combat {
     }
     // Walking distance, not straight-line, so cliffs are walked around.
     const path = this.grid.distancesTo(target, this.props.map((p) => p.pos));
-    const score = (p: Pos) => [dist(p, target) === 1 ? 0 : 1, path.get(`${p.x},${p.y}`) ?? Infinity, dist(p, target)];
-    const better = (a: number[], b: number[]) => {
-      const i = a.findIndex((v, n) => v !== b[n]);
-      return i >= 0 && a[i] < b[i];
-    };
+    const far = (p: Pos) => path.get(`${p.x},${p.y}`) ?? Infinity;
+    const aims = (p: Pos) => (e.range ? (p.x === target.x || p.y === target.y) && dist(p, target) >= 1 && dist(p, target) <= e.range : dist(p, target) === 1);
+    // A thrower wants to be as far off as it can still aim from.
+    const score = (p: Pos) => (e.range && aims(p) ? [0, -dist(p, target), 0] : [aims(p) ? 0 : 1, far(p), dist(p, target)]);
+    const blockers = this.blockers(e);
     let best = e.pos;
-    for (const p of this.grid.reachable(e.pos, e.move ?? balance.enemyMoveRange, this.blockers(e))) {
+    for (const p of this.grid.reachable(e.pos, e.move ?? balance.enemyMoveRange, blockers)) {
       if (better(score(p), score(best))) best = p;
     }
-    e.pos = { ...best };
-    const victim = this.at(target);
-    if (victim && victim.side === 'party' && dist(e.pos, target) === 1) {
-      this.damage(victim, Math.max(1, balance.attackDamage + (e.damage ?? 0) + heightMod(this, e.pos, victim.pos)));
+    if (!same(best, e.pos)) {
+      this.show({ type: 'move', id: e.id, path: [{ ...e.pos }, ...this.grid.path(e.pos, best, blockers)] });
+      e.pos = { ...best };
     }
+    if (!aims(e.pos)) return;
+    if (e.range) return this.shoot(e, target);
+    const victim = this.at(target);
+    if (victim?.side === 'party') this.strike(e, victim);
+  }
+
+  private strike(e: Unit, victim: Unit) {
+    const dmg = balance.attackDamage + (e.damage ?? 0) + (victim.frail ?? 0) + heightMod(this, e.pos, victim.pos);
+    this.damage(victim, Math.max(1, dmg));
+    if (e.inflicts && victim.side === 'party') this.afflict(victim, e.inflicts);
+  }
+
+  /** The first prop or unit on the way takes it; a reflecting unit sends it back. */
+  private shoot(e: Unit, target: Pos) {
+    const step = { x: Math.sign(target.x - e.pos.x), y: Math.sign(target.y - e.pos.y) };
+    let p = e.pos;
+    let hit: Unit | undefined;
+    while (!hit && !same(p, target)) {
+      p = { x: p.x + step.x, y: p.y + step.y };
+      if (this.props.some((o) => same(o.pos, p))) break;
+      hit = this.at(p);
+    }
+    this.show({ type: 'shot', from: { ...e.pos }, to: { ...p } });
+    if (!hit) return;
+    if (!hit.reflect) return this.strike(e, hit);
+    this.show({ type: 'note', id: hit.id, pos: { ...hit.pos }, text: 'Reflected' });
+    this.show({ type: 'shot', from: { ...hit.pos }, to: { ...e.pos } });
+    this.damage(e, Math.max(1, balance.attackDamage + (e.damage ?? 0)));
   }
 }
 

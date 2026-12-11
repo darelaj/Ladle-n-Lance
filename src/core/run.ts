@@ -250,7 +250,7 @@ export class Run {
       ...party.map((ch, i) => toUnit(ch, { ...grid.spawns.party[i] })),
       ...enc.enemies.map((type, i): Unit => {
         const d = ENEMIES[type];
-        return { id: `${type}${i + 1}`, side: 'enemy', pos: { ...grid.spawns.enemy[i] }, hp: d.hp, maxHp: d.hp, moved: false, acted: false, move: d.move, damage: d.damage };
+        return { id: `${type}${i + 1}`, side: 'enemy', pos: { ...grid.spawns.enemy[i] }, hp: d.hp, maxHp: d.hp, moved: false, acted: false, move: d.move, damage: d.damage, range: d.range, inflicts: d.inflicts };
       }),
     ];
     const props = map.props.map((p, i) => ({ id: `prop${i}`, kind: p.kind, pos: { x: p.x, y: p.y } }));

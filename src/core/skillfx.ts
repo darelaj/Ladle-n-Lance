@@ -92,9 +92,12 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
     case 'pull':
       pull(c, victim!.id, u.pos, e.dist + (u.shove ?? 0));
       return;
-    case 'throw':
-      throwProp(c, adjacentProp(c, u.pos)!.id, target);
+    case 'throw': {
+      const prop = adjacentProp(c, u.pos)!;
+      c.show({ type: 'shot', from: { ...prop.pos }, to: { ...target } });
+      throwProp(c, prop.id, target);
       return;
+    }
     case 'mop':
       c.grid.tiles[target.y][target.x].kind = 'slick';
       return;
@@ -102,7 +105,9 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
       floodTile(c, target);
       return;
     case 'use_well':
-      u.hp = Math.min(u.maxHp, u.hp + balance.wellHeal);
+      u.hp = Math.min(u.maxHp, u.hp + balance.wellHeal + (u.wellBonus ?? 0));
+      u.status = {};
+      c.show({ type: 'splash', pos: { ...target } });
       c.emit(u.id, 'use_well');
       return;
     case 'passive':

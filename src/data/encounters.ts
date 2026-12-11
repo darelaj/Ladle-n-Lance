@@ -6,9 +6,9 @@ export type Encounter = { size: 12 | 14 | 16; enemies: string[]; tideIn?: number
 export const ENCOUNTERS: Record<string, Encounter> = {
   alley: { size: 12, enemies: ['thug', 'rat', 'rat'], tideIn: 3 },
   cellar: { size: 12, enemies: ['thug', 'thug', 'rat'] },
-  yard: { size: 14, enemies: ['thug', 'rat', 'rat', 'rat'], tideIn: 3 },
-  dock: { size: 14, enemies: ['brute', 'rat', 'rat'] },
-  gang: { size: 14, enemies: ['brute', 'thug', 'rat'], tideIn: 3 },
+  yard: { size: 14, enemies: ['thug', 'rat', 'rat', 'thrower'], tideIn: 3 },
+  dock: { size: 14, enemies: ['brute', 'thrower', 'rat'] },
+  gang: { size: 14, enemies: ['brute', 'thug', 'thrower'], tideIn: 3 },
   boss: { size: 16, enemies: ['boss', 'thug', 'rat', 'rat'], tideIn: 4, boss: true },
 };
 
