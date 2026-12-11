@@ -123,3 +123,9 @@ export function isCovered(grid: Grid, p: Pos, origin: Point, occupied: Standing[
   );
   return covered.length >= 3;
 }
+
+/** Filled part of an HP bar `width` units long; at least 1 while any HP is left. */
+export function hpBarWidth(hp: number, maxHp: number, width: number) {
+  if (hp <= 0) return 0;
+  return Math.max(1, Math.min(width, Math.round((width * hp) / maxHp)));
+}

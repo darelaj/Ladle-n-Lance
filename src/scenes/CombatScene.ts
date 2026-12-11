@@ -5,7 +5,7 @@ import type { Unit } from '../core/types';
 import { SKILLS } from '../data/classes';
 import { THEMES } from '../data/themes';
 import { button, el, meter, mount, panel } from './dom';
-import { blockFrame, depthOf, facingOf, isCovered, isoBounds, isoCenter, isoOrigin, pickTile } from './iso';
+import { blockFrame, depthOf, facingOf, hpBarWidth, isCovered, isoBounds, isoCenter, isoOrigin, pickTile } from './iso';
 import type { Facing, Point, Standing } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawShadow, drawUnit } from './isoDraw';
 import { arrow, className, COLOR } from './ui';
@@ -34,8 +34,10 @@ export class CombatScene extends Phaser.Scene {
   private dynamic: Phaser.GameObjects.GameObject[] = [];
   private parts!: Record<Part, HTMLElement>;
   private hovered: Pos | null = null;
-  /** Where the pointer went down on the board, and whether it has since moved far enough to be a drag. */
-  private press: { x: number; y: number; dragged: boolean } | null = null;
+  /** Where the pointer went down on the board, whether it has since moved far enough to be a drag, and the unit it can carry. */
+  private press: { x: number; y: number; dragged: boolean; unit?: string } | null = null;
+  /** The figure following the pointer while a unit is dragged. */
+  private carry: (Phaser.GameObjects.Image | Phaser.GameObjects.Graphics) | null = null;
   private finished = false;
   private facing = new Map<string, Facing>();
   /** The unit now walking; its own sprite is on the move and input waits. */
@@ -69,6 +71,7 @@ export class CombatScene extends Phaser.Scene {
     this.message = 'Pick one of your units.';
     this.hovered = null;
     this.press = null;
+    this.carry = null;
     this.dynamic = [];
     this.finished = false;
     this.facing = new Map();
@@ -112,11 +115,19 @@ export class CombatScene extends Phaser.Scene {
 
   private listen() {
     const down = (p: Phaser.Input.Pointer) => {
-      this.press = { x: p.x, y: p.y, dragged: false };
+      // Pressing a party unit that can still move picks it up; anywhere else pans the map.
+      const t = this.tileAt(p);
+      const u = t && this.combat.at(t);
+      const free = !this.walking && this.combat.outcome() === 'ongoing' && u?.side === 'party' && !u.moved;
+      this.press = { x: p.x, y: p.y, dragged: false, unit: free ? u.id : undefined };
     };
     const move = (p: Phaser.Input.Pointer) => {
       const press = this.press;
       if (press && p.isDown && (press.dragged || Math.hypot(p.x - press.x, p.y - press.y) > DRAG_SLOP)) {
+        if (press.unit) {
+          this.dragUnit(press.unit, p);
+          return;
+        }
         const cam = this.cameras.main;
         cam.scrollX -= (p.x - press.x) / cam.zoom;
         cam.scrollY -= (p.y - press.y) / cam.zoom;
@@ -129,13 +140,20 @@ export class CombatScene extends Phaser.Scene {
       const press = this.press;
       this.press = null;
       if (press && !press.dragged) this.onTile(p);
+      else if (press?.unit) this.drop(press.unit, this.groundAt(p));
+    };
+    // Released outside the board: the unit goes back.
+    const lost = () => {
+      const press = this.press;
+      this.press = null;
+      if (press?.dragged && press.unit) this.drop(press.unit, null);
     };
     const wheel = (_p: unknown, _over: unknown, _dx: number, dy: number) => this.zoom(dy > 0 ? -1 : 1);
     const resize = () => this.frame();
-    this.input.on('pointerdown', down).on('pointermove', move).on('pointerup', up).on('wheel', wheel);
+    this.input.on('pointerdown', down).on('pointermove', move).on('pointerup', up).on('pointerupoutside', lost).on('wheel', wheel);
     this.scale.on('resize', resize);
     this.events.once('shutdown', () => {
-      this.input.off('pointerdown', down).off('pointermove', move).off('pointerup', up).off('wheel', wheel);
+      this.input.off('pointerdown', down).off('pointermove', move).off('pointerup', up).off('pointerupoutside', lost).off('wheel', wheel);
       this.scale.off('resize', resize);
     });
   }
@@ -178,6 +196,51 @@ export class CombatScene extends Phaser.Scene {
   private tileAt(pointer: Phaser.Input.Pointer): Pos | null {
     const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
     return pickTile(this.combat.grid, world, this.origin, this.occupied());
+  }
+
+  /** The tile under the pointer, looking past the figures standing in front of it. */
+  private groundAt(pointer: Phaser.Input.Pointer): Pos | null {
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    return pickTile(this.combat.grid, world, this.origin, []);
+  }
+
+  private dragUnit(id: string, pointer: Phaser.Input.Pointer) {
+    const u = this.combat.order().find((x) => x.id === id);
+    if (!u || !this.press) return;
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const started = !this.press.dragged;
+    this.press.dragged = true;
+    if (started) {
+      this.selected = id;
+      this.mode = 'move';
+      this.message = 'Drop on a blue tile.';
+      const who = artOf(u);
+      if (hasSprite(this, who)) this.carry = standingSprite(this, who, this.facingFor(u), world);
+      else {
+        const g = this.add.graphics();
+        drawUnit(g, { x: 0, y: 0 }, COLOR.party, 1);
+        this.carry = g;
+      }
+      this.carry.setDepth(TOP + 2).setAlpha(0.85);
+    }
+    this.carry?.setPosition(world.x, world.y + 2);
+    this.hovered = this.groundAt(pointer);
+    if (started) this.render();
+    else this.renderBoard();
+  }
+
+  private drop(id: string, to: Pos | null) {
+    this.carry?.destroy();
+    this.carry = null;
+    const u = this.combat.order().find((x) => x.id === id);
+    this.message = '';
+    if (u && to && (to.x !== u.pos.x || to.y !== u.pos.y)) {
+      const from = { ...u.pos };
+      const r = this.combat.move(id, to);
+      if (r.ok) this.facing.set(id, facingOf(from, to));
+      else this.message = `Can't: ${r.error}`;
+    }
+    this.render();
   }
 
   private hover(p: Pos | null) {
@@ -274,6 +337,10 @@ export class CombatScene extends Phaser.Scene {
         g.lineStyle(1, color, 0.9).strokePoints(diamond(this.center(p), 6), true);
       });
       g.lineStyle(3, COLOR.select, 1).strokePoints(diamond(this.center(sel.pos), 4), true);
+      // while dragging, outline where the unit would land
+      if (this.carry && this.hovered && tiles.some((p) => p.x === this.hovered!.x && p.y === this.hovered!.y)) {
+        g.lineStyle(3, 0xffffff, 1).strokePoints(diamond(this.center(this.hovered), 3), true);
+      }
     }
 
     c.props.forEach((p) => {
@@ -292,7 +359,8 @@ export class CombatScene extends Phaser.Scene {
     const occupied = this.occupied();
     c.order().forEach((u) => {
       const at = this.center(u.pos);
-      const done = u.side === 'party' && u.moved && u.acted;
+      // spent units fade, and so does the spot a dragged unit is leaving
+      const done = (u.side === 'party' && u.moved && u.acted) || (this.carry !== null && u.id === this.selected);
       const color = u.side === 'party' ? COLOR.party : COLOR.enemy;
       if (u.id === this.walking) return;
       const covered = isCovered(c.grid, u.pos, this.origin, occupied);
@@ -309,7 +377,13 @@ export class CombatScene extends Phaser.Scene {
       }
       // Just the HP by default, so labels do not cover the units behind; the name on hover or selection.
       const focus = u.id === this.selected || (this.hovered?.x === u.pos.x && this.hovered?.y === u.pos.y);
-      label(at.x, at.y - (art ? (who === 'rat' ? 22 : 58) : 37), focus ? `${this.unitName(u)} ${u.hp}` : `${u.hp}`, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
+      const head = at.y - (art ? (who === 'rat' ? 20 : 56) : 35);
+      const width = who === 'rat' ? 18 : 28;
+      const bar = this.add.graphics().setDepth(TOP + 1);
+      this.dynamic.push(bar);
+      bar.fillStyle(0x101216, 0.9).fillRect(at.x - width / 2 - 1, head - 2, width + 2, 5);
+      bar.fillStyle(u.side === 'party' ? 0x6ee08a : 0xff6b5c, 1).fillRect(at.x - width / 2, head - 1, hpBarWidth(u.hp, u.maxHp, width), 3);
+      label(at.x, head - 8, focus ? `${this.unitName(u)} ${u.hp}` : `${u.hp}`, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
     });
   }
 

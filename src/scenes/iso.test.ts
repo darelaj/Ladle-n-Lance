@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseMap } from '../core/grid';
-import { blockFrame, facingOf, isCovered, isoCenter, isoOrigin, pickTile } from './iso';
+import { blockFrame, facingOf, isCovered, isoCenter, isoOrigin, pickTile, hpBarWidth } from './iso';
 
 const o = { x: 0, y: 0 };
 const g = (rows: string[], h?: string[]) => parseMap(rows, { min: 1, max: 11 }, h);
@@ -98,5 +98,18 @@ describe('block art atlas', () => {
   });
   test('a theme without detailed floors uses the plain ones', () => {
     expect(places.every((p) => blockFrame('floor', p, 0, { ...counts, detail: 0 })! < 6)).toBe(true);
+  });
+});
+
+describe('HP bar', () => {
+  test('fills in proportion to the HP left', () => {
+    expect(hpBarWidth(10, 10, 26)).toBe(26);
+    expect(hpBarWidth(5, 10, 26)).toBe(13);
+    expect(hpBarWidth(0, 10, 26)).toBe(0);
+  });
+  test('a sliver stays while the unit stands, and never overflows', () => {
+    expect(hpBarWidth(1, 70, 26)).toBe(1);
+    expect(hpBarWidth(12, 10, 26)).toBe(26);
+    expect(hpBarWidth(-3, 10, 26)).toBe(0);
   });
 });
