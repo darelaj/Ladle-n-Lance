@@ -19,7 +19,7 @@ const enterFight = (run: Run) => {
 };
 /** Resolve whatever the run is waiting on; at a fork take the way to `goal`, else the first. */
 const step = (run: Run, goal?: number) => {
-  const reaches = (from: number): boolean => from === goal || (RUN_NODES[from].next ?? []).some(reaches);
+  const reaches = (from: number): boolean => from === goal || (run.nodes[from].next ?? []).some(reaches);
   const options = run.options();
   if (options.length) return void expect(run.choose(options.find(reaches) ?? options[0]).ok).toBe(true);
   const k = run.current().kind;
@@ -31,7 +31,7 @@ const step = (run: Run, goal?: number) => {
 };
 /** Play forward until standing on a node of this kind, ready to act there. */
 const walkTo = (run: Run, kind: string) => {
-  const goal = RUN_NODES.findIndex((n) => n.kind === kind);
+  const goal = run.nodes.findIndex((n) => n.kind === kind);
   for (let i = 0; i < 40 && (run.options().length || run.current().kind !== kind); i++) step(run, goal);
   expect(run.current().kind).toBe(kind);
 };
@@ -50,7 +50,12 @@ describe('random maps', () => {
   });
   test('a tide floods two walkable tiles that nobody starts on', () => {
     for (let seed = 1; seed <= 50; seed++) {
-      const c = firstFight(seed).run.combat!;
+      const run = startRun(starterRoster(), undefined, undefined, seed);
+      run.leaveCamp();
+      const tideOpt = run.options().find((i) => ENCOUNTERS[run.nodes[i].encounter!].tideIn) ?? run.options()[0];
+      run.choose(tideOpt);
+      run.startCombat();
+      const c = run.combat!;
       expect(c.tides[0].tiles).toHaveLength(2);
       expect(c.tides[0].tiles.every((p) => c.grid.passable(p) && !c.at(p))).toBe(true);
     }
@@ -163,11 +168,11 @@ describe('combats', () => {
 });
 
 describe('whole run', () => {
-  test('combats, a recruit, camps, then the boss; winning the boss wins the run', () => {
+  test('combats, a recruit, camps, then the boss; winning all 3 areas wins the run', () => {
     const run = startRun(starterRoster());
     const kinds: string[] = [];
     let guard = 0;
-    while (run.status() === 'ongoing' && guard++ < 40) {
+    while (run.status() === 'ongoing' && guard++ < 120) {
       if (!run.options().length) kinds.push(run.current().kind);
       step(run);
     }
@@ -175,8 +180,9 @@ describe('whole run', () => {
     expect(kinds[0]).toBe('camp');
     expect(kinds.at(-1)).toBe('boss');
     expect(kinds).toContain('recruit');
-    expect(run.roster.length).toBe(4);
-    expect(kinds.filter((k) => k === 'combat').length).toBeGreaterThanOrEqual(3);
+    expect(run.roster.length).toBeGreaterThanOrEqual(4);
+    expect(kinds.filter((k) => k === 'combat').length).toBe(9);
+    expect(kinds.filter((k) => k === 'boss').length).toBe(3);
     expect(ENCOUNTERS[run.nodes.at(-1)!.encounter!].size).toBe(16);
   });
   test('cannot fight at camp or skip an unfinished combat', () => {
@@ -223,7 +229,7 @@ describe('gear bag', () => {
     run.takeGear(run.roster[0].id, 'frying_pan');
     expect(run.bag()).toEqual(['rubber_boots']);
     fightToNextCamp(run);
-    expect(run.bag()).toEqual(['rubber_boots', 'cleaver', 'apron']); // leftovers stay
+    expect(run.bag()).toEqual(expect.arrayContaining(['rubber_boots', 'cleaver', 'apron'])); // leftovers stay
   });
   test('wearing something in a taken slot swaps it back into the bag', () => {
     const run = startRun(starterRoster());
@@ -270,7 +276,7 @@ describe('branching map', () => {
     const run = startRun(starterRoster());
     expect(run.options()).toEqual([]);
     run.leaveCamp();
-    expect(run.options()).toEqual(RUN_NODES[0].next);
+    expect(run.options()).toEqual(run.nodes[0].next);
     expect(run.startCombat().ok).toBe(false);
     expect(run.leaveCamp().ok).toBe(false);
     expect(run.choose(RUN_NODES.length - 1).ok).toBe(false);
@@ -295,7 +301,7 @@ describe('coins, shop and treasure', () => {
     walkTo(run, 'shop');
     expect(run.stock.length).toBeGreaterThan(0);
     expect(run.stock.length).toBeLessThanOrEqual(balance.shop.stock);
-    const campGear = RUN_NODES.flatMap((n) => n.gear ?? []);
+    const campGear = run.nodes.flatMap((n) => n.gear ?? []);
     expect(run.stock.every((id) => GEAR[id] && !campGear.includes(id))).toBe(true);
     const id = run.stock[0];
     run.coins = balance.shop.gear - 1;
@@ -335,7 +341,76 @@ describe('coins, shop and treasure', () => {
     expect(loot.coins).toBe(balance.treasureCoins);
     expect(run.coins).toBe(coins + balance.treasureCoins);
     expect(run.bag()).toContain(loot.gear);
-    expect(run.bag().length).toBe(bag + 1);
-    expect(run.current().kind).not.toBe('treasure');
+    const nextCampGear = !run.options().length && run.current().kind === 'camp' ? (run.current().gear?.length ?? 0) : 0;
+    expect(run.bag().length).toBe(bag + 1 + nextCampGear);
+    expect(run.openTreasure()).toBeNull();
+  });
+});
+
+describe('multi-area run', () => {
+  test('beating Area 1 and Area 2 bosses advances to the next area camp with a distinct theme and keeps bag gear', () => {
+    const run = startRun(starterRoster(), undefined, undefined, 7);
+    expect(run.area).toBe(0);
+    expect(run.totalAreas).toBe(3);
+    const seenThemes = new Set([run.theme]);
+    const area1Gear = run.bag()[0];
+    expect(area1Gear).toBeDefined();
+
+    // Beat Area 1 boss
+    let guard = 0;
+    while (run.area === 0 && run.status() === 'ongoing' && guard++ < 40) step(run);
+    expect(run.status()).toBe('ongoing');
+    expect(run.area).toBe(1);
+    expect(run.current().kind).toBe('camp');
+    expect(run.bag()).toContain(area1Gear);
+    seenThemes.add(run.theme);
+
+    // Beat Area 2 boss
+    while (run.area === 1 && run.status() === 'ongoing' && guard++ < 80) step(run);
+    expect(run.status()).toBe('ongoing');
+    expect(run.area).toBe(2);
+    expect(run.current().kind).toBe('camp');
+    expect(run.bag()).toContain(area1Gear);
+    seenThemes.add(run.theme);
+    expect(seenThemes.size).toBe(3);
+
+    // Beat Area 3 boss -> run won
+    while (run.status() === 'ongoing' && guard++ < 120) step(run);
+    expect(run.status()).toBe('won');
+  });
+
+  test('routes vary across seeds, are deterministic for the same seed, and form a valid DAG with 3 fights + 1 boss', () => {
+    const sig = (seed: number) => {
+      const r = startRun(starterRoster(), undefined, undefined, seed);
+      return r.nodes.map((n) => `${n.col}:${n.kind}:${n.encounter ?? ''}:${(n.next ?? []).join(',')}`).join('|');
+    };
+    expect(sig(11)).toBe(sig(11));
+    const distinct = new Set(Array.from({ length: 20 }, (_, i) => sig(i + 1)));
+    expect(distinct.size).toBeGreaterThan(10);
+
+    // Every node is reachable from 0, every non-boss has outgoing edges, and every path has 3 combats + 1 boss
+    for (let seed = 1; seed <= 25; seed++) {
+      const r = startRun(starterRoster(), undefined, undefined, seed);
+      const nodes = r.nodes;
+      expect(nodes[0].kind).toBe('camp');
+      expect(nodes.at(-1)!.kind).toBe('boss');
+      const seen = new Set<number>([0]);
+      const checkPaths = (i: number, fights: number) => {
+        const n = nodes[i];
+        const f = fights + (n.kind === 'combat' ? 1 : 0);
+        if (n.kind === 'boss') {
+          expect(f).toBe(3);
+          return;
+        }
+        expect((n.next ?? []).length).toBeGreaterThan(0);
+        for (const to of n.next!) {
+          expect(nodes[to].col).toBeGreaterThan(n.col);
+          seen.add(to);
+          checkPaths(to, f);
+        }
+      };
+      checkPaths(0, 0);
+      expect(seen.size).toBe(nodes.length);
+    }
   });
 });

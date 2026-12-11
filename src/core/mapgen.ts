@@ -6,7 +6,7 @@ export type GeneratedMap = { rows: string[]; heights: string[]; props: { kind: '
 type Size = 12 | 14 | 16;
 
 const DIRS: Pos[] = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
-const ATTEMPTS = 50;
+const ATTEMPTS = 60;
 
 /** A map for one fight. Every walkable tile is connected; if random tries all fail, the ground is left flat. */
 export function generateMap(theme: Theme, size: Size, rng: () => number, boss = false): GeneratedMap {
@@ -38,48 +38,115 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): Gene
   while (foes.length < 5) foes.push(take(right));
   foes.forEach((p) => (glyph[p.y][p.x] = 'E'));
 
-  // Raised blocks in the middle columns, each with a staircase on one side.
   const middle = (p: Pos) => p.x >= 2 && p.x <= size - 3 && p.y >= 0 && p.y < size;
   const raise = (p: Pos, h: number) => {
-    if (middle(p)) height[p.y][p.x] = Math.max(height[p.y][p.x], h);
+    if (middle(p)) height[p.y][p.x] = Math.max(height[p.y][p.x], Math.min(3, h));
   };
-  // Hills and props are written for a 9x9 area and grow with the map (hills slower, or paths get cut).
-  const scale = (size * size) / 81;
-  for (let i = 0; i < Math.round((theme.hills * size) / 9); i++) {
-    const w = 2 + int(3);
-    const d = 2 + int(3);
-    const x0 = 2 + int(size - 3 - w);
-    const y0 = int(size - d + 1);
-    const level = 1 + int(theme.maxHeight);
-    for (let y = y0; y < y0 + d; y++) for (let x = x0; x < x0 + w; x++) raise({ x, y }, level);
-    const dir = DIRS[int(4)];
-    const start = {
-      x: dir.x > 0 ? x0 + w - 1 : dir.x < 0 ? x0 : x0 + int(w),
-      y: dir.y > 0 ? y0 + d - 1 : dir.y < 0 ? y0 : y0 + int(d),
-    };
-    for (let s = 1; s < level; s++) raise({ x: start.x + dir.x * s, y: start.y + dir.y * s }, level - s);
-  }
 
-  // Ground features go on low, empty tiles.
-  const free = cells(Array.from({ length: size }, (_, x) => x), 0, size - 1).filter((p) => glyph[p.y][p.x] === '.' && height[p.y][p.x] === 0);
-  const put = (ch: string, n: number) => {
-    while (n-- > 0 && free.length) {
-      const p = take(free);
-      glyph[p.y][p.x] = ch;
+  /** Place a cohesive raised building/cliff plateau with a guaranteed stepped staircase on one side. */
+  const placeStructure = (x0: number, y0: number, w: number, d: number, level: number, rampDir?: Pos) => {
+    const clampedX = Math.max(2, Math.min(size - 2 - w, x0));
+    const clampedY = Math.max(0, Math.min(size - d, y0));
+    for (let y = clampedY; y < clampedY + d; y++) {
+      for (let x = clampedX; x < clampedX + w; x++) raise({ x, y }, level);
+    }
+    // Build a connected stepped ramp descending by 1 per tile so units can walk up & down.
+    const dirs = rampDir ? [rampDir] : [DIRS[int(4)]];
+    const dir = dirs[0];
+    const rx = dir.x > 0 ? clampedX + w - 1 : dir.x < 0 ? clampedX : clampedX + int(w);
+    const ry = dir.y > 0 ? clampedY + d - 1 : dir.y < 0 ? clampedY : clampedY + int(d);
+    for (let s = 1; s < level; s++) {
+      raise({ x: rx + dir.x * s, y: ry + dir.y * s }, level - s);
     }
   };
-  const share = (v: number) => Math.round(v * size * size);
-  put('#', share(theme.voids));
-  if (rng() < theme.wellChance) put('W', 1);
-  // Water pools: grow from tiles that are already water when possible.
-  for (let n = share(theme.water); n > 0 && free.length; n--) {
-    const near = free.filter((p) => DIRS.some((d) => glyph[p.y + d.y]?.[p.x + d.x] === '~'));
-    const p = near.length && rng() < 0.8 ? near[int(near.length)] : free[int(free.length)];
-    free.splice(free.indexOf(p), 1);
-    glyph[p.y][p.x] = '~';
+
+  const scale = (size * size) / 81;
+  const span = size - 4; // usable middle columns width (8, 10, or 12)
+
+  if (theme.hills > 0) {
+    if (theme.layout === 'alley') {
+      // Flanking tenement buildings along top and/or bottom edges framing a central cobbled street.
+      const topW = 3 + int(Math.max(2, Math.floor(span / 2) - 1));
+      const topD = 2 + int(2);
+      const topX = 2 + int(Math.max(1, span - topW + 1));
+      placeStructure(topX, 0, topW, topD, 2 + int(2), { x: 0, y: 1 });
+
+      const botW = 3 + int(Math.max(2, Math.floor(span / 2) - 1));
+      const botD = 2 + int(2);
+      const botX = 2 + int(Math.max(1, span - botW + 1));
+      placeStructure(botX, size - botD, botW, botD, 2 + int(2), { x: 0, y: -1 });
+
+      // Optional mid-street stoop/balcony
+      if (rng() < 0.5) {
+        const w = 2 + int(2);
+        placeStructure(2 + int(Math.max(1, span - w)), mid - 1 + int(2), w, 2, 1 + int(2));
+      }
+    } else if (theme.layout === 'docks') {
+      // Raised harbor warehouse/pier terrace overlooking the low water canal.
+      const onTop = rng() < 0.5;
+      const pierW = 4 + int(Math.max(2, Math.floor(span / 2)));
+      const pierD = 3 + int(2);
+      const pierX = 2 + int(Math.max(1, span - pierW + 1));
+      const pierY = onTop ? 0 : size - pierD;
+      placeStructure(pierX, pierY, pierW, pierD, 2, { x: 0, y: onTop ? 1 : -1 });
+
+      // Secondary dockside crate platform
+      const platW = 2 + int(2);
+      const platD = 2 + int(2);
+      const platY = onTop ? size - platD - int(2) : int(2);
+      placeStructure(2 + int(Math.max(1, span - platW)), platY, platW, platD, 1 + int(2));
+    } else if (theme.layout === 'rooftops') {
+      // Tall multi-tier rooftop buildings & sheer cliffs separated by narrow alleys/chasm drops.
+      const count = 2 + (size >= 14 ? 1 : 0);
+      for (let i = 0; i < count; i++) {
+        const w = 3 + int(3);
+        const d = 3 + int(3);
+        const x0 = 2 + int(Math.max(1, span - w + 1));
+        const y0 = int(Math.max(1, size - d + 1));
+        const level = i === 0 ? 3 : 2 + int(2);
+        placeStructure(x0, y0, w, d, level);
+      }
+    } else {
+      // Kitchen: raised stone cooking counters & hearth islands with clean walkways between them.
+      const w1 = 3 + int(2);
+      const x1 = 2 + int(Math.max(1, Math.floor(span / 2) - w1 + 2));
+      placeStructure(x1, 1 + int(2), w1, 2 + int(2), 2, { x: 0, y: 1 });
+
+      const w2 = 2 + int(3);
+      const x2 = 2 + Math.floor(span / 2) + int(Math.max(1, Math.floor(span / 2) - w2 + 1));
+      placeStructure(x2, size - 4 - int(2), w2, 2 + int(2), 1 + int(2), { x: 0, y: -1 });
+    }
   }
-  put(',', share(theme.dirty));
-  put('=', share(theme.slick));
+
+  // Ground features go on low, empty tiles and grow in cohesive, connected clusters.
+  const free = cells(Array.from({ length: size }, (_, x) => x), 0, size - 1).filter((p) => glyph[p.y][p.x] === '.' && height[p.y][p.x] === 0);
+  const share = (v: number) => Math.round(v * size * size);
+
+  const growCluster = (ch: string, total: number, seeds = 2, stickiness = 0.92) => {
+    if (total <= 0 || !free.length) return;
+    let placed = 0;
+    const targetSeeds = Math.min(seeds, total);
+    while (placed < total && free.length) {
+      const adjacent = free.filter((p) => DIRS.some((d) => glyph[p.y + d.y]?.[p.x + d.x] === ch));
+      const useAdjacent = adjacent.length > 0 && (placed >= targetSeeds ? rng() < stickiness : rng() < 0.45);
+      const chosen = useAdjacent ? adjacent[int(adjacent.length)] : free[int(free.length)];
+      free.splice(free.indexOf(chosen), 1);
+      glyph[chosen.y][chosen.x] = ch;
+      placed++;
+    }
+  };
+
+  // Voids: clustered chasms/drops (preferring cliff edges / rooftop gaps).
+  growCluster('#', share(theme.voids), Math.max(1, Math.round(size / 6)), 0.85);
+  if (rng() < theme.wellChance && free.length) {
+    const p = take(free);
+    glyph[p.y][p.x] = 'W';
+  }
+  // Water: continuous canals / pools.
+  growCluster('~', share(theme.water), theme.layout === 'docks' ? 1 : 2, 0.95);
+  // Dirty & slick: cohesive spills / gutters / grease pools.
+  growCluster(',', share(theme.dirty), Math.max(1, Math.round(share(theme.dirty) / 5)), 0.9);
+  growCluster('=', share(theme.slick), Math.max(1, Math.round(share(theme.slick) / 5)), 0.92);
 
   const props: GeneratedMap['props'] = [];
   const kinds = [

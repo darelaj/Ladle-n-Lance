@@ -3,7 +3,7 @@ import { RUN_NODES } from '../data/encounters';
 import { starterRoster } from '../data/recruits';
 import { SKILLS, CLASSES } from '../data/classes';
 import { learnSkill, changeClass } from './classes';
-import { startRun } from './run';
+import { MAX_PARTY, startRun } from './run';
 import type { Combat } from './combat';
 import type { Pos } from './grid';
 import { makeRng } from './rng';
@@ -66,7 +66,7 @@ export function playRun(seed: number, policy: Policy = 'random') {
   const run = startRun(starterRoster(), undefined, undefined, seed);
   let error: string | null = null;
   let stalled = false;
-  for (let guard = 0; guard < 60 && run.status() === 'ongoing' && !error && !stalled; guard++) {
+  for (let guard = 0; guard < 180 && run.status() === 'ongoing' && !error && !stalled; guard++) {
     const node = run.current();
     const options = run.options();
     if (options.length) {
@@ -81,6 +81,10 @@ export function playRun(seed: number, policy: Policy = 'random') {
     } else if (node.kind === 'treasure') {
       run.openTreasure();
     } else if (node.kind === 'camp') {
+      if (policy === 'greedy') {
+        const alive = run.roster.filter((c) => !run.fallen.has(c.id)).slice(0, MAX_PARTY).map((c) => c.id);
+        if (alive.length) run.setActiveParty(alive);
+      }
       for (const ch of run.roster) {
         for (const g of run.bag()) if (r() < 0.5) run.takeGear(ch.id, g);
         const cls = CLASSES[ch.classId];
@@ -90,7 +94,7 @@ export function playRun(seed: number, policy: Policy = 'random') {
       }
       run.leaveCamp();
     } else if (node.kind === 'recruit') {
-      run.resolveRecruit(r() < 0.5);
+      run.resolveRecruit(policy === 'greedy' || r() < 0.5);
     } else {
       run.startCombat();
       const c = run.combat!;

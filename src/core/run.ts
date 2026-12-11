@@ -1,6 +1,6 @@
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
-import { ENCOUNTERS, RUN_NODES } from '../data/encounters';
+import { ENCOUNTERS } from '../data/encounters';
 import { ENEMIES } from '../data/enemies';
 import { makeRecruit, RECRUITS } from '../data/recruits';
 import { THEMES } from '../data/themes';
@@ -15,6 +15,7 @@ import type { Combat } from './combat';
 import { parseMap } from './grid';
 import { generateMap } from './mapgen';
 import { makeRng } from './rng';
+import { generateAreaRoute, TOTAL_AREAS } from './routegen';
 import { scheduleTide } from './terrain';
 import { fail, OK } from './types';
 import type { Result, Unit } from './types';
@@ -32,14 +33,17 @@ export type RunNode = {
 export const MAX_PARTY = 4;
 
 export class Run {
-  readonly nodes: RunNode[] = RUN_NODES;
+  area = 0;
+  readonly totalAreas = TOTAL_AREAS;
+  private readonly areas: RunNode[][];
+  nodes: RunNode[];
   index = 0;
-  /** Nodes walked so far, in order. */
-  path = [0];
+  /** Nodes walked so far in the current area, in order. */
+  path: number[] = [];
   coins = 0;
   /** What the shop being visited still has for sale. */
   stock: string[] = [];
-  /** Gear bought or dug up during this run. */
+  /** Gear found in camps, shops and treasures during this run. */
   private loot: string[] = [];
   /** Ways to pick from once the current node is done with. */
   private ways: number[] = [];
@@ -56,13 +60,25 @@ export class Run {
   settled = false;
   private lost = false;
 
-  /** One look and feel for the whole run. */
-  readonly theme: ThemeId;
+  /** Distinct look and feel for each area of this run. */
+  readonly themes: ThemeId[];
 
   constructor(readonly roster: Character[], readonly seed = Math.floor(Math.random() * 2 ** 31)) {
-    const themes = Object.keys(THEMES) as ThemeId[];
-    this.theme = themes[Math.floor(makeRng(seed)() * themes.length)];
+    const rng = makeRng(seed);
+    const pool = [...(Object.keys(THEMES) as ThemeId[])];
+    const picked: ThemeId[] = [];
+    while (picked.length < TOTAL_AREAS && pool.length) {
+      picked.push(...pool.splice(Math.floor(rng() * pool.length), 1));
+    }
+    this.themes = picked;
+    this.areas = Array.from({ length: TOTAL_AREAS }, (_, a) => generateAreaRoute(a, seed));
+    this.nodes = this.areas[0];
     this.activeIds = roster.slice(0, MAX_PARTY).map((c) => c.id);
+    this.enter(0);
+  }
+
+  get theme(): ThemeId {
+    return this.themes[this.area];
   }
 
   current(): RunNode {
@@ -84,21 +100,35 @@ export class Run {
     this.index = index;
     this.path.push(index);
     this.ways = [];
+    for (const id of this.current().gear ?? []) {
+      if (!this.loot.includes(id)) this.loot.push(id);
+    }
     this.stock = this.current().kind === 'shop' ? this.findable().slice(0, balance.shop.stock) : [];
   }
 
-  /** The current node is done with: walk on, or wait for a choice at a fork. */
+  /** The current node is done with: walk on, move to the next area, or wait for a choice at a fork. */
   private advance(): void {
     const next = this.current().next ?? [];
-    if (next.length === 0) this.index = this.nodes.length;
-    else if (next.length === 1) this.enter(next[0]);
-    else this.ways = next;
+    if (next.length === 0) {
+      if (this.area + 1 < this.areas.length) {
+        this.area += 1;
+        this.nodes = this.areas[this.area];
+        this.path = [];
+        this.enter(0);
+      } else {
+        this.index = this.nodes.length;
+      }
+    } else if (next.length === 1) {
+      this.enter(next[0]);
+    } else {
+      this.ways = next;
+    }
   }
 
   /** Gear that no camp hands out and that has not turned up yet, in this run's order. */
   private findable(): string[] {
-    const taken = new Set([...this.nodes.flatMap((n) => n.gear ?? []), ...this.loot]);
-    const rng = makeRng(this.seed * 17 + this.index);
+    const taken = new Set([...this.areas.flatMap((a) => a.flatMap((n) => n.gear ?? [])), ...this.loot]);
+    const rng = makeRng(this.seed * 17 + this.area * 100 + this.index);
     return Object.keys(GEAR)
       .filter((id) => !taken.has(id))
       .map((id) => ({ id, order: rng() }))
@@ -146,7 +176,7 @@ export class Run {
   /** Gear found so far (camps reached, shops and treasures) that nobody is wearing. */
   bag(): string[] {
     const worn = new Set(this.roster.flatMap((c) => Object.values(c.gear)));
-    return [...this.path.flatMap((i) => this.nodes[i].gear ?? []), ...this.loot].filter((id) => !worn.has(id));
+    return this.loot.filter((id) => !worn.has(id));
   }
 
   /** Put on something from the bag; whatever was in that slot goes back in. */
@@ -240,7 +270,7 @@ export class Run {
     if (node.kind !== 'combat' && node.kind !== 'boss') return fail('no fight here');
     if (this.combat) return fail('a fight is already going');
     const enc = ENCOUNTERS[node.encounter!];
-    const rng = makeRng(this.seed * 31 + this.index);
+    const rng = makeRng(this.seed * 31 + this.area * 100 + this.index);
     const map = generateMap(THEMES[this.theme], enc.size, rng, enc.boss);
     const grid = parseMap(map.rows, undefined, map.heights);
     const party = this.activeIds.filter((id) => !this.fallen.has(id)).map((id) => this.roster.find((c) => c.id === id)!);
@@ -250,7 +280,7 @@ export class Run {
       ...party.map((ch, i) => toUnit(ch, { ...grid.spawns.party[i] })),
       ...enc.enemies.map((type, i): Unit => {
         const d = ENEMIES[type];
-        return { id: `${type}${i + 1}`, side: 'enemy', pos: { ...grid.spawns.enemy[i] }, hp: d.hp, maxHp: d.hp, moved: false, acted: false, move: d.move, damage: d.damage, range: d.range, inflicts: d.inflicts };
+        return { id: `${type}${i + 1}`, side: 'enemy', pos: { ...grid.spawns.enemy[i] }, hp: d.hp, maxHp: d.hp, moved: false, acted: false, move: d.move, damage: d.damage, range: d.range, inflicts: d.inflicts, resist: d.resist };
       }),
     ];
     const props = map.props.map((p, i) => ({ id: `prop${i}`, kind: p.kind, pos: { x: p.x, y: p.y } }));

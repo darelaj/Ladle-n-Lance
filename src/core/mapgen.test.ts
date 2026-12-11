@@ -57,4 +57,32 @@ describe('generateMap', () => {
       expect(g.heightAt(g.spawns.enemy[0])).toBe(2);
     }
   });
+
+  test('terrain features form connected patches and themes generate cliffs/buildings', () => {
+    const clusteredShare = (id: Id, kind: TileKind) => {
+      let total = 0;
+      let linked = 0;
+      for (let s = 1; s <= 30; s++) {
+        const { g } = build(id, 14, s);
+        for (let y = 0; y < g.height; y++) {
+          for (let x = 0; x < g.width; x++) {
+            if (g.tiles[y][x].kind !== kind) continue;
+            total++;
+            const adj = [g.tiles[y][x + 1], g.tiles[y][x - 1], g.tiles[y + 1]?.[x], g.tiles[y - 1]?.[x]];
+            if (adj.some((n) => n?.kind === kind)) linked++;
+          }
+        }
+      }
+      return total ? linked / total : 0;
+    };
+
+    expect(clusteredShare('kitchen', 'slick')).toBeGreaterThan(0.75);
+    expect(clusteredShare('docks', 'water')).toBeGreaterThan(0.85);
+    expect(clusteredShare('alley', 'dirty')).toBeGreaterThan(0.6);
+
+    const cliffs = (id: Id) => Array.from({ length: 50 }, (_, s): number => (hasCliff(build(id, 14, s + 1).g) ? 1 : 0)).reduce((a, b) => a + b, 0);
+    expect(cliffs('alley')).toBeGreaterThanOrEqual(35);
+    expect(cliffs('rooftops')).toBeGreaterThanOrEqual(45);
+    expect(cliffs('docks')).toBeGreaterThanOrEqual(25);
+  });
 });
