@@ -41,6 +41,34 @@ export function unlockProgress(ch: Character, classId: string): { done: number; 
   return { done: unlocked ? c.unlock.count : Math.min(raw, c.unlock.count), need: c.unlock.count, unlocked };
 }
 
+export type LiveUnlockUpdate = { classId: string; done: number; need: number; justUnlocked: boolean };
+
+/** Tracks incremental unlock progress for `ch` from new combat events without mutating `ch`. */
+export function liveUnlockUpdates(
+  ch: Character,
+  combatEvents: { unitId: string; event: string }[],
+  fromIndex: number,
+): LiveUnlockUpdate[] {
+  const counts: Record<string, number> = { ...ch.events };
+  for (let i = 0; i < fromIndex && i < combatEvents.length; i++) {
+    const e = combatEvents[i];
+    if (e.unitId === ch.id) counts[e.event] = (counts[e.event] ?? 0) + 1;
+  }
+  const updates: LiveUnlockUpdate[] = [];
+  for (let i = fromIndex; i < combatEvents.length; i++) {
+    const e = combatEvents[i];
+    if (e.unitId !== ch.id) continue;
+    const next = (counts[e.event] ?? 0) + 1;
+    counts[e.event] = next;
+    for (const c of Object.values(CLASSES)) {
+      if (c.unlock.event === e.event && c.unlock.count > 0 && !ch.discovered.includes(c.id) && next <= c.unlock.count) {
+        updates.push({ classId: c.id, done: next, need: c.unlock.count, justUnlocked: next === c.unlock.count });
+      }
+    }
+  }
+  return updates;
+}
+
 export const startSkills = (classId: string) => CLASSES[classId].skills.filter((s) => s.start).map((s) => s.id);
 
 /** Counts an event; returns the ids of classes this character has just discovered. */

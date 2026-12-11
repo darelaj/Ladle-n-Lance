@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { liveUnlockUpdates } from '../core/classes';
 import type { ActPreview, Combat } from '../core/combat';
 import type { Pos } from '../core/grid';
 import type { Fx, StatusId, Unit } from '../core/types';
@@ -36,7 +37,8 @@ const FONT = '"Pixelify Sans", "Trebuchet MS", sans-serif';
 /** Where units stood and how they were before what is being played back. */
 type Stage = Map<string, Pick<Unit, 'pos' | 'hp' | 'status' | 'prone'>>;
 
-type Part = 'turn' | 'party' | 'zoom' | 'info' | 'unit' | 'actions' | 'menu' | 'toast' | 'result';
+type Part = 'turn' | 'party' | 'zoom' | 'info' | 'log' | 'unlock' | 'unit' | 'actions' | 'menu' | 'toast' | 'result';
+type LogEntry = { turn: number; text: string; tone?: 'hit' | 'heal' | 'warn' | 'unlock' };
 
 export class CombatScene extends Phaser.Scene {
   private combat!: Combat;
@@ -46,6 +48,7 @@ export class CombatScene extends Phaser.Scene {
   private message = '';
   private gfx!: Phaser.GameObjects.Graphics;
   private dynamic: Phaser.GameObjects.GameObject[] = [];
+  private unitSprites = new Map<string, { img: Phaser.GameObjects.Image; phase: number; unit: Unit }>();
   private parts!: Record<Part, HTMLElement>;
   private hovered: Pos | null = null;
   /** Where the pointer went down on the board, whether it has since moved far enough to be a drag, and the unit it can carry. */
@@ -61,6 +64,13 @@ export class CombatScene extends Phaser.Scene {
   private walking: string | null = null;
   /** Set while the results of a turn or action are being played back. */
   private stage: Stage | null = null;
+  private auraTimer = 0;
+  private logOpen = false;
+  private logEntries: LogEntry[] = [];
+  private seenEvents = 0;
+  private unlockBanner: { text: string; unlocked: boolean } | null = null;
+  private unlockTimer?: Phaser.Time.TimerEvent;
+  private endTurnArmed = false;
 
   constructor() {
     super('combat');
@@ -98,19 +108,27 @@ export class CombatScene extends Phaser.Scene {
     this.press = null;
     this.carry = null;
     this.dynamic = [];
+    this.unitSprites.clear();
     this.finished = false;
     this.resultPlayed = false;
     playMusic('combat');
     this.facing = new Map();
     this.walking = null;
     this.stage = null;
+    this.auraTimer = 0;
+    this.logOpen = false;
+    this.logEntries = [{ turn: this.combat.turn, text: 'Battle started.' }];
+    this.seenEvents = this.combat.events.length;
+    this.unlockBanner = null;
+    this.unlockTimer = undefined;
+    this.endTurnArmed = false;
     this.gfx = this.add.graphics().setDepth(TOP);
 
     const hud = mount(this, 'hud');
-    const names: Part[] = ['turn', 'party', 'zoom', 'info', 'unit', 'actions', 'menu', 'toast', 'result'];
+    const names: Part[] = ['turn', 'party', 'zoom', 'info', 'log', 'unlock', 'unit', 'actions', 'menu', 'toast', 'result'];
     this.parts = Object.fromEntries(names.map((n) => [n, el('div', { class: 'empty' })])) as Record<Part, HTMLElement>;
     hud.append(...Object.values(this.parts));
-    this.show('zoom', el('div', { class: 'zoom' }, button('Zoom out', () => this.zoom(-1)), button('Zoom in', () => this.zoom(1))));
+    this.renderZoom();
 
     this.frame();
     this.listen();
@@ -183,12 +201,155 @@ export class CombatScene extends Phaser.Scene {
     };
     const wheel = (_p: unknown, _over: unknown, _dx: number, dy: number) => this.zoom(dy > 0 ? -1 : 1);
     const resize = () => this.frame();
+    const onKey = (e: KeyboardEvent) => this.onKey(e);
+    window.addEventListener('keydown', onKey);
     this.input.on('pointerdown', down).on('pointermove', move).on('pointerup', up).on('pointerupoutside', lost).on('wheel', wheel);
     this.scale.on('resize', resize);
     this.events.once('shutdown', () => {
+      window.removeEventListener('keydown', onKey);
+      this.unlockTimer?.remove(false);
       this.input.off('pointerdown', down).off('pointermove', move).off('pointerup', up).off('pointerupoutside', lost).off('wheel', wheel);
       this.scale.off('resize', resize);
     });
+  }
+
+  private renderZoom() {
+    this.show('zoom', el('div', { class: 'zoom' },
+      button('Zoom out [-]', () => this.zoom(-1)),
+      button('Zoom in [+]', () => this.zoom(1)),
+      button('Log [L]', () => this.toggleLog(), { class: this.logOpen ? 'active' : '' })));
+  }
+
+  private toggleLog() {
+    playSfx('click');
+    this.logOpen = !this.logOpen;
+    this.renderZoom();
+    this.renderHud();
+  }
+
+  private addLog(text: string, tone?: LogEntry['tone']) {
+    this.logEntries.push({ turn: this.combat.turn, text, tone });
+    if (this.logEntries.length > 40) this.logEntries.shift();
+  }
+
+  private checkUnlockEvents() {
+    const events = this.combat.events;
+    if (events.length <= this.seenEvents) return;
+    for (const ch of session.run.roster) {
+      const updates = liveUnlockUpdates(ch, events, this.seenEvents);
+      for (const up of updates) {
+        const cls = className(up.classId);
+        const text = up.justUnlocked
+          ? `${ch.name} unlocked ${cls}!`
+          : `${ch.name}: ${cls} unlock (${up.done}/${up.need})`;
+        this.addLog(text, 'unlock');
+        this.unlockBanner = { text, unlocked: up.justUnlocked };
+        if (up.justUnlocked) playSfx('turn');
+        this.unlockTimer?.remove(false);
+        this.unlockTimer = this.time.delayedCall(3600, () => {
+          this.unlockBanner = null;
+          if (this.parts) this.renderHud();
+        });
+      }
+    }
+    this.seenEvents = events.length;
+  }
+
+  private usableActions(sel: Unit): string[] {
+    const c = this.combat;
+    const usable = (ids: string[]) => ids.filter((id) => c.actTargets(sel.id, id).length);
+    return [...usable(BASE.map(([id]) => id)), ...usable(sel.skills ?? [])];
+  }
+
+  private cycleUnit(step: number) {
+    if (this.busy || this.combat.outcome() !== 'ongoing') return;
+    const party = this.combat.order().filter((u) => u.side === 'party');
+    if (!party.length) return;
+    const ready = party.filter((u) => !u.moved || (!u.acted && !u.status?.dazed));
+    const pool = ready.length ? ready : party;
+    const idx = pool.findIndex((u) => u.id === this.selected);
+    const next = pool[(idx + step + pool.length) % pool.length];
+    playSfx('click');
+    this.endTurnArmed = false;
+    this.selected = next.id;
+    this.mode = 'move';
+    this.message = '';
+    this.render();
+  }
+
+  private tryEndTurn() {
+    if (this.busy || this.combat.outcome() !== 'ongoing') return;
+    if (this.deploying) {
+      this.beginBattle();
+      return;
+    }
+    const stillReady = this.combat.order().some((u) => u.side === 'party' && (!u.moved || (!u.acted && !u.status?.dazed)));
+    if (stillReady && !this.endTurnArmed) {
+      this.endTurnArmed = true;
+      this.message = 'Units still have actions — press E or Space again to end turn.';
+      playSfx('click');
+      this.render();
+      return;
+    }
+    this.endTurnArmed = false;
+    this.endTurn();
+  }
+
+  private onKey(e: KeyboardEvent) {
+    const target = e.target as HTMLElement | null;
+    if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+    if (e.key === 'l' || e.key === 'L') {
+      e.preventDefault();
+      this.toggleLog();
+      return;
+    }
+    if (e.key === '+' || e.key === '=') {
+      e.preventDefault();
+      this.zoom(1);
+      return;
+    }
+    if (e.key === '-' || e.key === '_') {
+      e.preventDefault();
+      this.zoom(-1);
+      return;
+    }
+    if (this.finished || this.busy || this.combat.outcome() !== 'ongoing') return;
+
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      this.cycleUnit(e.shiftKey ? -1 : 1);
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      this.endTurnArmed = false;
+      if (this.mode !== 'move') this.chooseMode(this.mode);
+      else if (this.selected) { this.selected = null; this.message = ''; this.render(); }
+      else if (this.logOpen) this.toggleLog();
+      return;
+    }
+    if (e.key === 'm' || e.key === 'M') {
+      if (this.mode !== 'move' && this.selected) {
+        this.endTurnArmed = false;
+        this.chooseMode(this.mode);
+      }
+      return;
+    }
+    if (e.key === 'e' || e.key === 'E' || e.key === ' ') {
+      e.preventDefault();
+      this.tryEndTurn();
+      return;
+    }
+    if (!this.deploying && this.selected && e.key >= '1' && e.key <= '9') {
+      const sel = this.combat.order().find((u) => u.id === this.selected);
+      if (!sel || sel.acted) return;
+      const list = this.usableActions(sel);
+      const action = list[Number(e.key) - 1];
+      if (action) {
+        this.endTurnArmed = false;
+        this.chooseMode(action);
+      }
+    }
   }
 
   /** Tiles with something standing on them. */
@@ -263,6 +424,24 @@ export class CombatScene extends Phaser.Scene {
     this.render();
   }
 
+  private burst(at: Point, color: number, count = 8, spread = 20) {
+    for (let i = 0; i < count; i++) {
+      const size = i % 2 === 0 ? 3 : 4;
+      const p = this.add.rectangle(at.x, at.y - 12, size, size, color).setDepth(TOP + 3);
+      const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+      const r = spread * (0.45 + Math.random() * 0.55);
+      this.tweens.add({
+        targets: p,
+        x: at.x + Math.cos(a) * r,
+        y: at.y - 12 + Math.sin(a) * r - 8,
+        alpha: 0,
+        duration: 240 + Math.floor(Math.random() * 120),
+        ease: 'Quad.easeOut',
+        onComplete: () => p.destroy(),
+      });
+    }
+  }
+
   private playOne(f: Fx, done: () => void) {
     const stage = this.stage!;
     const after = (ms: number) => this.time.delayedCall(ms, done);
@@ -281,6 +460,7 @@ export class CombatScene extends Phaser.Scene {
         // shoved, or no art to animate: glide there
         if (f.type === 'slide') {
           playSfx(!this.combat.grid.passable(to) ? 'fall' : 'shove');
+          if (!this.combat.grid.passable(to)) this.addLog(`${this.unitName(u)} fell into the void!`, 'warn');
         }
         this.walking = u.id;
         const body = this.figure(u, this.center(from)).setDepth(Math.max(depthOf(from, 3), depthOf(to, 3)));
@@ -312,36 +492,78 @@ export class CombatScene extends Phaser.Scene {
       playSfx('splash');
       const ring = this.add.ellipse(at.x, at.y, 16, 8).setStrokeStyle(2, 0x9ed8ff).setDepth(TOP + 2);
       this.tweens.add({ targets: ring, scaleX: 4, scaleY: 4, alpha: 0, duration: 350, onComplete: () => ring.destroy() });
+      this.burst(at, 0x74c0fc, 8, 22);
       after(150);
       return;
     }
     if (f.type === 'blast') {
       playSfx('blast');
+      this.cameras.main.shake(130, 0.0055, true);
       const flame = this.add.ellipse(at.x, at.y - 6, 22, 12, 0xff7b29, 0.85).setStrokeStyle(2, 0xffe066).setDepth(TOP + 2);
       this.tweens.add({ targets: flame, scaleX: 2.6, scaleY: 2.6, alpha: 0, duration: 280, onComplete: () => flame.destroy() });
+      this.burst(at, 0xff922b, 12, 26);
+      this.addLog('Barrel explosion!', 'warn');
       this.renderBoard();
       after(120);
       return;
     }
     const rise = (s: string, color: string) => {
-      const t = this.add.text(at.x, at.y - 30, s, { fontFamily: FONT, fontSize: '14px', fontStyle: 'bold', color, stroke: '#101216', strokeThickness: 3, resolution: 3 }).setOrigin(0.5).setDepth(TOP + 3);
-      this.tweens.add({ targets: t, y: t.y - 22, alpha: 0, duration: 750, ease: 'Quad.easeIn', onComplete: () => t.destroy() });
+      const t = this.add.text(at.x, at.y - 30, s, { fontFamily: FONT, fontSize: '14px', fontStyle: 'bold', color, stroke: '#101216', strokeThickness: 3, resolution: 3 }).setOrigin(0.5).setDepth(TOP + 3).setScale(0.7);
+      this.tweens.add({
+        targets: t,
+        scale: 1.15,
+        duration: 110,
+        ease: 'Back.easeOut',
+        onComplete: () => {
+          if (!t.active) return;
+          this.tweens.add({ targets: t, y: t.y - 26, alpha: 0, duration: 700, ease: 'Quad.easeIn', onComplete: () => t.destroy() });
+        },
+      });
     };
     if (f.type === 'note') {
-      if (f.text === 'Knocked down') playSfx('slip');
-      else if (f.text === 'Reflected') playSfx('reflect');
-      else if (f.text === 'Steam!') playSfx('steam');
-      rise(f.text, '#ffe08a');
+      const unit = this.combat.units.find((x) => x.id === f.id);
+      const who = unit ? this.unitName(unit) : '';
+      let col = '#ffe08a';
+      if (f.text === 'Knocked down') { playSfx('slip'); col = '#ffd43b'; this.burst(at, 0xffd43b, 6, 16); }
+      else if (f.text === 'Reflected') { playSfx('reflect'); col = '#a5d8ff'; this.burst(at, 0xa5d8ff, 6, 16); }
+      else if (f.text === 'Steam!') { playSfx('steam'); col = '#e9ecef'; this.burst(at, 0xe9ecef, 8, 20); }
+      else if (f.text === 'Slam!') { col = '#ffd43b'; this.cameras.main.shake(100, 0.004, true); this.burst(at, 0xd8a373, 8, 20); }
+      else if (f.text.startsWith('+') || f.text === 'Cleansed') { col = '#8ce99a'; this.burst(at, 0x6ee08a, 8, 18); }
+      else if (f.text === 'On fire') { col = '#ff922b'; this.burst(at, 0xff7b29, 7, 18); }
+      else if (f.text === 'Poisoned') { col = '#6ee08a'; this.burst(at, 0x6ee08a, 7, 18); }
+      else if (f.text === 'Dazed') { col = '#ffe066'; this.burst(at, 0xffe066, 7, 18); }
+      rise(f.text, col);
+      this.addLog(who ? `${who}: ${f.text}` : f.text, f.text.startsWith('+') || f.text === 'Cleansed' ? 'heal' : 'warn');
       after(200);
       return;
     }
+    const targetUnit = this.combat.units.find((x) => x.id === f.id)!;
     const now = stage.get(f.id)!;
     playSfx('hit');
     now.hp = Math.max(0, now.hp - f.amount);
     rise(`-${f.amount}`, '#ff8a7a');
+    this.addLog(`${this.unitName(targetUnit)} took ${f.amount} dmg${now.hp === 0 ? ' (KO!)' : ''}`, 'hit');
     const flash = this.add.circle(at.x, at.y - 16, 10, 0xffffff, 0.9).setDepth(TOP + 2);
     this.tweens.add({ targets: flash, scale: 2.2, alpha: 0, duration: 200, onComplete: () => flash.destroy() });
+    this.burst(at, 0xff8a7a, 6, 16);
+    if (now.hp === 0) {
+      this.cameras.main.shake(120, 0.0045, true);
+      this.burst(at, 0xffe08a, 10, 24);
+      rise('KO!', '#ffd43b');
+    }
     this.renderBoard();
+    const hitSprite = this.unitSprites.get(f.id)?.img;
+    if (hitSprite?.active) {
+      const baseTint = BORROWED[kindOf(targetUnit)]?.tint;
+      hitSprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+      this.time.delayedCall(100, () => {
+        if (!hitSprite.active) return;
+        if (baseTint) hitSprite.setTint(baseTint).setTintMode(Phaser.TintModes.MULTIPLY);
+        else hitSprite.clearTint();
+      });
+      const rx = hitSprite.x;
+      this.tweens.add({ targets: hitSprite, x: rx + (Math.random() < 0.5 ? -4 : 4), duration: 55, yoyo: true, ease: 'Quad.easeOut' });
+    }
     after(260);
   }
 
@@ -417,6 +639,7 @@ export class CombatScene extends Phaser.Scene {
   private chooseMode(action: string) {
     if (this.combat.outcome() !== 'ongoing' || !this.selected) return;
     playSfx('click');
+    this.endTurnArmed = false;
     this.mode = this.mode === action ? 'move' : action;
     const n = this.mode === 'move' ? 0 : this.combat.actTargets(this.selected, this.mode).length;
     this.message = this.mode !== 'move' && n === 0 ? 'No targets for that action.' : '';
@@ -426,8 +649,11 @@ export class CombatScene extends Phaser.Scene {
   private endTurn() {
     if (this.deploying || this.busy || this.combat.outcome() !== 'ongoing') return;
     playSfx('turn');
+    this.endTurnArmed = false;
     const before = this.snapshot();
     this.combat.endPartyTurn();
+    this.checkUnlockEvents();
+    this.addLog(`Turn ${this.combat.turn}`);
     this.mode = 'move';
     if (this.selected && !this.combat.order().some((u) => u.id === this.selected)) this.selected = null;
     this.message = 'Enemy turn done.';
@@ -440,14 +666,40 @@ export class CombatScene extends Phaser.Scene {
     const t = this.tileAt(pointer);
     if (!t) return;
     const here = c.at(t);
+    this.endTurnArmed = false;
     if (this.selected && this.mode !== 'move') {
       const actor = c.order().find((u) => u.id === this.selected);
       const before = this.snapshot();
+      const actionUsed = this.actionName(this.mode);
       const r = c.act(this.selected, this.mode, t);
       if (r.ok && actor && (actor.pos.x !== t.x || actor.pos.y !== t.y)) this.facing.set(actor.id, facingOf(actor.pos, t));
-      this.message = r.ok ? `${this.actionName(this.mode)}!` : `Can't: ${r.error}`;
+      this.message = r.ok ? `${actionUsed}!` : `Can't: ${r.error}`;
       if (r.ok) {
+        if (actor) this.addLog(`${this.unitName(actor)} used ${actionUsed}`);
+        this.checkUnlockEvents();
         this.mode = 'move';
+        const sp = actor ? this.unitSprites.get(actor.id)?.img : undefined;
+        if (sp?.active && actor && (actor.pos.x !== t.x || actor.pos.y !== t.y)) {
+          this.stage = before;
+          this.renderBoard();
+          const lungeImg = this.unitSprites.get(actor.id)?.img;
+          if (lungeImg?.active) {
+            const fromPt = this.center(actor.pos);
+            const toPt = this.center(t);
+            const len = Math.hypot(toPt.x - fromPt.x, toPt.y - fromPt.y) || 1;
+            this.tweens.add({
+              targets: lungeImg,
+              x: lungeImg.x + ((toPt.x - fromPt.x) / len) * 10,
+              y: lungeImg.y + ((toPt.y - fromPt.y) / len) * 10,
+              duration: 60,
+              yoyo: true,
+              ease: 'Quad.easeOut',
+              onComplete: () => this.play(before),
+            });
+            this.renderHud();
+            return;
+          }
+        }
         return this.play(before);
       }
     } else if (here && here.side === 'party') {
@@ -484,6 +736,7 @@ export class CombatScene extends Phaser.Scene {
     g.clear();
     this.dynamic.forEach((o) => o.destroy());
     this.dynamic = [];
+    this.unitSprites.clear();
     const theme = session.run.theme;
     const floor = THEMES[theme].color;
     const counts = blockCounts(theme);
@@ -593,8 +846,13 @@ export class CombatScene extends Phaser.Scene {
       const art = hasSprite(this, who);
       if (art) {
         layer(u.pos, 2).fillStyle(0x000000, 0.35).fillEllipse(at.x, at.y + 1, 26, 12);
-        const draw = (depth: number, alpha: number) => this.dynamic.push((this.figure(u, at) as Phaser.GameObjects.Image).setDepth(depth).setAlpha(alpha));
-        draw(depthOf(u.pos, 3), done ? 0.5 : 1);
+        const draw = (depth: number, alpha: number) => {
+          const img = (this.figure(u, at) as Phaser.GameObjects.Image).setDepth(depth).setAlpha(alpha);
+          this.dynamic.push(img);
+          return img;
+        };
+        const primary = draw(depthOf(u.pos, 3), done ? 0.5 : 1);
+        this.unitSprites.set(u.id, { img: primary, phase: (u.id.charCodeAt(0) * 1.7 + u.pos.x * 0.9) % (Math.PI * 2), unit: u });
         if (covered) draw(TOP, 0.45);
       } else {
         drawUnit(layer(u.pos, 2), at, color, done ? 0.5 : 1);
@@ -671,18 +929,18 @@ export class CombatScene extends Phaser.Scene {
     if (!sel || sel.acted || this.deploying || this.busy || this.carry || c.outcome() !== 'ongoing') return this.show('menu', null);
     // only what would hit something from here
     const usable = (ids: string[]) => ids.filter((id) => c.actTargets(sel.id, id).length);
-    const action = (id: string) => button(this.actionName(id), () => this.chooseMode(id));
     const basic = usable(BASE.map(([id]) => id));
     const skills = usable(sel.skills ?? []);
+    const action = (id: string, idx: number) => button(idx < 9 ? `[${idx + 1}] ${this.actionName(id)}` : this.actionName(id), () => this.chooseMode(id));
     // nothing to offer: no window at all, so it does not cover the board
     if (this.mode === 'move' && !basic.length && !skills.length) return this.show('menu', null);
     this.show('menu', this.mode === 'move'
       ? panel('menu', null,
-          ...basic.map(action),
-          skills.length ? el('div', { class: basic.length ? 'skills' : 'skills first' }, ...skills.map(action)) : null)
+          ...basic.map((id, i) => action(id, i)),
+          skills.length ? el('div', { class: basic.length ? 'skills' : 'skills first' }, ...skills.map((id, i) => action(id, basic.length + i))) : null)
       : panel('menu', null,
           el('p', { class: 'muted' }, `${this.actionName(this.mode)}: pick a target`),
-          button('Cancel', () => this.chooseMode(this.mode), { class: 'active' })));
+          button('Cancel [Esc]', () => this.chooseMode(this.mode), { class: 'active' })));
     this.placeMenu();
   }
 
@@ -703,8 +961,29 @@ export class CombatScene extends Phaser.Scene {
     menu.style.top = `${Math.round(top)}px`;
   }
 
-  update() {
+  update(time: number, delta: number) {
     if (this.parts) this.placeMenu();
+    if (!this.combat || this.finished) return;
+    for (const entry of this.unitSprites.values()) {
+      if (!entry.unit.prone && entry.img.active) {
+        entry.img.scaleY = 1 + Math.sin(time * 0.004 + entry.phase) * 0.025;
+      }
+    }
+    this.auraTimer += delta;
+    if (this.auraTimer >= 420) {
+      this.auraTimer = 0;
+      for (const entry of this.unitSprites.values()) {
+        if (!entry.img.active) continue;
+        const st = entry.unit.status;
+        if (!st) continue;
+        const color = st.burn ? 0xff7b29 : st.poison ? 0x6ee08a : st.dazed ? 0xffe066 : 0;
+        if (!color) continue;
+        const px = entry.img.x + (Math.random() - 0.5) * 16;
+        const py = entry.img.y - 10 - Math.random() * 14;
+        const mote = this.add.rectangle(px, py, 3, 3, color).setDepth(TOP + 2);
+        this.tweens.add({ targets: mote, y: py - 14, alpha: 0, duration: 450, onComplete: () => mote.destroy() });
+      }
+    }
   }
 
   private renderHud() {
@@ -764,9 +1043,27 @@ export class CombatScene extends Phaser.Scene {
       : null);
 
     this.show('actions', panel('actions', null, this.deploying
-      ? button('Begin battle', () => this.beginBattle(), { class: 'primary end' })
-      : button('End turn', () => this.endTurn(), { class: 'primary end' })));
+      ? button('Begin battle [Space]', () => this.beginBattle(), { class: 'primary end' })
+      : button(this.endTurnArmed ? 'Confirm end [E]' : 'End turn [E]', () => this.tryEndTurn(), { class: 'primary end' })));
     this.renderMenu(sel);
+
+    this.show('log', this.logOpen
+      ? panel('combat-log', 'Combat Log',
+          ...this.logEntries.slice(-14).map((e) => {
+            const cls = e.tone === 'hit' ? 'text-[#ff9c8a]'
+              : e.tone === 'heal' ? 'text-herb'
+              : e.tone === 'unlock' ? 'text-brass-bright font-bold'
+              : e.tone === 'warn' ? 'text-[#ffe08a]'
+              : 'text-muted';
+            return el('p', { class: cls }, `T${e.turn}: ${e.text}`);
+          }))
+      : null);
+
+    this.show('unlock', this.unlockBanner
+      ? el('section', { class: `window unlock-banner${this.unlockBanner.unlocked ? ' unlocked' : ''}` },
+          el('span', { class: 'badge text-brass-bright border-brass' }, this.unlockBanner.unlocked ? 'CLASS UNLOCKED' : 'PROGRESS'),
+          el('span', {}, this.unlockBanner.text))
+      : null);
 
     this.show('toast', this.message ? panel('toast', null, el('p', {}, this.message)) : null);
 

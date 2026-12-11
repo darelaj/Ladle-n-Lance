@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { CLASSES, SKILLS } from '../data/classes';
 import { balance } from '../data/balance';
 import { newCharacter } from './character';
-import { activeSkills, awardClassPoint, changeClass, inheritSkill, learnSkill, recordEvent, recordSkillUse, skillState, unlockProgress } from './classes';
+import { activeSkills, awardClassPoint, changeClass, inheritSkill, learnSkill, liveUnlockUpdates, recordEvent, recordSkillUse, skillState, unlockProgress } from './classes';
 
 const pts = (ch: ReturnType<typeof newCharacter>, n: number) => { ch.classPoints += n; };
 
@@ -80,6 +80,17 @@ describe('discovery', () => {
     recordEvent(ch, 'high_ground_hit');
     expect(recordEvent(ch, 'high_ground_hit')).toEqual(['courier']);
     expect(unlockProgress(ch, 'courier')).toEqual({ done: 2, need: 2, unlocked: true });
+  });
+  test('liveUnlockUpdates tracks incremental progress and justUnlocked during combat without mutating character', () => {
+    const ch = newCharacter('c1', 'Sally');
+    const events: { unitId: string; event: string }[] = [{ unitId: ch.id, event: 'throw_prop' }];
+    expect(liveUnlockUpdates(ch, events, 0)).toEqual([{ classId: 'smith', done: 1, need: 2, justUnlocked: false }]);
+    events.push({ unitId: ch.id, event: 'throw_prop' });
+    expect(liveUnlockUpdates(ch, events, 1)).toEqual([{ classId: 'smith', done: 2, need: 2, justUnlocked: true }]);
+    events.push({ unitId: ch.id, event: 'throw_prop' });
+    expect(liveUnlockUpdates(ch, events, 2)).toEqual([]);
+    expect(ch.events.throw_prop).toBeUndefined();
+    expect(ch.discovered).toEqual(['civilian']);
   });
 });
 
