@@ -1,11 +1,11 @@
 import type { Combat } from './combat';
 import type { Pos } from './grid';
-import { floodTile } from './terrain';
+import { explodeBarrel, floodTile } from './terrain';
 import { balance } from '../data/balance';
 
 export type Prop = { id: string; kind: 'bucket' | 'barrel'; pos: Pos };
 
-/** A bucket floods the target tile; a barrel hurts whoever stands there. The prop is used up. Void or out-of-bounds targets do nothing. */
+/** A bucket floods the target tile; a barrel hurts whoever stands there (or explodes if thrown onto fire/slick). */
 export function throwProp(c: Combat, propId: string, target: Pos): void {
   const i = c.props.findIndex((p) => p.id === propId);
   if (i < 0 || !c.grid.passable(target)) return;
@@ -15,5 +15,9 @@ export function throwProp(c: Combat, propId: string, target: Pos): void {
     return;
   }
   const victim = c.at(target);
+  if (victim?.status?.burn) {
+    explodeBarrel(c, target);
+    return;
+  }
   if (victim) c.damage(victim, balance.barrelDamage);
 }

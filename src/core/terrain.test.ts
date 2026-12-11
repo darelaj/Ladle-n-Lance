@@ -150,3 +150,73 @@ describe('forced movement and heights', () => {
     expect(shove('...~', '0000').e.wet).toBe(true);
   });
 });
+
+describe('chain terrain reactions', () => {
+  test('burn attack on slick ignites connected slick tiles, hurts everyone on them, turns them to floor, and detonates adjacent barrels', () => {
+    const c = mk(
+      ['.===...', '.......'],
+      [
+        { ...u('a', 'party', 0, 0, 20), skills: ['oil_flask'] },
+        u('e1', 'enemy', 1, 0, 20),
+        u('b', 'party', 3, 0, 20), // ally on connected slick
+        u('e2', 'enemy', 5, 0, 20), // enemy next to barrel at (4,0)
+      ],
+      [{ id: 'bar', kind: 'barrel', pos: { x: 4, y: 0 } }],
+    );
+    expect(c.act('a', 'oil_flask', { x: 1, y: 0 }).ok).toBe(true);
+    // All 3 slick tiles burned back to floor
+    expect(c.grid.tiles[0][1].kind).toBe('floor');
+    expect(c.grid.tiles[0][2].kind).toBe('floor');
+    expect(c.grid.tiles[0][3].kind).toBe('floor');
+    // Ally on slick took ignite damage + barrel blast (adjacent to x=4) + burn
+    expect(c.units.find((x) => x.id === 'b')!.hp).toBe(20 - balance.igniteDamage - balance.barrelDamage);
+    expect(c.units.find((x) => x.id === 'b')!.status?.burn).toBeGreaterThan(0);
+    // Barrel at (4,0) exploded and hit e2 at (5,0)
+    expect(c.props).toHaveLength(0);
+    expect(c.units.find((x) => x.id === 'e2')!.hp).toBe(20 - balance.barrelDamage);
+    expect(c.units.find((x) => x.id === 'e2')!.status?.burn).toBeGreaterThan(0);
+    expect(c.takeFx().some((f) => f.type === 'blast')).toBe(true);
+  });
+
+  test('throwing a barrel onto a burning unit explodes in a 4-way cross', () => {
+    const c = mk(
+      ['.....', '.....', '.....'],
+      [
+        u('a', 'party', 0, 1, 20),
+        { ...u('e1', 'enemy', 2, 1, 20), status: { burn: 2 } },
+        u('e2', 'enemy', 2, 0, 20),
+        u('e3', 'enemy', 3, 1, 20),
+      ],
+      [{ id: 'bar', kind: 'barrel', pos: { x: 1, y: 1 } }],
+    );
+    throwProp(c, 'bar', { x: 2, y: 1 });
+    expect(c.units.find((x) => x.id === 'e1')!.hp).toBe(20 - balance.barrelDamage);
+    expect(c.units.find((x) => x.id === 'e2')!.hp).toBe(20 - balance.barrelDamage);
+    expect(c.units.find((x) => x.id === 'e3')!.hp).toBe(20 - balance.barrelDamage);
+    expect(c.units.find((x) => x.id === 'e2')!.status?.burn).toBeGreaterThan(0);
+  });
+
+  test('water on a burning unit extinguishes burn and triggers Steam (dazed)', () => {
+    const c = mk(
+      ['.....'],
+      [u('a', 'party', 0, 0, 20), { ...u('e', 'enemy', 2, 0, 20), status: { burn: 2 } }],
+      [{ id: 'b', kind: 'bucket', pos: { x: 1, y: 0 } }],
+    );
+    throwProp(c, 'b', { x: 2, y: 0 });
+    const e = c.units.find((x) => x.id === 'e')!;
+    expect(e.status?.burn).toBeUndefined();
+    expect(e.status?.dazed).toBe(1);
+    expect(c.takeFx().some((f) => f.type === 'note' && f.text === 'Steam!')).toBe(true);
+  });
+
+  test('flooding a dirty tile turns it into slick (Mud)', () => {
+    const c = mk(
+      ['..,..'],
+      [u('a', 'party', 0, 0, 20), u('e', 'enemy', 4, 0, 20)],
+      [{ id: 'b', kind: 'bucket', pos: { x: 1, y: 0 } }],
+    );
+    throwProp(c, 'b', { x: 2, y: 0 });
+    expect(c.grid.tiles[0][2].kind).toBe('slick');
+    expect(c.takeFx().some((f) => f.type === 'note' && f.text === 'Mud!')).toBe(true);
+  });
+});

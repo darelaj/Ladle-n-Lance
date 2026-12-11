@@ -66,6 +66,7 @@ export type Fx =
   | { type: 'shot'; from: Pos; to: Pos }
   | { type: 'hit'; id: string; pos: Pos; amount: number }
   | { type: 'splash'; pos: Pos }
+  | { type: 'blast'; pos: Pos }
   | { type: 'note'; id: string; pos: Pos; text: string };
 export type Result = { ok: true } | { ok: false; error: string };
 

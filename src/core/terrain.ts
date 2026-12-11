@@ -3,6 +3,17 @@ import type { Pos } from './grid';
 import { balance } from '../data/balance';
 
 const sign = (n: number) => Math.sign(n);
+const DIRS: Pos[] = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
+const neighbors = (c: Combat, p: Pos) => DIRS.map((d) => ({ x: p.x + d.x, y: p.y + d.y })).filter((q) => c.grid.inBounds(q));
+
+function douseUnit(c: Combat, u: { id: string; pos: Pos; hp: number; wet?: boolean; status?: Partial<Record<'poison' | 'burn' | 'dazed', number>> }) {
+  u.wet = true;
+  if (u.status?.burn) {
+    delete u.status.burn;
+    c.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'Steam!' });
+    c.afflict(u as Parameters<Combat['afflict']>[0], 'dazed');
+  }
+}
 
 /** Slide a unit step by step. Higher ground, a unit or a prop stops it; drops can hurt; a void or the map edge kills. */
 function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number) {
@@ -30,7 +41,7 @@ function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number)
   if (lost) return c.damage(u, u.hp);
   if (fall) c.damage(u, fall);
   if (c.grid.tiles[u.pos.y][u.pos.x].kind === 'water') {
-    u.wet = true;
+    douseUnit(c, u);
     c.show({ type: 'splash', pos: { ...u.pos } });
   }
 }
@@ -56,13 +67,81 @@ export function pull(c: Combat, id: string, toward: Pos, dist: number): void {
   }, dist);
 }
 
-/** Turn a tile into water; a unit standing there stays and becomes wet. */
+/** Turn a tile into water (or slick mud if dirty); a unit standing there stays and becomes wet (or steams if burning). */
 export function floodTile(c: Combat, p: Pos): void {
   if (!c.grid.passable(p)) return;
-  c.grid.tiles[p.y][p.x].kind = 'water';
   const u = c.at(p);
-  if (u) u.wet = true;
+  if (c.grid.tiles[p.y][p.x].kind === 'dirty') {
+    c.grid.tiles[p.y][p.x].kind = 'slick';
+    c.show({ type: 'splash', pos: { ...p } });
+    c.show({ type: 'note', id: u?.id ?? '', pos: { ...p }, text: 'Mud!' });
+    if (u) douseUnit(c, u);
+    return;
+  }
+  c.grid.tiles[p.y][p.x].kind = 'water';
+  if (u) douseUnit(c, u);
   c.show({ type: 'splash', pos: { ...p } });
+}
+
+/** Ignite all orthogonally connected slick tiles, hurting and burning units on them and detonating adjacent barrels. */
+export function igniteSlick(c: Combat, start: Pos): void {
+  if (!c.grid.inBounds(start) || c.grid.tiles[start.y][start.x].kind !== 'slick') return;
+  const chain: Pos[] = [];
+  const queue: Pos[] = [{ ...start }];
+  c.grid.tiles[start.y][start.x].kind = 'floor';
+  while (queue.length) {
+    const p = queue.shift()!;
+    chain.push(p);
+    for (const q of neighbors(c, p)) {
+      if (c.grid.tiles[q.y][q.x].kind === 'slick') {
+        c.grid.tiles[q.y][q.x].kind = 'floor';
+        queue.push(q);
+      }
+    }
+  }
+  for (const p of chain) {
+    c.show({ type: 'blast', pos: { ...p } });
+    const v = c.at(p);
+    if (v) {
+      c.damage(v, balance.igniteDamage);
+      if (v.hp > 0) c.afflict(v, 'burn');
+    }
+  }
+  // Trigger any barrel standing on or adjacent to the ignited slick chain
+  const toBlast: Pos[] = [];
+  for (const p of chain) {
+    for (const q of [p, ...neighbors(c, p)]) {
+      const idx = c.props.findIndex((o) => o.kind === 'barrel' && o.pos.x === q.x && o.pos.y === q.y);
+      if (idx >= 0) toBlast.push(c.props.splice(idx, 1)[0].pos);
+    }
+  }
+  for (const bp of toBlast) explodeBarrel(c, bp);
+}
+
+/** Explode a barrel at `center` (plus its 4 orthogonal neighbors), dealing barrelDamage + burn and chaining to other barrels/slick. */
+export function explodeBarrel(c: Combat, center: Pos): void {
+  const area = [center, ...neighbors(c, center).filter((q) => c.grid.passable(q))];
+  for (const q of area) {
+    c.show({ type: 'blast', pos: { ...q } });
+    const v = c.at(q);
+    if (v) {
+      c.damage(v, balance.barrelDamage);
+      if (v.hp > 0) c.afflict(v, 'burn');
+    }
+  }
+  for (const q of area) {
+    const idx = c.props.findIndex((o) => o.kind === 'barrel' && o.pos.x === q.x && o.pos.y === q.y);
+    if (idx >= 0) explodeBarrel(c, c.props.splice(idx, 1)[0].pos);
+    if (c.grid.tiles[q.y][q.x].kind === 'slick') igniteSlick(c, q);
+  }
+}
+
+/** Trigger fire reactions at `pos` (slick chain and/or barrel detonation). */
+export function igniteAt(c: Combat, pos: Pos): void {
+  if (!c.grid.inBounds(pos)) return;
+  const idx = c.props.findIndex((o) => o.kind === 'barrel' && o.pos.x === pos.x && o.pos.y === pos.y);
+  if (idx >= 0) explodeBarrel(c, c.props.splice(idx, 1)[0].pos);
+  if (c.grid.tiles[pos.y][pos.x].kind === 'slick') igniteSlick(c, pos);
 }
 
 /** Flood `tiles` after `inTurns` party turns; `c.warnings` shows them for the last turn before. */
