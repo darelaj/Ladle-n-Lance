@@ -129,3 +129,6 @@ export function hpBarWidth(hp: number, maxHp: number, width: number) {
   if (hp <= 0) return 0;
   return Math.max(1, Math.min(width, Math.round((width * hp) / maxHp)));
 }
+
+/** Zoom to open a fight at: close enough to show the painted tiles, unless the whole map fits even closer. */
+export const openZoom = (viewWidth: number, fit: number, max: number) => Math.max(fit, Math.min(max, Math.floor(viewWidth / (10 * 64))));

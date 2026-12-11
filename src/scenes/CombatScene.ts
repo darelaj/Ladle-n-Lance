@@ -5,7 +5,7 @@ import type { Unit } from '../core/types';
 import { SKILLS } from '../data/classes';
 import { THEMES } from '../data/themes';
 import { button, el, meter, mount, panel } from './dom';
-import { blockFrame, depthOf, facingOf, hpBarWidth, isCovered, isoBounds, isoCenter, isoOrigin, pickTile } from './iso';
+import { blockFrame, depthOf, facingOf, hpBarWidth, isCovered, isoBounds, openZoom, isoCenter, isoOrigin, pickTile } from './iso';
 import type { Facing, Point, Standing } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawShadow, drawUnit } from './isoDraw';
 import { arrow, className, COLOR } from './ui';
@@ -16,7 +16,7 @@ import { blockCounts, blockImage, loadTiles, propImage } from './tiles';
 const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well']];
 /** Above every tile: highlight outlines, arrows and labels stay readable behind tall blocks. */
 const TOP = 1000;
-const MAX_ZOOM = 3;
+const MAX_ZOOM = 4; // the size the tiles are painted at
 const DRAG_SLOP = 6;
 const STEP_MS = 160;
 /** Art is shared by every enemy of a kind: 'rat2' uses 'rat'. */
@@ -105,8 +105,13 @@ export class CombatScene extends Phaser.Scene {
     return fit < 1 ? fit : Math.min(MAX_ZOOM, Math.floor(fit));
   }
 
+  /** Open close up, looking between the crew and the middle of the map (world 0, 0); zooming out gives the overview. */
   private frame() {
-    this.cameras.main.setZoom(this.fitZoom()).centerOn(0, 0);
+    const crew = this.combat.order().filter((u) => u.side === 'party').map((u) => this.center(u.pos));
+    const middle = (xs: number[]) => (Math.min(...xs) + Math.max(...xs)) / 2;
+    const zoom = openZoom(this.scale.width, this.fitZoom(), MAX_ZOOM);
+    const at = zoom > this.fitZoom() ? { x: middle(crew.map((p) => p.x)) / 2, y: middle(crew.map((p) => p.y)) / 2 } : { x: 0, y: 0 };
+    this.cameras.main.setZoom(zoom).centerOn(at.x, at.y);
   }
 
   private zoom(step: number) {

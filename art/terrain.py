@@ -124,8 +124,8 @@ for h in range(LEVELS):
             for y in range(t, b + depth + 1):
                 r, g, bl = blocks[n].getpixel((x, y))
                 f = 1.0
-                if y < t + S or b - S < y <= b:
-                    f = 1.18  # rim, so neighbouring tiles read as separate
+                if y < t + 2 or b - 2 < y <= b:
+                    f = 0.65  # a thin dark outline, as painted, so neighbouring tiles read as separate
                 elif y > b and (y - b) % STEP < S and 0 < (y - b) // STEP <= h:
                     f = 0.6  # one line per level, so heights can be counted
                 atlas.putpixel((ox + x, oy + y), (min(255, int(r * f)), min(255, int(g * f)), min(255, int(bl * f)), 255))

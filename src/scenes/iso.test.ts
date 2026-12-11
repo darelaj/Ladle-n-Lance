@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseMap } from '../core/grid';
-import { blockFrame, facingOf, isCovered, isoCenter, isoOrigin, pickTile, hpBarWidth } from './iso';
+import { blockFrame, facingOf, isCovered, isoCenter, isoOrigin, pickTile, hpBarWidth, openZoom } from './iso';
 
 const o = { x: 0, y: 0 };
 const g = (rows: string[], h?: string[]) => parseMap(rows, { min: 1, max: 11 }, h);
@@ -113,3 +113,16 @@ describe('HP bar', () => {
     expect(hpBarWidth(-3, 10, 26)).toBe(0);
   });
 });
+
+describe('openZoom', () => {
+  test('opens close enough to show the paint, about ten tiles across', () => {
+    expect(openZoom(1920, 2, 4)).toBe(3);
+    expect(openZoom(1344, 1, 4)).toBe(2);
+    expect(openZoom(3840, 4, 4)).toBe(4);
+  });
+  test('never farther than what fits the whole map, even on a tiny window', () => {
+    expect(openZoom(1000, 2, 4)).toBe(2);
+    expect(openZoom(400, 0.5, 4)).toBe(0.5);
+  });
+});
+
