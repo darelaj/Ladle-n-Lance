@@ -11,8 +11,8 @@ Takes every sheet of the theme in assets/source/terrain/, any number of them:
 Side walls always come from the base's first block, so only top faces differ between sheets.
 
 Writes assets/tiles/<theme>.png and <theme>.json (number of variants of each kind). Frames are
-128x168, twice the board's 64x84 units, so the paint keeps its detail; the top face is centred at
-(64, 32). Frames run left to right in rows of 16: all variants at height 0, then height 1, 2, 3.
+256x336, the size they are painted at (four pixels per board unit), so nothing is scaled down; the
+top face is centred at (128, 64). Frames run left to right in rows of 16: all variants at height 0, then height 1, 2, 3.
 """
 import json
 import re
@@ -20,8 +20,9 @@ import sys
 from pathlib import Path
 from PIL import Image
 
-S = 2                           # atlas pixels per board unit
-K = 4 // S                      # sheet pixels per atlas pixel (the template has 4 per board unit)
+S = 4                           # atlas pixels per board unit, as in the template
+K = 4 // S                      # sheet pixels per atlas pixel
+RIM, SIDE = 6, 8                # painted pixels at the silhouette that still carry magenta
 STEP, BASE, LEVELS = 14 * S, 10 * S, 4  # as ISO in src/scenes/iso.ts
 TOP = 32 * S                    # height of the top face
 W, H = 64 * S, TOP + 3 * STEP + BASE
@@ -61,13 +62,13 @@ def is_key(p):
 
 
 def block(sheet, n):
-    """One painted block, full height, at the atlas size."""
+    """One painted block, full height."""
     x0, y0 = 168 + 336 * (n % 4) - W * K // 2, 24 + 372 * (n // 4)
     out = Image.new("RGB", (W, H))
     for x in range(W):
         for y in range(top_edge(x), H - top_edge(x)):
             # at the silhouette the cell is mostly background, so look a little way inwards
-            for dy in (0, 1, -1, 2, -2, 3, -3, 4, -4):
+            for dy in sorted(range(-8, 9), key=abs):
                 left, top = x0 + x * K, y0 + (y + dy) * K
                 px = [p for p in sheet.crop((left, top, left + K, top + K)).get_flattened_data() if not is_key(p)]
                 if len(px) > K * K // 2:
@@ -77,13 +78,13 @@ def block(sheet, n):
     # the outermost pixels still carry magenta, so repeat the ones just inside (the rim is lit later anyway)
     for x in range(W):
         t, bottom = top_edge(x), H - 1 - top_edge(x)
-        for i in range(3):
-            out.putpixel((x, t + i), out.getpixel((x, t + 3)))
-            out.putpixel((x, bottom - i), out.getpixel((x, bottom - 3)))
+        for i in range(RIM):
+            out.putpixel((x, t + i), out.getpixel((x, t + RIM)))
+            out.putpixel((x, bottom - i), out.getpixel((x, bottom - RIM)))
     for y in range(H):
-        for i in range(4):
-            out.putpixel((i, y), out.getpixel((4, y)))
-            out.putpixel((W - 1 - i, y), out.getpixel((W - 5, y)))
+        for i in range(SIDE):
+            out.putpixel((i, y), out.getpixel((SIDE, y)))
+            out.putpixel((W - 1 - i, y), out.getpixel((W - 1 - SIDE, y)))
     return out
 
 
@@ -110,7 +111,7 @@ for kind in KINDS:
         blocks.append(b)
 
 total = len(blocks)
-assert total <= 64, f"{total} variants make the atlas too big"
+assert total <= 48, f"{total} variants make the atlas taller than 4096"
 frames = total * LEVELS
 atlas = Image.new("RGBA", (W * ACROSS, H * ((frames + ACROSS - 1) // ACROSS)))
 for h in range(LEVELS):

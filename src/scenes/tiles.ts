@@ -12,8 +12,8 @@ const COUNTS = import.meta.glob('../../assets/tiles/{alley,docks,rooftops,kitche
 
 export const blockCounts = (theme: string): BlockCounts | undefined => COUNTS[`../../assets/tiles/${theme}.json`];
 
-/** Atlas frames are twice the board's 64x84 units; the top face is 32 units tall at the top. */
-const DENSITY = 2;
+/** Atlas frames are four times the board's 64x84 units (the size they were painted at); the top face is 32 units tall at the top. */
+const DENSITY = 4;
 const CENTRE = 16 / 84;
 
 const key = (theme: string) => `tiles:${theme}`;
@@ -29,8 +29,11 @@ export function loadTiles(scene: Phaser.Scene) {
   for (const [path, url] of Object.entries(PROPS)) scene.load.image(`prop:${nameOf(path)}`, url);
 }
 
-export const blockImage = (scene: Phaser.Scene, theme: string, frame: number, at: Point) =>
-  scene.add.image(at.x, at.y, key(theme), frame).setOrigin(0.5, CENTRE).setScale(1 / DENSITY);
+export function blockImage(scene: Phaser.Scene, theme: string, frame: number, at: Point) {
+  // The paint is not pixel art: sample it smoothly, unlike the sprites standing on it.
+  scene.textures.get(key(theme)).setFilter(Phaser.Textures.FilterMode.LINEAR);
+  return scene.add.image(at.x, at.y, key(theme), frame).setOrigin(0.5, CENTRE).setScale(1 / DENSITY);
+}
 
 /** A barrel or bucket standing on the tile centred at `at`. */
 export const propImage = (scene: Phaser.Scene, kind: 'bucket' | 'barrel', at: Point) =>
