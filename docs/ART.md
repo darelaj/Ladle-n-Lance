@@ -127,3 +127,76 @@ The boss of the market gang. A broad older man with a slicked-back grey mane, lo
 - Yang dipakai game adalah empat arah **serong**. Gemini cenderung menggambar "belakang kiri" sama dengan "belakang kanan" (terjadi di lembar Bob); kalau begitu tidak perlu diulang, arah itu dicerminkan saat dipotong.
 - Warna dan benda di tangan sama di semua pose.
 - Tidak meniru karakter dari game atau film mana pun.
+
+# Seni: balok medan
+
+Satu lembar per suasana, berisi 8 balok. Peta tetap dibuat acak oleh kode (`src/core/mapgen.ts`): kode memilih jenis petak dan tingginya, lalu memasang gambar balok yang sesuai.
+
+## Ukuran yang dipakai game
+
+- Muka atas belah ketupat 64×32 pixel asli (2:1). Tiap tingkat tinggi 14 pixel, alas 10 pixel.
+- Tiap balok digambar sekali dengan tinggi penuh (sisi 52 pixel = tinggi 3). Balok yang lebih rendah dipotong dari atas, jadi garis sisi tiap 14 pixel harus ada.
+- `void` tidak digambar. `floor` punya 4 variasi yang dipilih acak.
+
+## Cara membuat
+
+1. Di Gemini web lampirkan **dua** gambar: `assets/source/terrain/template.png` (bentuk) dan `assets/source/bob/gemini-sheet.webp` (gaya pixel). Boleh tambah 1-2 gambar acuan suasana milikmu; jangan commit tangkapan layar game orang lain.
+2. Tempel prompt dasar, ganti `[THEME]` dengan blok suasana. Satu suasana per percakapan.
+3. Simpan sebagai `assets/source/terrain/<alley|docks|rooftops|kitchen>.webp`.
+
+## Prompt dasar
+
+```text
+Make an isometric terrain tile sheet for a tactics game.
+
+Image 1 is a GEOMETRY TEMPLATE: 8 blank blocks on magenta. Paint over these blocks. Keep every block at exactly the same position, size and angle, keep the horizontal lines on the sides as the joints between stone/brick/plank courses, and keep the background flat magenta (#FF00FF).
+Image 2 is a STYLE reference for pixel size, outline and shading only. Do not draw any character. Any further images are for mood only; do not copy them.
+
+Style: Final Fantasy Tactics-like isometric pixel art, crisp square pixels, flat colours with one or two shades, no anti-aliasing, no gradients, no blur. Light from the upper left: left face medium, right face darkest.
+
+THEME: [THEME]
+
+All 8 blocks share the SAME side walls. Only the top face differs:
+Row 1: (1) plain floor, (2) plain floor, small variation, (3) plain floor, another variation, (4) plain floor with one small detail.
+Row 2: (5) WATER: clearly blue with two or three light ripple lines. (6) SLIPPERY: the floor under a glossy pale-cyan wet film with white glints. (7) DIRTY: the floor with greasy brown stains and crumbs. (8) WELL: the floor with a round stone-rimmed hole of dark water, rim almost level with the floor.
+
+Rules:
+- The top face is completely flat: nothing stands up or sticks out above it, nothing hangs over the sides.
+- The top faces are calm and low in contrast so characters standing on them stay easy to see. A thin slightly lighter rim along the top edges separates neighbouring tiles.
+- Floor blocks must look good side by side in any order: no unique big shapes, no pattern that stops at the edge.
+- The four floor tiles must never look like water, slippery or dirty tiles.
+- No text, no numbers, no ground shadow, no props, no characters.
+```
+
+## Blok suasana
+
+**alley** (Back Alley)
+
+```text
+A narrow city back alley. Floor: worn grey cobblestones, base colour around #4A4F57. Sides: old dark brick.
+```
+
+**docks** (Flooded Docks)
+
+```text
+An old flooded harbour. Floor: weathered brown planks, base colour around #5A4A3A. Sides: heavy timber pilings with a damp mossy tint.
+```
+
+**rooftops** (Rooftops)
+
+```text
+City rooftops. Floor: flat terracotta roof tiles, base colour around #7A4A44. Sides: warm red-brown brick wall with a stone ledge course at the top.
+```
+
+**kitchen** (Market Kitchen)
+
+```text
+A busy market kitchen. Floor: warm cream square floor tiles, base colour around #8A7A5A. Sides: wooden counter panels.
+```
+
+## Periksa sebelum disimpan
+
+- Delapan balok, posisi dan sudutnya sama dengan template, latar magenta.
+- Air, licin, kotor, dan sumur langsung bisa dibedakan dari lantai saat gambar diperkecil.
+- Tidak ada yang menonjol di atas muka atas.
+
