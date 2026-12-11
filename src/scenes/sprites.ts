@@ -15,6 +15,9 @@ const FEET = { stand: 1, walk: 69 / 80 };
 /** Pixels a four-legged body reaches below the tile centre, so it stands over it and not behind it. */
 const SINK: Record<string, number> = { rat: 6 };
 
+/** The standing art as a plain image URL, for the HTML screens. */
+export const portraitUrl = (who: string) => FILES[`../../assets/sprites/${who}/rotations/south-east.png`];
+
 export function loadSprites(scene: Phaser.Scene) {
   for (const [path, url] of Object.entries(FILES)) {
     const [who, kind, file] = path.split('/').slice(-3);

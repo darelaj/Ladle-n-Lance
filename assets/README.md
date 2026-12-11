@@ -13,6 +13,7 @@ Semua gambar (dan nanti suara) yang dipakai game disimpan di sini. Game memuatny
 | `source/terrain/<suasana>*.webp` | Lembar 8 balok per suasana: dasar dan variasi | Gemini web, dibuat pemilik, di atas template |
 | `tiles/<suasana>.png`, `.json` | Atlas balok 128x168 (2× ukuran papan, 16 frame per baris; semua variasi × tinggi 0-3) dan jumlah variasi tiap jenis | `python art/terrain.py <suasana>` dari lembar di atas |
 | `props/barrel.png`, `props/bucket.png` | Benda lempar 32x32, dibuat dengan PixelLab (pixen) |
+| `gear/<id>.png` | Ikon gear 16x16, digambar `art/icons.py` |
 | `source/terrain/template.png` | Cetakan bentuk 8 balok untuk dilampirkan ke Gemini (lihat `docs/ART.md`) | Digambar skrip Pillow |
 | `tiles/grass-stone.png` | Contoh balok rumput/batu 64x64 | PixelLab isometric tile `3826d1e1-c798-4217-99e8-6b05b3ba3a2b`, seed 7 |
 | `sprites/adventurer-idle.png` | Sprite 32x32, belum dipakai game | Gemini (Antigravity) dengan skill pixel-art-studio |

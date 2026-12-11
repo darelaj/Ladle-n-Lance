@@ -4,7 +4,9 @@ import { ENEMIES } from '../data/enemies';
 import { makeRecruit, RECRUITS } from '../data/recruits';
 import { THEMES } from '../data/themes';
 import type { ThemeId } from '../data/themes';
+import { GEAR } from '../data/gear';
 import { equip, toUnit } from './character';
+import type { GearSlot } from './character';
 import type { Character } from './character';
 import { awardClassPoint, changeClass, recordEvent, recordSkillUse, startSkills } from './classes';
 import { createCombat } from './combat';
@@ -35,8 +37,6 @@ export class Run {
   /** Set once `endRun` has paid out this run. */
   settled = false;
   private lost = false;
-  /** Gear already taken at camps. */
-  claimed = new Set<string>();
 
   /** One look and feel for the whole run. */
   readonly theme: ThemeId;
@@ -83,15 +83,28 @@ export class Run {
     return OK;
   }
 
-  /** Gear on offer at this camp, once each. */
+  /** Gear found so far (every camp reached) that nobody is wearing. */
+  bag(): string[] {
+    const worn = new Set(this.roster.flatMap((c) => Object.values(c.gear)));
+    return this.nodes.slice(0, this.index + 1).flatMap((n) => n.gear ?? []).filter((id) => !worn.has(id));
+  }
+
+  /** Put on something from the bag; whatever was in that slot goes back in. */
   takeGear(charId: string, gearId: string): Result {
     const ch = this.roster.find((c) => c.id === charId);
-    if (!this.atCamp()) return fail('gear is handed out at camp');
+    if (!this.atCamp()) return fail('gear is changed at camp');
     if (!ch) return fail('unknown member');
-    if (!this.current().gear?.includes(gearId) || this.claimed.has(gearId)) return fail('gear is not available');
-    const r = equip(ch, gearId);
-    if (r.ok) this.claimed.add(gearId);
-    return r;
+    if (!this.bag().includes(gearId)) return fail('gear is not available');
+    delete ch.gear[GEAR[gearId].slot];
+    return equip(ch, gearId);
+  }
+
+  removeGear(charId: string, slot: GearSlot): Result {
+    const ch = this.roster.find((c) => c.id === charId);
+    if (!this.atCamp()) return fail('gear is changed at camp');
+    if (!ch?.gear[slot]) return fail('nothing to take off');
+    delete ch.gear[slot];
+    return OK;
   }
 
   leaveCamp(): Result {

@@ -36,6 +36,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 13 | Bar HP dan seret-lepas | [x] | Bar HP di atas tiap unit (`hpBarWidth` di iso.ts). Unit party yang belum bergerak bisa diseret ke petak biru; menyeret dari tempat lain tetap menggeser peta. Klik-lalu-klik tetap jalan (dengan animasi jalan; seret-lepas langsung menaruh). |
 | 14 | Fase menata posisi awal | [x] | `Combat.canDeploy/deployZone/deploy` (petak terbuka berjarak <= `balance.deployRange` dari spawn party; menaruh di atas kawan = tukar; niat musuh ikut berubah). Scene mulai dalam mode 'Set up' sampai tombol Begin battle. Bot simulasi tidak memakai penataan ini. |
 | 15 | Menu aksi di samping karakter | [x] | `renderMenu/placeMenu` di CombatScene: hanya aksi/skill yang punya target dari posisi sekarang (kosong = 'Nothing in reach'); saat membidik menyusut jadi tombol Cancel. Panel kanan bawah tinggal End turn / Begin battle. |
+| 16 | Lembar karakter dan tas gear di camp | [x] | `scenes/sheet.ts`: atribut, 3 slot di sekitar figur, tas 15 petak (klik atau seret). `Run.bag()` = gear semua camp yang sudah dicapai dan tidak dipakai siapa pun; `takeGear` menukar isi slot, `removeGear` melepas (hanya di camp). Gear yang tidak diambil kini tetap di tas. Ikon 16x16 dari `art/icons.py` ke `assets/gear/`. |
 
 ## Asumsi dan pertanyaan terbuka
 

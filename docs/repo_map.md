@@ -6,12 +6,12 @@ Perbarui saat ada berkas atau folder baru.
 | --- | --- |
 | `src/core/` | Aturan game, TypeScript murni, tanpa Phaser. Dites dengan Vitest. `mapgen.ts` membuat peta acak dari seed (`rng.ts`). `sim.test.ts` memainkan run penuh secara otomatis untuk uji invarian dan penyeimbangan. |
 | `src/data/` | Isi game sebagai data: class, gear, musuh, suasana peta (`themes.ts`), `balance.ts`. |
-| `src/scenes/` | Tampilan dan input Phaser 4. `iso.ts` hitungan isometrik (tanpa Phaser, dites), `isoDraw.ts` gambar sementara, `sprites.ts` memuat seni karakter dari `assets/sprites/<id>/`, `dom.ts` + `style.css` lapisan HTML (menu dan HUD) di atas kanvas. |
+| `src/scenes/` | Tampilan dan input Phaser 4. `iso.ts` hitungan isometrik (tanpa Phaser, dites), `isoDraw.ts` gambar sementara, `sprites.ts` memuat seni karakter dari `assets/sprites/<id>/`, `sheet.ts` lembar karakter dan tas gear di camp, `dom.ts` + `style.css` lapisan HTML (menu dan HUD) di atas kanvas. |
 | `.github/workflows/` | CI (tes + build tiap push/PR) dan deploy GitHub Pages otomatis tiap push ke main. |
 | `docs/plan.md` | Rencana pengerjaan versi 1 (Task 1-10). |
 | `docs/spec.md` | Ringkasan rancangan game. |
 | `docs/PROGRESS.md` | Status task dan catatan serah terima. |
 | `docs/ART.md` | Gaya seni dan prompt Gemini untuk sprite. |
 | `docs/superpowers/` | Rancangan (`specs/`) dan rencana task (`plans/`) untuk v2. |
-| `art/` | Skrip pengolah seni (`terrain.py`: lembar Gemini → atlas balok). |
+| `art/` | Skrip pengolah seni (`terrain.py`: lembar Gemini → atlas balok; `icons.py`: ikon gear). |
 | `assets/` | Semua aset game dan lembar sumbernya; asal-usul di `assets/README.md`. |

@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { learnSkill } from '../core/classes';
 import { CLASSES, SKILLS } from '../data/classes';
-import { GEAR } from '../data/gear';
 import { button, el, mount, panel } from './dom';
-import { attrLine, className } from './ui';
+import { characterSheet, picture } from './sheet';
+import { portraitUrl } from './sprites';
+import { className } from './ui';
 import { session } from './session';
 
 export class CampScene extends Phaser.Scene {
@@ -33,37 +34,36 @@ export class CampScene extends Phaser.Scene {
     const def = CLASSES[ch.classId];
     const skillName = (id: string) => SKILLS[id]?.name ?? id;
     const learnable = def.skills.filter((s) => !ch.learned.includes(s.id));
-    const gear = (run.current().gear ?? []).filter((g) => !run.claimed.has(g));
     const others = ch.discovered.filter((d) => d !== ch.classId);
     const active = run.activeIds.filter((i) => !run.fallen.has(i)).length;
 
     this.root.replaceChildren(
       el('div', { class: 'sheet' },
         el('header', {}, el('h1', {}, 'Camp'), el('p', { class: 'muted' }, `Active party: ${active} of 4`)),
+        el('div', { class: 'crew' },
+          ...run.roster.map((c) => {
+            const inParty = run.activeIds.includes(c.id);
+            const toggle = () => err(run.setActiveParty(inParty ? run.activeIds.filter((id) => id !== c.id) : [...run.activeIds, c.id]));
+            const face = el('button', { class: `portrait${c.id === this.selected ? ' active' : ''}`, onClick: act(() => { this.selected = c.id; }) },
+              picture(portraitUrl(c.id), 'face', ''), el('span', {}, c.name));
+            return el('div', { class: run.fallen.has(c.id) ? 'member fallen' : 'member' },
+              face,
+              button(run.fallen.has(c.id) ? 'Fallen' : inParty ? 'In party' : 'Benched', act(toggle), { class: inParty ? 'active' : '', title: inParty ? 'Remove from party' : 'Add to party' }));
+          })),
         el('div', { class: 'cols' },
-          panel('', 'Crew',
-            el('div', { class: 'stack' },
-              ...run.roster.map((c) => {
-                const inParty = run.activeIds.includes(c.id);
-                const toggle = () => err(run.setActiveParty(inParty ? run.activeIds.filter((id) => id !== c.id) : [...run.activeIds, c.id]));
-                return el('div', { class: 'party-row' },
-                  button(inParty ? '✓' : ' ', act(toggle), { title: inParty ? 'Remove from party' : 'Add to party' }),
-                  button(`${c.name}, ${className(c.classId)}${run.fallen.has(c.id) ? ' (fallen)' : ''}`, act(() => { this.selected = c.id; }), { class: c.id === this.selected ? 'active' : '' }));
-              }))),
-          panel('', `${ch.name}, ${className(def.id)}`,
-            el('p', {}, `Trait: ${ch.trait}`),
-            el('p', { class: 'muted' }, attrLine(ch.attrs)),
-            el('p', {}, `Weakness: ${def.weakness}`),
-            el('p', {}, `Skills: ${ch.learned.map(skillName).join(', ')}${ch.inherited ? ` (+ inherited ${skillName(ch.inherited)})` : ''}`),
-            el('p', {}, `Gear: ${Object.values(ch.gear).map((g) => GEAR[g!]?.name ?? g).join(', ') || 'none'}`),
+          ...characterSheet(ch, run.bag(), {
+            wear: (id) => act(() => err(run.takeGear(ch.id, id)))(),
+            remove: (slot) => act(() => err(run.removeGear(ch.id, slot)))(),
+          })),
+        el('div', { class: 'cols' },
+          panel('', `Skills of ${ch.name}`,
+            el('p', {}, ch.learned.map(skillName).join(', ') + (ch.inherited ? ` (+ inherited ${skillName(ch.inherited)})` : '')),
+            el('p', { class: 'muted' }, `Trait: ${ch.trait}`),
+            el('p', { class: 'muted' }, `Weakness: ${def.weakness}`),
             others.length ? button(`Switch to ${className(others[0])}`, act(() => err(run.changeClass(ch.id, others[0])))) : null),
           panel('', `Class points: ${ch.classPoints}`,
             el('div', { class: 'stack' },
-              ...learnable.map((s) => button(`Learn ${s.name}${s.ultimate ? ' (ultimate)' : ''}`, act(() => err(learnSkill(ch, s.id))))))),
-          gear.length
-            ? panel('', 'Gear on offer', el('div', { class: 'stack' }, ...gear.map((g) => button(`Equip ${GEAR[g].name}`, act(() => err(run.takeGear(ch.id, g)))))))
-            : null,
-        ),
+              ...learnable.map((s) => button(`Learn ${s.name}${s.ultimate ? ' (ultimate)' : ''}`, act(() => err(learnSkill(ch, s.id)))))))),
         el('p', { class: 'error' }, this.message),
         el('div', { class: 'row spread' },
           el('span', {}),

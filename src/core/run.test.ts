@@ -204,3 +204,43 @@ describe('whole run', () => {
     expect(run.takeGear(roster[1].id, 'not-offered').ok).toBe(false);
   });
 });
+
+describe('gear bag', () => {
+  const fightToNextCamp = (run: ReturnType<typeof startRun>) => {
+    run.leaveCamp();
+    while (run.current().kind !== 'camp') {
+      if (run.current().kind === 'recruit') run.resolveRecruit(false);
+      else { run.startCombat(); killEnemies(run); run.finishCombat('won'); }
+    }
+  };
+
+  test('what camps offer waits in the bag until worn', () => {
+    const run = startRun(starterRoster());
+    expect(run.bag()).toEqual(['frying_pan', 'rubber_boots']);
+    run.takeGear(run.roster[0].id, 'frying_pan');
+    expect(run.bag()).toEqual(['rubber_boots']);
+    fightToNextCamp(run);
+    expect(run.bag()).toEqual(['rubber_boots', 'cleaver', 'apron']); // leftovers stay
+  });
+  test('wearing something in a taken slot swaps it back into the bag', () => {
+    const run = startRun(starterRoster());
+    const ch = run.roster[0];
+    run.takeGear(ch.id, 'frying_pan');
+    fightToNextCamp(run);
+    expect(run.takeGear(ch.id, 'cleaver').ok).toBe(true);
+    expect(ch.gear.tool).toBe('cleaver');
+    expect(run.bag()).toContain('frying_pan');
+  });
+  test('taking gear off returns it, only at camp', () => {
+    const run = startRun(starterRoster());
+    const ch = run.roster[0];
+    run.takeGear(ch.id, 'rubber_boots');
+    expect(run.removeGear(ch.id, 'charm').ok).toBe(false); // nothing there
+    expect(run.removeGear(ch.id, 'clothes').ok).toBe(true);
+    expect(ch.gear.clothes).toBeUndefined();
+    expect(run.bag()).toContain('rubber_boots');
+    run.takeGear(ch.id, 'rubber_boots');
+    run.leaveCamp();
+    expect(run.removeGear(ch.id, 'clothes').ok).toBe(false);
+  });
+});

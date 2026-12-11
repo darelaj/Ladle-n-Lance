@@ -1,0 +1,88 @@
+// The character sheet at camp: attributes, worn gear around the figure, and the bag.
+import { effectiveStats } from '../core/character';
+import type { Character, GearSlot } from '../core/character';
+import type { StatMods } from '../core/types';
+import { GEAR } from '../data/gear';
+import { el, panel } from './dom';
+import { portraitUrl } from './sprites';
+import { ATTR_LABEL, className } from './ui';
+
+const ICONS = import.meta.glob('../../assets/gear/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const SLOTS: [GearSlot, string][] = [['tool', 'Tool'], ['clothes', 'Clothes'], ['charm', 'Charm']];
+const BAG_CELLS = 15;
+const MOD_LABEL: Record<string, string> = { maxHp: 'HP', move: 'Move', damage: 'Damage', shove: 'Push', throwBonus: 'Throw', resist: 'Resist', masteryWins: 'Mastery wins' };
+
+const mods = (m: StatMods = {}) =>
+  Object.entries(m).map(([k, v]) => (k === 'reflect' ? 'Reflects' : `${MOD_LABEL[k] ?? k} ${(v as number) > 0 ? '+' : ''}${v}`)).join(', ');
+
+/** "Cleaver (tool): Damage +1. As Butcher: Damage +1". */
+export function describeGear(id: string) {
+  const g = GEAR[id];
+  return `${g.name} (${g.slot}): ${mods(g.mods)}${g.fits ? `. As ${className(g.fits)}: ${mods(g.bonus)}` : ''}`;
+}
+
+export function picture(url: string, cls: string, alt: string) {
+  const img = el('img', { class: cls }) as HTMLImageElement;
+  img.src = url;
+  img.alt = alt;
+  img.draggable = false;
+  return img;
+}
+
+type Actions = { wear: (gearId: string) => void; remove: (slot: GearSlot) => void };
+
+export function characterSheet(ch: Character, bag: string[], actions: Actions): HTMLElement[] {
+  const hint = el('p', { class: 'muted hint' }, 'Click or drag an item to wear it.');
+  /** What is being dragged: 'bag:<gear>' or 'slot:<slot>'. */
+  const draggable = (node: HTMLElement, data: string) => {
+    node.draggable = true;
+    node.addEventListener('dragstart', (e) => e.dataTransfer!.setData('text/plain', data));
+  };
+  const target = (node: HTMLElement, drop: (data: string) => void) => {
+    node.addEventListener('dragover', (e) => e.preventDefault());
+    node.addEventListener('drop', (e) => {
+      e.preventDefault();
+      drop(e.dataTransfer!.getData('text/plain'));
+    });
+  };
+
+  const item = (id: string, data: string, onClick: () => void) => {
+    const node = el('button', { class: 'cell filled', title: describeGear(id), onClick }, picture(ICONS[`../../assets/gear/${id}.png`], 'icon', GEAR[id].name));
+    node.addEventListener('mouseenter', () => { hint.textContent = describeGear(id); });
+    draggable(node, data);
+    return node;
+  };
+
+  const slots = SLOTS.map(([slot, label]) => {
+    const id = ch.gear[slot];
+    const box = el('div', { class: `slot ${slot}` },
+      id ? item(id, `slot:${slot}`, () => actions.remove(slot)) : el('div', { class: 'cell' }),
+      el('span', { class: 'muted' }, label));
+    target(box, (data) => {
+      const [from, gear] = data.split(':');
+      if (from === 'bag' && GEAR[gear].slot === slot) actions.wear(gear);
+    });
+    return box;
+  });
+
+  const grid = el('div', { class: 'bag' },
+    ...bag.map((id) => item(id, `bag:${id}`, () => actions.wear(id))),
+    ...Array.from({ length: Math.max(0, BAG_CELLS - bag.length) }, () => el('div', { class: 'cell' })));
+  target(grid, (data) => {
+    const [from, slot] = data.split(':');
+    if (from === 'slot') actions.remove(slot as GearSlot);
+  });
+
+  const s = effectiveStats(ch);
+  const rows = (pairs: [string, string | number][]) => el('dl', { class: 'stats' }, ...pairs.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, String(v))]));
+
+  return [
+    panel('', `${ch.name}, ${className(ch.classId)}`,
+      rows(Object.entries(ch.attrs).map(([k, v]) => [ATTR_LABEL[k], v])),
+      el('hr'),
+      rows([['Health', s.maxHp], ['Move', s.move], ['Damage bonus', s.damage], ['Push bonus', s.shove], ['Throw bonus', s.throwBonus], ['Resist', s.resist]])),
+    panel('', 'Equipment',
+      el('div', { class: 'doll' }, picture(portraitUrl(ch.id), 'figure', ch.name), ...slots)),
+    panel('', 'Bag', grid, hint),
+  ];
+}
