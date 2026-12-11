@@ -9,8 +9,9 @@ Takes every sheet of the theme in assets/source/terrain/, any number of them:
   <theme>-water.webp, -slick, -dirty, -well (-dirty-2 ...)   8 variants of that kind
 Side walls always come from the base's first block, so only top faces differ between sheets.
 
-Writes assets/tiles/<theme>.png (one column per variant, 4 rows for heights 0-3, frames 64x84,
-top face centred at (32, 16)) and <theme>.json with the number of variants of each kind.
+Writes assets/tiles/<theme>.png and <theme>.json (number of variants of each kind). Frames are
+128x168, twice the board's 64x84 units, so the paint keeps its detail; the top face is centred at
+(64, 32). Frames run left to right in rows of 16: all variants at height 0, then height 1, 2, 3.
 """
 import json
 import re
@@ -18,9 +19,12 @@ import sys
 from pathlib import Path
 from PIL import Image
 
-K = 4                         # sheet pixels per art pixel, as in the template
-STEP, BASE, LEVELS = 14, 10, 4  # as ISO in src/scenes/iso.ts
-W, H = 64, 32 + 3 * STEP + BASE
+S = 2                           # atlas pixels per board unit
+K = 4 // S                      # sheet pixels per atlas pixel (the template has 4 per board unit)
+STEP, BASE, LEVELS = 14 * S, 10 * S, 4  # as ISO in src/scenes/iso.ts
+TOP = 32 * S                    # height of the top face
+W, H = 64 * S, TOP + 3 * STEP + BASE
+ACROSS = 16                     # frames per atlas row
 KINDS = ["floor", "detail", "water", "slick", "dirty", "well"]
 MIXED = ["floor", "floor", "floor", "detail", "water", "slick", "dirty", "well"]
 FLOORS = ["floor"] * 4 + ["detail"] * 4
@@ -44,8 +48,8 @@ def layout(path):
 
 
 def top_edge(x):
-    """First row of the 64x32 top diamond in column x; the last row is 31 minus this."""
-    return 15 - x // 2 if x < 32 else (x - 32) // 2
+    """First row of the top diamond in column x; the last row is TOP - 1 minus this."""
+    return TOP // 2 - 1 - x // 2 if x < W // 2 else (x - W // 2) // 2
 
 
 def is_key(p):
@@ -54,28 +58,29 @@ def is_key(p):
 
 
 def block(sheet, n):
-    """One painted block, full height, back at one pixel per art pixel."""
+    """One painted block, full height, at the atlas size."""
     x0, y0 = 168 + 336 * (n % 4) - W * K // 2, 24 + 372 * (n // 4)
     out = Image.new("RGB", (W, H))
     for x in range(W):
-        for y in range(top_edge(x), 31 - top_edge(x) + H - 32 + 1):
-            # at the silhouette the cell is half background, so look one or two rows inwards
-            for dy in (0, 1, -1, 2, -2):
+        for y in range(top_edge(x), H - top_edge(x)):
+            # at the silhouette the cell is mostly background, so look a little way inwards
+            for dy in (0, 1, -1, 2, -2, 3, -3, 4, -4):
                 left, top = x0 + x * K, y0 + (y + dy) * K
                 px = [p for p in sheet.crop((left, top, left + K, top + K)).get_flattened_data() if not is_key(p)]
                 if len(px) > K * K // 2:
                     break
             px = px or [(40, 40, 44)]  # a corner the painting fell short of
-            out.putpixel((x, y), tuple(sorted(c[i] for c in px)[len(px) // 2] for i in range(3)))
+            out.putpixel((x, y), tuple(sum(c[i] for c in px) // len(px) for i in range(3)))
     # the outermost pixels still carry magenta, so repeat the ones just inside (the rim is lit later anyway)
     for x in range(W):
-        t, bottom = top_edge(x), 31 - top_edge(x) + H - 32
-        out.putpixel((x, t), out.getpixel((x, t + 2)))
-        out.putpixel((x, t + 1), out.getpixel((x, t + 2)))
-        out.putpixel((x, bottom), out.getpixel((x, bottom - 1)))
+        t, bottom = top_edge(x), H - 1 - top_edge(x)
+        for i in range(3):
+            out.putpixel((x, t + i), out.getpixel((x, t + 3)))
+            out.putpixel((x, bottom - i), out.getpixel((x, bottom - 3)))
     for y in range(H):
-        out.putpixel((0, y), out.getpixel((1, y)))
-        out.putpixel((W - 1, y), out.getpixel((W - 2, y)))
+        for i in range(2):
+            out.putpixel((i, y), out.getpixel((2, y)))
+            out.putpixel((W - 1 - i, y), out.getpixel((W - 3, y)))
     return out
 
 
@@ -96,31 +101,29 @@ for kind in KINDS:
     for painted in found[kind]:
         b = wall.copy()
         for x in range(W):
-            for y in range(top_edge(x), 31 - top_edge(x) + 1):
+            for y in range(top_edge(x), TOP - top_edge(x)):
                 b.putpixel((x, y), painted.getpixel((x, y)))
         blocks.append(b)
 
 total = len(blocks)
-assert total <= 64, f"{total} variants make the atlas wider than 4096 pixels"
-strip = Image.new("RGB", (W * total, H))
-for n, b in enumerate(blocks):
-    strip.paste(b, (W * n, 0))
-strip = strip.quantize(96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-
-atlas = Image.new("RGBA", (W * total, H * LEVELS))
-for n in range(total):
-    for h in range(LEVELS):
+assert total <= 64, f"{total} variants make the atlas too big"
+frames = total * LEVELS
+atlas = Image.new("RGBA", (W * ACROSS, H * ((frames + ACROSS - 1) // ACROSS)))
+for h in range(LEVELS):
+    for n in range(total):
         depth = h * STEP + BASE
+        frame = h * total + n
+        ox, oy = W * (frame % ACROSS), H * (frame // ACROSS)
         for x in range(W):
-            t, b = top_edge(x), 31 - top_edge(x)
+            t, b = top_edge(x), TOP - 1 - top_edge(x)
             for y in range(t, b + depth + 1):
-                r, g, bl = strip.getpixel((W * n + x, y))
+                r, g, bl = blocks[n].getpixel((x, y))
                 f = 1.0
-                if y == t or y == b:
-                    f = 1.25  # rim, so neighbouring tiles read as separate
-                elif y > b and (y - b) % STEP == 0 and (y - b) // STEP <= h:
-                    f = 0.55  # one line per level, so heights can be counted
-                atlas.putpixel((W * n + x, H * h + y), (min(255, int(r * f)), min(255, int(g * f)), min(255, int(bl * f)), 255))
+                if y < t + S or b - S < y <= b:
+                    f = 1.18  # rim, so neighbouring tiles read as separate
+                elif y > b and (y - b) % STEP < S and 0 < (y - b) // STEP <= h:
+                    f = 0.6  # one line per level, so heights can be counted
+                atlas.putpixel((ox + x, oy + y), (min(255, int(r * f)), min(255, int(g * f)), min(255, int(bl * f)), 255))
 atlas.save(f"assets/tiles/{theme}.png")
 counts = {kind: len(found[kind]) for kind in KINDS}
 Path(f"assets/tiles/{theme}.json").write_text(json.dumps(counts) + "\n")

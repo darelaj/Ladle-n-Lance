@@ -12,16 +12,17 @@ const COUNTS = import.meta.glob('../../assets/tiles/{alley,docks,rooftops,kitche
 
 export const blockCounts = (theme: string): BlockCounts | undefined => COUNTS[`../../assets/tiles/${theme}.json`];
 
-/** The top face is 32 pixels tall at the top of an 84 pixel frame. */
+/** Atlas frames are twice the board's 64x84 units; the top face is 32 units tall at the top. */
+const DENSITY = 2;
 const CENTRE = 16 / 84;
 
 const key = (theme: string) => `tiles:${theme}`;
 
 export function loadTiles(scene: Phaser.Scene) {
   for (const [path, url] of Object.entries(FILES)) {
-    scene.load.spritesheet(key(path.split('/').pop()!.replace('.png', '')), url, { frameWidth: 64, frameHeight: 84 });
+    scene.load.spritesheet(key(path.split('/').pop()!.replace('.png', '')), url, { frameWidth: 64 * DENSITY, frameHeight: 84 * DENSITY });
   }
 }
 
 export const blockImage = (scene: Phaser.Scene, theme: string, frame: number, at: Point) =>
-  scene.add.image(at.x, at.y, key(theme), frame).setOrigin(0.5, CENTRE);
+  scene.add.image(at.x, at.y, key(theme), frame).setOrigin(0.5, CENTRE).setScale(1 / DENSITY);
