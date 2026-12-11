@@ -17,6 +17,8 @@ export type SkillDef = {
   requiresAny?: string[];
   /** The tree forks once: learning one branch locks out the others. */
   branch?: 'a' | 'b' | 'c';
+  /** Part of the passive line beside the main tree. */
+  side?: boolean;
   ultimate?: boolean;
 };
 export type ClassDef = {
@@ -40,9 +42,9 @@ export function recordEvent(ch: Character, event: string): string[] {
   return found;
 }
 
-/** One class tree point, earned for each combat the character wins. */
+/** Class tree points earned for each combat the character wins. */
 export function awardClassPoint(ch: Character): void {
-  ch.classPoints += 1;
+  ch.classPoints += balance.classPointsPerWin;
 }
 
 /** Why the tree does not allow this skill yet, points aside. */

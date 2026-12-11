@@ -5,21 +5,21 @@ export type TreeNode = { id: string; x: number; y: number };
 export type Link = { from: string; to: string };
 export type Layout = { nodes: TreeNode[]; links: Link[] };
 
-/** Skills in rows by how deep they are, growing upward; branches left to right, side passives at the right edge. */
+/** Skills in rows by how deep they are, growing upward; branches left to right, the side line at the right edge. */
 export function classTree(skills: SkillDef[]): Layout {
   const byId = new Map(skills.map((s) => [s.id, s]));
   const parents = (s: SkillDef) => [...(s.requires ?? []), ...(s.requiresAny ?? [])];
   const depth = (s: SkillDef): number => (parents(s).length ? 1 + Math.max(...parents(s).map((p) => depth(byId.get(p)!))) : 0);
   const rows: SkillDef[][] = [];
   for (const s of skills) (rows[depth(s)] ??= []).push(s);
-  const needed = new Set(skills.flatMap(parents));
-  const isSide = (s: SkillDef) => s.effect.kind === 'passive' && !needed.has(s.id);
+  // the main tree keeps clear of the side line when there is one
+  const width = skills.some((s) => s.side) ? 0.84 : 1;
   const nodes = rows.flatMap((row, d) => {
     const y = (rows.length - d - 0.5) / rows.length;
-    const main = row.filter((s) => !isSide(s)).sort((a, b) => (a.branch ?? '').localeCompare(b.branch ?? ''));
+    const main = row.filter((s) => !s.side).sort((a, b) => (a.branch ?? '').localeCompare(b.branch ?? ''));
     return [
-      ...main.map((s, i) => ({ id: s.id, x: (i + 1) / (main.length + 1), y })),
-      ...row.filter(isSide).map((s) => ({ id: s.id, x: 0.88, y })),
+      ...main.map((s, i) => ({ id: s.id, x: (width * (i + 1)) / (main.length + 1), y })),
+      ...row.filter((s) => s.side).map((s) => ({ id: s.id, x: 0.88, y })),
     ];
   });
   return { nodes, links: skills.flatMap((s) => parents(s).map((from) => ({ from, to: s.id }))) };

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { balance } from '../data/balance';
 import { ENCOUNTERS } from '../data/encounters';
 import { RECRUITS, starterRoster } from '../data/recruits';
 import { newCharacter } from './character';
@@ -102,7 +103,7 @@ describe('combats', () => {
     kill(run, [roster[1].id]);
     killEnemies(run);
     run.finishCombat('won');
-    expect(roster[0].classPoints).toBe(1);
+    expect(roster[0].classPoints).toBe(balance.classPointsPerWin);
     expect(run.wins[roster[0].id]).toBe(1);
     expect(roster[1].classPoints).toBe(0);
     expect(run.wins[roster[1].id] ?? 0).toBe(0);

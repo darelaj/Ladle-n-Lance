@@ -1,7 +1,7 @@
 import type { ClassDef, SkillDef } from '../core/classes';
 
-// Each tree: start skill(s), a middle skill, a fork into branches a / b / c (only one may be taken), one ultimate that needs
-// a branch skill, and a side passive off the start. A run only gives about three points, so branches stay one skill deep.
+// Each tree: start skill(s), a middle skill, a fork into branches a / b / c of two skills each (only one may be taken), one
+// ultimate at the end of a branch, and a side line of two passives. A run gives about six points (see classPointsPerWin).
 export const CLASSES: Record<string, ClassDef> = {
   civilian: {
     id: 'civilian',
@@ -12,10 +12,14 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'shove', name: 'Shove', start: true, effect: { kind: 'push', dist: 1 } },
       { id: 'grit', name: 'Grit', requires: ['strike', 'shove'], effect: { kind: 'passive', hp: 2 } },
       { id: 'kick', name: 'Kick', branch: 'a', requires: ['grit'], effect: { kind: 'push', dist: 2, dmg: 1 } },
+      { id: 'roundhouse', name: 'Roundhouse', branch: 'a', requires: ['kick'], effect: { kind: 'push', dist: 3, dmg: 2 } },
       { id: 'improvise', name: 'Improvise', branch: 'b', requires: ['grit'], effect: { kind: 'throw' } },
+      { id: 'scrap_swing', name: 'Scrap Swing', branch: 'b', requires: ['improvise'], effect: { kind: 'attack', dmg: 5 } },
       { id: 'grab', name: 'Grab', branch: 'c', requires: ['grit'], effect: { kind: 'pull', dist: 2, range: 3 } },
-      { id: 'mob_rage', name: 'Mob Rage', ultimate: true, requiresAny: ['kick', 'improvise', 'grab'], effect: { kind: 'attack', dmg: 6 } },
-      { id: 'jog', name: 'Jog', requires: ['shove'], effect: { kind: 'passive', move: 1 } },
+      { id: 'headbutt', name: 'Headbutt', branch: 'c', requires: ['grab'], effect: { kind: 'attack', dmg: 4, proneMult: 2 } },
+      { id: 'mob_rage', name: 'Mob Rage', ultimate: true, requiresAny: ['roundhouse', 'scrap_swing', 'headbutt'], effect: { kind: 'attack', dmg: 6 } },
+      { id: 'jog', name: 'Jog', side: true, requires: ['shove'], effect: { kind: 'passive', move: 1 } },
+      { id: 'second_wind', name: 'Second Wind', side: true, requires: ['jog'], effect: { kind: 'passive', hp: 3 } },
     ],
   },
   fisherman: {
@@ -26,10 +30,14 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'hook', name: 'Hook', start: true, effect: { kind: 'pull', dist: 2, range: 4 } },
       { id: 'rod', name: 'Rod', requires: ['hook'], effect: { kind: 'attack', dmg: 2, range: 3 } },
       { id: 'longcast', name: 'Long Cast', branch: 'a', requires: ['rod'], effect: { kind: 'pull', dist: 3, range: 6 } },
+      { id: 'trawl', name: 'Trawl', branch: 'a', requires: ['longcast'], effect: { kind: 'pull', dist: 4, range: 6 } },
       { id: 'gaff', name: 'Gaff', branch: 'b', requires: ['rod'], effect: { kind: 'attack', dmg: 4 } },
+      { id: 'harpoon', name: 'Harpoon', branch: 'b', requires: ['gaff'], effect: { kind: 'attack', dmg: 4, range: 4 } },
       { id: 'fish_oil', name: 'Fish Oil', branch: 'c', requires: ['rod'], effect: { kind: 'mop', range: 3 } },
-      { id: 'big_catch', name: 'Big Catch', ultimate: true, requiresAny: ['longcast', 'gaff', 'fish_oil'], effect: { kind: 'pull', dist: 5, range: 7 } },
-      { id: 'sea_legs', name: 'Sea Legs', requires: ['hook'], effect: { kind: 'passive', hp: 3 } },
+      { id: 'chum_slick', name: 'Chum Slick', branch: 'c', requires: ['fish_oil'], effect: { kind: 'mop', range: 5 } },
+      { id: 'big_catch', name: 'Big Catch', ultimate: true, requiresAny: ['trawl', 'harpoon', 'chum_slick'], effect: { kind: 'pull', dist: 5, range: 7 } },
+      { id: 'sea_legs', name: 'Sea Legs', side: true, requires: ['hook'], effect: { kind: 'passive', hp: 3 } },
+      { id: 'old_salt', name: 'Old Salt', side: true, requires: ['sea_legs'], effect: { kind: 'passive', dmg: 1 } },
     ],
   },
   janitor: {
@@ -41,10 +49,14 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'mop', name: 'Mop', start: true, effect: { kind: 'mop', range: 2 } },
       { id: 'sweep', name: 'Sweep', requires: ['mop'], effect: { kind: 'push', dist: 1, dmg: 1 } },
       { id: 'wet_floor', name: 'Wet Floor', branch: 'a', requires: ['sweep'], effect: { kind: 'mop', range: 4 } },
+      { id: 'soap_storm', name: 'Soap Storm', branch: 'a', requires: ['wet_floor'], effect: { kind: 'mop', range: 6 } },
       { id: 'plunger', name: 'Plunger', branch: 'b', requires: ['sweep'], effect: { kind: 'pull', dist: 2, range: 3 } },
+      { id: 'drain_yank', name: 'Drain Yank', branch: 'b', requires: ['plunger'], effect: { kind: 'pull', dist: 3, range: 4 } },
       { id: 'bleach', name: 'Bleach Splash', branch: 'c', requires: ['sweep'], effect: { kind: 'attack', dmg: 4, range: 2 } },
-      { id: 'big_clean', name: 'Big Clean', ultimate: true, requiresAny: ['wet_floor', 'plunger', 'bleach'], effect: { kind: 'push', dist: 3, dmg: 2 } },
-      { id: 'soft_soles', name: 'Soft Soles', requires: ['mop'], effect: { kind: 'passive', move: 1 } },
+      { id: 'acid_rinse', name: 'Acid Rinse', branch: 'c', requires: ['bleach'], effect: { kind: 'attack', dmg: 5, range: 3 } },
+      { id: 'big_clean', name: 'Big Clean', ultimate: true, requiresAny: ['soap_storm', 'drain_yank', 'acid_rinse'], effect: { kind: 'push', dist: 3, dmg: 2 } },
+      { id: 'soft_soles', name: 'Soft Soles', side: true, requires: ['mop'], effect: { kind: 'passive', move: 1 } },
+      { id: 'long_gloves', name: 'Long Gloves', side: true, requires: ['soft_soles'], effect: { kind: 'passive', hp: 3 } },
     ],
   },
   butcher: {
@@ -56,10 +68,14 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'cleave', name: 'Cleave', start: true, effect: { kind: 'attack', dmg: 3, proneMult: 2 } },
       { id: 'tenderize', name: 'Tenderize', requires: ['cleave'], effect: { kind: 'push', dist: 1, dmg: 2 } },
       { id: 'meat_hook', name: 'Meat Hook', branch: 'a', requires: ['tenderize'], effect: { kind: 'pull', dist: 2, range: 3 } },
+      { id: 'chain_hook', name: 'Chain Hook', branch: 'a', requires: ['meat_hook'], effect: { kind: 'pull', dist: 3, range: 5 } },
       { id: 'heavy_swing', name: 'Heavy Swing', branch: 'b', requires: ['tenderize'], effect: { kind: 'attack', dmg: 5, proneMult: 2 } },
+      { id: 'bone_breaker', name: 'Bone Breaker', branch: 'b', requires: ['heavy_swing'], effect: { kind: 'attack', dmg: 6, proneMult: 2 } },
       { id: 'knife_toss', name: 'Knife Toss', branch: 'c', requires: ['tenderize'], effect: { kind: 'attack', dmg: 3, range: 3 } },
-      { id: 'finale', name: 'Grand Finale', ultimate: true, requiresAny: ['meat_hook', 'heavy_swing', 'knife_toss'], effect: { kind: 'attack', dmg: 7, proneMult: 2 } },
-      { id: 'thick_skin', name: 'Thick Skin', requires: ['cleave'], effect: { kind: 'passive', hp: 3 } },
+      { id: 'twin_knives', name: 'Twin Knives', branch: 'c', requires: ['knife_toss'], effect: { kind: 'attack', dmg: 4, range: 4 } },
+      { id: 'finale', name: 'Grand Finale', ultimate: true, requiresAny: ['chain_hook', 'bone_breaker', 'twin_knives'], effect: { kind: 'attack', dmg: 7, proneMult: 2 } },
+      { id: 'thick_skin', name: 'Thick Skin', side: true, requires: ['cleave'], effect: { kind: 'passive', hp: 3 } },
+      { id: 'iron_gut', name: 'Iron Gut', side: true, requires: ['thick_skin'], effect: { kind: 'passive', dmg: 1 } },
     ],
   },
   plumber: {
@@ -70,10 +86,14 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'channel', name: 'Channel', start: true, effect: { kind: 'channel', range: 3 } },
       { id: 'wrench', name: 'Wrench', requires: ['channel'], effect: { kind: 'attack', dmg: 3 } },
       { id: 'burst_pipe', name: 'Burst Pipe', branch: 'a', requires: ['wrench'], effect: { kind: 'channel', range: 5 } },
+      { id: 'water_main', name: 'Water Main', branch: 'a', requires: ['burst_pipe'], effect: { kind: 'channel', range: 6 } },
       { id: 'pipe_swing', name: 'Pipe Swing', branch: 'b', requires: ['wrench'], effect: { kind: 'push', dist: 2, dmg: 2 } },
+      { id: 'pipe_slam', name: 'Pipe Slam', branch: 'b', requires: ['pipe_swing'], effect: { kind: 'push', dist: 3, dmg: 3 } },
       { id: 'suction', name: 'Suction', branch: 'c', requires: ['wrench'], effect: { kind: 'pull', dist: 3, range: 4 } },
-      { id: 'flood', name: 'Flood', ultimate: true, requiresAny: ['burst_pipe', 'pipe_swing', 'suction'], effect: { kind: 'channel', range: 7 } },
-      { id: 'tool_belt', name: 'Tool Belt', requires: ['channel'], effect: { kind: 'passive', dmg: 1 } },
+      { id: 'vacuum', name: 'Vacuum', branch: 'c', requires: ['suction'], effect: { kind: 'pull', dist: 4, range: 6 } },
+      { id: 'flood', name: 'Flood', ultimate: true, requiresAny: ['water_main', 'pipe_slam', 'vacuum'], effect: { kind: 'channel', range: 7 } },
+      { id: 'tool_belt', name: 'Tool Belt', side: true, requires: ['channel'], effect: { kind: 'passive', dmg: 1 } },
+      { id: 'work_boots', name: 'Work Boots', side: true, requires: ['tool_belt'], effect: { kind: 'passive', hp: 3 } },
     ],
   },
 };

@@ -4,7 +4,7 @@ import { balance } from '../data/balance';
 import { newCharacter } from './character';
 import { activeSkills, awardClassPoint, changeClass, inheritSkill, learnSkill, recordEvent, recordSkillUse, skillState } from './classes';
 
-const pts = (ch: ReturnType<typeof newCharacter>, n: number) => { for (let i = 0; i < n; i++) awardClassPoint(ch); };
+const pts = (ch: ReturnType<typeof newCharacter>, n: number) => { ch.classPoints += n; };
 
 describe('class data', () => {
   test('five version-1 classes with the spec unlock rules', () => {
@@ -14,20 +14,26 @@ describe('class data', () => {
     expect(CLASSES.butcher.unlock).toEqual({ event: 'final_blow', count: 3 });
     expect(CLASSES.plumber.unlock).toEqual({ event: 'use_well', count: 2 });
   });
-  test.each(Object.values(CLASSES))('$id tree: three exclusive branches, a side passive, one ultimate, valid prerequisites', (c) => {
-    expect(c.skills.length).toBeGreaterThanOrEqual(7);
-    expect(c.skills.length).toBeLessThanOrEqual(8);
+  test.each(Object.values(CLASSES))('$id tree: three exclusive branches two deep, a side line, one ultimate, valid prerequisites', (c) => {
+    expect(c.skills.length).toBeGreaterThanOrEqual(11);
+    expect(c.skills.length).toBeLessThanOrEqual(12);
     expect(c.skills.filter((s) => s.ultimate)).toHaveLength(1);
-    expect(c.skills.filter((s) => s.branch === 'a').length).toBeGreaterThan(0);
-    expect(c.skills.filter((s) => s.branch === 'b').length).toBeGreaterThan(0);
-    expect(c.skills.filter((s) => s.branch === 'c').length).toBeGreaterThan(0);
-    // every branch leads to the ultimate
-    const ultimate = c.skills.find((s) => s.ultimate)!;
-    expect([...ultimate.requiresAny!].sort()).toEqual(c.skills.filter((s) => s.branch).map((s) => s.id).sort());
-    // one extra passive off the main line, which no other skill needs
     const needed = new Set(c.skills.flatMap((s) => [...(s.requires ?? []), ...(s.requiresAny ?? [])]));
-    const side = c.skills.filter((s) => s.effect.kind === 'passive' && !needed.has(s.id));
-    expect(side).toHaveLength(1);
+    const ends: string[] = [];
+    for (const branch of ['a', 'b', 'c']) {
+      const [first, second, ...more] = c.skills.filter((s) => s.branch === branch);
+      expect(more).toHaveLength(0);
+      expect(second.requires).toEqual([first.id]);
+      ends.push(second.id);
+    }
+    // every branch leads to the ultimate
+    expect([...c.skills.find((s) => s.ultimate)!.requiresAny!].sort()).toEqual(ends.sort());
+    // two passives off the main line, which the rest of the tree never needs
+    const side = c.skills.filter((s) => s.side);
+    expect(side).toHaveLength(2);
+    expect(side.every((s) => s.effect.kind === 'passive')).toBe(true);
+    expect(side[1].requires).toEqual([side[0].id]);
+    expect(needed.has(side[1].id)).toBe(false);
     expect(c.skills.some((s) => s.start)).toBe(true);
     expect(c.weakness).not.toBe('');
     const ids = new Set(c.skills.map((s) => s.id));
@@ -88,7 +94,9 @@ describe('learnSkill', () => {
     expect(learnSkill(ch, 'strike').ok).toBe(false); // start skill, already known
     expect(learnSkill(ch, 'hook').ok).toBe(false); // other class
     expect(learnSkill(ch, 'nope').ok).toBe(false);
-    expect(learnSkill(ch, 'mob_rage').ok).toBe(true); // ultimate after one branch skill
+    expect(learnSkill(ch, 'mob_rage').ok).toBe(false); // the branch is not finished
+    expect(learnSkill(ch, 'roundhouse').ok).toBe(true);
+    expect(learnSkill(ch, 'mob_rage').ok).toBe(true); // ultimate at the end of a branch
   });
   test('ultimate needs a branch skill first', () => {
     const ch = newCharacter('c1', 'Sally');
@@ -148,9 +156,20 @@ describe('skill states', () => {
     learnSkill(ch, 'grit');
     learnSkill(ch, 'kick');
     expect(skillState(ch, 'improvise')).toBe('closed');
-    expect(skillState(ch, 'mob_rage')).toBe('ready');
+    expect(skillState(ch, 'scrap_swing')).toBe('closed');
+    expect(skillState(ch, 'roundhouse')).toBe('ready');
+    expect(skillState(ch, 'mob_rage')).toBe('locked');
   });
   test('skills of another class are locked', () => {
     expect(skillState(civilian(), 'cleave')).toBe('locked');
+  });
+});
+
+describe('points', () => {
+  test('a win is worth enough to finish a branch within a run', () => {
+    const ch = newCharacter('a', 'A');
+    awardClassPoint(ch);
+    expect(ch.classPoints).toBe(balance.classPointsPerWin);
+    expect(balance.classPointsPerWin).toBe(2);
   });
 });
