@@ -6,6 +6,7 @@ Takes every sheet of the theme in assets/source/terrain/, any number of them:
   <theme>.webp                      the base: floor x3, floor with a detail, water, slick, dirty, well
   <theme>-2.webp, <theme>-3.webp    more sheets laid out like the base
   <theme>-floor.webp (-floor-2 ...) 4 plain floors, then 4 floors with a detail
+  <theme>-detail.webp (-detail-2 ...) 8 floors with a detail
   <theme>-water.webp, -slick, -dirty, -well (-dirty-2 ...)   8 variants of that kind
 Side walls always come from the base's first block, so only top faces differ between sheets.
 
@@ -29,6 +30,8 @@ KINDS = ["floor", "detail", "water", "slick", "dirty", "well"]
 MIXED = ["floor", "floor", "floor", "detail", "water", "slick", "dirty", "well"]
 FLOORS = ["floor"] * 4 + ["detail"] * 4
 SOURCE = Path("assets/source/terrain")
+# painted blocks (counted from 0) that would mislead the player
+SKIP = {"rooftops-detail": {1}}  # a skylight that reads as a hole in the floor
 
 theme = sys.argv[1]
 base = SOURCE / f"{theme}.webp"
@@ -41,7 +44,7 @@ def layout(path):
     suffix = path.stem[len(theme):]
     if re.fullmatch(r"(-\d+)?", suffix):
         return MIXED
-    named = re.fullmatch(r"-(floor|water|slick|dirty|well)(-\d+)?", suffix)
+    named = re.fullmatch(r"-(floor|detail|water|slick|dirty|well)(-\d+)?", suffix)
     if not named:
         sys.exit(f"Do not know what {path.name} holds; see the names at the top of art/terrain.py")
     return FLOORS if named[1] == "floor" else [named[1]] * 8
@@ -78,9 +81,9 @@ def block(sheet, n):
             out.putpixel((x, t + i), out.getpixel((x, t + 3)))
             out.putpixel((x, bottom - i), out.getpixel((x, bottom - 3)))
     for y in range(H):
-        for i in range(2):
-            out.putpixel((i, y), out.getpixel((2, y)))
-            out.putpixel((W - 1 - i, y), out.getpixel((W - 3, y)))
+        for i in range(4):
+            out.putpixel((i, y), out.getpixel((4, y)))
+            out.putpixel((W - 1 - i, y), out.getpixel((W - 5, y)))
     return out
 
 
@@ -92,7 +95,8 @@ for path in [base, *others]:
     if sheet.size != (1344, 756):
         sys.exit(f"{path.name} is {sheet.size}, the template is 1344x756")
     for n, kind in enumerate(kinds):
-        found[kind].append(block(sheet, n))
+        if n not in SKIP.get(path.stem, ()):
+            found[kind].append(block(sheet, n))
 
 # one wall for the whole theme: put each top face on the base's first block
 wall = found["floor"][0]

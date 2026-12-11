@@ -191,7 +191,7 @@ Rules: top faces completely flat, nothing sticks out above or hangs over; calm a
 | `<suasana>-dirty.webp` | `All 8 are variants of DIRTY: large, saturated brown greasy blotches covering about half of the top face, in different shapes, plus crumbs.` |
 | `<suasana>-well.webp` | `All 8 are variants of WELL: a round stone-rimmed hole of dark water, rim almost level with the floor, different stones.` |
 
-Lembar berikutnya dengan nama sama diberi angka (`alley-floor-2.webp`). `<suasana>-2.webp` berarti satu lembar lagi bersusunan seperti lembar dasar. Setelah menambah lembar, jalankan lagi `python art/terrain.py <suasana>`.
+`<suasana>-detail.webp` berarti 8 lantai berdetail semua. Lembar berikutnya dengan nama sama diberi angka (`alley-floor-2.webp`). Balok yang menyesatkan pemain bisa dilewati lewat `SKIP` di `art/terrain.py`. `<suasana>-2.webp` berarti satu lembar lagi bersusunan seperti lembar dasar. Setelah menambah lembar, jalankan lagi `python art/terrain.py <suasana>`.
 
 ## Blok suasana
 
