@@ -77,6 +77,30 @@ ICONS = {
         "....cccccC......", "....cccccC......", "....ccccccC.....", "....cccccccC....",
         "....cCccCcccC...", ".....C.cC.cC....", "................", "................",
     ],
+    "rolling_pin": [
+        "................", ".............ww.", "............wWw.", ".........dddww..",
+        "........dWWWd...", ".......dWWwWd...", "......dWWwWd....", ".....dWWwWd.....",
+        "....dWWwWd......", "...dWWwWd.......", "...dwwwd........", "..wwddd.........",
+        ".wWw............", ".ww.............", "................", "................",
+    ],
+    "oven_mitts": [
+        "................", ".....rrrrr......", "....rccccrr.....", "....rcrrrcr.....",
+        "....rccccrr.....", "..rrrccccrr.....", ".rrcrrrrrrr.....", ".rrrrccccrr.....",
+        "..rrrcrrrcr.....", "...rrccccrr.....", "....rrrrrrr.....", "....ccccccC.....",
+        "....cCccCcC.....", "....CCCCCC......", "................", "................",
+    ],
+    "mortar": [
+        "................", "...........wW...", "..........wWw...", ".........wWw....",
+        "........wWw.....", "...dd..wWw.dd...", "..dMMggwWgmMMd..", "..dmmmmmmmmmmd..",
+        "..dmmMMMMmmmmd..", "...dmmmmmmmmd...", "...dmmmmmmmmd...", "....dmmmmmmmd...",
+        ".....ddddddd....", "....dmmmmmmmd...", "....ddddddddd...", "................",
+    ],
+    "herbal_satchel": [
+        "................", "......g..g......", ".....gg.gg......", "......g.g.......",
+        "....wwwwwww.....", "...wWWWWWWWw....", "...wWwwwwWWw....", "...wWwyywWWw....",
+        "..wwWwwwwWWww...", "..wWWWWWWWWWw...", "..wWwwwwwwwWw...", "..wWwwwwwwwWw...",
+        "..wWWWWWWWWWw...", "...wwwwwwwww....", "................", "................",
+    ],
 }
 
 out = Path("assets/gear")
