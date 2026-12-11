@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { describeTrait } from '../data/traits';
 import { effectiveStats, spendUniversalPoint } from '../core/character';
+import { unlockProgress } from '../core/classes';
 import { setPermanent } from '../core/meta';
 import { CLASSES } from '../data/classes';
 import { button, el, mount, panel } from './dom';
@@ -86,6 +87,22 @@ export class TitleScene extends Phaser.Scene {
                 el('span', { class: 'badge' }, `Mastery ${s.masteryWins} wins`)),
               el('p', { class: 'muted text-sm' }, `Progress: ${progress.join(', ') || 'none yet'}`),
               options.length ? button('Change permanent class', act(cycle)) : null),
+            panel('', 'Class Unlock Guide',
+              el('div', { class: 'stack gap-1.5 text-sm' },
+                ...Object.values(CLASSES).filter((c) => c.id !== 'civilian').map((c) => {
+                  const prog = unlockProgress(ch, c.id);
+                  const mastered = ch.mastered.includes(c.id);
+                  const badge = mastered
+                    ? el('span', { class: 'badge poison' }, 'Mastered')
+                    : prog.unlocked
+                      ? el('span', { class: 'badge text-brass-bright border-brass' }, 'Unlocked')
+                      : el('span', { class: 'badge' }, `${prog.done}/${prog.need}`);
+                  return el('div', { class: 'rounded border border-brass-dark/60 bg-[#1a130f] px-2.5 py-1.5' },
+                    el('div', { class: 'row spread' },
+                      el('strong', { class: 'text-brass-bright' }, `${className(c.id)} — ${c.role}`),
+                      badge),
+                    el('p', { class: 'muted text-xs mt-0.5' }, c.unlockHint));
+                }))),
             panel('', 'Save data',
               el('p', { class: 'muted text-sm mb-2' }, 'Mastery progress and universal points are saved locally.'),
               button(this.confirmReset ? 'Really delete save?' : 'Delete save', () => {

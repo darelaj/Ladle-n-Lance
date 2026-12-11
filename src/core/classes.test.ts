@@ -2,17 +2,21 @@ import { describe, expect, test } from 'vitest';
 import { CLASSES, SKILLS } from '../data/classes';
 import { balance } from '../data/balance';
 import { newCharacter } from './character';
-import { activeSkills, awardClassPoint, changeClass, inheritSkill, learnSkill, recordEvent, recordSkillUse, skillState } from './classes';
+import { activeSkills, awardClassPoint, changeClass, inheritSkill, learnSkill, recordEvent, recordSkillUse, skillState, unlockProgress } from './classes';
 
 const pts = (ch: ReturnType<typeof newCharacter>, n: number) => { ch.classPoints += n; };
 
 describe('class data', () => {
-  test('seven classes with the spec unlock rules', () => {
-    expect(Object.keys(CLASSES).sort()).toEqual(['apothecary', 'baker', 'butcher', 'civilian', 'fisherman', 'janitor', 'plumber']);
+  test('nine classes with the spec unlock rules', () => {
+    expect(Object.keys(CLASSES).sort()).toEqual(['apothecary', 'baker', 'butcher', 'civilian', 'courier', 'fisherman', 'janitor', 'plumber', 'smith']);
     expect(CLASSES.fisherman.unlock).toEqual({ event: 'attack_beside_water', count: 3 });
     expect(CLASSES.janitor.unlock).toEqual({ event: 'turn_on_dirty', count: 3 });
     expect(CLASSES.butcher.unlock).toEqual({ event: 'final_blow', count: 3 });
     expect(CLASSES.plumber.unlock).toEqual({ event: 'use_well', count: 2 });
+    expect(CLASSES.baker.unlock).toEqual({ event: 'end_turn_beside_ally', count: 3 });
+    expect(CLASSES.apothecary.unlock).toEqual({ event: 'suffer_status', count: 2 });
+    expect(CLASSES.smith.unlock).toEqual({ event: 'throw_prop', count: 2 });
+    expect(CLASSES.courier.unlock).toEqual({ event: 'high_ground_hit', count: 2 });
   });
   test.each(Object.values(CLASSES))('$id tree: three exclusive branches two deep, a side line, one ultimate, valid prerequisites', (c) => {
     expect(c.skills.length).toBeGreaterThanOrEqual(11);
@@ -36,6 +40,8 @@ describe('class data', () => {
     expect(needed.has(side[1].id)).toBe(false);
     expect(c.skills.some((s) => s.start)).toBe(true);
     expect(c.weakness).not.toBe('');
+    expect(c.role).not.toBe('');
+    expect(c.unlockHint).not.toBe('');
     const ids = new Set(c.skills.map((s) => s.id));
     for (const s of c.skills) {
       [...(s.requires ?? []), ...(s.requiresAny ?? [])].forEach((r) => expect(ids.has(r)).toBe(true));
@@ -61,6 +67,19 @@ describe('discovery', () => {
   });
   test('civilian is known from the start', () => {
     expect(newCharacter('c1', 'Sally').discovered).toEqual(['civilian']);
+  });
+  test('unlockProgress tracks throw_prop for smith and high_ground_hit for courier', () => {
+    const ch = newCharacter('c1', 'Sally');
+    expect(unlockProgress(ch, 'smith')).toEqual({ done: 0, need: 2, unlocked: false });
+    expect(recordEvent(ch, 'throw_prop')).toEqual([]);
+    expect(unlockProgress(ch, 'smith')).toEqual({ done: 1, need: 2, unlocked: false });
+    expect(recordEvent(ch, 'throw_prop')).toEqual(['smith']);
+    expect(unlockProgress(ch, 'smith')).toEqual({ done: 2, need: 2, unlocked: true });
+
+    expect(unlockProgress(ch, 'courier')).toEqual({ done: 0, need: 2, unlocked: false });
+    recordEvent(ch, 'high_ground_hit');
+    expect(recordEvent(ch, 'high_ground_hit')).toEqual(['courier']);
+    expect(unlockProgress(ch, 'courier')).toEqual({ done: 2, need: 2, unlocked: true });
   });
 });
 

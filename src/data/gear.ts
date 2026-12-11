@@ -20,5 +20,7 @@ export const GEAR: Record<string, GearDef> = Object.fromEntries(
     { id: 'oven_mitts', name: 'Oven Mitts', slot: 'clothes', mods: { resist: 1 }, fits: 'baker', bonus: { maxHp: 2 } },
     { id: 'mortar', name: 'Mortar', slot: 'tool', mods: { damage: 1 }, fits: 'apothecary', bonus: { throwBonus: 1 } },
     { id: 'herbal_satchel', name: 'Herbal Satchel', slot: 'charm', mods: { resist: 1 }, fits: 'apothecary', bonus: { maxHp: 2 } },
+    { id: 'forging_hammer', name: 'Forging Hammer', slot: 'tool', mods: { shove: 1 }, fits: 'smith', bonus: { damage: 1 } },
+    { id: 'messenger_cap', name: 'Messenger Cap', slot: 'charm', mods: { move: 1 }, fits: 'courier', bonus: { resist: 1 } },
   ] as GearDef[]).map((g) => [g.id, g]),
 );

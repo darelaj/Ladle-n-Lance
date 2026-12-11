@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { describeTrait } from '../data/traits';
-import { learnSkill } from '../core/classes';
+import { inheritSkill, learnSkill, unlockProgress } from '../core/classes';
+import { balance } from '../data/balance';
 import { CLASSES, SKILLS } from '../data/classes';
-import { button, el, mount, panel } from './dom';
+import { button, el, meter, mount, panel } from './dom';
 import { playMusic, playSfx } from './audio';
 import { classTreeView } from './tree';
 import { characterSheet, picture } from './sheet';
@@ -40,8 +41,13 @@ export class CampScene extends Phaser.Scene {
     };
     const err = (r: { ok: boolean } & { error?: string }) => (r.ok ? '' : (r.error ?? ''));
     const ch = run.roster.find((c) => c.id === this.selected)!;
-    const def = CLASSES[ch.classId];
+    const viewDef = CLASSES[this.view] ?? CLASSES[ch.classId];
+    const viewUnlocked = ch.discovered.includes(this.view);
+    const prog = unlockProgress(ch, this.view);
     const skillName = (id: string) => SKILLS[id]?.name ?? id;
+    const inheritable = !ch.inherited
+      ? ch.learned.filter((id) => !SKILLS[id]?.ultimate && (ch.skillUses[id] ?? 0) >= balance.inheritUses)
+      : [];
     const active = run.activeIds.filter((i) => !run.fallen.has(i)).length;
 
     this.root.replaceChildren(
@@ -82,10 +88,35 @@ export class CampScene extends Phaser.Scene {
             })),
           panel('', `Skill tree — ${ch.classPoints} class ${ch.classPoints === 1 ? 'point' : 'points'}`,
             el('div', { class: 'row' },
-              ...ch.discovered.map((id) => button(`${className(id)}${id === ch.classId ? ' (now)' : ''}`, act(() => { this.view = id; }), { class: id === this.view ? 'active' : '' }))),
-            this.view === ch.classId
-              ? el('p', { class: 'muted text-sm mt-2' }, `Weakness: ${def.weakness}. Trait: ${describeTrait(ch.trait)}${ch.inherited ? `. Inherited: ${skillName(ch.inherited)}` : ''}`)
-              : button(`Switch to ${className(this.view)} (resets skills and points)`, act(() => err(run.changeClass(ch.id, this.view)))),
+              ...Object.keys(CLASSES).map((id) => {
+                const p = unlockProgress(ch, id);
+                const label = p.unlocked
+                  ? `${className(id)}${id === ch.classId ? ' (now)' : ''}`
+                  : `Locked: ${className(id)} (${p.done}/${p.need})`;
+                return button(label, act(() => { this.view = id; }), {
+                  class: id === this.view ? 'active' : p.unlocked ? '' : 'opacity-75',
+                  title: p.unlocked ? CLASSES[id].role : `Unlock: ${CLASSES[id].unlockHint} (${p.done}/${p.need})`,
+                });
+              })),
+            el('div', { class: 'mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm' },
+              el('span', { class: 'text-brass-bright font-bold' }, viewDef.role),
+              el('span', { class: 'muted' }, `Weakness: ${viewDef.weakness}`)),
+            !viewUnlocked
+              ? el('div', { class: 'rounded border border-brass-dark bg-[#1a130f] px-3 py-2 mt-2' },
+                  el('div', { class: 'row spread text-sm' },
+                    el('span', { class: 'note font-bold' }, `Unlock: ${viewDef.unlockHint}`),
+                    el('span', { class: 'badge' }, `${prog.done}/${prog.need}`)),
+                  meter(prog.done, Math.max(1, prog.need), 'party'))
+              : this.view === ch.classId
+                ? el('div', { class: 'stack mt-1.5' },
+                    el('p', { class: 'muted text-sm' }, `Trait: ${describeTrait(ch.trait)}${ch.inherited ? ` · Inherited: ${skillName(ch.inherited)}` : ''}`),
+                    inheritable.length
+                      ? el('div', { class: 'row' },
+                          el('span', { class: 'text-xs text-herb font-bold' }, 'Ready to inherit:'),
+                          ...inheritable.map((id) => button(`Inherit ${skillName(id)}`, act(() => err(inheritSkill(ch, id))), { title: 'Carry this skill into any other class' })))
+                      : null)
+                : button(`Switch to ${className(this.view)} (resets skills and points)`, act(() => err(run.changeClass(ch.id, this.view)))),
+            el('p', { class: 'text-xs muted mt-2' }, 'Start -> Mid -> Pick 1 of 3 branches -> Ultimate · Right side: Passives'),
             ...classTreeView(ch, this.view, (id) => act(() => err(learnSkill(ch, id)))())),
         ),
       ),

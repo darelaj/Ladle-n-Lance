@@ -101,6 +101,18 @@ ICONS = {
         "..wwWwwwwWWww...", "..wWWWWWWWWWw...", "..wWwwwwwwwWw...", "..wWwwwwwwwWw...",
         "..wWWWWWWWWWw...", "...wwwwwwwww....", "................", "................",
     ],
+    "forging_hammer": [
+        "................", "................", "..ddddddddd.....", ".dMMMMMMMMMd....",
+        ".dMmmmmmmmmd....", ".dmmmmmmmmmd....", "..dddddWddd.....", "......wWw.......",
+        "......wWw.......", "......wWw.......", "......wWw.......", "......wWw.......",
+        "......wWw.......", "......www.......", "................", "................",
+    ],
+    "messenger_cap": [
+        "................", "................", ".....bbbbb......", "....bBBBBBb.....",
+        "...bBBbbbBBb....", "...bBbbbbbBb....", "..yBbbbbbbbB....", ".yybbbbbbbbbb...",
+        "..ybbbbbbbbbbb..", "..dddddddddddd..", ".....d....d.....", "................",
+        "................", "................", "................", "................",
+    ],
 }
 
 out = Path("assets/gear")

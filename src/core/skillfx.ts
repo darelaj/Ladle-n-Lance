@@ -86,6 +86,7 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
     case 'attack': {
       if (victim) {
         if (near(c, u.pos).some((p) => kindAt(c, p) === 'water')) c.emit(u.id, 'attack_beside_water');
+        if (heightMod(c, u.pos, victim.pos) > 0) c.emit(u.id, 'high_ground_hit');
         c.damage(victim, Math.max(1, e.dmg + (u.damage ?? 0) + heightMod(c, u.pos, victim.pos)) * (victim.prone && e.proneMult ? e.proneMult : 1));
         if (e.inflicts && victim.hp > 0) c.afflict(victim, e.inflicts);
         if (victim.hp === 0) c.emit(u.id, 'final_blow');
@@ -115,6 +116,7 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
       const prop = adjacentProp(c, u.pos)!;
       c.show({ type: 'shot', from: { ...prop.pos }, to: { ...target } });
       throwProp(c, prop.id, target);
+      c.emit(u.id, 'throw_prop');
       return;
     }
     case 'mop':

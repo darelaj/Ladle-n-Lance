@@ -16,7 +16,17 @@ import { classTree, radialTree, runLayout } from './treeLayout';
 import type { Layout } from './treeLayout';
 import { ATTR_LABEL, className } from './ui';
 
-export const CLASS_COLOR: Record<string, string> = { civilian: '#e8c14a', fisherman: '#55a8ff', janitor: '#5fd47a', butcher: '#ff6b5c', plumber: '#ff9d42' };
+export const CLASS_COLOR: Record<string, string> = {
+  civilian: '#e8c14a',
+  fisherman: '#55a8ff',
+  janitor: '#5fd47a',
+  butcher: '#ff6b5c',
+  plumber: '#ff9d42',
+  baker: '#f4a261',
+  apothecary: '#b48cff',
+  smith: '#e07a5f',
+  courier: '#38d9c0',
+};
 const ATTR_COLOR: Record<string, string> = { tubuh: '#ff6b5c', tenaga: '#ff9d42', kelincahan: '#5fd47a', akal: '#55a8ff', nyali: '#b48cff', bakat: '#e8c14a' };
 
 /** 24x24 line icons. */
@@ -111,8 +121,13 @@ export function classTreeView(ch: Character, classId: string, learn: (skillId: s
   const skills = CLASSES[classId].skills;
   const color = CLASS_COLOR[classId] ?? CLASS_COLOR.civilian;
   const spots = Object.fromEntries(skills.map((s) => {
+    const unlocked = ch.discovered.includes(classId);
     const state: SkillState = classId === ch.classId ? skillState(ch, s.id) : 'locked';
-    const note = classId === ch.classId ? STATE_NOTE[state] : `Switch to ${className(classId)} first.`;
+    const note = classId === ch.classId
+      ? STATE_NOTE[state]
+      : unlocked
+        ? `Switch to ${className(classId)} first.`
+        : `Unlock first: ${CLASSES[classId].unlockHint}.`;
     return [s.id, {
       state, color, icon: KIND_ICON[s.effect.kind], label: s.name, big: s.ultimate,
       tip: `${s.name}${s.ultimate ? ' (ultimate)' : ''}: ${describe(s.effect)} ${note}`,

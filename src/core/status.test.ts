@@ -11,7 +11,7 @@ import { createCombat } from './combat';
 import { parseMap } from './grid';
 import type { Unit } from './types';
 
-const grid = (rows: string[]) => parseMap(rows, { min: 1, max: 11 });
+const grid = (rows: string[], heights?: string[]) => parseMap(rows, { min: 1, max: 11 }, heights);
 const u = (id: string, side: Unit['side'], x: number, y: number, over: Partial<Unit> = {}): Unit => ({
   id, side, pos: { x, y }, hp: 20, maxHp: 20, moved: false, acted: false, ...over,
 });
@@ -204,5 +204,25 @@ describe('baker and apothecary', () => {
     expect(GEAR.oven_mitts?.fits).toBe('baker');
     expect(GEAR.mortar?.fits).toBe('apothecary');
     expect(GEAR.herbal_satchel?.fits).toBe('apothecary');
+  });
+
+  test('smith and courier unlock via throw_prop and high_ground_hit events and have class gear', () => {
+    const cHigh = createCombat(grid(['...'], ['100']), [
+      u('a', 'party', 0, 0),
+      u('e', 'enemy', 1, 0),
+    ]);
+    expect(cHigh.act('a', 'attack', { x: 1, y: 0 }).ok).toBe(true);
+    expect(cHigh.events.some((e) => e.unitId === 'a' && e.event === 'high_ground_hit')).toBe(true);
+
+    const cThrow = createCombat(
+      grid(['....']),
+      [u('a', 'party', 0, 0), u('e', 'enemy', 3, 0)],
+      [{ id: 'b1', kind: 'barrel', pos: { x: 1, y: 0 } }],
+    );
+    expect(cThrow.act('a', 'throw', { x: 2, y: 0 }).ok).toBe(true);
+    expect(cThrow.events.some((e) => e.unitId === 'a' && e.event === 'throw_prop')).toBe(true);
+
+    expect(GEAR.forging_hammer?.fits).toBe('smith');
+    expect(GEAR.messenger_cap?.fits).toBe('courier');
   });
 });

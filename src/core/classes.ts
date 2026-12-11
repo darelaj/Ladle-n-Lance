@@ -23,12 +23,23 @@ export type SkillDef = {
 };
 export type ClassDef = {
   id: string;
+  role: string;
   unlock: { event: string; count: number };
+  unlockHint: string;
   skills: SkillDef[];
   weakness: string;
   /** The weakness as numbers, when it has any. */
   mods?: StatMods;
 };
+
+/** Counts progress toward unlocking a class for `ch`. */
+export function unlockProgress(ch: Character, classId: string): { done: number; need: number; unlocked: boolean } {
+  const c = CLASSES[classId];
+  const unlocked = ch.discovered.includes(classId);
+  if (!c || c.unlock.count <= 0) return { done: 0, need: 0, unlocked };
+  const raw = ch.events[c.unlock.event] ?? 0;
+  return { done: unlocked ? c.unlock.count : Math.min(raw, c.unlock.count), need: c.unlock.count, unlocked };
+}
 
 export const startSkills = (classId: string) => CLASSES[classId].skills.filter((s) => s.start).map((s) => s.id);
 
