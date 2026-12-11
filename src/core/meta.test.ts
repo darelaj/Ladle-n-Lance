@@ -44,6 +44,7 @@ describe('mastery', () => {
     const meta = newMeta();
     const run = startRun(meta.roster);
     run.leaveCamp();
+    run.choose(run.options()[0]);
     run.startCombat();
     run.combat!.units.find((u) => u.id === 'bob')!.hp = 0;
     run.combat!.units.filter((u) => u.side === 'enemy').forEach((u) => (u.hp = 0));

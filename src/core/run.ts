@@ -1,3 +1,4 @@
+import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 import { ENCOUNTERS, RUN_NODES } from '../data/encounters';
 import { ENEMIES } from '../data/enemies';
@@ -18,13 +19,30 @@ import { scheduleTide } from './terrain';
 import { fail, OK } from './types';
 import type { Result, Unit } from './types';
 
-export type RunNode = { kind: 'camp' | 'combat' | 'recruit' | 'boss'; encounter?: string; gear?: string[] };
+export type RunNode = {
+  kind: 'camp' | 'combat' | 'recruit' | 'shop' | 'treasure' | 'boss';
+  /** Step of the way, for drawing the map. */
+  col: number;
+  /** Indexes of the nodes this one leads to; none at the end of the run. */
+  next?: number[];
+  encounter?: string;
+  gear?: string[];
+};
 
 export const MAX_PARTY = 4;
 
 export class Run {
   readonly nodes: RunNode[] = RUN_NODES;
   index = 0;
+  /** Nodes walked so far, in order. */
+  path = [0];
+  coins = 0;
+  /** What the shop being visited still has for sale. */
+  stock: string[] = [];
+  /** Gear bought or dug up during this run. */
+  private loot: string[] = [];
+  /** Ways to pick from once the current node is done with. */
+  private ways: number[] = [];
   activeIds: string[];
   /** Down for the rest of this run; back in the next one. */
   fallen = new Set<string>();
@@ -51,13 +69,55 @@ export class Run {
     return this.nodes[this.index];
   }
 
+  /** The nodes to choose between; empty while there is something to do here. */
+  options(): number[] {
+    return this.ways;
+  }
+
+  choose(index: number): Result {
+    if (this.status() !== 'ongoing' || !this.ways.includes(index)) return fail('that way is not open');
+    this.enter(index);
+    return OK;
+  }
+
+  private enter(index: number): void {
+    this.index = index;
+    this.path.push(index);
+    this.ways = [];
+    this.stock = this.current().kind === 'shop' ? this.findable().slice(0, balance.shop.stock) : [];
+  }
+
+  /** The current node is done with: walk on, or wait for a choice at a fork. */
+  private advance(): void {
+    const next = this.current().next ?? [];
+    if (next.length === 0) this.index = this.nodes.length;
+    else if (next.length === 1) this.enter(next[0]);
+    else this.ways = next;
+  }
+
+  /** Gear that no camp hands out and that has not turned up yet, in this run's order. */
+  private findable(): string[] {
+    const taken = new Set([...this.nodes.flatMap((n) => n.gear ?? []), ...this.loot]);
+    const rng = makeRng(this.seed * 17 + this.index);
+    return Object.keys(GEAR)
+      .filter((id) => !taken.has(id))
+      .map((id) => ({ id, order: rng() }))
+      .sort((a, b) => a.order - b.order)
+      .map((g) => g.id);
+  }
+
+  /** Standing at a node of this kind with it still to be dealt with. */
+  private at(kind: RunNode['kind']): boolean {
+    return this.status() === 'ongoing' && this.ways.length === 0 && this.current().kind === kind;
+  }
+
   status(): 'ongoing' | 'won' | 'lost' {
     if (this.lost) return 'lost';
     return this.index >= this.nodes.length ? 'won' : 'ongoing';
   }
 
   private atCamp(): boolean {
-    return this.status() === 'ongoing' && this.current().kind === 'camp';
+    return this.at('camp');
   }
 
   /** Party changes only happen at camp. At most four, all alive, no repeats. */
@@ -83,10 +143,10 @@ export class Run {
     return OK;
   }
 
-  /** Gear found so far (every camp reached) that nobody is wearing. */
+  /** Gear found so far (camps reached, shops and treasures) that nobody is wearing. */
   bag(): string[] {
     const worn = new Set(this.roster.flatMap((c) => Object.values(c.gear)));
-    return this.nodes.slice(0, this.index + 1).flatMap((n) => n.gear ?? []).filter((id) => !worn.has(id));
+    return [...this.path.flatMap((i) => this.nodes[i].gear ?? []), ...this.loot].filter((id) => !worn.has(id));
   }
 
   /** Put on something from the bag; whatever was in that slot goes back in. */
@@ -110,15 +170,62 @@ export class Run {
   leaveCamp(): Result {
     if (!this.atCamp()) return fail('not at camp');
     if (!this.activeIds.some((id) => !this.fallen.has(id))) return fail('nobody in the party can fight');
-    this.index++;
+    this.advance();
     return OK;
+  }
+
+  private pay(price: number): Result {
+    if (this.coins < price) return fail('not enough coins');
+    this.coins -= price;
+    return OK;
+  }
+
+  buyGear(gearId: string): Result {
+    if (!this.at('shop') || !this.stock.includes(gearId)) return fail('not for sale');
+    const r = this.pay(balance.shop.gear);
+    if (!r.ok) return r;
+    this.stock = this.stock.filter((id) => id !== gearId);
+    this.loot.push(gearId);
+    return OK;
+  }
+
+  /** Buy one class point for someone still standing. */
+  buyLesson(charId: string): Result {
+    const ch = this.roster.find((c) => c.id === charId);
+    if (!this.at('shop') || !ch || this.fallen.has(charId)) return fail('no lesson to give');
+    const r = this.pay(balance.shop.lesson);
+    if (r.ok) ch.classPoints += 1;
+    return r;
+  }
+
+  revive(charId: string): Result {
+    if (!this.at('shop') || !this.fallen.has(charId)) return fail('nobody to patch up');
+    const r = this.pay(balance.shop.revive);
+    if (r.ok) this.fallen.delete(charId);
+    return r;
+  }
+
+  leaveShop(): Result {
+    if (!this.at('shop')) return fail('not at a shop');
+    this.advance();
+    return OK;
+  }
+
+  /** Take what is in the chest and walk on. Null when there is no chest here. */
+  openTreasure(): { coins: number; gear?: string } | null {
+    if (!this.at('treasure')) return null;
+    const gear = this.findable()[0];
+    if (gear) this.loot.push(gear);
+    this.coins += balance.treasureCoins;
+    this.advance();
+    return { coins: balance.treasureCoins, gear };
   }
 
   /** Accept or decline the next recruit. Returns the new member, or null (declined or nobody left). */
   resolveRecruit(accept: boolean): Character | null {
-    if (this.status() !== 'ongoing' || this.current().kind !== 'recruit') return null;
+    if (!this.at('recruit')) return null;
     const next = RECRUITS.find((r) => !this.roster.some((c) => c.id === r.id));
-    this.index++;
+    this.advance();
     if (!accept || !next) return null;
     const ch = makeRecruit(next.id);
     this.roster.push(ch);
@@ -128,6 +235,7 @@ export class Run {
   /** Builds the fight for the current node from the living members of the active party. */
   startCombat(): Result {
     if (this.status() !== 'ongoing') return fail('the run is over');
+    if (this.ways.length) return fail('choose a way first');
     const node = this.current();
     if (node.kind !== 'combat' && node.kind !== 'boss') return fail('no fight here');
     if (this.combat) return fail('a fight is already going');
@@ -185,7 +293,8 @@ export class Run {
       awardClassPoint(this.roster.find((x) => x.id === id)!);
       this.wins[id] = (this.wins[id] ?? 0) + 1;
     }
-    this.index++;
+    this.coins += balance.coins[this.current().encounter!] ?? 0;
+    this.advance();
   }
 }
 

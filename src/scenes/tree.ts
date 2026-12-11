@@ -3,12 +3,16 @@ import { skillState } from '../core/classes';
 import type { SkillState } from '../core/classes';
 import type { Character } from '../core/character';
 import type { Effect } from '../core/skillfx';
+import type { Run, RunNode } from '../core/run';
+import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
+import { GEAR } from '../data/gear';
+import { ENCOUNTERS } from '../data/encounters';
 import { UNIVERSAL } from '../data/universal';
 import { el } from './dom';
 import { picture } from './sheet';
 import { portraitUrl } from './sprites';
-import { classTree, radialTree } from './treeLayout';
+import { classTree, radialTree, runLayout } from './treeLayout';
 import type { Layout } from './treeLayout';
 import { ATTR_LABEL, className } from './ui';
 
@@ -28,6 +32,11 @@ const ICON = {
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
   shield: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
   star: 'M12 3l3 6 6 1-4 4 1 7-6-3-6 3 1-7-4-4 6-1z',
+  tent: 'M12 4L3 20h18zM12 12l-4 8M12 12l4 8',
+  person: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c1-5 4-7 8-7s7 2 8 7',
+  bag: 'M5 8h14l1 12H4zM9 8V6a3 3 0 0 1 6 0v2',
+  chest: 'M3 10c0-4 3-5 9-5s9 1 9 5v9H3zM3 11h18M12 10v4',
+  skull: 'M12 3c-5 0-8 3-8 8 0 3 2 4 3 5v4h10v-4c1-1 3-2 3-5 0-5-3-8-8-8zM9 11v1M15 11v1M10 20v-2M14 20v-2',
 };
 const KIND_ICON: Record<Effect['kind'], string> = { attack: ICON.attack, push: ICON.push, pull: ICON.pull, throw: ICON.throw, mop: ICON.mop, channel: ICON.channel, use_well: ICON.channel, passive: ICON.heart };
 const ATTR_ICON: Record<string, string> = { tubuh: ICON.heart, tenaga: ICON.attack, kelincahan: ICON.feet, akal: ICON.eye, nyali: ICON.shield, bakat: ICON.star };
@@ -45,7 +54,7 @@ function describe(e: Effect): string {
   }
 }
 
-type Spot = { state: SkillState; icon: string; label?: string; tip: string; big?: boolean; color: string; onClick?: () => void };
+type Spot = { state: SkillState; icon: string; label?: string; tip: string; big?: boolean; here?: boolean; color: string; onClick?: () => void };
 
 function svg(tag: string, attrs: Record<string, string>) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -53,16 +62,22 @@ function svg(tag: string, attrs: Record<string, string>) {
   return node;
 }
 
-function drawTree(cls: string, layout: Layout, spots: Record<string, Spot>, hint: HTMLElement, hub?: HTMLElement) {
+type DrawOptions = {
+  hub?: HTMLElement;
+  /** Links run left to right rather than up the tree. */
+  across?: boolean;
+  lit?: (from: string, to: string) => boolean;
+};
+
+function drawTree(cls: string, layout: Layout, spots: Record<string, Spot>, hint: HTMLElement, { hub, across, lit: isLit }: DrawOptions = {}) {
   const at = (id: string) => layout.nodes.find((n) => n.id === id) ?? { x: 0.5, y: 0.5 };
   const lines = svg('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none' });
   for (const link of layout.links) {
-    const a = at(link.from), b = at(link.to), mid = ((a.y + b.y) / 2) * 100;
-    const lit = spots[link.to].state === 'learned';
-    const path = svg('path', {
-      d: `M${a.x * 100} ${a.y * 100}C${a.x * 100} ${mid} ${b.x * 100} ${mid} ${b.x * 100} ${b.y * 100}`,
-      class: lit ? 'lit' : spots[link.to].state === 'closed' ? 'closed' : '',
-    });
+    const a = at(link.from), b = at(link.to);
+    const lit = isLit ? isLit(link.from, link.to) : spots[link.to].state === 'learned';
+    const [ax, ay, bx, by] = [a.x * 100, a.y * 100, b.x * 100, b.y * 100];
+    const bend = across ? `${(ax + bx) / 2} ${ay} ${(ax + bx) / 2} ${by}` : `${ax} ${(ay + by) / 2} ${bx} ${(ay + by) / 2}`;
+    const path = svg('path', { d: `M${ax} ${ay}C${bend} ${bx} ${by}`, class: lit ? 'lit' : spots[link.to].state === 'closed' ? 'closed' : '' });
     path.style.setProperty('--c', spots[link.to].color);
     lines.append(path);
   }
@@ -74,7 +89,7 @@ function drawTree(cls: string, layout: Layout, spots: Record<string, Spot>, hint
     const dot = el('button', { class: 'dot', title: s.tip, onClick: s.onClick }) as HTMLButtonElement;
     dot.append(icon);
     dot.setAttribute('aria-label', s.tip);
-    const node = el('div', { class: `skill ${s.state}${s.big ? ' big' : ''}` }, dot, s.label ? el('span', {}, s.label) : null);
+    const node = el('div', { class: `skill ${s.state}${s.big ? ' big' : ''}${s.here ? ' here' : ''}` }, dot, s.label ? el('span', {}, s.label) : null);
     node.style.left = `${n.x * 100}%`;
     node.style.top = `${n.y * 100}%`;
     node.style.setProperty('--c', s.color);
@@ -120,5 +135,42 @@ export function universalTreeView(ch: Character, spend: (nodeId: string) => void
     }];
   })));
   const hub = el('div', { class: 'hub' }, picture(portraitUrl(ch.id), 'face', ch.name));
-  return [drawTree('universal', radialTree(upgrades), spots, hint, hub), hint];
+  return [drawTree('universal', radialTree(upgrades), spots, hint, { hub }), hint];
+}
+
+export const NODE_LABEL: Record<RunNode['kind'], string> = { camp: 'Camp', combat: 'Fight', recruit: 'Recruit', shop: 'Shop', treasure: 'Treasure', boss: 'Boss' };
+const NODE_ICON: Record<RunNode['kind'], string> = { camp: ICON.tent, combat: ICON.attack, recruit: ICON.person, shop: ICON.bag, treasure: ICON.chest, boss: ICON.skull };
+const NODE_COLOR: Record<RunNode['kind'], string> = { camp: '#e8c14a', combat: '#ff6b5c', recruit: '#5fd47a', shop: '#55a8ff', treasure: '#ff9d42', boss: '#ff4d6d' };
+
+/** What waits at a node, in one line. */
+export function describeNode(n: RunNode): string {
+  if (n.kind === 'camp') return `Camp: set your party and skills. New gear: ${(n.gear ?? []).map((id) => GEAR[id].name).join(', ')}.`;
+  if (n.kind === 'recruit') return 'Recruit: someone may join the crew.';
+  if (n.kind === 'shop') return 'Shop: spend coins on gear, lessons and patching up.';
+  if (n.kind === 'treasure') return `Treasure: ${balance.treasureCoins} coins and a piece of gear.`;
+  const enc = ENCOUNTERS[n.encounter!];
+  const reward = balance.coins[n.encounter!];
+  return `${NODE_LABEL[n.kind]}: ${enc.enemies.join(', ')}${reward ? `. Reward ${reward} coins` : ''}.`;
+}
+
+/** The whole way of this run; at a fork the open ways can be clicked. */
+export function runMapView(run: Run, choose: (index: number) => void): HTMLElement[] {
+  const hint = el('p', { class: 'muted hint' }, 'Point at a stop to see what is there.');
+  const options = run.options();
+  // nodes that can still be walked to from here
+  const ahead = new Set<number>();
+  const visit = (i: number) => { if (!ahead.has(i)) { ahead.add(i); (run.nodes[i].next ?? []).forEach(visit); } };
+  if (run.status() === 'ongoing') visit(run.index);
+  const spots = Object.fromEntries(run.nodes.map((n, i) => {
+    const walked = run.path.includes(i);
+    const state: SkillState = options.includes(i) ? 'ready' : walked ? 'learned' : ahead.has(i) ? 'open' : 'closed';
+    return [String(i), {
+      state, color: NODE_COLOR[n.kind], icon: NODE_ICON[n.kind], label: NODE_LABEL[n.kind], big: n.kind === 'boss',
+      here: i === run.index && !options.length,
+      tip: describeNode(n),
+      onClick: state === 'ready' ? () => choose(i) : undefined,
+    }];
+  }));
+  const lit = (from: string, to: string) => run.path.indexOf(Number(from)) >= 0 && run.path[run.path.indexOf(Number(from)) + 1] === Number(to);
+  return [drawTree('route', runLayout(run.nodes), spots, hint, { across: true, lit }), hint];
 }

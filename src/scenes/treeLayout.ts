@@ -40,3 +40,16 @@ export function radialTree(upgrades: { id: string; maxLevel: number }[]): Layout
   });
   return { nodes, links };
 }
+
+/** The run map: steps left to right, the nodes of one step spread top to bottom. */
+export function runLayout(map: { col: number; next?: number[] }[]): Layout {
+  const cols = Math.max(...map.map((n) => n.col)) + 1;
+  const column = (col: number) => map.flatMap((n, i) => (n.col === col ? [i] : []));
+  return {
+    nodes: map.map((n, i) => {
+      const same = column(n.col);
+      return { id: String(i), x: (n.col + 0.5) / cols, y: (same.indexOf(i) + 0.5) / same.length };
+    }),
+    links: map.flatMap((n, i) => (n.next ?? []).map((to) => ({ from: String(i), to: String(to) }))),
+  };
+}

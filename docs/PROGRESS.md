@@ -39,6 +39,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 16 | Lembar karakter dan tas gear di camp | [x] | `scenes/sheet.ts`: atribut, 3 slot di sekitar figur, tas 15 petak (klik atau seret). `Run.bag()` = gear semua camp yang sudah dicapai dan tidak dipakai siapa pun; `takeGear` menukar isi slot, `removeGear` melepas (hanya di camp). Gear yang tidak diambil kini tetap di tas. Ikon 16x16 dari `art/icons.py` ke `assets/gear/`. |
 | 17 | UI pohon skill | [x] | `scenes/tree.ts` + `treeLayout.ts` (murni, dites): pohon class di camp (tab class yang sudah ditemukan; class lain hanya pratinjau sampai tombol Switch) dan pohon universal melingkar di layar judul. Status simpul dari `skillState` di core/classes.ts. |
 | 18 | Cabang tambahan class tree | [x] | Tiap class: cabang eksklusif a/b/c berisi 2 skill, ultimate di ujung cabang, lini samping 2 pasif (`side: true`). `balance.classPointsPerWin` = 2 (satu run: sekitar 6 poin). Bot greedy menang 54%. Angka skill baru belum disetel lewat permainan manusia. |
+| 19 | Peta bercabang, koin, toko, harta | [x] | Peta tetap di `data/encounters.ts` (`col` + `next`), tiap jalur 3 pertarungan + boss. Asumsi: koin hanya berlaku dalam satu run; toko menjual gear non-camp, +1 poin class, dan membangkitkan yang gugur; harta = koin + 1 gear. Harga di `balance.ts`. Bot greedy menang 46%. |
 
 ## Asumsi dan pertanyaan terbuka
 

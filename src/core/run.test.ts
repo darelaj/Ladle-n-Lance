@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { balance } from '../data/balance';
-import { ENCOUNTERS } from '../data/encounters';
+import { ENCOUNTERS, RUN_NODES } from '../data/encounters';
+import { GEAR } from '../data/gear';
 import { RECRUITS, starterRoster } from '../data/recruits';
 import { newCharacter } from './character';
 import { startRun } from './run';
@@ -10,11 +11,29 @@ const kill = (run: Run, ids: string[]) => run.combat!.units.filter((u) => ids.in
 const killEnemies = (run: Run) => run.combat!.units.filter((u) => u.side === 'enemy').forEach((u) => (u.hp = 0));
 /** Leave camp and open the next fight. */
 const enterFight = (run: Run) => {
-  while (run.current().kind === 'camp') expect(run.leaveCamp().ok).toBe(true);
+  while (run.options().length || run.current().kind === 'camp') {
+    if (run.options().length) expect(run.choose(run.options()[0]).ok).toBe(true);
+    else expect(run.leaveCamp().ok).toBe(true);
+  }
   expect(run.startCombat().ok).toBe(true);
 };
-const nonCombat = (run: Run) => {
-  if (run.current().kind === 'recruit') run.resolveRecruit(true);
+/** Resolve whatever the run is waiting on; at a fork take the way to `goal`, else the first. */
+const step = (run: Run, goal?: number) => {
+  const reaches = (from: number): boolean => from === goal || (RUN_NODES[from].next ?? []).some(reaches);
+  const options = run.options();
+  if (options.length) return void expect(run.choose(options.find(reaches) ?? options[0]).ok).toBe(true);
+  const k = run.current().kind;
+  if (k === 'camp') run.leaveCamp();
+  else if (k === 'recruit') run.resolveRecruit(true);
+  else if (k === 'shop') run.leaveShop();
+  else if (k === 'treasure') run.openTreasure();
+  else { expect(run.startCombat().ok).toBe(true); killEnemies(run); run.finishCombat('won'); }
+};
+/** Play forward until standing on a node of this kind, ready to act there. */
+const walkTo = (run: Run, kind: string) => {
+  const goal = RUN_NODES.findIndex((n) => n.kind === kind);
+  for (let i = 0; i < 40 && (run.options().length || run.current().kind !== kind); i++) step(run, goal);
+  expect(run.current().kind).toBe(kind);
 };
 
 const firstFight = (seed: number) => {
@@ -55,6 +74,7 @@ describe('active party', () => {
   test('only at camp', () => {
     const run = startRun(starterRoster());
     run.leaveCamp();
+    run.choose(run.options()[0]);
     expect(run.current().kind).not.toBe('camp');
     expect(run.setActiveParty([run.roster[0].id]).ok).toBe(false);
     expect(run.changeClass(run.roster[0].id, 'civilian').ok).toBe(false);
@@ -130,11 +150,9 @@ describe('combats', () => {
     killEnemies(run);
     run.finishCombat('won');
     expect(run.status()).toBe('ongoing');
-    while (run.current().kind !== 'combat' && run.current().kind !== 'boss') {
-      if (run.current().kind === 'camp') {
-        expect(run.setActiveParty([roster[1].id]).ok).toBe(true);
-        run.leaveCamp();
-      } else nonCombat(run);
+    while (run.options().length || (run.current().kind !== 'combat' && run.current().kind !== 'boss')) {
+      if (!run.options().length && run.current().kind === 'camp') expect(run.setActiveParty([roster[1].id]).ok).toBe(true);
+      step(run);
     }
     expect(run.startCombat().ok).toBe(true);
     kill(run, [roster[1].id]);
@@ -149,16 +167,9 @@ describe('whole run', () => {
     const run = startRun(starterRoster());
     const kinds: string[] = [];
     let guard = 0;
-    while (run.status() === 'ongoing' && guard++ < 30) {
-      const k = run.current().kind;
-      kinds.push(k);
-      if (k === 'camp') run.leaveCamp();
-      else if (k === 'recruit') run.resolveRecruit(true);
-      else {
-        expect(run.startCombat().ok).toBe(true);
-        killEnemies(run);
-        run.finishCombat('won');
-      }
+    while (run.status() === 'ongoing' && guard++ < 40) {
+      if (!run.options().length) kinds.push(run.current().kind);
+      step(run);
     }
     expect(run.status()).toBe('won');
     expect(kinds[0]).toBe('camp');
@@ -176,20 +187,14 @@ describe('whole run', () => {
   });
   test('recruits are new members; declining adds nobody; the pool runs out', () => {
     const run = startRun(starterRoster());
-    while (run.current().kind !== 'recruit') {
-      if (run.current().kind === 'camp') run.leaveCamp();
-      else { run.startCombat(); killEnemies(run); run.finishCombat('won'); }
-    }
+    walkTo(run, 'recruit');
     const got = run.resolveRecruit(true);
     expect(got).not.toBeNull();
     expect(run.roster).toContain(got);
     expect(run.activeIds).not.toContain(got!.id); // joins the roster, not the party
     expect(RECRUITS.length).toBeGreaterThan(0);
     const small = startRun([...starterRoster(), ...RECRUITS.map((r) => newCharacter(r.id, r.name))]);
-    while (small.current().kind !== 'recruit') {
-      if (small.current().kind === 'camp') small.leaveCamp();
-      else { small.startCombat(); killEnemies(small); small.finishCombat('won'); }
-    }
+    walkTo(small, 'recruit');
     expect(small.resolveRecruit(true)).toBeNull();
   });
   test('camp: change class and take offered gear once', () => {
@@ -209,10 +214,7 @@ describe('whole run', () => {
 describe('gear bag', () => {
   const fightToNextCamp = (run: ReturnType<typeof startRun>) => {
     run.leaveCamp();
-    while (run.current().kind !== 'camp') {
-      if (run.current().kind === 'recruit') run.resolveRecruit(false);
-      else { run.startCombat(); killEnemies(run); run.finishCombat('won'); }
-    }
+    while (run.options().length || run.current().kind !== 'camp') step(run);
   };
 
   test('what camps offer waits in the bag until worn', () => {
@@ -243,5 +245,97 @@ describe('gear bag', () => {
     run.takeGear(ch.id, 'rubber_boots');
     run.leaveCamp();
     expect(run.removeGear(ch.id, 'clothes').ok).toBe(false);
+  });
+});
+
+describe('branching map', () => {
+  /** Every way from the start to the end, as node indexes. */
+  const paths = (i = 0): number[][] => (RUN_NODES[i].next?.length ? RUN_NODES[i].next!.flatMap((n) => paths(n).map((p) => [i, ...p])) : [[i]]);
+
+  test('every way ends at the boss after the same number of fights, and every node is on some way', () => {
+    const all = paths();
+    expect(all.length).toBeGreaterThan(4);
+    for (const p of all) {
+      expect(RUN_NODES[p.at(-1)!].kind).toBe('boss');
+      expect(p.filter((i) => RUN_NODES[i].kind === 'combat')).toHaveLength(3);
+    }
+    expect(new Set(all.flat()).size).toBe(RUN_NODES.length);
+    for (const [i, n] of RUN_NODES.entries()) for (const t of n.next ?? []) {
+      expect(t).toBeGreaterThan(i);
+      expect(RUN_NODES[t].col).toBe(n.col + 1);
+    }
+    for (const kind of ['shop', 'treasure', 'recruit']) expect(RUN_NODES.some((n) => n.kind === kind)).toBe(true);
+  });
+  test('at a fork nothing happens until a way is chosen', () => {
+    const run = startRun(starterRoster());
+    expect(run.options()).toEqual([]);
+    run.leaveCamp();
+    expect(run.options()).toEqual(RUN_NODES[0].next);
+    expect(run.startCombat().ok).toBe(false);
+    expect(run.leaveCamp().ok).toBe(false);
+    expect(run.choose(RUN_NODES.length - 1).ok).toBe(false);
+    expect(run.choose(run.options()[1]).ok).toBe(true);
+    expect(run.path).toEqual([0, RUN_NODES[0].next![1]]);
+    expect(run.options()).toEqual([]);
+  });
+});
+
+describe('coins, shop and treasure', () => {
+  test('a won fight pays its reward', () => {
+    const run = startRun(starterRoster());
+    expect(run.coins).toBe(0);
+    enterFight(run);
+    const enc = run.current().encounter!;
+    killEnemies(run);
+    run.finishCombat('won');
+    expect(run.coins).toBe(balance.coins[enc]);
+  });
+  test('the shop sells gear into the bag, once each, if you can pay', () => {
+    const run = startRun(starterRoster(), undefined, undefined, 3);
+    walkTo(run, 'shop');
+    expect(run.stock.length).toBeGreaterThan(0);
+    expect(run.stock.length).toBeLessThanOrEqual(balance.shop.stock);
+    const campGear = RUN_NODES.flatMap((n) => n.gear ?? []);
+    expect(run.stock.every((id) => GEAR[id] && !campGear.includes(id))).toBe(true);
+    const id = run.stock[0];
+    run.coins = balance.shop.gear - 1;
+    expect(run.buyGear(id).ok).toBe(false);
+    run.coins = balance.shop.gear;
+    expect(run.buyGear(id).ok).toBe(true);
+    expect(run.coins).toBe(0);
+    expect(run.bag()).toContain(id);
+    expect(run.stock).not.toContain(id);
+    run.coins = 999;
+    expect(run.buyGear(id).ok).toBe(false);
+  });
+  test('the shop teaches a class point and revives the fallen', () => {
+    const run = startRun(starterRoster());
+    walkTo(run, 'shop');
+    const [a, b] = run.roster;
+    run.coins = balance.shop.lesson + balance.shop.revive;
+    const points = a.classPoints;
+    expect(run.revive(b.id).ok).toBe(false); // standing
+    run.fallen.add(b.id);
+    expect(run.buyLesson(b.id).ok).toBe(false); // fallen
+    expect(run.buyLesson(a.id).ok).toBe(true);
+    expect(a.classPoints).toBe(points + 1);
+    expect(run.revive(b.id).ok).toBe(true);
+    expect(run.fallen.has(b.id)).toBe(false);
+    expect(run.coins).toBe(0);
+    expect(run.leaveShop().ok).toBe(true);
+    expect(run.buyLesson(a.id).ok).toBe(false); // gone
+  });
+  test('a treasure gives coins and a piece of gear, then the way goes on', () => {
+    const run = startRun(starterRoster());
+    expect(run.openTreasure()).toBeNull();
+    walkTo(run, 'treasure');
+    const coins = run.coins;
+    const bag = run.bag().length;
+    const loot = run.openTreasure()!;
+    expect(loot.coins).toBe(balance.treasureCoins);
+    expect(run.coins).toBe(coins + balance.treasureCoins);
+    expect(run.bag()).toContain(loot.gear);
+    expect(run.bag().length).toBe(bag + 1);
+    expect(run.current().kind).not.toBe('treasure');
   });
 });

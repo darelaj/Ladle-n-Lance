@@ -127,10 +127,15 @@ p { margin: 0; }
 .hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 56px; height: 56px; border-radius: 50%; border: 3px solid var(--brass); background: var(--window-bottom); overflow: hidden; display: flex; justify-content: center; }
 .hub .face { width: 64px; height: 64px; image-rendering: pixelated; margin-top: 6px; }
 
-.track { display: flex; flex-wrap: wrap; gap: 8px; }
-.node { border: 2px solid #4d578c; border-radius: 3px; padding: 8px 14px; color: var(--muted); }
-.node.done { opacity: 0.4; }
-.node.here { border-color: var(--brass); background: var(--brass); color: var(--night); font-weight: 700; }
+/* The run map is drawn like a skill tree, left to right. */
+.tree.route { height: 260px; }
+.route .skill .dot { left: -18px; top: -18px; width: 36px; height: 36px; }
+.route .skill.big .dot { left: -24px; top: -24px; width: 48px; height: 48px; }
+.route .skill span { top: 20px; font-size: 11px; }
+.route .skill.big span { top: 26px; }
+.route .skill.open .dot { opacity: 0.7; }
+.route .skill.here .dot { background: var(--night); color: var(--c); border-color: #fff; box-shadow: 0 0 0 4px var(--c); }
+.coins { color: var(--brass); font-weight: 700; }
 
 /* Combat HUD: windows sit in the corners, which the diamond-shaped map leaves empty. */
 .hud > * { position: absolute; }

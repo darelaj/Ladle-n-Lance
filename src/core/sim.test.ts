@@ -66,11 +66,23 @@ export function playRun(seed: number, policy: Policy = 'random') {
   const run = startRun(starterRoster(), undefined, undefined, seed);
   let error: string | null = null;
   let stalled = false;
-  for (let guard = 0; guard < 30 && run.status() === 'ongoing' && !error && !stalled; guard++) {
+  for (let guard = 0; guard < 60 && run.status() === 'ongoing' && !error && !stalled; guard++) {
     const node = run.current();
-    if (node.kind === 'camp') {
+    const options = run.options();
+    if (options.length) {
+      run.choose(options[Math.floor(r() * options.length)]);
+    } else if (node.kind === 'shop') {
+      for (const id of [...run.stock]) if (r() < 0.5) run.buyGear(id);
       for (const ch of run.roster) {
-        for (const g of node.gear ?? []) if (r() < 0.5) run.takeGear(ch.id, g);
+        run.revive(ch.id);
+        if (r() < 0.5) run.buyLesson(ch.id);
+      }
+      run.leaveShop();
+    } else if (node.kind === 'treasure') {
+      run.openTreasure();
+    } else if (node.kind === 'camp') {
+      for (const ch of run.roster) {
+        for (const g of run.bag()) if (r() < 0.5) run.takeGear(ch.id, g);
         const cls = CLASSES[ch.classId];
         for (const s of cls.skills) if (r() < 0.7) learnSkill(ch, s.id);
         const options = ch.discovered.filter((d) => d !== ch.classId);

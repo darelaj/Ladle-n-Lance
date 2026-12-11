@@ -1,13 +1,16 @@
 import Phaser from 'phaser';
 import { newCharacter } from '../core/character';
+import type { Result } from '../core/types';
+import { balance } from '../data/balance';
 import { ENCOUNTERS } from '../data/encounters';
+import { GEAR } from '../data/gear';
 import { RECRUITS } from '../data/recruits';
 import { THEMES } from '../data/themes';
 import { button, el, mount, panel } from './dom';
+import { describeGear } from './sheet';
+import { describeNode, NODE_LABEL, runMapView } from './tree';
 import { attrLine, className } from './ui';
 import { saveNow, session } from './session';
-
-const KIND_LABEL = { camp: 'Camp', combat: 'Fight', recruit: 'Recruit', boss: 'Boss' };
 
 export class MapScene extends Phaser.Scene {
   constructor() {
@@ -20,12 +23,8 @@ export class MapScene extends Phaser.Scene {
     const news = [...run.discovered.map((d) => `${run.roster.find((c) => c.id === d.charId)!.name} discovered ${className(d.classId)}`), ...session.notes];
     root.append(
       el('div', { class: 'sheet' },
-        el('header', {}, el('h1', {}, THEMES[run.theme].name), el('p', { class: 'muted' }, 'This run')),
-        el('div', { class: 'track' },
-          ...run.nodes.map((n, i) => {
-            const state = i < run.index ? 'done' : i === run.index && run.status() === 'ongoing' ? 'here' : '';
-            return el('div', { class: `node ${state}` }, KIND_LABEL[n.kind]);
-          })),
+        el('header', {}, el('h1', {}, THEMES[run.theme].name), el('p', { class: 'coins' }, `${run.coins} coins`)),
+        ...runMapView(run, (i) => this.choose(i)),
         el('div', { class: 'cols' },
           panel('', 'Crew',
             ...run.roster.map((c) =>
@@ -38,6 +37,31 @@ export class MapScene extends Phaser.Scene {
     );
   }
 
+  private choose(index: number) {
+    session.run.choose(index);
+    this.scene.restart();
+  }
+
+  private shop(): HTMLElement {
+    const run = session.run;
+    const message = el('p', { class: 'error' });
+    const buy = (deal: () => Result) => () => {
+      const r = deal();
+      if (r.ok) this.scene.restart();
+      else message.textContent = r.error;
+    };
+    const { gear, lesson, revive } = balance.shop;
+    return panel('wide', 'Shop',
+      el('p', { class: 'muted' }, `You have ${run.coins} coins. Gear goes into the bag; put it on at camp.`),
+      el('div', { class: 'stack' },
+        ...run.stock.map((id) => button(`${GEAR[id].name}: ${gear} coins`, buy(() => run.buyGear(id)), { title: describeGear(id) })),
+        ...run.roster.map((c) => run.fallen.has(c.id)
+          ? button(`Patch up ${c.name}: ${revive} coins`, buy(() => run.revive(c.id)))
+          : button(`Lesson for ${c.name} (+1 class point): ${lesson} coins`, buy(() => run.buyLesson(c.id))))),
+      message,
+      button('Leave shop', () => { run.leaveShop(); this.scene.restart(); }, { class: 'primary' }));
+  }
+
   /** What the player can do at the current node. */
   private nextStep(): HTMLElement {
     const run = session.run;
@@ -46,7 +70,21 @@ export class MapScene extends Phaser.Scene {
       return panel('', status === 'won' ? 'Run over: victory!' : 'Run over: defeat',
         button('To title', () => this.scene.start('title'), { class: 'primary' }));
     }
+    if (run.options().length) {
+      return panel('', 'Choose your way',
+        el('div', { class: 'stack' }, ...run.options().map((i) => button(describeNode(run.nodes[i]), () => this.choose(i)))));
+    }
     const node = run.current();
+    if (node.kind === 'shop') return this.shop();
+    if (node.kind === 'treasure') {
+      return panel('', NODE_LABEL.treasure,
+        el('p', {}, 'A chest nobody is watching.'),
+        button('Open it', () => {
+          const loot = run.openTreasure()!;
+          session.notes.push(`The chest held ${loot.coins} coins${loot.gear ? ` and a ${GEAR[loot.gear].name}` : ''}.`);
+          this.scene.restart();
+        }, { class: 'primary big' }));
+    }
     if (node.kind === 'camp') {
       return panel('', 'Camp',
         el('p', {}, 'Set your party, switch class, learn skills.'),
@@ -70,6 +108,7 @@ export class MapScene extends Phaser.Scene {
     const message = el('p', { class: 'error' });
     return panel('', node.kind === 'boss' ? 'Boss fight' : 'Fight',
       el('p', {}, `Enemies: ${enc.enemies.join(', ')}`),
+      el('p', { class: 'coins' }, `Reward: ${balance.coins[node.encounter!]} coins`),
       el('p', { class: 'muted' }, `Battlefield ${enc.size}x${enc.size}`),
       button('Start fight', () => {
         const r = run.startCombat();

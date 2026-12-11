@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { CLASSES } from '../data/classes';
 import { UNIVERSAL } from '../data/universal';
-import { classTree, radialTree } from './treeLayout';
+import { RUN_NODES } from '../data/encounters';
+import { classTree, radialTree, runLayout } from './treeLayout';
 
 describe('class tree layout', () => {
   const tree = classTree(CLASSES.civilian.skills);
@@ -50,3 +51,17 @@ describe('universal tree layout', () => {
     expect(tree.nodes.every((n) => n.x > 0 && n.x < 1 && n.y > 0 && n.y < 1)).toBe(true);
   });
 });
+
+describe('run map', () => {
+  const map = runLayout(RUN_NODES);
+  test('columns run left to right and nodes in a column are spread out', () => {
+    expect(map.nodes).toHaveLength(RUN_NODES.length);
+    expect(map.nodes[0].x).toBeLessThan(map.nodes[1].x);
+    expect(map.nodes[0].y).toBe(0.5);
+    expect(map.nodes[1].x).toBe(map.nodes[2].x);
+    expect(map.nodes[1].y).toBeLessThan(map.nodes[2].y);
+    expect(map.nodes.every((n) => n.x > 0 && n.x < 1 && n.y > 0 && n.y < 1)).toBe(true);
+    expect(map.links).toContainEqual({ from: '0', to: '1' });
+  });
+});
+
