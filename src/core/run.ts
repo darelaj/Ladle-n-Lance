@@ -2,7 +2,7 @@ import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 import { ENCOUNTERS } from '../data/encounters';
 import { ENEMIES } from '../data/enemies';
-import { makeRecruit, RECRUITS } from '../data/recruits';
+import { generateRecruit } from '../data/recruits';
 import { THEMES } from '../data/themes';
 import type { ThemeId } from '../data/themes';
 import { GEAR } from '../data/gear';
@@ -270,15 +270,20 @@ export class Run {
     return { coins: balance.treasureCoins, gear };
   }
 
-  /** Accept or decline the next recruit. Returns the new member, or null (declined or nobody left). */
-  resolveRecruit(accept: boolean): Character | null {
+  /** Preview the randomized recruit waiting at this node, or null if not at a recruit node. */
+  peekRecruit(): Character | null {
     if (!this.at('recruit')) return null;
-    const next = RECRUITS.find((r) => !this.roster.some((c) => c.id === r.id));
+    return generateRecruit(this.roster, this.seed * 53 + this.area * 1009 + this.index * 19 + this.roster.length);
+  }
+
+  /** Accept or decline the recruit. Returns the new member, or null if declined. */
+  resolveRecruit(accept: boolean): Character | null {
+    const candidate = this.peekRecruit();
+    if (!candidate) return null;
     this.advance();
-    if (!accept || !next) return null;
-    const ch = makeRecruit(next.id);
-    this.roster.push(ch);
-    return ch;
+    if (!accept) return null;
+    this.roster.push(candidate);
+    return candidate;
   }
 
   /** Builds the fight for the current node from the living members of the active party. */

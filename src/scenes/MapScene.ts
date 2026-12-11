@@ -1,15 +1,14 @@
 import Phaser from 'phaser';
 import { describeTrait } from '../data/traits';
-import { newCharacter } from '../core/character';
 import type { Result } from '../core/types';
 import { balance } from '../data/balance';
 import { ENCOUNTERS } from '../data/encounters';
 import { GEAR } from '../data/gear';
-import { RECRUITS } from '../data/recruits';
 import { THEMES } from '../data/themes';
 import { button, el, mount, panel } from './dom';
 import { playMusic, playSfx } from './audio';
-import { describeGear } from './sheet';
+import { describeGear, picture } from './sheet';
+import { portraitUrl } from './sprites';
 import { describeNode, NODE_LABEL, runMapView } from './tree';
 import { attrLine, className } from './ui';
 import { saveNow, session } from './session';
@@ -109,17 +108,21 @@ export class MapScene extends Phaser.Scene {
         button('Enter camp', () => this.scene.start('camp'), { class: 'primary big' }));
     }
     if (node.kind === 'recruit') {
-      const next = RECRUITS.find((r) => !run.roster.some((c) => c.id === r.id));
+      const next = run.peekRecruit();
       const answer = (accept: boolean) => () => {
+        playSfx('click');
         run.resolveRecruit(accept);
         saveNow();
         this.scene.restart();
       };
       if (!next) return panel('', 'Recruit', el('p', {}, 'No one else to recruit.'), button('Continue', answer(false), { class: 'primary' }));
-      const a = newCharacter(next.id, next.name, { attrs: { tubuh: 2, tenaga: 2, kelincahan: 2, akal: 2, nyali: 2, bakat: 2, ...next.attrs } }).attrs;
       return panel('', `${next.name} wants to join`,
-        el('p', {}, `Trait: ${describeTrait(next.trait)}`),
-        el('p', { class: 'muted' }, attrLine(a)),
+        el('div', { class: 'unit-head' },
+          picture(portraitUrl(next.sprite ?? next.id), 'unit-face', next.name),
+          el('div', { class: 'unit-title' },
+            el('strong', {}, next.name),
+            el('span', {}, `Trait: ${describeTrait(next.trait)}`))),
+        el('p', { class: 'muted text-sm' }, attrLine(next.attrs)),
         el('div', { class: 'row' }, button('Accept', answer(true), { class: 'primary' }), button('Decline', answer(false))));
     }
     const enc = ENCOUNTERS[node.encounter!];

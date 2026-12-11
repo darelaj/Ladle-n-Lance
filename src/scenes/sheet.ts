@@ -82,7 +82,7 @@ export function characterSheet(ch: Character, bag: string[], actions: Actions): 
       el('hr'),
       rows([['Health', s.maxHp], ['Move', s.move], ['Damage bonus', s.damage], ['Push bonus', s.shove], ['Throw bonus', s.throwBonus], ['Resist', s.resist]])),
     panel('', 'Equipment',
-      el('div', { class: 'doll' }, picture(portraitUrl(ch.id), 'figure', ch.name), ...slots)),
+      el('div', { class: 'doll' }, picture(portraitUrl(ch.sprite ?? ch.id), 'figure', ch.name), ...slots)),
     panel('', 'Bag', grid, hint),
   ];
 }

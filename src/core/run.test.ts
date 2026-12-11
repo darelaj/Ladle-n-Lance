@@ -191,17 +191,23 @@ describe('whole run', () => {
     enterFight(run);
     expect(run.leaveCamp().ok).toBe(false);
   });
-  test('recruits are new members; declining adds nobody; the pool runs out', () => {
-    const run = startRun(starterRoster());
+  test('recruits are randomized new members with valid sprites; declining adds nobody', () => {
+    const run = startRun(starterRoster(10), undefined, undefined, 10);
     walkTo(run, 'recruit');
+    const preview = run.peekRecruit();
+    expect(preview).not.toBeNull();
     const got = run.resolveRecruit(true);
     expect(got).not.toBeNull();
+    expect(got!.name).toBe(preview!.name);
+    expect(got!.sprite).toBe(preview!.sprite);
     expect(run.roster).toContain(got);
     expect(run.activeIds).not.toContain(got!.id); // joins the roster, not the party
-    expect(RECRUITS.length).toBeGreaterThan(0);
-    const small = startRun([...starterRoster(), ...RECRUITS.map((r) => newCharacter(r.id, r.name))]);
-    walkTo(small, 'recruit');
-    expect(small.resolveRecruit(true)).toBeNull();
+
+    const run2 = startRun(starterRoster(11), undefined, undefined, 11);
+    walkTo(run2, 'recruit');
+    const before = run2.roster.length;
+    expect(run2.resolveRecruit(false)).toBeNull();
+    expect(run2.roster.length).toBe(before);
   });
   test('camp: change class and take offered gear once', () => {
     const roster = starterRoster();

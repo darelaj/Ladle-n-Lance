@@ -68,7 +68,7 @@ export class CampScene extends Phaser.Scene {
             const inParty = run.activeIds.includes(c.id);
             const toggle = () => err(run.setActiveParty(inParty ? run.activeIds.filter((id) => id !== c.id) : [...run.activeIds, c.id]));
             const face = el('button', { class: `portrait${c.id === this.selected ? ' active' : ''}`, onClick: act(() => { this.selected = c.id; this.view = c.classId; }) },
-              picture(portraitUrl(c.id), 'face', ''), el('span', {}, c.name));
+              picture(portraitUrl(c.sprite ?? c.id), 'face', ''), el('span', {}, c.name));
             return el('div', { class: run.fallen.has(c.id) ? 'member fallen' : 'member' },
               face,
               button(run.fallen.has(c.id) ? 'Fallen' : inParty ? 'In party' : 'Benched', act(toggle), { class: inParty ? 'active' : '', title: inParty ? 'Remove from party' : 'Add to party' }));

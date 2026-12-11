@@ -14,6 +14,8 @@ export type GearSlot = 'tool' | 'clothes' | 'charm';
 export type Character = {
   id: string;
   name: string;
+  /** Sprite folder name (defaults to `id` for legacy saves; randomized characters share from CREW_SPRITES). */
+  sprite?: string;
   attrs: Record<Attr, number>;
   trait: string;
   classId: string;
@@ -119,7 +121,7 @@ export function effectiveStats(ch: Character): Stats {
 export function toUnit(ch: Character, pos: Pos, side: Side = 'party'): Unit {
   const s = effectiveStats(ch);
   return {
-    id: ch.id, side, pos, hp: s.maxHp, maxHp: s.maxHp, moved: false, acted: false,
+    id: ch.id, sprite: ch.sprite ?? ch.id, side, pos, hp: s.maxHp, maxHp: s.maxHp, moved: false, acted: false,
     skills: activeSkills(ch), move: s.move, damage: s.damage, shove: s.shove, throwBonus: s.throwBonus,
     resist: s.resist, reflect: s.reflect, status: {}, ...TRAITS[ch.trait]?.unit,
   };

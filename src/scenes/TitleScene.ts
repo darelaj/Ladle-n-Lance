@@ -74,7 +74,7 @@ export class TitleScene extends Phaser.Scene {
           ...meta.roster.map((c) => el('button', {
             class: `portrait${c.id === this.selected ? ' active' : ''}`,
             onClick: act(() => { this.selected = c.id; }),
-          }, picture(portraitUrl(c.id), 'face', ''), el('span', {}, c.name), el('span', { class: 'text-xs muted' }, `${c.mastered.length} mastered`)))),
+          }, picture(portraitUrl(c.sprite ?? c.id), 'face', ''), el('span', {}, c.name), el('span', { class: 'text-xs muted' }, `${c.mastered.length} mastered`)))),
         el('div', { class: 'title-grid' },
           el('div', { class: 'stack' },
             panel('', ch.name,

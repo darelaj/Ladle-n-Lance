@@ -16,7 +16,7 @@ export type Meta = {
   runs: number;
 };
 
-export const newMeta = (): Meta => ({ version: SAVE_VERSION, roster: starterRoster(), permanent: null, runs: 0 });
+export const newMeta = (seed?: number): Meta => ({ version: SAVE_VERSION, roster: starterRoster(seed), permanent: null, runs: 0 });
 
 /**
  * A combat won with the character's current class. Returns the class id if this win just mastered it

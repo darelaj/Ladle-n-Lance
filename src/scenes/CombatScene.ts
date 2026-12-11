@@ -25,7 +25,7 @@ const kindOf = (u: Unit) => u.id.replace(/\d+$/, '');
 /** Kinds without art of their own borrow another's, tinted to tell them apart. */
 const BORROWED: Record<string, { art: string; tint: number }> = {};
 /** Art is shared by every enemy of a kind: 'rat2' uses 'rat'. */
-const artOf = (u: Unit) => BORROWED[kindOf(u)]?.art ?? kindOf(u);
+const artOf = (u: Unit) => u.sprite ?? BORROWED[kindOf(u)]?.art ?? kindOf(u);
 const STATUS: Record<StatusId, { tag: string; color: string; name: string }> = {
   poison: { tag: 'PSN', color: '#9be15d', name: 'Poisoned' },
   burn: { tag: 'FIRE', color: '#ff9d42', name: 'On fire' },
@@ -665,7 +665,7 @@ export class CombatScene extends Phaser.Scene {
               this.render();
             },
           },
-          picture(portraitUrl(u.id), 'chip-face', ''),
+          picture(portraitUrl(u.sprite ?? u.id), 'chip-face', ''),
           el('div', { class: 'chip-meta' },
             el('div', { class: 'chip-top' },
               el('span', { class: 'truncate' }, this.unitName(u)),
@@ -685,7 +685,7 @@ export class CombatScene extends Phaser.Scene {
     this.show('unit', sel
       ? panel('unit', null,
           el('div', { class: 'unit-head' },
-            picture(portraitUrl(sel.id), 'unit-face', ''),
+            picture(portraitUrl(sel.sprite ?? sel.id), 'unit-face', ''),
             el('div', { class: 'unit-title' },
               el('strong', {}, this.unitName(sel)),
               character ? el('span', {}, className(character.classId)) : null)),

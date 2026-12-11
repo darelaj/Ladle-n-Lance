@@ -4,6 +4,8 @@ export type Side = 'party' | 'enemy';
 export type StatusId = 'poison' | 'burn' | 'dazed';
 export type Unit = {
   id: string;
+  /** Sprite folder name when decoupled from id (for randomized characters). */
+  sprite?: string;
   side: Side;
   pos: Pos;
   hp: number;

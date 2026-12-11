@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { newMeta } from './meta';
+import { CREW_SPRITES } from '../data/recruits';
 import { load, loadRun, readRunSave, readSave, RUN_SAVE_KEY, serialize, writeRunSave, writeSave } from './save';
 import { startRun } from './run';
 
@@ -26,7 +27,10 @@ describe('load', () => {
     ['duplicate ids', JSON.stringify((() => { const m = fresh(); m.roster[1].id = m.roster[0].id; return m; })())],
     ['permanent without mastery', JSON.stringify((() => { const m = fresh(); m.permanent = { charId: 'sally', classId: 'butcher' }; return m; })())],
   ])('%s gives a fresh game without throwing', (_n, raw) => {
-    expect(load(raw as string | null)).toEqual(newMeta());
+    const got = load(raw as string | null);
+    expect(got.runs).toBe(0);
+    expect(got.permanent).toBeNull();
+    expect(got.roster).toHaveLength(3);
   });
 
   test('a good save round-trips', () => {
@@ -37,7 +41,7 @@ describe('load', () => {
     meta.roster[0].universal = { body: 1 };
     meta.roster[0].classWins = { civilian: 4 };
     meta.roster[1].gear = { tool: 'cleaver' };
-    meta.permanent = { charId: 'sally', classId: 'butcher' };
+    meta.permanent = { charId: meta.roster[0].id, classId: 'butcher' };
     meta.runs = 3;
     expect(load(serialize(meta))).toEqual(meta);
   });
@@ -52,11 +56,23 @@ describe('storage', () => {
     expect(readSave(store).runs).toBe(5);
   });
   test('missing or failing storage never crashes', () => {
-    expect(readSave(memory())).toEqual(newMeta());
+    expect(readSave(memory()).runs).toBe(0);
+    expect(readSave(memory()).roster).toHaveLength(3);
     const broken = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('full'); } };
-    expect(readSave(broken)).toEqual(newMeta());
+    expect(readSave(broken).roster).toHaveLength(3);
     expect(writeSave(newMeta(), broken)).toBe(false);
-    expect(readSave(undefined)).toEqual(newMeta()); // no localStorage in node
+    expect(readSave(undefined).roster).toHaveLength(3); // no localStorage in node
+  });
+
+  test('every new save generates randomized characters with valid sprites and preserves sprite on reload', () => {
+    const first = newMeta();
+    const names = new Set(Array.from({ length: 12 }, () => newMeta().roster.map((c) => c.name).join(',')));
+    expect(names.size).toBeGreaterThan(6);
+    for (const c of first.roster) {
+      expect(CREW_SPRITES).toContain(c.sprite);
+    }
+    const reloaded = load(serialize(first));
+    expect(reloaded.roster.map((c) => [c.id, c.name, c.sprite])).toEqual(first.roster.map((c) => [c.id, c.name, c.sprite]));
   });
 });
 

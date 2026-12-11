@@ -1,17 +1,32 @@
 import { newCharacter } from '../core/character';
 import type { Attr, Character } from '../core/character';
+import { makeRng } from '../core/rng';
+import { TRAITS } from './traits';
 
-type Template = { id: string; name: string; trait: string; attrs: Partial<Record<Attr, number>> };
-const make = (t: Template): Character =>
-  newCharacter(t.id, t.name, { trait: t.trait, attrs: { tubuh: 2, tenaga: 2, kelincahan: 2, akal: 2, nyali: 2, bakat: 2, ...t.attrs } });
+/** All crew sprite folders that have full standing + walking art. Multiple characters may share a sprite. */
+export const CREW_SPRITES = ['sally', 'bob', 'daisy', 'jack', 'rita', 'tom', 'mia'] as const;
 
-const STARTERS: Template[] = [
-  { id: 'sally', name: 'Sally', trait: 'afraid of water', attrs: { akal: 4 } },
-  { id: 'bob', name: 'Bob', trait: 'glutton', attrs: { tubuh: 4, tenaga: 3 } },
-  { id: 'daisy', name: 'Daisy', trait: 'careless', attrs: { kelincahan: 4 } },
+const ATTRS: Attr[] = ['tubuh', 'tenaga', 'kelincahan', 'akal', 'nyali', 'bakat'];
+const TRAIT_IDS = Object.keys(TRAITS);
+
+const NAMES = [
+  'Sally', 'Bob', 'Daisy', 'Jack', 'Rita', 'Tom', 'Mia',
+  'Bram', 'Pippa', 'Gideon', 'Mabel', 'Otis', 'Wren', 'Barnaby', 'Clover',
+  'Fennel', 'Tamsin', 'Corbin', 'Nora', 'Hector', 'Poppy', 'Soren', 'Bessie',
+  'Caleb', 'Margo', 'Rufus', 'Hazel', 'Alden', 'Freya', 'Percy', 'Della',
+  'Orson', 'Sylvie', 'Garrick', 'Nettie', 'Hugo', 'Tilda', 'Otto', 'Beatrice',
+  'Milo', 'Cora', 'Buster', 'Nell', 'Jasper', 'Etta', 'Wally', 'Gretel', 'Finn',
 ];
 
-/** People who may join during a run, in the order they appear. */
+type Template = { id: string; name: string; trait: string; sprite?: string; attrs: Partial<Record<Attr, number>> };
+const make = (t: Template): Character =>
+  newCharacter(t.id, t.name, {
+    sprite: t.sprite ?? t.id,
+    trait: t.trait,
+    attrs: { tubuh: 2, tenaga: 2, kelincahan: 2, akal: 2, nyali: 2, bakat: 2, ...t.attrs },
+  });
+
+/** Legacy template list kept for trait coverage tests. */
 export const RECRUITS: Template[] = [
   { id: 'jack', name: 'Jack', trait: 'lazy', attrs: { tenaga: 4 } },
   { id: 'rita', name: 'Rita', trait: 'brave', attrs: { nyali: 4 } },
@@ -19,5 +34,64 @@ export const RECRUITS: Template[] = [
   { id: 'mia', name: 'Mia', trait: 'meticulous', attrs: { akal: 3, tubuh: 3 } },
 ];
 
-export const starterRoster = (): Character[] => STARTERS.map(make);
+const pick = <T>(list: readonly T[], rng: () => number): T => list[Math.floor(rng() * list.length)];
+
+function randomAttrs(rng: () => number): Record<Attr, number> {
+  const attrs: Record<Attr, number> = { tubuh: 2, tenaga: 2, kelincahan: 2, akal: 2, nyali: 2, bakat: 2 };
+  // Distribute 3-4 bonus points across random attributes (max 4 per stat at start)
+  let bonus = 3 + (rng() < 0.5 ? 1 : 0);
+  while (bonus > 0) {
+    const a = pick(ATTRS, rng);
+    if (attrs[a] < 4) {
+      attrs[a] += 1;
+      bonus--;
+    }
+  }
+  return attrs;
+}
+
+/** Generate one randomized character with a unique id/name and a sprite from CREW_SPRITES. */
+export function randomCharacter(
+  rng: () => number,
+  usedIds: Set<string>,
+  usedNames: Set<string>,
+  sprite?: string,
+): Character {
+  const freeNames = NAMES.filter((n) => !usedNames.has(n));
+  const baseName = freeNames.length ? pick(freeNames, rng) : `${pick(NAMES, rng)} ${usedNames.size + 1}`;
+  usedNames.add(baseName);
+
+  const slug = baseName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  let id = slug;
+  let n = 2;
+  while (usedIds.has(id)) id = `${slug}_${n++}`;
+  usedIds.add(id);
+
+  const chosenSprite = sprite ?? pick(CREW_SPRITES, rng);
+  const trait = pick(TRAIT_IDS, rng);
+  return newCharacter(id, baseName, { sprite: chosenSprite, trait, attrs: randomAttrs(rng) });
+}
+
+/** Generates 3 randomized starting characters. Uses a fresh random seed when none is supplied. */
+export function starterRoster(seed = Math.floor(Math.random() * 2 ** 31)): Character[] {
+  const rng = makeRng(seed);
+  const usedIds = new Set<string>();
+  const usedNames = new Set<string>();
+  const sprites = [...CREW_SPRITES];
+  const out: Character[] = [];
+  for (let i = 0; i < 3; i++) {
+    const sprite = sprites.splice(Math.floor(rng() * sprites.length), 1)[0];
+    out.push(randomCharacter(rng, usedIds, usedNames, sprite));
+  }
+  return out;
+}
+
+/** Deterministically generates a randomized recruit for a run node, never repeating names/ids in `roster`. */
+export function generateRecruit(roster: Character[], seed: number): Character {
+  const rng = makeRng(seed);
+  const usedIds = new Set(roster.map((c) => c.id));
+  const usedNames = new Set(roster.map((c) => c.name));
+  return randomCharacter(rng, usedIds, usedNames);
+}
+
 export const makeRecruit = (id: string): Character => make(RECRUITS.find((r) => r.id === id)!);

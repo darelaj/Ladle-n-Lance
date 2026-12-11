@@ -135,7 +135,7 @@ export function universalTreeView(ch: Character, spend: (nodeId: string) => void
       onClick: state === 'ready' ? () => spend(u.id) : undefined,
     }];
   })));
-  const hub = el('div', { class: 'hub' }, picture(portraitUrl(ch.id), 'face', ch.name));
+  const hub = el('div', { class: 'hub' }, picture(portraitUrl(ch.sprite ?? ch.id), 'face', ch.name));
   return [drawTree('universal', radialTree(upgrades), spots, hint, { hub }), hint];
 }
 

@@ -22,6 +22,7 @@ function validCharacter(c: unknown): boolean {
   if (!isObj(c)) return false;
   const cls = typeof c.classId === 'string' ? CLASSES[c.classId] : undefined;
   if (typeof c.id !== 'string' || !c.id || typeof c.name !== 'string' || typeof c.trait !== 'string' || !cls) return false;
+  if (c.sprite !== undefined && (typeof c.sprite !== 'string' || !c.sprite)) return false;
   if (!isObj(c.attrs) || !['tubuh', 'tenaga', 'kelincahan', 'akal', 'nyali', 'bakat'].every((a) => isCount((c.attrs as Record<string, unknown>)[a]))) return false;
   if (!isObj(c.universal) || !Object.entries(c.universal).every(([k, v]) => UNIVERSAL[k] && isCount(v) && v <= UNIVERSAL[k].maxLevel)) return false;
   if (!isObj(c.gear) || !Object.entries(c.gear).every(([slot, id]) => typeof id === 'string' && GEAR[id]?.slot === slot)) return false;
