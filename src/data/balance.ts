@@ -6,6 +6,7 @@ export const balance = {
   enemyMoveRange: 3,
   attackDamage: 3,
   barrelDamage: 4,
+  igniteDamage: 3,
   pushDist: 2,
   pullDist: 2,
   pullRange: 4,
@@ -14,7 +15,11 @@ export const balance = {
   inheritUses: 5,
   classPointsPerWin: 2,
   /** Coins for winning each encounter. */
-  coins: { alley: 20, cellar: 30, yard: 25, dock: 30, gang: 45, boss: 0 } as Record<string, number>,
+  coins: {
+    alley: 20, cellar: 30, yard: 25, dock: 30, gang: 45, boss: 50,
+    ambush: 30, sewer: 35, bridge: 35, warehouse: 45, gauntlet: 50, boss2: 60,
+    courtyard: 40, spire: 45, citadel: 45, vault: 55, sanctum: 60, boss3: 0,
+  } as Record<string, number>,
   treasureCoins: 15,
   /** Party turns a status lasts, and what it takes at the end of each. */
   status: { poison: { turns: 2, damage: 1 }, burn: { turns: 2, damage: 2 }, dazed: { turns: 1, damage: 0 } },

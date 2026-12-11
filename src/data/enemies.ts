@@ -1,12 +1,17 @@
 import type { StatusId } from '../core/types';
 
 // Enemy kinds. `damage` is added to balance.attackDamage; `range` means it throws in a straight line.
-export type EnemyDef = { id: string; hp: number; move: number; damage: number; range?: number; inflicts?: StatusId };
+export type EnemyDef = { id: string; hp: number; move: number; damage: number; range?: number; inflicts?: StatusId; resist?: number };
 
 export const ENEMIES: Record<string, EnemyDef> = {
   rat: { id: 'rat', hp: 6, move: 4, damage: 0, inflicts: 'poison' },
+  plague_rat: { id: 'plague_rat', hp: 14, move: 4, damage: 1, inflicts: 'poison' },
   thug: { id: 'thug', hp: 20, move: 3, damage: 3 },
-  brute: { id: 'brute', hp: 40, move: 3, damage: 6, inflicts: 'dazed' },
   thrower: { id: 'thrower', hp: 12, move: 3, damage: -1, range: 4, inflicts: 'burn' },
-  boss: { id: 'boss', hp: 70, move: 3, damage: 4 },
+  harpooneer: { id: 'harpooneer', hp: 18, move: 3, damage: 1, range: 3 },
+  bouncer: { id: 'bouncer', hp: 32, move: 2, damage: 4, resist: 1 },
+  brute: { id: 'brute', hp: 40, move: 3, damage: 6, inflicts: 'dazed' },
+  boss: { id: 'boss', hp: 70, move: 3, damage: 4, resist: 1 },
+  boss2: { id: 'boss2', hp: 70, move: 3, damage: 4, inflicts: 'dazed', resist: 1 },
+  boss3: { id: 'boss3', hp: 80, move: 3, damage: 3, range: 3, inflicts: 'burn', resist: 1 },
 };

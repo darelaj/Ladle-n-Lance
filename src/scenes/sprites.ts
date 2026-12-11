@@ -13,7 +13,7 @@ const FILES = import.meta.glob('../../assets/sprites/*/{rotations,walk}/{south,n
 const FEET = { stand: 1, walk: 69 / 80 };
 
 /** Pixels a four-legged body reaches below the tile centre, so it stands over it and not behind it. */
-const SINK: Record<string, number> = { rat: 6 };
+const SINK: Record<string, number> = { rat: 6, plague_rat: 6 };
 
 /** The standing art as a plain image URL, for the HTML screens. */
 export const portraitUrl = (who: string) => FILES[`../../assets/sprites/${who}/rotations/south-east.png`];
