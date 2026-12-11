@@ -142,7 +142,7 @@ Satu lembar per suasana, berisi 8 balok. Peta tetap dibuat acak oleh kode (`src/
 
 1. Di Gemini web lampirkan **dua** gambar: `assets/source/terrain/template.png` (bentuk) dan `assets/source/bob/gemini-sheet.webp` (gaya pixel). Boleh tambah 1-2 gambar acuan suasana milikmu; jangan commit tangkapan layar game orang lain.
 2. Tempel prompt dasar, ganti `[THEME]` dengan blok suasana. Satu suasana per percakapan.
-3. Simpan sebagai `assets/source/terrain/<alley|docks|rooftops|kitchen>.webp`.
+3. Simpan sebagai `assets/source/terrain/<alley|docks|rooftops|kitchen>.webp`, lalu jalankan `python art/terrain.py <suasana>`. Game otomatis memakainya; suasana tanpa atlas tetap memakai balok gambar sementara.
 
 ## Prompt dasar
 

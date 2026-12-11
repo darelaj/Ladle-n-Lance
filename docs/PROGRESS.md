@@ -32,6 +32,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 9 | Peta 12/14/16, layar penuh, UI HTML | [x] | Rancangan di `superpowers/specs/2026-12-10-fullscreen-ui-design.md`. Gerak party 4, musuh 3; bot greedy menang 36%. Menu dan HUD di `scenes/dom.ts` + `style.css`; kamera geser (drag) dan zoom bulat (scroll). Font Pixelify Sans (OFL) di `assets/fonts/`; angka dan kurung memakai font cadangan (`unicode-range`). |
 | 10 | Sprite Sally | [x] | `scenes/sprites.ts`: folder `assets/sprites/<id karakter atau jenis musuh>/{rotations,walk}/` otomatis menggantikan gambar sementara (4 arah serong; jalan hanya tenggara dan timur laut). Hanya gerak party yang dianimasikan; musuh dan dorongan masih melompat. Prompt seni di `docs/ART.md`. |
 | 11 | Sprite semua kru dan musuh | [x] | 7 kru + rat/thug/brute/boss dari lembar Gemini (4 arah serong dipakai). Hanya Sally yang punya jalan (strip `walk/` frame 80x80, PixelLab: karakter v3 dari rotasinya + `walking-6-frames`, 3 generation per karakter); Semua 7 kru punya jalan dua arah (yang gagal di template diulang dengan mode `v3`, 1 generation per arah); musuh masih meluncur dengan gambar diam. Rekrut dan boss belum dilihat di papan, hanya di pratinjau potongan. |
+| 12 | Balok medan | [x] | `art/terrain.py` + `scenes/tiles.ts`: atlas `assets/tiles/<suasana>.png` menggantikan balok gambar sementara. Baru `alley`; docks, rooftops, kitchen menunggu lembar Gemini (prompt di `docs/ART.md`). Tong dan ember masih gambar sementara. |
 
 ## Asumsi dan pertanyaan terbuka
 

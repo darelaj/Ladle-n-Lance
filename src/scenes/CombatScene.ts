@@ -5,12 +5,13 @@ import type { Unit } from '../core/types';
 import { SKILLS } from '../data/classes';
 import { THEMES } from '../data/themes';
 import { button, el, meter, mount, panel } from './dom';
-import { depthOf, facingOf, isCovered, isoBounds, isoCenter, isoOrigin, pickTile } from './iso';
+import { blockFrame, depthOf, facingOf, isCovered, isoBounds, isoCenter, isoOrigin, pickTile } from './iso';
 import type { Facing, Point, Standing } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawProp, drawUnit } from './isoDraw';
 import { arrow, className, COLOR } from './ui';
 import { finishCombat, session } from './session';
 import { hasSprite, loadSprites, playWalk, standingSprite, walkingSprite } from './sprites';
+import { blockImage, hasTiles, loadTiles } from './tiles';
 
 const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well']];
 /** Above every tile: highlight outlines, arrows and labels stay readable behind tall blocks. */
@@ -51,6 +52,7 @@ export class CombatScene extends Phaser.Scene {
 
   preload() {
     loadSprites(this);
+    loadTiles(this);
   }
 
   create() {
@@ -240,7 +242,9 @@ export class CombatScene extends Phaser.Scene {
     g.clear();
     this.dynamic.forEach((o) => o.destroy());
     this.dynamic = [];
-    const floor = THEMES[session.run.theme].color;
+    const theme = session.run.theme;
+    const floor = THEMES[theme].color;
+    const art = hasTiles(this, theme);
     const layer = (p: Pos, n: number) => {
       const o = this.add.graphics().setDepth(depthOf(p, n));
       this.dynamic.push(o);
@@ -255,7 +259,8 @@ export class CombatScene extends Phaser.Scene {
       row.forEach((t, x) => {
         if (t.kind === 'void') return;
         const p = { x, y };
-        drawBlock(layer(p, 0), this.center(p), t.kind, t.kind === 'floor' ? floor : COLOR[t.kind], t.height);
+        if (art) this.dynamic.push(blockImage(this, theme, blockFrame(t.kind, p, t.height)!, this.center(p)).setDepth(depthOf(p, 0)));
+        else drawBlock(layer(p, 0), this.center(p), t.kind, t.kind === 'floor' ? floor : COLOR[t.kind], t.height);
       }),
     );
     c.warnings.forEach((p) => dashedDiamond(g, this.center(p), COLOR.warn));

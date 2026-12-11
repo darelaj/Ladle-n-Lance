@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseMap } from '../core/grid';
-import { facingOf, isCovered, isoCenter, isoOrigin, pickTile } from './iso';
+import { blockFrame, facingOf, isCovered, isoCenter, isoOrigin, pickTile } from './iso';
 
 const o = { x: 0, y: 0 };
 const g = (rows: string[], h?: string[]) => parseMap(rows, { min: 1, max: 11 }, h);
@@ -65,5 +65,25 @@ describe('sprites on the board', () => {
     const head = { x: 0, y: -10 };
     expect(pickTile(grid, head, o, [{ x: 1, y: 1 }])).not.toEqual({ x: 1, y: 1 });
     expect(pickTile(grid, head, o, [{ x: 1, y: 1, tall: true }])).toEqual({ x: 1, y: 1 });
+  });
+});
+
+describe('block art atlas', () => {
+  // 8 columns (floor x4, water, slick, dirty, well), one row per height
+  test('a kind and height pick a frame', () => {
+    expect(blockFrame('water', { x: 0, y: 0 }, 0)).toBe(4);
+    expect(blockFrame('well', { x: 0, y: 0 }, 2)).toBe(23);
+    expect(blockFrame('dirty', { x: 5, y: 3 }, 9)).toBe(30); // no art above height 3
+  });
+  test('void has no block', () => {
+    expect(blockFrame('void', { x: 0, y: 0 }, 0)).toBeNull();
+  });
+  test('floor tiles vary by place, the same every time, with the detailed one rare', () => {
+    const frames = Array.from({ length: 144 }, (_, i) => blockFrame('floor', { x: i % 12, y: Math.floor(i / 12) }, 0)!);
+    const count = (f: number) => frames.filter((n) => n === f).length;
+    expect(frames.every((f) => f >= 0 && f <= 3)).toBe(true);
+    expect([0, 1, 2, 3].every((f) => count(f) > 0)).toBe(true);
+    expect(count(3)).toBeLessThan(count(0));
+    expect(blockFrame('floor', { x: 4, y: 7 }, 0)).toBe(blockFrame('floor', { x: 4, y: 7 }, 0));
   });
 });
