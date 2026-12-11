@@ -49,6 +49,7 @@ export class MapScene extends Phaser.Scene {
 
   private choose(index: number) {
     session.run.choose(index);
+    saveNow();
     this.scene.restart();
   }
 
@@ -59,6 +60,7 @@ export class MapScene extends Phaser.Scene {
       const r = deal();
       if (r.ok) {
         playSfx('coin');
+        saveNow();
         this.scene.restart();
       } else {
         message.textContent = r.error;
@@ -73,7 +75,7 @@ export class MapScene extends Phaser.Scene {
           ? button(`Patch up ${c.name}: ${revive} coins`, buy(() => run.revive(c.id)))
           : button(`Lesson for ${c.name} (+1 class point): ${lesson} coins`, buy(() => run.buyLesson(c.id))))),
       message,
-      button('Leave shop', () => { run.leaveShop(); this.scene.restart(); }, { class: 'primary' }));
+      button('Leave shop', () => { run.leaveShop(); saveNow(); this.scene.restart(); }, { class: 'primary' }));
   }
 
   /** What the player can do at the current node. */
@@ -97,6 +99,7 @@ export class MapScene extends Phaser.Scene {
           playSfx('coin');
           const loot = run.openTreasure()!;
           session.notes.push(`The chest held ${loot.coins} coins${loot.gear ? ` and a ${GEAR[loot.gear].name}` : ''}.`);
+          saveNow();
           this.scene.restart();
         }, { class: 'primary big' }));
     }

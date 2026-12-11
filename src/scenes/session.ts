@@ -2,24 +2,33 @@ import { endRun, newMeta, recordWinners } from '../core/meta';
 import type { Meta } from '../core/meta';
 import { startRun } from '../core/run';
 import type { Run } from '../core/run';
-import { readSave, writeSave } from '../core/save';
+import { clearRunSave, readRunSave, readSave, writeRunSave, writeSave } from '../core/save';
 
 /** The save in memory, the run in progress, and messages to show about it. */
-export const session: { meta: Meta; run: Run; notes: string[] } = {
+export const session: { meta: Meta; run: Run; notes: string[]; hasSavedRun: boolean } = {
   meta: readSave(),
   run: undefined as unknown as Run,
   notes: [],
+  hasSavedRun: false,
 };
 
 const nameOf = (id: string) => session.meta.roster.find((c) => c.id === id)?.name ?? id;
 
-export const saveNow = () => writeSave(session.meta);
+export function saveNow() {
+  writeSave(session.meta);
+  if (session.hasSavedRun && session.run) {
+    writeRunSave(session.run);
+    session.hasSavedRun = session.run.status() === 'ongoing';
+  }
+}
 
 /** Starts a run from the saved roster, with the chosen permanent class if there is one. */
 export function newRun() {
   const p = session.meta.permanent;
   session.run = startRun(session.meta.roster, p?.classId, p?.charId);
   session.notes = [];
+  session.hasSavedRun = true;
+  saveNow();
 }
 
 /** Settles the finished fight, pays out the run if it just ended, and saves. */
@@ -43,8 +52,20 @@ export function finishCombat(outcome: 'won' | 'lost') {
 /** Throws the save away and starts over. */
 export function resetSave() {
   session.meta = newMeta();
-  saveNow();
-  newRun();
+  clearRunSave();
+  session.hasSavedRun = false;
+  writeSave(session.meta);
+  session.run = startRun(session.meta.roster);
+  session.notes = [];
 }
 
-newRun();
+// Restore an in-progress run if one was saved, otherwise prepare a fresh unsaved run in memory.
+const restored = readRunSave(session.meta.roster);
+if (restored) {
+  session.run = restored;
+  session.hasSavedRun = true;
+} else {
+  const p = session.meta.permanent;
+  session.run = startRun(session.meta.roster, p?.classId, p?.charId);
+  session.hasSavedRun = false;
+}

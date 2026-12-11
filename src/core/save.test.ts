@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { newMeta } from './meta';
-import { load, readSave, serialize, writeSave } from './save';
+import { load, loadRun, readRunSave, readSave, RUN_SAVE_KEY, serialize, writeRunSave, writeSave } from './save';
+import { startRun } from './run';
 
 const fresh = () => JSON.parse(JSON.stringify(newMeta()));
 const memory = () => {
@@ -89,5 +90,66 @@ describe('saves from before the English names', () => {
     meta.roster[1].trait = 'rakus';
     meta.roster[2].trait = 'ceroboh';
     expect(load(serialize(meta)).roster.map((c) => c.trait)).toEqual(['afraid of water', 'glutton', 'careless']);
+  });
+});
+
+describe('mid-run auto-save', () => {
+  const memoryStore = () => {
+    const m = new Map<string, string>();
+    return {
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => void m.set(k, v),
+      removeItem: (k: string) => void m.delete(k),
+    };
+  };
+
+  test('saves and restores an ongoing run with coins, route, bag, fallen and wins intact', () => {
+    const store = memoryStore();
+    const meta = newMeta();
+    const run = startRun(meta.roster, undefined, undefined, 42);
+    run.coins = 55;
+    run.takeGear(meta.roster[0].id, 'frying_pan');
+    run.leaveCamp();
+    const chosen = run.options()[0];
+    run.choose(chosen);
+    run.fallen.add(meta.roster[1].id);
+    run.wins[meta.roster[0].id] = 2;
+
+    expect(writeSave(meta, store)).toBe(true);
+    expect(writeRunSave(run, store)).toBe(true);
+
+    const reloadedMeta = readSave(store);
+    const restored = readRunSave(reloadedMeta.roster, store);
+    expect(restored).not.toBeNull();
+    expect(restored!.seed).toBe(42);
+    expect(restored!.area).toBe(run.area);
+    expect(restored!.index).toBe(run.index);
+    expect(restored!.path).toEqual(run.path);
+    expect(restored!.coins).toBe(55);
+    expect(restored!.theme).toBe(run.theme);
+    expect(restored!.bag()).toEqual(run.bag());
+    expect(restored!.fallen.has(meta.roster[1].id)).toBe(true);
+    expect(restored!.wins[meta.roster[0].id]).toBe(2);
+    expect(reloadedMeta.roster[0].gear.tool).toBe('frying_pan');
+  });
+
+  test('corrupt or mismatched run save returns null safely; finished runs clear the save', () => {
+    const store = memoryStore();
+    const meta = newMeta();
+    expect(loadRun('{bad json', meta.roster)).toBeNull();
+    expect(loadRun(JSON.stringify({ version: 99, seed: 1 }), meta.roster)).toBeNull();
+    expect(loadRun(JSON.stringify({ version: 1, seed: 1, area: 9, index: 0, path: [0], ways: [], coins: 0, stock: [], loot: [], activeIds: ['sally'], fallen: [], wins: {}, lastWinners: [], discovered: [] }), meta.roster)).toBeNull();
+
+    const run = startRun(meta.roster, undefined, undefined, 7);
+    writeRunSave(run, store);
+    expect(store.getItem(RUN_SAVE_KEY)).not.toBeNull();
+    run.leaveCamp();
+    run.choose(run.options()[0]);
+    run.startCombat();
+    run.combat!.units.filter((u) => u.side === 'party').forEach((u) => (u.hp = 0));
+    run.finishCombat('lost');
+    writeRunSave(run, store);
+    expect(store.getItem(RUN_SAVE_KEY)).toBeNull();
+    expect(readRunSave(meta.roster, store)).toBeNull();
   });
 });

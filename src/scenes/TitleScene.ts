@@ -58,11 +58,18 @@ export class TitleScene extends Phaser.Scene {
             el('div', { class: 'hero-meta' },
               el('span', { class: 'pill' }, `Runs finished: ${meta.runs}`),
               el('span', { class: 'pill area' }, `Permanent: ${cur}`))),
-          button('Start run', () => {
-            playSfx('turn');
-            newRun();
-            this.scene.start('map');
-          }, { class: 'primary big' })),
+          el('div', { class: 'row' },
+            session.hasSavedRun && session.run.status() === 'ongoing'
+              ? button(`Continue run (Area ${session.run.area + 1}/${session.run.totalAreas})`, () => {
+                  playSfx('turn');
+                  this.scene.start('map');
+                }, { class: 'primary big' })
+              : null,
+            button(session.hasSavedRun && session.run.status() === 'ongoing' ? 'New run' : 'Start run', () => {
+              playSfx('turn');
+              newRun();
+              this.scene.start('map');
+            }, { class: session.hasSavedRun && session.run.status() === 'ongoing' ? '' : 'primary big' }))),
         el('div', { class: 'crew' },
           ...meta.roster.map((c) => el('button', {
             class: `portrait${c.id === this.selected ? ' active' : ''}`,

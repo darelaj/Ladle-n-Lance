@@ -8,7 +8,7 @@ import { classTreeView } from './tree';
 import { characterSheet, picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { className } from './ui';
-import { session } from './session';
+import { saveNow, session } from './session';
 
 export class CampScene extends Phaser.Scene {
   private selected = '';
@@ -35,6 +35,7 @@ export class CampScene extends Phaser.Scene {
     const act = (fn: () => string | void) => () => {
       playSfx('click');
       this.message = fn() ?? '';
+      saveNow();
       this.refresh();
     };
     const err = (r: { ok: boolean } & { error?: string }) => (r.ok ? '' : (r.error ?? ''));
@@ -54,8 +55,13 @@ export class CampScene extends Phaser.Scene {
               el('span', { class: 'pill coins' }, `${run.coins} coins`))),
           button('Continue', () => {
             const r = run.leaveCamp();
-            if (r.ok) this.scene.start('map');
-            else { this.message = r.error; this.refresh(); }
+            if (r.ok) {
+              saveNow();
+              this.scene.start('map');
+            } else {
+              this.message = r.error;
+              this.refresh();
+            }
           }, { class: 'primary big' })),
         el('div', { class: 'crew' },
           ...run.roster.map((c) => {

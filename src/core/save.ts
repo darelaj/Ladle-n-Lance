@@ -3,13 +3,18 @@ import { GEAR } from '../data/gear';
 import { UNIVERSAL } from '../data/universal';
 import { newMeta, SAVE_VERSION } from './meta';
 import type { Meta } from './meta';
+import type { Character } from './character';
+import { restoreRun, RUN_SNAPSHOT_VERSION } from './run';
+import type { Run, RunSnapshot } from './run';
+import { TOTAL_AREAS } from './routegen';
 
 export const SAVE_KEY = 'ladle-n-lance-save';
-type Store = Pick<Storage, 'getItem' | 'setItem'>;
+export const RUN_SAVE_KEY = 'ladle-n-lance-run';
+type Store = Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem'>>;
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isCount = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0;
-const strings = (x: unknown, ok: (s: string) => boolean): boolean => Array.isArray(x) && x.every((s) => typeof s === 'string' && ok(s));
+const strings = (x: unknown, ok: (s: string) => boolean): x is string[] => Array.isArray(x) && x.every((s) => typeof s === 'string' && ok(s));
 const numbers = (x: unknown, ok: (k: string) => boolean): boolean =>
   isObj(x) && Object.entries(x).every(([k, v]) => ok(k) && isCount(v));
 
@@ -95,5 +100,67 @@ export function readSave(store: Store | undefined = browserStore()): Meta {
     return load(store?.getItem(SAVE_KEY) ?? null);
   } catch {
     return newMeta();
+  }
+}
+
+function validRunSnapshot(x: unknown, roster: Character[]): x is RunSnapshot {
+  if (!isObj(x) || x.version !== RUN_SNAPSHOT_VERSION) return false;
+  if (!isCount(x.seed) || !isCount(x.area) || x.area >= TOTAL_AREAS || !isCount(x.index) || !isCount(x.coins)) return false;
+  const rosterIds = new Set(roster.map((c) => c.id));
+  const inRoster = (id: string) => rosterIds.has(id);
+  const validGear = (id: string) => !!GEAR[id];
+  const validClass = (id: string) => !!CLASSES[id];
+  if (!Array.isArray(x.path) || !x.path.length || !x.path.every(isCount)) return false;
+  if (!Array.isArray(x.ways) || !x.ways.every(isCount)) return false;
+  if (!strings(x.stock, validGear) || !strings(x.loot, validGear)) return false;
+  if (!strings(x.activeIds, inRoster) || x.activeIds.length < 1 || x.activeIds.length > 4) return false;
+  if (!strings(x.fallen, inRoster) || !strings(x.lastWinners, inRoster)) return false;
+  if (!numbers(x.wins, inRoster)) return false;
+  if (!Array.isArray(x.discovered) || !x.discovered.every((d) => isObj(d) && typeof d.charId === 'string' && inRoster(d.charId) && typeof d.classId === 'string' && validClass(d.classId))) return false;
+  // Verify node index and ways fit the generated area route for this seed
+  const probe = restoreRun(roster, { ...(x as RunSnapshot), index: 0, path: [0], ways: [] });
+  const len = probe.nodes.length;
+  return x.index < len && x.path.every((i) => (i as number) < len) && x.ways.every((i) => (i as number) < len);
+}
+
+export const serializeRun = (snap: RunSnapshot): string => JSON.stringify(snap);
+
+export function loadRun(raw: string | null, roster: Character[]): Run | null {
+  if (!raw) return null;
+  try {
+    const data: unknown = JSON.parse(raw);
+    return validRunSnapshot(data, roster) ? restoreRun(roster, data) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearRunSave(store: Store | undefined = browserStore()): void {
+  try {
+    store?.removeItem?.(RUN_SAVE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function writeRunSave(run: Run, store: Store | undefined = browserStore()): boolean {
+  try {
+    const snap = run.snapshot();
+    if (!snap) {
+      clearRunSave(store);
+      return !!store;
+    }
+    store?.setItem(RUN_SAVE_KEY, serializeRun(snap));
+    return !!store;
+  } catch {
+    return false;
+  }
+}
+
+export function readRunSave(roster: Character[], store: Store | undefined = browserStore()): Run | null {
+  try {
+    return loadRun(store?.getItem(RUN_SAVE_KEY) ?? null, roster);
+  } catch {
+    return null;
   }
 }

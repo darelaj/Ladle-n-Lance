@@ -30,6 +30,25 @@ export type RunNode = {
   gear?: string[];
 };
 
+export type RunSnapshot = {
+  version: number;
+  seed: number;
+  area: number;
+  index: number;
+  path: number[];
+  ways: number[];
+  coins: number;
+  stock: string[];
+  loot: string[];
+  activeIds: string[];
+  fallen: string[];
+  wins: Record<string, number>;
+  lastWinners: string[];
+  discovered: { charId: string; classId: string }[];
+};
+
+export const RUN_SNAPSHOT_VERSION = 1;
+
 export const MAX_PARTY = 4;
 
 export class Run {
@@ -326,6 +345,54 @@ export class Run {
     this.coins += balance.coins[this.current().encounter!] ?? 0;
     this.advance();
   }
+
+  /** Plain JSON snapshot of an ongoing run, or null once finished. */
+  snapshot(): RunSnapshot | null {
+    if (this.status() !== 'ongoing') return null;
+    return {
+      version: RUN_SNAPSHOT_VERSION,
+      seed: this.seed,
+      area: this.area,
+      index: this.index,
+      path: [...this.path],
+      ways: [...this.ways],
+      coins: this.coins,
+      stock: [...this.stock],
+      loot: [...this.loot],
+      activeIds: [...this.activeIds],
+      fallen: [...this.fallen],
+      wins: { ...this.wins },
+      lastWinners: [...this.lastWinners],
+      discovered: this.discovered.map((d) => ({ ...d })),
+    };
+  }
+
+  /** Applies a validated snapshot onto this Run instance. */
+  applySnapshot(snap: RunSnapshot): void {
+    this.area = snap.area;
+    this.nodes = this.areas[snap.area];
+    this.index = snap.index;
+    this.path = [...snap.path];
+    this.ways = [...snap.ways];
+    this.coins = snap.coins;
+    this.stock = [...snap.stock];
+    this.loot = [...snap.loot];
+    this.activeIds = [...snap.activeIds];
+    this.fallen = new Set(snap.fallen);
+    this.wins = { ...snap.wins };
+    this.lastWinners = [...snap.lastWinners];
+    this.discovered = snap.discovered.map((d) => ({ ...d }));
+    this.combat = null;
+    this.lost = false;
+    this.settled = false;
+  }
+}
+
+/** Rebuilds an ongoing Run from a validated snapshot and the saved roster. */
+export function restoreRun(roster: Character[], snap: RunSnapshot): Run {
+  const run = new Run(roster, snap.seed);
+  run.applySnapshot(snap);
+  return run;
 }
 
 /**
