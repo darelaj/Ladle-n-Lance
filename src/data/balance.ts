@@ -26,12 +26,35 @@ export const balance = {
   } as Record<string, number>,
   treasureCoins: 15,
   /** Lasting currency per won fight (a boss pays its own amount), and the share kept after a defeat. */
-  renown: { win: 2, boss: 6, keptOnLoss: 0.5 },
+  renown: { win: 2, elite: 5, boss: 6, keptOnLoss: 0.5 },
   /** Party turns a status lasts, and what it takes at the end of each. */
   status: { poison: { turns: 2, damage: 1 }, burn: { turns: 2, damage: 2 }, dazed: { turns: 1, damage: 0 } },
   shop: { gear: 25, lesson: 20, salts: 40, splint: 25, smokeBomb: 40, stock: 3, upgrade: [20, 35] as readonly number[] },
   /** Banked renown for a character's first and second full revival; its length is how often anyone can come back per run. */
   revive: { full: [8, 16] as readonly number[] },
+  /**
+   * Threat runs from 0 to 20: party power (points per standing member and relic, divided) plus the journey.
+   * Each tier starts at `from`; `extra` more foes join, and an ordinary fight holds an elite this often.
+   */
+  threat: {
+    max: 20,
+    powerMax: 8,
+    powerDivisor: 4,
+    perArea: 2,
+    eliteRisk: 2,
+    eliteCoins: 15,
+    /** From these tiers on (index into `tiers`): elites maim; elites are minibosses and drop curios. */
+    maimTier: 2,
+    minibossTier: 3,
+    tiers: [
+      { name: 'Low', from: 0, extra: 0, elite: 0 },
+      { name: 'Guarded', from: 4, extra: 0, elite: 0 },
+      { name: 'High', from: 8, extra: 0, elite: 0.1 },
+      { name: 'Severe', from: 12, extra: 1, elite: 0.3 },
+      { name: 'Extreme', from: 16, extra: 2, elite: 0.45 },
+    ],
+    ranks: { elite: { hp: 1.25, damage: 1 }, miniboss: { hp: 1.6, damage: 2 } },
+  },
   /** Won fights in a row an injured member sits out to get over one injury. */
   restFights: 2,
   masteryWins: 5,

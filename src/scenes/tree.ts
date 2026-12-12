@@ -163,6 +163,7 @@ const NODE_COLOR: Record<RunNode['kind'], string> = { camp: '#e8c14a', combat: '
 
 /** What waits at a node, in one line. */
 export function describeNode(n: RunNode): string {
+  if (n.elite) return `${describeNode({ ...n, elite: false })} An elite is among them: better rewards, +${balance.threat.eliteRisk} Threat for good.`;
   if (n.exit) return `${describeNode({ ...n, exit: false })} Way out: the run can be ended here, keeping everything.`;
   if (n.kind === 'camp') {
     const gear = (n.gear ?? []).map((id) => GEAR[id].name).join(', ');
@@ -189,7 +190,7 @@ export function runMapView(run: Run, choose: (index: number) => void): HTMLEleme
     const walked = run.path.includes(i);
     const state: SkillState = options.includes(i) ? 'ready' : walked ? 'learned' : ahead.has(i) ? 'open' : 'closed';
     return [String(i), {
-      state, color: NODE_COLOR[n.kind], icon: NODE_ICON[n.kind], label: n.exit ? `${NODE_LABEL[n.kind]} / Exit` : NODE_LABEL[n.kind], big: n.kind === 'boss',
+      state, color: NODE_COLOR[n.kind], icon: NODE_ICON[n.kind], label: n.exit ? `${NODE_LABEL[n.kind]} / Exit` : n.elite ? 'Elite' : NODE_LABEL[n.kind], big: n.kind === 'boss',
       here: i === run.index && !options.length,
       tip: describeNode(n),
       onClick: state === 'ready' ? () => choose(i) : undefined,

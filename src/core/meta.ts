@@ -19,9 +19,11 @@ export type Meta = {
   renown: number;
   /** Rare materials by id. */
   materials: Record<string, number>;
+  /** Highest Threat at which a fight was won, over all runs. */
+  bestThreat: number;
 };
 
-export const newMeta = (seed?: number): Meta => ({ version: SAVE_VERSION, roster: starterRoster(seed), permanent: null, runs: 0, renown: 0, materials: {} });
+export const newMeta = (seed?: number): Meta => ({ version: SAVE_VERSION, roster: starterRoster(seed), permanent: null, runs: 0, renown: 0, materials: {}, bestThreat: 0 });
 
 /**
  * A combat won with the character's current class. Returns the class id if this win just mastered it
@@ -70,6 +72,7 @@ export function endRun(meta: Meta, run: Run): Meta {
   const haul = runHaul(run);
   meta.renown += haul.renown;
   for (const [id, n] of Object.entries(haul.materials)) meta.materials[id] = (meta.materials[id] ?? 0) + n;
+  meta.bestThreat = Math.max(meta.bestThreat, run.peakThreat);
   meta.runs += 1;
   return meta;
 }

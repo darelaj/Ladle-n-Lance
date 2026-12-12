@@ -10,6 +10,8 @@ export type EventChoice = {
   salts?: boolean;
   /** Everyone standing gets over one injury, or coins when nobody is hurt. */
   treat?: boolean;
+  /** Added to the run's Threat for good. */
+  risk?: number;
   /** A random standing member of the party gets hurt. */
   injury?: boolean;
   gear?: boolean;
@@ -37,7 +39,7 @@ export const EVENTS: EventDef[] = [
     title: 'Forgotten Shrine',
     text: 'An old kitchen bell hangs beside brass offerings in a quiet alcove.',
     choices: [
-      { label: 'Take a Relic', desc: 'Claim a random run Relic', relic: true },
+      { label: 'Take a Relic', desc: 'Claim a random run Relic (+1 Threat)', relic: true, risk: 1 },
       { label: 'Ring the bell', desc: 'Everyone gains +1 Class Point', classPoints: 1 },
       { label: 'Rest in the quiet', desc: 'Everyone injured heals one injury (or +10 coins if nobody is hurt)', treat: true },
     ],
@@ -75,7 +77,7 @@ export const EVENTS: EventDef[] = [
     title: "Smuggler's Cache",
     text: 'You spot a bolted iron chest tucked inside a storm drain.',
     choices: [
-      { label: 'Pry open relic lock', desc: 'Gain a Relic and +10 coins, but someone gets injured', relic: true, coins: 10, injury: true },
+      { label: 'Pry open relic lock', desc: 'Gain a Relic and +10 coins, but someone gets injured (+2 Threat)', relic: true, coins: 10, injury: true, risk: 2 },
       { label: 'Take gear stash', desc: 'Find 1 piece of gear and +1 Class Point', gear: true, classPoints: 1 },
     ],
   },

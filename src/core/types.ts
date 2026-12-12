@@ -34,6 +34,8 @@ export type Unit = {
   range?: number;
   /** Enemies: what a hit leaves behind. */
   inflicts?: StatusId;
+  /** Enemies: tougher than others of their kind. */
+  rank?: 'elite' | 'miniboss';
   /** Enemies: whoever it fells is left with an injury. */
   maims?: boolean;
   /** Party: injury ids carried into this fight. */

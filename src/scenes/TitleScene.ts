@@ -59,6 +59,7 @@ export class TitleScene extends Phaser.Scene {
             el('div', { class: 'hero-meta' },
               el('span', { class: 'pill' }, `Runs finished: ${meta.runs}`),
               el('span', { class: 'pill' }, describeHaul(meta)),
+              meta.bestThreat ? el('span', { class: 'pill points', title: 'Highest Threat at which you won a fight.' }, `Best Threat: ${meta.bestThreat}`) : null,
               el('span', { class: 'pill area' }, `Permanent: ${cur}`))),
           el('div', { class: 'row' },
             session.hasSavedRun && session.run.status() === 'ongoing'

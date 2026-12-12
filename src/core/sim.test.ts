@@ -63,7 +63,7 @@ function playCombat(c: Combat, policy: Policy, r: () => number): string | null {
 
 export function playRun(seed: number, policy: Policy = 'random') {
   const r = makeRng(seed);
-  const run = startRun(starterRoster(), undefined, undefined, seed);
+  const run = startRun(starterRoster(seed), undefined, undefined, seed);
   let error: string | null = null;
   let stalled = false;
   for (let guard = 0; guard < 180 && run.status() === 'ongoing' && !error && !stalled; guard++) {

@@ -46,7 +46,7 @@ function validCharacter(c: unknown): boolean {
 
 function validMeta(m: unknown): m is Meta {
   if (!isObj(m) || m.version !== SAVE_VERSION || !isCount(m.runs)) return false;
-  if (!isCount(m.renown) || !numbers(m.materials, isMaterial)) return false;
+  if (!isCount(m.renown) || !isCount(m.bestThreat) || !numbers(m.materials, isMaterial)) return false;
   if (!Array.isArray(m.roster) || m.roster.length === 0 || !m.roster.every(validCharacter)) return false;
   const ids = (m.roster as { id: string }[]).map((c) => c.id);
   if (new Set(ids).size !== ids.length) return false;
@@ -89,7 +89,7 @@ export function load(raw: string | null): Meta {
     const data: unknown = JSON.parse(raw);
     renameOld(data);
     // saves from before these existed
-    const full = isObj(data) ? { renown: 0, materials: {}, ...data } : data;
+    const full = isObj(data) ? { renown: 0, materials: {}, bestThreat: 0, ...data } : data;
     return validMeta(full) ? full : newMeta();
   } catch {
     return newMeta();
@@ -141,6 +141,7 @@ function validRunSnapshot(x: unknown, roster: Character[]): x is RunSnapshot {
   if (x.injuries !== undefined && (!isObj(x.injuries) || !Object.entries(x.injuries).every(([id, list]) => inRoster(id) && strings(list, (i) => Object.hasOwn(INJURIES, i))))) return false;
   if (x.fragile !== undefined && !strings(x.fragile, inRoster)) return false;
   if (x.rested !== undefined && !numbers(x.rested, inRoster)) return false;
+  for (const n of [x.risk, x.peakThreat]) if (n !== undefined && !isCount(n)) return false;
   // Verify node index and ways fit the generated area route for this seed
   const probe = restoreRun(roster, { ...(x as RunSnapshot), index: 0, path: [0], ways: [] });
   const len = probe.nodes.length;

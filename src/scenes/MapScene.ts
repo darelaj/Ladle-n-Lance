@@ -13,7 +13,7 @@ import { infirmary, woundBadges } from './infirmary';
 import { describeGear, picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { describeNode, NODE_LABEL, runMapView } from './tree';
-import { attrLine, className } from './ui';
+import { attrLine, className, RANK_LABEL } from './ui';
 import { describeHaul, extract, saveNow, session } from './session';
 
 export class MapScene extends Phaser.Scene {
@@ -24,6 +24,7 @@ export class MapScene extends Phaser.Scene {
   create() {
     playMusic('calm');
     const run = session.run;
+    const threat = run.threat();
     const root = mount(this, 'screen');
     const news = [...run.discovered.map((d) => `${run.roster.find((c) => c.id === d.charId)!.name} discovered ${className(d.classId)}`), ...session.notes];
     root.append(
@@ -33,6 +34,10 @@ export class MapScene extends Phaser.Scene {
             el('div', { class: 'hero-meta' },
               el('span', { class: 'pill area' }, `Area ${run.area + 1} / ${run.totalAreas}`),
               el('span', { class: 'pill coins' }, `${run.coins} coins`),
+              el('span', {
+                class: 'pill area',
+                title: 'Party Power follows your classes, gear and relics, and drops with losses. The Journey never goes down. Higher Threat: more foes, more elites, better rewards.',
+              }, `Threat ${threat.total}/${balance.threat.max} ${balance.threat.tiers[threat.tier].name} = Party ${threat.power} + Journey ${threat.journey}`),
               el('span', { class: 'pill', title: 'Earned by this run; kept in full only if you win or get out.' }, describeHaul(run)),
               run.smokeBomb ? el('span', { class: 'pill', title: 'Use it right after a won fight to end the run safely.' }, 'Smoke Bomb') : null,
               run.salts ? el('span', { class: 'pill', title: 'Brings one fallen crew member back at a camp or a shop, injured and Fragile.' }, 'Smelling Salts') : null,
@@ -211,10 +216,13 @@ export class MapScene extends Phaser.Scene {
         el('div', { class: 'row' }, button('Accept', answer(true), { class: 'primary' }), button('Decline', answer(false))));
     }
     const enc = ENCOUNTERS[node.encounter!];
+    const foes = run.foes();
+    const elite = foes.find((f) => f.rank);
+    const curio = run.threat().tier >= balance.threat.minibossTier && (elite || node.kind === 'boss');
     const message = el('p', { class: 'error' });
     return panel('', node.kind === 'boss' ? 'Boss fight' : 'Fight',
-      el('p', {}, `Enemies: ${enc.enemies.join(', ')}`),
-      el('p', { class: 'coins' }, `Reward: ${balance.coins[node.encounter!]} coins`),
+      el('p', {}, `Enemies: ${foes.map((f) => `${f.rank ? `${RANK_LABEL[f.rank]} ` : ''}${f.type.replace(/_/g, ' ')}`).join(', ')}`),
+      el('p', { class: 'coins' }, `Reward: ${balance.coins[node.encounter!] + (elite ? balance.threat.eliteCoins : 0)} coins${elite ? ', Elite Crest' : ''}${curio ? ', Curio Essence' : ''}`),
       el('p', { class: 'muted' }, `Battlefield ${enc.size}x${enc.size}`),
       button('Start fight', () => {
         const r = run.startCombat();

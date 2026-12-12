@@ -9,7 +9,7 @@ import { button, el, meter, mount, panel } from './dom';
 import { blockFrame, depthOf, facingOf, hpBarWidth, isCovered, isoBounds, openZoom, isoCenter, isoOrigin, pickTile } from './iso';
 import type { Facing, Point, Standing } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawShadow, drawUnit } from './isoDraw';
-import { arrow, className, COLOR } from './ui';
+import { arrow, className, COLOR, RANK_LABEL } from './ui';
 import { woundBadges } from './infirmary';
 import { finishCombat, session } from './session';
 import { playMusic, playSfx } from './audio';
@@ -26,6 +26,7 @@ const STEP_MS = 160;
 const kindOf = (u: Unit) => u.id.replace(/\d+$/, '');
 /** Kinds without art of their own borrow another's, tinted to tell them apart. */
 const BORROWED: Record<string, { art: string; tint: number }> = {};
+const tintOf = (u: Unit) => (u.rank ? 0xffc46b : BORROWED[kindOf(u)]?.tint);
 /** Art is shared by every enemy of a kind: 'rat2' uses 'rat'. */
 const artOf = (u: Unit) => u.sprite ?? BORROWED[kindOf(u)]?.art ?? kindOf(u);
 const STATUS: Record<StatusId, { tag: string; color: string; name: string }> = {
@@ -88,7 +89,8 @@ export class CombatScene extends Phaser.Scene {
     const hero = session.run.roster.find((c) => c.id === u.id)?.name;
     if (hero) return hero;
     if (u.id.startsWith('boss4')) return 'Artillery Overlord';
-    return u.id.replace(/^(\D+)(\d+)$/, (_, kind: string, n: string) => `${kind[0].toUpperCase()}${kind.replace(/_/g, ' ').slice(1)} ${n}`);
+    const rank = u.rank ? `${RANK_LABEL[u.rank]} ` : '';
+    return rank + u.id.replace(/^(\D+)(\d+)$/, (_, kind: string, n: string) => `${kind[0].toUpperCase()}${kind.replace(/_/g, ' ').slice(1)} ${n}`);
   };
 
   preload() {
@@ -375,7 +377,7 @@ export class CombatScene extends Phaser.Scene {
     const who = artOf(u);
     if (hasSprite(this, who)) {
       const image = standingSprite(this, who, this.facingFor(u), at);
-      const tint = BORROWED[kindOf(u)]?.tint;
+      const tint = tintOf(u);
       return tint ? image.setTint(tint) : image;
     }
     const g = this.add.graphics().setPosition(at.x, at.y + 2);
@@ -388,7 +390,7 @@ export class CombatScene extends Phaser.Scene {
     this.walking = u.id;
     const who = artOf(u);
     const sprite = walkingSprite(this, who, this.center(from));
-    const tint = BORROWED[kindOf(u)]?.tint;
+    const tint = tintOf(u);
     if (tint) sprite.setTint(tint);
     const step = (i: number, at: Pos) => {
       if (i === path.length) {
@@ -559,7 +561,7 @@ export class CombatScene extends Phaser.Scene {
     this.renderBoard();
     const hitSprite = this.unitSprites.get(f.id)?.img;
     if (hitSprite?.active) {
-      const baseTint = BORROWED[kindOf(targetUnit)]?.tint;
+      const baseTint = tintOf(targetUnit);
       hitSprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
       this.time.delayedCall(100, () => {
         if (!hitSprite.active) return;

@@ -18,6 +18,8 @@ export const COLOR = {
   warn: 0xffffff,
 };
 
+export const RANK_LABEL = { elite: 'Elite', miniboss: 'Miniboss' };
+
 /** English labels for the attribute ids kept in the save. */
 export const ATTR_LABEL: Record<string, string> = { tubuh: 'Body', tenaga: 'Strength', kelincahan: 'Agility', akal: 'Wit', nyali: 'Nerve', bakat: 'Talent' };
 export const attrLine = (a: { tubuh: number; tenaga: number; kelincahan: number; akal: number; nyali: number; bakat: number }) =>

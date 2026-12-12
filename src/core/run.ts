@@ -34,7 +34,12 @@ export type RunNode = {
   gear?: string[];
   /** The run can be ended here with everything it earned. */
   exit?: boolean;
+  /** A harder fight that pays more. */
+  elite?: boolean;
 };
+
+/** An enemy about to be fought: its kind, and whether it is tougher than usual. */
+export type Foe = { type: string; rank?: Unit['rank'] };
 
 export type RunSnapshot = {
   version: number;
@@ -67,11 +72,15 @@ export type RunSnapshot = {
   splintForSale?: boolean;
   medicReady?: boolean;
   rested?: Record<string, number>;
+  risk?: number;
+  peakThreat?: number;
 };
 
 export const RUN_SNAPSHOT_VERSION = 1;
 
 export const MAX_PARTY = 4;
+/** Places for enemies on every generated map (see mapgen.ts). */
+const ENEMY_SPAWNS = 5;
 
 export class Run {
   area = 0;
@@ -100,6 +109,10 @@ export class Run {
   medicReady = false;
   /** Won fights in a row each injured member has sat out. */
   rested: Record<string, number> = {};
+  /** Threat taken on by choices: elite fights won and risky events. Never goes down. */
+  risk = 0;
+  /** Highest Threat at which a fight was won. */
+  peakThreat = 0;
   /** Carrying one lets the party slip away right after a won fight. */
   smokeBomb = false;
   /** What the shop being visited still has for sale. */
@@ -121,6 +134,8 @@ export class Run {
   gearLevels: Record<string, number> = {};
   eventId: string | null = null;
   combat: Combat | null = null;
+  /** What the fight was like when it began, for paying it out: losses in it may lower the Threat. */
+  private fight = { threat: 0, curio: false, elite: false };
   /** Set once `endRun` has paid out this run. */
   settled = false;
   private lost = false;
@@ -220,6 +235,34 @@ export class Run {
     if (this.lost) return 'lost';
     if (this.extracted) return 'extracted';
     return this.index >= this.nodes.length ? 'won' : 'ongoing';
+  }
+
+  /** Party power rises and falls with the party; the journey only ever adds up. */
+  threat(): { power: number; journey: number; total: number; tier: number } {
+    const t = balance.threat;
+    const points = this.roster
+      .filter((c) => this.activeIds.includes(c.id) && !this.fallen.has(c.id))
+      .map((c) => (c.classId === 'civilian' ? 0 : 1) + (c.evolvedClass === c.classId ? 1 : 0) + Object.keys(c.gear).length - (this.injuries[c.id]?.length ?? 0))
+      .reduce((a, b) => a + b, this.relics.length);
+    const power = Math.max(0, Math.min(t.powerMax, Math.round(points / t.powerDivisor)));
+    const journey = this.area * t.perArea + this.risk;
+    const total = Math.min(t.max, power + journey);
+    return { power, journey, total, tier: t.tiers.filter((x) => total >= x.from).length - 1 };
+  }
+
+  /** Who waits in the fight at the current node, at the current Threat. */
+  foes(): Foe[] {
+    const node = this.current();
+    const enc = ENCOUNTERS[node.encounter!];
+    const t = balance.threat;
+    const { tier } = this.threat();
+    const foes: Foe[] = enc.enemies.map((type) => ({ type }));
+    const byHp = [...foes].sort((a, b) => ENEMIES[a.type].hp - ENEMIES[b.type].hp);
+    const extra = Math.min(t.tiers[tier].extra, ENEMY_SPAWNS - foes.length);
+    for (let i = 0; i < extra; i++) foes.push({ type: byHp[0].type });
+    const rolled = makeRng(this.seed * 71 + this.area * 601 + this.index * 5)() < t.tiers[tier].elite;
+    if (!enc.boss && (node.elite || rolled)) byHp[byHp.length - 1].rank = tier >= t.minibossTier ? 'miniboss' : 'elite';
+    return foes;
   }
 
   /** How the run could be ended safely right now, or null. */
@@ -520,6 +563,10 @@ export class Run {
         notes.push('+10 coins');
       }
     }
+    if (choice.risk) {
+      this.risk += choice.risk;
+      notes.push(`+${choice.risk} Threat`);
+    }
     if (choice.treat) {
       const hurt = this.roster.filter((c) => !this.fallen.has(c.id) && this.injuries[c.id]);
       for (const c of hurt) {
@@ -595,15 +642,20 @@ export class Run {
     if (party.length === 0) return fail('nobody in the party can fight');
     if (party.length > grid.spawns.party.length) return fail('map has too few party spawns');
     const opts = this.statOpts();
+    const foes = this.foes();
+    const threat = this.threat();
+    this.fight = { threat: threat.total, curio: threat.tier >= balance.threat.minibossTier, elite: foes.some((f) => f.rank) };
     const units: Unit[] = [
       ...party.map((ch, i): Unit => {
         const injuries = this.injuries[ch.id] ?? [];
         const u = { ...toUnit(ch, { ...grid.spawns.party[i] }, 'party', opts), injuries, fragile: this.fragile.has(ch.id) };
         return injuries.includes('head') ? { ...u, acted: true, status: { dazed: 1 } } : u;
       }),
-      ...enc.enemies.map((type, i): Unit => {
+      ...foes.map(({ type, rank }, i): Unit => {
         const d = ENEMIES[type];
-        return { id: `${type}${i + 1}`, side: 'enemy', pos: { ...grid.spawns.enemy[i] }, hp: d.hp, maxHp: d.hp, moved: false, acted: false, move: d.move, damage: d.damage, range: d.range, inflicts: d.inflicts, resist: d.resist, maims: d.maims };
+        const boost = rank ? balance.threat.ranks[rank] : { hp: 1, damage: 0 };
+        const hp = Math.round(d.hp * boost.hp);
+        return { id: `${type}${i + 1}`, side: 'enemy', rank, pos: { ...grid.spawns.enemy[i] }, hp, maxHp: hp, moved: false, acted: false, move: d.move, damage: d.damage + boost.damage, range: d.range, inflicts: d.inflicts, resist: d.resist, maims: d.maims || (!!rank && threat.tier >= balance.threat.maimTier) };
       }),
     ];
     const props = map.props.map((p, i) => ({ id: `prop${i}`, kind: p.kind, pos: { x: p.x, y: p.y } }));
@@ -656,8 +708,17 @@ export class Run {
       this.wins[id] = (this.wins[id] ?? 0) + 1;
     }
     const wasBoss = this.current().kind === 'boss';
-    this.renown += wasBoss ? balance.renown.boss : balance.renown.win;
-    if (wasBoss) this.materials.boss_core = (this.materials.boss_core ?? 0) + 1;
+    const { threat, curio, elite } = this.fight;
+    this.renown += wasBoss ? balance.renown.boss : elite ? balance.renown.elite : balance.renown.win;
+    const gain = (id: string) => { this.materials[id] = (this.materials[id] ?? 0) + 1; };
+    if (wasBoss) gain('boss_core');
+    if (elite) {
+      gain('elite_crest');
+      this.coins += balance.threat.eliteCoins;
+    }
+    if (curio && (wasBoss || elite)) gain('curio_essence');
+    if (this.current().elite) this.risk += balance.threat.eliteRisk;
+    this.peakThreat = Math.max(this.peakThreat, threat);
     this.coins += this.coinBonus(balance.coins[this.current().encounter!] ?? 0);
     if (wasBoss && this.area + 1 < this.areas.length) {
       const pool = Object.keys(RELICS).filter((id) => !this.relics.includes(id));
@@ -707,6 +768,8 @@ export class Run {
       splintForSale: this.splintForSale,
       medicReady: this.medicReady,
       rested: { ...this.rested },
+      risk: this.risk,
+      peakThreat: this.peakThreat,
     };
   }
 
@@ -741,6 +804,8 @@ export class Run {
     this.splintForSale = snap.splintForSale ?? this.current()?.kind === 'shop';
     this.medicReady = snap.medicReady ?? false;
     this.rested = { ...(snap.rested ?? {}) };
+    this.risk = snap.risk ?? 0;
+    this.peakThreat = snap.peakThreat ?? 0;
     this.combat = null;
     this.lost = false;
     this.extracted = false;
