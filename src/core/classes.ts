@@ -28,6 +28,8 @@ export type ClassDef = {
   role: string;
   unlock: { event: string; count: number };
   unlockHint: string;
+  /** Can treat one injury at each camp. */
+  medic?: boolean;
   /** Sprites that start in this class by default instead of Civilian. */
   innateFor?: string[];
   skills: SkillDef[];

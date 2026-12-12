@@ -134,6 +134,7 @@ export const CLASSES: Record<string, ClassDef> = {
   baker: {
     id: 'baker',
     role: 'Healer & Cleanse Support',
+    medic: true,
     unlock: { event: 'end_turn_beside_ally', count: 3 },
     unlockHint: 'End your turn next to an ally 3 times',
     weakness: 'Low damage',

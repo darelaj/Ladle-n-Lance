@@ -1,3 +1,4 @@
+import { INJURIES } from '../data/injuries';
 import { MATERIALS } from '../data/materials';
 import { endRun, newMeta, recordWinners, runHaul } from '../core/meta';
 import type { Meta } from '../core/meta';
@@ -39,7 +40,13 @@ export function newRun() {
 /** Settles the finished fight, pays out the run if it just ended, and saves. */
 export function finishCombat(outcome: 'won' | 'lost') {
   const run = session.run;
+  const before = structuredClone(run.injuries);
   run.finishCombat(outcome);
+  for (const { id } of run.roster) {
+    const [was, now] = [before[id] ?? [], run.injuries[id] ?? []];
+    for (const i of now) if (!was.includes(i)) session.notes.push(`${nameOf(id)} was injured: ${INJURIES[i].name}`);
+    for (const i of was) if (!now.includes(i)) session.notes.push(`${nameOf(id)} rested and got over: ${INJURIES[i].name}`);
+  }
   if (outcome === 'won') {
     for (const m of recordWinners(session.meta, run)) session.notes.push(`${nameOf(m.charId)} mastered ${m.classId}! (+1 universal point)`);
   }

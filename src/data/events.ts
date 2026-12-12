@@ -8,6 +8,8 @@ export type EventChoice = {
   upgradeGear?: boolean;
   /** Smelling Salts, or coins when already carrying some. */
   salts?: boolean;
+  /** Everyone standing gets over one injury, or coins when nobody is hurt. */
+  treat?: boolean;
   /** A random standing member of the party gets hurt. */
   injury?: boolean;
   gear?: boolean;
@@ -37,6 +39,7 @@ export const EVENTS: EventDef[] = [
     choices: [
       { label: 'Take a Relic', desc: 'Claim a random run Relic', relic: true },
       { label: 'Ring the bell', desc: 'Everyone gains +1 Class Point', classPoints: 1 },
+      { label: 'Rest in the quiet', desc: 'Everyone injured heals one injury (or +10 coins if nobody is hurt)', treat: true },
     ],
   },
   {

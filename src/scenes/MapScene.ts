@@ -36,6 +36,7 @@ export class MapScene extends Phaser.Scene {
               el('span', { class: 'pill', title: 'Earned by this run; kept in full only if you win or get out.' }, describeHaul(run)),
               run.smokeBomb ? el('span', { class: 'pill', title: 'Use it right after a won fight to end the run safely.' }, 'Smoke Bomb') : null,
               run.salts ? el('span', { class: 'pill', title: 'Brings one fallen crew member back at a camp or a shop, injured and Fragile.' }, 'Smelling Salts') : null,
+              run.splint ? el('span', { class: 'pill', title: 'Heals one injury at a camp or a shop.' }, 'Splint Kit') : null,
               ...run.relics.map((id) => el('span', { class: 'pill points', title: RELICS[id]?.desc }, RELICS[id]?.name ?? id))),
             el('h1', {}, THEMES[run.theme].name))),
         panel('', 'Route', ...runMapView(run, (i) => this.choose(i))),
@@ -45,7 +46,7 @@ export class MapScene extends Phaser.Scene {
               ...run.roster.map((c) =>
                 el('div', { class: `flex items-center justify-between gap-2 text-sm ${run.fallen.has(c.id) ? 'muted line-through' : ''}` },
                   el('span', {}, `${c.name} — ${displayClassName(c)}`),
-                  ...woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id)),
+                  ...woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id), run.rested[c.id]),
                   el('span', { class: 'badge' }, run.fallen.has(c.id) ? 'Fallen' : run.activeIds.includes(c.id) ? 'Active' : 'Bench'))))),
           news.length ? panel('', 'News', ...news.map((line) => el('p', { class: 'note text-sm' }, line))) : null,
           this.nextStep(),
@@ -75,7 +76,7 @@ export class MapScene extends Phaser.Scene {
         message.textContent = r.error;
       }
     };
-    const { gear, lesson, salts, smokeBomb } = balance.shop;
+    const { gear, lesson, salts, splint, smokeBomb } = balance.shop;
     const upgradeables = run.upgradeableGear();
     return panel('wide', 'Shop',
       el('p', { class: 'muted' }, `You have ${run.coins} coins. Gear goes into the bag; put it on at camp.`),
@@ -83,6 +84,7 @@ export class MapScene extends Phaser.Scene {
         ...run.stock.map((id) => button(`${GEAR[id].name}: ${gear} coins`, buy(() => run.buyGear(id)), { title: describeGear(id) })),
         run.smokeBomb ? null : button(`Smoke Bomb: ${smokeBomb} coins`, buy(() => run.buySmokeBomb()), { title: 'Use it right after a won fight to end the run safely.' }),
         run.saltsForSale && !run.salts ? button(`Smelling Salts: ${salts} coins`, buy(() => run.buySalts()), { title: 'Brings one fallen crew member back, injured and Fragile.' }) : null,
+        run.splintForSale && !run.splint ? button(`Splint Kit: ${splint} coins`, buy(() => run.buySplint()), { title: 'Heals one injury at a camp or a shop.' }) : null,
         ...run.roster.filter((c) => !run.fallen.has(c.id)).map((c) => button(`Lesson for ${c.name} (+1 class point): ${lesson} coins`, buy(() => run.buyLesson(c.id))))),
       upgradeables.length
         ? el('div', { class: 'stack mt-3 pt-2 border-t border-brass-dark/60' },

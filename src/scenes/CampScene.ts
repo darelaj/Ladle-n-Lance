@@ -81,7 +81,7 @@ export class CampScene extends Phaser.Scene {
             return el('div', { class: run.fallen.has(c.id) ? 'member fallen' : 'member' },
               face,
               button(run.fallen.has(c.id) ? 'Fallen' : inParty ? 'In party' : 'Benched', act(toggle), { class: inParty ? 'active' : '', title: inParty ? 'Remove from party' : 'Add to party' }),
-              ...woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id)));
+              ...woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id), run.rested[c.id]));
           })),
         this.message ? el('p', { class: 'error' }, this.message) : null,
         infirmary(() => this.refresh()),

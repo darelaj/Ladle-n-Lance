@@ -63,6 +63,10 @@ export type RunSnapshot = {
   revives?: Record<string, number>;
   injuries?: Record<string, string[]>;
   fragile?: string[];
+  splint?: boolean;
+  splintForSale?: boolean;
+  medicReady?: boolean;
+  rested?: Record<string, number>;
 };
 
 export const RUN_SNAPSHOT_VERSION = 1;
@@ -89,6 +93,13 @@ export class Run {
   injuries: Record<string, string[]> = {};
   /** Brought back with salts: no second chance in a fight, for the rest of the run. */
   fragile = new Set<string>();
+  /** Carrying a Splint Kit: heals one injury at a camp or a shop. */
+  splint = false;
+  splintForSale = false;
+  /** The party came to this camp with a medic who has not treated anyone yet. */
+  medicReady = false;
+  /** Won fights in a row each injured member has sat out. */
+  rested: Record<string, number> = {};
   /** Carrying one lets the party slip away right after a won fight. */
   smokeBomb = false;
   /** What the shop being visited still has for sale. */
@@ -159,7 +170,9 @@ export class Run {
       if (!this.loot.includes(id)) this.loot.push(id);
     }
     this.stock = this.current().kind === 'shop' ? this.findable().slice(0, balance.shop.stock) : [];
-    this.saltsForSale = this.current().kind === 'shop';
+    this.saltsForSale = this.splintForSale = this.current().kind === 'shop';
+    // checked on arrival, so nobody turns medic just for the treatment
+    this.medicReady = this.current().kind === 'camp' && this.roster.some((c) => this.activeIds.includes(c.id) && !this.fallen.has(c.id) && CLASSES[c.classId].medic);
     if (this.current().kind === 'event') {
       const rng = makeRng(this.seed * 41 + this.area * 101 + index);
       this.eventId = EVENTS[Math.floor(rng() * EVENTS.length)].id;
@@ -351,6 +364,54 @@ export class Run {
     return OK;
   }
 
+  buySplint(): Result {
+    if (!this.at('shop') || !this.splintForSale || this.splint) return fail('not for sale');
+    const r = this.pay(balance.shop.splint);
+    if (r.ok) {
+      this.splint = true;
+      this.splintForSale = false;
+    }
+    return r;
+  }
+
+  treatWithSplint(charId: string, injury: string): Result {
+    if (!this.splint) return fail('no Splint Kit');
+    if (!this.at('camp') && !this.at('shop')) return fail('only at a camp or a shop');
+    const r = this.heal(charId, injury);
+    if (r.ok) this.splint = false;
+    return r;
+  }
+
+  treatByMedic(charId: string, injury: string): Result {
+    if (!this.atCamp() || !this.medicReady) return fail('no medic free here');
+    const r = this.heal(charId, injury);
+    if (r.ok) this.medicReady = false;
+    return r;
+  }
+
+  /** Gets a standing member over one injury. Being Fragile is not one and stays. */
+  private heal(charId: string, injury: string): Result {
+    const had = this.injuries[charId] ?? [];
+    if (this.fallen.has(charId) || !had.includes(injury)) return fail('nothing to treat');
+    if (had.length > 1) this.injuries[charId] = had.filter((id) => id !== injury);
+    else delete this.injuries[charId];
+    return OK;
+  }
+
+  /** After a won fight: the injured who sat it out rest, everyone else starts over. */
+  private rest(fought: string[]): void {
+    for (const { id } of this.roster) {
+      if (fought.includes(id) || this.fallen.has(id) || !this.injuries[id]) {
+        delete this.rested[id];
+        continue;
+      }
+      this.rested[id] = (this.rested[id] ?? 0) + 1;
+      if (this.rested[id] < balance.restFights) continue;
+      delete this.rested[id];
+      this.heal(id, this.injuries[id][0]);
+    }
+  }
+
   /** A random injury the character does not have yet. Returns its id, or null when there is none left. */
   private injure(charId: string): string | null {
     const had = this.injuries[charId] ?? [];
@@ -455,6 +516,18 @@ export class Run {
         this.salts = true;
         notes.push('Smelling Salts');
       } else {
+        this.coins += 10;
+        notes.push('+10 coins');
+      }
+    }
+    if (choice.treat) {
+      const hurt = this.roster.filter((c) => !this.fallen.has(c.id) && this.injuries[c.id]);
+      for (const c of hurt) {
+        const id = this.injuries[c.id][0];
+        this.heal(c.id, id);
+        notes.push(`${c.name} got over: ${INJURIES[id].name}`);
+      }
+      if (!hurt.length) {
         this.coins += 10;
         notes.push('+10 coins');
       }
@@ -573,6 +646,7 @@ export class Run {
       this.lastWinners = [];
       return;
     }
+    this.rest(members.map(({ ch }) => ch.id));
     this.lastWinners = members.filter(({ unit }) => unit.hp > 0 || unit.downed).map(({ ch }) => ch.id);
     const extraPts = this.relics.reduce((sum, id) => sum + (RELICS[id]?.extraClassPoints ?? 0), 0);
     for (const id of this.lastWinners) {
@@ -629,6 +703,10 @@ export class Run {
       revives: { ...this.revives },
       injuries: structuredClone(this.injuries),
       fragile: [...this.fragile],
+      splint: this.splint,
+      splintForSale: this.splintForSale,
+      medicReady: this.medicReady,
+      rested: { ...this.rested },
     };
   }
 
@@ -659,6 +737,10 @@ export class Run {
     this.revives = { ...(snap.revives ?? {}) };
     this.injuries = structuredClone(snap.injuries ?? {});
     this.fragile = new Set(snap.fragile ?? []);
+    this.splint = snap.splint ?? false;
+    this.splintForSale = snap.splintForSale ?? this.current()?.kind === 'shop';
+    this.medicReady = snap.medicReady ?? false;
+    this.rested = { ...(snap.rested ?? {}) };
     this.combat = null;
     this.lost = false;
     this.extracted = false;
