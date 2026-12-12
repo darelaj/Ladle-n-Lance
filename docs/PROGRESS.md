@@ -45,7 +45,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 
 ## Keputusan desain
 
-- [x] 12 Desember 2026 — [Keputusan fitur 1–36](superpowers/specs/2026-12-12-keputusan-fitur.md) tercatat. Hubungan antarsyarat extraction dan besaran retensi masih terbuka. Belum ada perubahan gameplay.
+- [x] 12 Desember 2026 — [Keputusan fitur 1–37](superpowers/specs/2026-12-12-keputusan-fitur.md) tercatat. Waktu penggunaan consumable extraction dan besaran retensi saat kalah masih terbuka. Belum ada perubahan gameplay.
 
 ## Asumsi dan pertanyaan terbuka
 
