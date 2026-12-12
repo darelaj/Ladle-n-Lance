@@ -12,6 +12,8 @@ export type Unit = {
   maxHp: number;
   moved: boolean;
   acted: boolean;
+  /** Party only: at 0 HP, party turns left to be helped up. */
+  downed?: number;
   wet?: boolean;
   /** Knocked down (slid off a slick tile): skips its next turn; some skills hit it harder. */
   prone?: boolean;

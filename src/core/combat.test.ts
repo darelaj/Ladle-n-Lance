@@ -85,7 +85,7 @@ describe('enemy intents', () => {
 });
 
 describe('defeated units', () => {
-  test('removed from order, tile freed, turn continues, party of one still plays', () => {
+  test('removed from order, tile held while downed, turn continues, party of one still plays', () => {
     const c = createCombat(grid(['.....']), [
       u('a', 'party', 0, 0), u('b', 'party', 3, 0, 1), u('e', 'enemy', 4, 0),
     ]);
@@ -93,7 +93,7 @@ describe('defeated units', () => {
     expect(c.order().map((x) => x.id)).toEqual(['a', 'e']);
     expect(c.move('b', { x: 2, y: 0 }).ok).toBe(false);
     expect(c.act('b', 'attack', { x: 4, y: 0 }).ok).toBe(false);
-    expect(c.move('a', { x: 3, y: 0 }).ok).toBe(true); // tile of b is free
+    expect(c.move('a', { x: 3, y: 0 }).ok).toBe(false); // b is downed there
     expect(c.outcome()).toBe('ongoing');
     expect(c.survivors('party')).toEqual(['a']);
   });

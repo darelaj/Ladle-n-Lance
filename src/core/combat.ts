@@ -101,7 +101,7 @@ export class Combat {
 
   /** In bounds, not void, and no living unit or prop on it. */
   isFree(p: Pos): boolean {
-    return this.grid.passable(p) && !this.at(p) && !this.props.some((o) => same(o.pos, p));
+    return this.grid.passable(p) && !this.at(p) && !this.downedAt(p) && !this.props.some((o) => same(o.pos, p));
   }
 
   outcome(): 'ongoing' | 'won' | 'lost' {
@@ -160,7 +160,8 @@ export class Combat {
     const err = this.checkAct(u, action, target);
     if (err) return fail(err);
     const enemyAliveBefore = this.units.filter((x) => x.side === 'enemy' && x.hp > 0).length;
-    runEffect(this, u, this.effectFor(u, action)!, target);
+    if (action === 'help') this.revive(this.downedAt(target)!);
+    else runEffect(this, u, this.effectFor(u, action)!, target);
     const kills = enemyAliveBefore - this.units.filter((x) => x.side === 'enemy' && x.hp > 0).length;
     if (kills > 0 && this.mods.koHeal && u.hp > 0 && u.hp < u.maxHp) {
       const gain = Math.min(u.maxHp - u.hp, this.mods.koHeal * kills);
@@ -253,6 +254,8 @@ export class Combat {
       if (this.grid.tiles[u.pos.y][u.pos.x].kind === 'dirty') this.emit(u.id, 'turn_on_dirty');
       if (party.some((o) => o !== u && dist(u.pos, o.pos) === 1)) this.emit(u.id, 'end_turn_beside_ally');
     }
+    // Before anything can down someone new, so they still get two full turns.
+    for (const u of this.units) if (u.downed && --u.downed === 0) delete u.downed;
     const dazedEnemies = new Set(this.order().filter((u) => u.side === 'enemy' && u.status?.dazed).map((u) => u.id));
     this.tickStatuses();
     for (const intent of this.plan) {
@@ -279,9 +282,24 @@ export class Combat {
     return this.order().find((u) => same(u.pos, p));
   }
 
+  downedAt(p: Pos): Unit | undefined {
+    return this.units.find((u) => u.downed && same(u.pos, p));
+  }
+
+  /** Back on their feet, but too shaken to do anything until the next turn. */
+  private revive(u: Unit) {
+    delete u.downed;
+    delete u.status;
+    u.prone = false;
+    u.hp = Math.ceil(u.maxHp * balance.downed.helpHp);
+    u.moved = u.acted = true;
+    this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'Back up' });
+  }
+
   damage(u: Unit, dmg: number) {
     const amount = Math.min(u.hp, dmg);
     u.hp -= amount;
+    if (amount > 0 && u.hp <= 0 && u.side === 'party') u.downed = balance.downed.turns;
     if (amount > 0) this.show({ type: 'hit', id: u.id, pos: { ...u.pos }, amount });
   }
 
@@ -305,12 +323,16 @@ export class Combat {
 
   /** Returns why the action is not allowed, or null when it is. */
   private checkAct(u: Unit, action: string, target: Pos): string | null {
+    if (action === 'help') {
+      if (!this.downedAt(target)) return 'no downed ally there';
+      return dist(u.pos, target) === 1 ? null : 'too far';
+    }
     const e = this.effectFor(u, action);
     return e ? checkEffect(this, u, e, target) : `unknown action ${action}`;
   }
 
   private blockers(except: Unit): Pos[] {
-    return [...this.order().filter((o) => o !== except).map((o) => o.pos), ...this.props.map((p) => p.pos)];
+    return [...this.units.filter((o) => o !== except && (o.hp > 0 || o.downed)).map((o) => o.pos), ...this.props.map((p) => p.pos)];
   }
 
   private tickTides() {

@@ -457,7 +457,7 @@ export class Run {
     if (!c) throw new Error('no fight to finish');
     if (c.outcome() !== outcome) throw new Error(`fight is ${c.outcome()}, not ${outcome}`);
     const members = c.units.filter((u) => u.side === 'party').map((u) => ({ unit: u, ch: this.roster.find((x) => x.id === u.id)! }));
-    for (const { unit } of members) if (unit.hp <= 0) this.fallen.add(unit.id);
+    for (const { unit } of members) if (unit.hp <= 0 && !(outcome === 'won' && unit.downed)) this.fallen.add(unit.id);
     for (const e of c.events) {
       const ch = this.roster.find((x) => x.id === e.unitId);
       if (!ch) continue;
@@ -470,7 +470,7 @@ export class Run {
       this.lastWinners = [];
       return;
     }
-    this.lastWinners = members.filter(({ unit }) => unit.hp > 0).map(({ ch }) => ch.id);
+    this.lastWinners = members.filter(({ unit }) => unit.hp > 0 || unit.downed).map(({ ch }) => ch.id);
     const extraPts = this.relics.reduce((sum, id) => sum + (RELICS[id]?.extraClassPoints ?? 0), 0);
     for (const id of this.lastWinners) {
       const winner = this.roster.find((x) => x.id === id)!;

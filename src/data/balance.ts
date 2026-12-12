@@ -2,6 +2,8 @@
 export const balance = {
   /** How far from a party spawn a unit may be placed before the fight. */
   deployRange: 2,
+  /** A downed party member: party turns left to be helped, and the HP share they get up with. */
+  downed: { turns: 2, helpHp: 0.3 },
   moveRange: 4,
   enemyMoveRange: 3,
   attackDamage: 3,

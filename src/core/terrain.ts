@@ -45,7 +45,9 @@ function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number)
   if (u.pos.x !== from.x || u.pos.y !== from.y) c.show({ type: 'slide', id, from, to: { ...u.pos } });
   if (lost) {
     c.show({ type: 'note', id, pos: { ...u.pos }, text: 'Void!' });
-    return c.damage(u, u.hp);
+    c.damage(u, u.hp);
+    delete u.downed; // nobody can be helped out of the void
+    return;
   }
   if (fall) c.damage(u, fall);
   if (slam && u.hp > 0) {

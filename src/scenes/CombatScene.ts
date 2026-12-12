@@ -16,7 +16,7 @@ import { hasSprite, loadSprites, playWalk, portraitUrl, standingSprite, walkingS
 import { picture } from './sheet';
 import { blockCounts, blockImage, loadTiles, propImage } from './tiles';
 
-const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well']];
+const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well'], ['help', 'Help']];
 /** Above every tile: highlight outlines, arrows and labels stay readable behind tall blocks. */
 const TOP = 1000;
 const MAX_ZOOM = 4; // the size the tiles are painted at
@@ -35,7 +35,7 @@ const STATUS: Record<StatusId, { tag: string; color: string; name: string }> = {
 const statuses = (u: Unit) => Object.keys(u.status ?? {}) as StatusId[];
 const FONT = '"Pixelify Sans", "Trebuchet MS", sans-serif';
 /** Where units stood and how they were before what is being played back. */
-type Stage = Map<string, Pick<Unit, 'pos' | 'hp' | 'status' | 'prone'>>;
+type Stage = Map<string, Pick<Unit, 'pos' | 'hp' | 'status' | 'prone' | 'downed'>>;
 
 type Part = 'turn' | 'party' | 'zoom' | 'info' | 'log' | 'unlock' | 'unit' | 'actions' | 'menu' | 'toast' | 'result';
 type LogEntry = { turn: number; text: string; tone?: 'hit' | 'heal' | 'warn' | 'unlock' };
@@ -359,7 +359,7 @@ export class CombatScene extends Phaser.Scene {
   /** Tiles with something standing on them. */
   private occupied(): Standing[] {
     return [
-      ...this.combat.order().map((u) => ({ ...u.pos, tall: hasSprite(this, artOf(u)) && artOf(u) !== 'rat' })),
+      ...this.combat.units.filter((u) => u.hp > 0 || u.downed).map((u) => ({ ...u.pos, tall: hasSprite(this, artOf(u)) && artOf(u) !== 'rat' })),
       ...this.combat.props.map((p) => p.pos),
     ];
   }
@@ -408,7 +408,7 @@ export class CombatScene extends Phaser.Scene {
   }
 
   private snapshot(): Stage {
-    return new Map(this.combat.units.map((u) => [u.id, { pos: { ...u.pos }, hp: u.hp, status: { ...u.status }, prone: u.prone }]));
+    return new Map(this.combat.units.map((u) => [u.id, { pos: { ...u.pos }, hp: u.hp, status: { ...u.status }, prone: u.prone, downed: u.downed }]));
   }
 
   /** Show what the rules just did, one thing after another, starting from how the board looked. */
@@ -838,11 +838,11 @@ export class CombatScene extends Phaser.Scene {
 
     const occupied = this.occupied();
     // while playing back, draw everyone as they were up to this point
-    const units = this.stage ? c.units.map((u) => ({ ...u, ...this.stage!.get(u.id)! })).filter((u) => u.hp > 0) : c.order();
+    const units = (this.stage ? c.units.map((u) => ({ ...u, ...this.stage!.get(u.id)! })) : c.units).filter((u) => u.hp > 0 || u.downed);
     units.forEach((u) => {
       const at = this.center(u.pos);
       // spent units fade, and so does the spot a dragged unit is leaving
-      const done = (u.side === 'party' && u.moved && u.acted) || (this.carry !== null && u.id === this.selected);
+      const done = !!u.downed || (u.side === 'party' && u.moved && u.acted) || (this.carry !== null && u.id === this.selected);
       const color = u.side === 'party' ? COLOR.party : COLOR.enemy;
       if (u.id === this.walking) return;
       const covered = isCovered(c.grid, u.pos, this.origin, occupied);
@@ -871,7 +871,7 @@ export class CombatScene extends Phaser.Scene {
       bar.fillStyle(0x101216, 0.9).fillRect(at.x - width / 2 - 1, head - 2, width + 2, 5);
       bar.fillStyle(u.side === 'party' ? 0x6ee08a : 0xff6b5c, 1).fillRect(at.x - width / 2, head - 1, hpBarWidth(u.hp, u.maxHp, width), 3);
       label(at.x, head - 8, focus ? `${this.unitName(u)} ${u.hp}` : `${u.hp}`, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
-      const marks = [...statuses(u).map((id) => STATUS[id]), ...(u.prone ? [{ tag: 'DOWN', color: '#ffe08a' }] : [])];
+      const marks = u.downed ? [{ tag: `DOWNED ${u.downed}`, color: '#ff9a8a' }] : [...statuses(u).map((id) => STATUS[id]), ...(u.prone ? [{ tag: 'DOWN', color: '#ffe08a' }] : [])];
       marks.forEach((m, i) => label(at.x, head - 20 - i * 11, m.tag, m.color));
     });
   }
