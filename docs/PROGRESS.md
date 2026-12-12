@@ -43,6 +43,10 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 20 | Tile terrain resolusi penuh | [x] | Atlas 256x336 per frame (tanpa pengecilan), filter LINEAR, tepi tile garis gelap tipis. Papan dibuka dekat (`openZoom` di iso.ts, 3x pada lebar 1920) ke arah kru; `MAX_ZOOM` 4 = ukuran asli lukisan. Jangan panggil `setFilter` per gambar: tiap panggilan mengunggah ulang atlas (dulu membuat combat freeze). |
 | 21 | Status, sifat, musuh pelempar, animasi | [x] | Racun/terbakar/linglung (`balance.status`, dikurangi Resist; air memadamkan api, sumur membersihkan). Sifat di `data/traits.ts`. Musuh `thrower` (pinjam gambar thug) melempar lurus; wajan memantulkan. `Combat.takeFx()` diputar di CombatScene. Bot greedy 50%. |
 
+## Keputusan desain
+
+- [x] 12 Desember 2026 — [Keputusan fitur 1–35](superpowers/specs/2026-12-12-keputusan-fitur.md) tercatat. Lokasi extraction dan besaran retensi per jenis resource masih terbuka. Belum ada perubahan gameplay.
+
 ## Asumsi dan pertanyaan terbuka
 
 - Task 2: tes dan implementasi ditulis bersamaan, langkah "FAIL dulu" dilewati.

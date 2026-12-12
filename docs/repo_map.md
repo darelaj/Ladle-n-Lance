@@ -13,5 +13,6 @@ Perbarui saat ada berkas atau folder baru.
 | `docs/PROGRESS.md` | Status task dan catatan serah terima. |
 | `docs/ART.md` | Gaya seni dan prompt Gemini untuk sprite. |
 | `docs/superpowers/` | Rancangan (`specs/`) dan rencana task (`plans/`) untuk v2. |
+| `docs/superpowers/specs/2026-12-12-keputusan-fitur.md` | Keputusan desain 1–35 dan detail yang masih terbuka. |
 | `art/` | Skrip pengolah seni (`terrain.py`: lembar Gemini → atlas balok; `icons.py`: ikon gear). |
 | `assets/` | Semua aset game dan lembar sumbernya; asal-usul di `assets/README.md`. |
