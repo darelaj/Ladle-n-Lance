@@ -44,6 +44,18 @@ export function recordWinners(meta: Meta, run: Run): { charId: string; classId: 
   });
 }
 
+/** Brings someone back unhurt for banked renown. What this run has earned is not banked yet, so it cannot pay. */
+export function reviveFull(meta: Meta, run: Run, charId: string): Result {
+  const r = run.canRevive(charId);
+  if (!r.ok) return r;
+  const cost = balance.revive.full[run.revives[charId] ?? 0];
+  if (meta.renown < cost) return fail('not enough Renown');
+  meta.renown -= cost;
+  run.comeBack(charId);
+  delete run.injuries[charId]; // being Fragile stays until the run ends
+  return OK;
+}
+
 /** What a finished run hands over: everything, or after a defeat only part of the renown. */
 export function runHaul(run: Run): Pick<Meta, 'renown' | 'materials'> {
   if (run.status() === 'lost') return { renown: Math.floor(run.renown * balance.renown.keptOnLoss), materials: {} };

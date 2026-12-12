@@ -6,7 +6,10 @@ export type EventChoice = {
   relic?: boolean;
   classPoints?: number;
   upgradeGear?: boolean;
-  revive?: boolean;
+  /** Smelling Salts, or coins when already carrying some. */
+  salts?: boolean;
+  /** A random standing member of the party gets hurt. */
+  injury?: boolean;
   gear?: boolean;
 };
 
@@ -60,7 +63,7 @@ export const EVENTS: EventDef[] = [
     title: 'Night Kitchen',
     text: 'Warm broth simmers behind a shuttered tavern door.',
     choices: [
-      { label: 'Patch up fallen crew', desc: 'Revive all fallen crew members (or +10 coins if all standing)', revive: true },
+      { label: 'Raid the medicine shelf', desc: 'Take Smelling Salts (or +10 coins if you carry some)', salts: true },
       { label: 'Take provisions', desc: 'Sell surplus rations for 15 coins', coins: 15 },
     ],
   },
@@ -69,7 +72,7 @@ export const EVENTS: EventDef[] = [
     title: "Smuggler's Cache",
     text: 'You spot a bolted iron chest tucked inside a storm drain.',
     choices: [
-      { label: 'Pry open relic lock', desc: 'Gain a Relic and +10 coins', relic: true, coins: 10 },
+      { label: 'Pry open relic lock', desc: 'Gain a Relic and +10 coins, but someone gets injured', relic: true, coins: 10, injury: true },
       { label: 'Take gear stash', desc: 'Find 1 piece of gear and +1 Class Point', gear: true, classPoints: 1 },
     ],
   },

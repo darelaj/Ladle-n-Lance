@@ -1,6 +1,8 @@
 import { CLASSES, SKILLS } from '../data/classes';
 import { EVENTS } from '../data/events';
+import { balance } from '../data/balance';
 import { GEAR } from '../data/gear';
+import { INJURIES } from '../data/injuries';
 import { MATERIALS } from '../data/materials';
 import { RELICS } from '../data/relics';
 import { UNIVERSAL } from '../data/universal';
@@ -134,6 +136,10 @@ function validRunSnapshot(x: unknown, roster: Character[]): x is RunSnapshot {
   if (x.renown !== undefined && !isCount(x.renown)) return false;
   if (x.materials !== undefined && !numbers(x.materials, isMaterial)) return false;
   if (x.smokeBomb !== undefined && typeof x.smokeBomb !== 'boolean') return false;
+  for (const flag of [x.salts, x.saltsForSale]) if (flag !== undefined && typeof flag !== 'boolean') return false;
+  if (x.revives !== undefined && (!numbers(x.revives, inRoster) || Object.values(x.revives as Record<string, number>).some((n) => n > balance.revive.full.length))) return false;
+  if (x.injuries !== undefined && (!isObj(x.injuries) || !Object.entries(x.injuries).every(([id, list]) => inRoster(id) && strings(list, (i) => Object.hasOwn(INJURIES, i))))) return false;
+  if (x.fragile !== undefined && !strings(x.fragile, inRoster)) return false;
   // Verify node index and ways fit the generated area route for this seed
   const probe = restoreRun(roster, { ...(x as RunSnapshot), index: 0, path: [0], ways: [] });
   const len = probe.nodes.length;

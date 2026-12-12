@@ -77,7 +77,8 @@ export function playRun(seed: number, policy: Policy = 'random') {
       for (const id of [...run.stock]) if (r() < 0.5) run.buyGear(id);
       for (const id of run.upgradeableGear()) if (r() < 0.5) run.upgradeGear(id);
       for (const ch of run.roster) {
-        run.revive(ch.id);
+        if (run.fallen.has(ch.id)) run.buySalts();
+        run.reviveWithSalts(ch.id);
         if (r() < 0.5) run.buyLesson(ch.id);
       }
       run.leaveShop();

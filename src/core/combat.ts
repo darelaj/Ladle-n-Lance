@@ -112,7 +112,7 @@ export class Combat {
 
   /** The party can still be rearranged: nobody has done anything yet. */
   canDeploy(): boolean {
-    return this.turn === 1 && this.units.every((u) => !u.moved && !u.acted);
+    return this.turn === 1 && this.units.every((u) => !u.moved && (!u.acted || !!u.status?.dazed));
   }
 
   /** Where the party may start: open ground close to the map's party spawns (allies' tiles included). */
@@ -150,6 +150,7 @@ export class Combat {
     }
     u.pos = { ...to };
     u.moved = true;
+    if (u.injuries?.includes('leg')) u.acted = true;
     return OK;
   }
 
@@ -170,6 +171,7 @@ export class Combat {
     }
     if (SKILLS[action]) this.emit(u.id, 'skill_used', action);
     u.acted = true;
+    if (u.injuries?.includes('leg')) u.moved = true;
     return OK;
   }
 
@@ -299,7 +301,7 @@ export class Combat {
   damage(u: Unit, dmg: number) {
     const amount = Math.min(u.hp, dmg);
     u.hp -= amount;
-    if (amount > 0 && u.hp <= 0 && u.side === 'party') u.downed = balance.downed.turns;
+    if (amount > 0 && u.hp <= 0 && u.side === 'party' && !u.fragile) u.downed = balance.downed.turns;
     if (amount > 0) this.show({ type: 'hit', id: u.id, pos: { ...u.pos }, amount });
   }
 
@@ -327,6 +329,7 @@ export class Combat {
       if (!this.downedAt(target)) return 'no downed ally there';
       return dist(u.pos, target) === 1 ? null : 'too far';
     }
+    if (u.injuries?.includes('arm') && ['push', 'pull', 'throw'].includes(action)) return 'broken arm';
     const e = this.effectFor(u, action);
     return e ? checkEffect(this, u, e, target) : `unknown action ${action}`;
   }
@@ -383,6 +386,7 @@ export class Combat {
   private strike(e: Unit, victim: Unit) {
     const dmg = balance.attackDamage + (e.damage ?? 0) + (victim.frail ?? 0) + heightMod(this, e.pos, victim.pos);
     this.damage(victim, Math.max(1, dmg));
+    if (e.maims && victim.side === 'party' && victim.hp <= 0) this.emit(victim.id, 'maimed');
     if (e.inflicts && victim.side === 'party') this.afflict(victim, e.inflicts);
     if (e.inflicts === 'burn') igniteAt(this, victim.pos);
   }

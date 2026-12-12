@@ -10,6 +10,7 @@ import { blockFrame, depthOf, facingOf, hpBarWidth, isCovered, isoBounds, openZo
 import type { Facing, Point, Standing } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawShadow, drawUnit } from './isoDraw';
 import { arrow, className, COLOR } from './ui';
+import { woundBadges } from './infirmary';
 import { finishCombat, session } from './session';
 import { playMusic, playSfx } from './audio';
 import { hasSprite, loadSprites, playWalk, portraitUrl, standingSprite, walkingSprite } from './sprites';
@@ -921,6 +922,7 @@ export class CombatScene extends Phaser.Scene {
       u.wet || u.prone || statuses(u).length
         ? el('p', { class: 'note' }, [u.wet && 'Wet', u.prone && 'Knocked down', ...statuses(u).map((id) => `${STATUS[id].name} (${u.status![id]})`)].filter(Boolean).join(', '))
         : null,
+      u.maims ? el('p', { class: 'muted' }, 'Whoever it fells is left injured.') : null,
       u.range ? el('p', { class: 'muted' }, `Throws up to ${u.range} tiles in a straight line.`) : null,
       u.inflicts ? el('p', { class: 'muted' }, `Its hit leaves you ${STATUS[u.inflicts].name.toLowerCase()}.`) : null,
       intent ? el('p', {}, target ? `Will attack ${this.unitName(target)}` : 'Will move in') : null,
@@ -1028,6 +1030,7 @@ export class CombatScene extends Phaser.Scene {
       const items: HTMLElement[] = statuses(u).map((id) => el('span', { class: `badge ${id}` }, `${STATUS[id].name} (${u.status![id]})`));
       if (u.wet) items.push(el('span', { class: 'badge wet' }, 'Wet'));
       if (u.prone) items.push(el('span', { class: 'badge prone' }, 'Prone'));
+      items.push(...woundBadges(u.injuries ?? [], !!u.fragile));
       return items.length ? el('div', { class: 'badges' }, ...items) : null;
     };
 

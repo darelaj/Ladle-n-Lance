@@ -331,19 +331,16 @@ describe('coins, shop and treasure', () => {
     run.coins = 999;
     expect(run.buyGear(id).ok).toBe(false);
   });
-  test('the shop teaches a class point and revives the fallen', () => {
+  test('the shop teaches a class point, but not to the fallen', () => {
     const run = startRun(starterRoster());
     walkTo(run, 'shop');
     const [a, b] = run.roster;
-    run.coins = balance.shop.lesson + balance.shop.revive;
+    run.coins = balance.shop.lesson;
     const points = a.classPoints;
-    expect(run.revive(b.id).ok).toBe(false); // standing
     run.fallen.add(b.id);
     expect(run.buyLesson(b.id).ok).toBe(false); // fallen
     expect(run.buyLesson(a.id).ok).toBe(true);
     expect(a.classPoints).toBe(points + 1);
-    expect(run.revive(b.id).ok).toBe(true);
-    expect(run.fallen.has(b.id)).toBe(false);
     expect(run.coins).toBe(0);
     expect(run.leaveShop().ok).toBe(true);
     expect(run.buyLesson(a.id).ok).toBe(false); // gone

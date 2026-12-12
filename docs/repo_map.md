@@ -5,8 +5,8 @@ Perbarui saat ada berkas atau folder baru.
 | Path | Tugas |
 | --- | --- |
 | `src/core/` | Aturan game, TypeScript murni, tanpa Phaser. Dites dengan Vitest. `mapgen.ts` membuat peta combat acak dari seed (`rng.ts`); `routegen.ts` membuat rute bercabang acak tiap area per run. `sim.test.ts` memainkan run penuh secara otomatis untuk uji invarian dan penyeimbangan. |
-| `src/data/` | Isi game sebagai data: class, gear, musuh, relic (`relics.ts`), material langka (`materials.ts`), event peta (`events.ts`), sifat (`traits.ts`), suasana peta (`themes.ts`), `balance.ts`. |
-| `src/scenes/` | Tampilan dan input Phaser 4. `iso.ts` hitungan isometrik (tanpa Phaser, dites), `isoDraw.ts` gambar sementara, `sprites.ts` memuat seni karakter dari `assets/sprites/<id>/`, `sheet.ts` lembar karakter dan tas gear di camp, `tree.ts` + `treeLayout.ts` pohon skill, `audio.ts` SFX dan musik Web Audio, `dom.ts` + `style.css` lapisan HTML (menu dan HUD) di atas kanvas. |
+| `src/data/` | Isi game sebagai data: class, gear, musuh, relic (`relics.ts`), material langka (`materials.ts`), cedera (`injuries.ts`), event peta (`events.ts`), sifat (`traits.ts`), suasana peta (`themes.ts`), `balance.ts`. |
+| `src/scenes/` | Tampilan dan input Phaser 4. `iso.ts` hitungan isometrik (tanpa Phaser, dites), `isoDraw.ts` gambar sementara, `sprites.ts` memuat seni karakter dari `assets/sprites/<id>/`, `infirmary.ts` panel revival dan lencana cedera, `sheet.ts` lembar karakter dan tas gear di camp, `tree.ts` + `treeLayout.ts` pohon skill, `audio.ts` SFX dan musik Web Audio, `dom.ts` + `style.css` lapisan HTML (menu dan HUD) di atas kanvas. |
 | `.github/workflows/` | CI (tes + build tiap push/PR) dan deploy GitHub Pages otomatis tiap push ke main. |
 | `docs/plan.md` | Rencana pengerjaan versi 1 (Task 1-10). |
 | `docs/spec.md` | Ringkasan rancangan game. |

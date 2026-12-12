@@ -169,7 +169,7 @@ export function describeNode(n: RunNode): string {
     return gear ? `Camp: set your party and skills. New gear: ${gear}.` : 'Camp: set your party and skills.';
   }
   if (n.kind === 'recruit') return 'Recruit: someone may join the crew.';
-  if (n.kind === 'shop') return 'Shop: spend coins on gear, lessons, upgrades and patching up.';
+  if (n.kind === 'shop') return 'Shop: spend coins on gear, lessons, upgrades and supplies.';
   if (n.kind === 'treasure') return `Treasure: ${balance.treasureCoins} coins and a piece of gear.`;
   if (n.kind === 'event') return 'Event: a chance encounter with a choice to make.';
   const enc = ENCOUNTERS[n.encounter!];

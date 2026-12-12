@@ -5,6 +5,7 @@ import { ENEMIES } from '../data/enemies';
 import { EVENTS } from '../data/events';
 import type { EventDef } from '../data/events';
 import { generateRecruit } from '../data/recruits';
+import { INJURIES } from '../data/injuries';
 import { RELICS } from '../data/relics';
 import { THEMES } from '../data/themes';
 import type { ThemeId } from '../data/themes';
@@ -57,6 +58,11 @@ export type RunSnapshot = {
   renown?: number;
   materials?: Record<string, number>;
   smokeBomb?: boolean;
+  salts?: boolean;
+  saltsForSale?: boolean;
+  revives?: Record<string, number>;
+  injuries?: Record<string, string[]>;
+  fragile?: string[];
 };
 
 export const RUN_SNAPSHOT_VERSION = 1;
@@ -75,6 +81,14 @@ export class Run {
   /** Earned so far; only `endRun` moves these into the lasting save. */
   renown = 0;
   materials: Record<string, number> = {};
+  /** Carrying Smelling Salts: brings one of the fallen back, at a price. */
+  salts = false;
+  saltsForSale = false;
+  /** Times each character was brought back this run. */
+  revives: Record<string, number> = {};
+  injuries: Record<string, string[]> = {};
+  /** Brought back with salts: no second chance in a fight, for the rest of the run. */
+  fragile = new Set<string>();
   /** Carrying one lets the party slip away right after a won fight. */
   smokeBomb = false;
   /** What the shop being visited still has for sale. */
@@ -145,6 +159,7 @@ export class Run {
       if (!this.loot.includes(id)) this.loot.push(id);
     }
     this.stock = this.current().kind === 'shop' ? this.findable().slice(0, balance.shop.stock) : [];
+    this.saltsForSale = this.current().kind === 'shop';
     if (this.current().kind === 'event') {
       const rng = makeRng(this.seed * 41 + this.area * 101 + index);
       this.eventId = EVENTS[Math.floor(rng() * EVENTS.length)].id;
@@ -301,11 +316,51 @@ export class Run {
     return r;
   }
 
-  revive(charId: string): Result {
-    if (!this.at('shop') || !this.fallen.has(charId)) return fail('nobody to patch up');
-    const r = this.pay(balance.shop.revive);
-    if (r.ok) this.fallen.delete(charId);
+  buySalts(): Result {
+    if (!this.at('shop') || !this.saltsForSale || this.salts) return fail('not for sale');
+    const r = this.pay(balance.shop.salts);
+    if (r.ok) {
+      this.salts = true;
+      this.saltsForSale = false;
+    }
     return r;
+  }
+
+  /** The fallen are brought back between fights, at a camp or a shop, and only so often. */
+  canRevive(charId: string): Result {
+    if (!this.at('camp') && !this.at('shop')) return fail('only at a camp or a shop');
+    if (!this.fallen.has(charId)) return fail('not fallen');
+    if ((this.revives[charId] ?? 0) >= balance.revive.full.length) return fail('gone for the rest of this run');
+    return OK;
+  }
+
+  /** Bring someone back; whoever pays for it has checked `canRevive` (see also reviveFull in meta.ts). */
+  comeBack(charId: string): void {
+    this.fallen.delete(charId);
+    this.revives[charId] = (this.revives[charId] ?? 0) + 1;
+  }
+
+  reviveWithSalts(charId: string): Result {
+    if (!this.salts) return fail('no Smelling Salts');
+    const r = this.canRevive(charId);
+    if (!r.ok) return r;
+    this.salts = false;
+    this.comeBack(charId);
+    this.injure(charId);
+    this.fragile.add(charId);
+    return OK;
+  }
+
+  /** A random injury the character does not have yet. Returns its id, or null when there is none left. */
+  private injure(charId: string): string | null {
+    const had = this.injuries[charId] ?? [];
+    const pool = Object.keys(INJURIES).filter((id) => !had.includes(id));
+    if (!pool.length) return null;
+    const who = this.roster.findIndex((c) => c.id === charId);
+    const rng = makeRng(this.seed * 113 + this.area * 401 + this.index * 17 + who * 7 + had.length);
+    const id = pool[Math.floor(rng() * pool.length)];
+    this.injuries[charId] = [...had, id];
+    return id;
   }
 
   leaveShop(): Result {
@@ -395,14 +450,20 @@ export class Run {
         notes.push('+15 coins');
       }
     }
-    if (choice.revive) {
-      if (this.fallen.size > 0) {
-        this.fallen.clear();
-        notes.push('Revived fallen crew');
+    if (choice.salts) {
+      if (!this.salts) {
+        this.salts = true;
+        notes.push('Smelling Salts');
       } else {
         this.coins += 10;
         notes.push('+10 coins');
       }
+    }
+    if (choice.injury) {
+      const standing = this.activeIds.filter((id) => !this.fallen.has(id));
+      const who = standing[Math.floor(makeRng(this.seed * 131 + this.area * 37 + this.index)() * standing.length)];
+      const hurt = who && this.injure(who);
+      if (hurt) notes.push(`${this.roster.find((c) => c.id === who)!.name}: ${INJURIES[hurt].name}`);
     }
     if (choice.gear) {
       const gid = this.findable()[0];
@@ -462,10 +523,14 @@ export class Run {
     if (party.length > grid.spawns.party.length) return fail('map has too few party spawns');
     const opts = this.statOpts();
     const units: Unit[] = [
-      ...party.map((ch, i) => toUnit(ch, { ...grid.spawns.party[i] }, 'party', opts)),
+      ...party.map((ch, i): Unit => {
+        const injuries = this.injuries[ch.id] ?? [];
+        const u = { ...toUnit(ch, { ...grid.spawns.party[i] }, 'party', opts), injuries, fragile: this.fragile.has(ch.id) };
+        return injuries.includes('head') ? { ...u, acted: true, status: { dazed: 1 } } : u;
+      }),
       ...enc.enemies.map((type, i): Unit => {
         const d = ENEMIES[type];
-        return { id: `${type}${i + 1}`, side: 'enemy', pos: { ...grid.spawns.enemy[i] }, hp: d.hp, maxHp: d.hp, moved: false, acted: false, move: d.move, damage: d.damage, range: d.range, inflicts: d.inflicts, resist: d.resist };
+        return { id: `${type}${i + 1}`, side: 'enemy', pos: { ...grid.spawns.enemy[i] }, hp: d.hp, maxHp: d.hp, moved: false, acted: false, move: d.move, damage: d.damage, range: d.range, inflicts: d.inflicts, resist: d.resist, maims: d.maims };
       }),
     ];
     const props = map.props.map((p, i) => ({ id: `prop${i}`, kind: p.kind, pos: { x: p.x, y: p.y } }));
@@ -499,6 +564,7 @@ export class Run {
       const ch = this.roster.find((x) => x.id === e.unitId);
       if (!ch) continue;
       if (e.event === 'skill_used' && e.skillId) recordSkillUse(ch, e.skillId);
+      else if (e.event === 'maimed') this.injure(ch.id);
       else this.discovered.push(...recordEvent(ch, e.event).map((classId) => ({ charId: ch.id, classId })));
     }
     this.combat = null;
@@ -558,6 +624,11 @@ export class Run {
       renown: this.renown,
       materials: { ...this.materials },
       smokeBomb: this.smokeBomb,
+      salts: this.salts,
+      saltsForSale: this.saltsForSale,
+      revives: { ...this.revives },
+      injuries: structuredClone(this.injuries),
+      fragile: [...this.fragile],
     };
   }
 
@@ -583,6 +654,11 @@ export class Run {
     this.renown = snap.renown ?? 0;
     this.materials = { ...(snap.materials ?? {}) };
     this.smokeBomb = snap.smokeBomb ?? false;
+    this.salts = snap.salts ?? false;
+    this.saltsForSale = snap.saltsForSale ?? this.current()?.kind === 'shop';
+    this.revives = { ...(snap.revives ?? {}) };
+    this.injuries = structuredClone(snap.injuries ?? {});
+    this.fragile = new Set(snap.fragile ?? []);
     this.combat = null;
     this.lost = false;
     this.extracted = false;

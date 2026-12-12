@@ -7,6 +7,7 @@ import { RELICS } from '../data/relics';
 import { button, el, meter, mount, panel } from './dom';
 import { playMusic, playSfx } from './audio';
 import { classTreeView } from './tree';
+import { infirmary, woundBadges } from './infirmary';
 import { characterSheet, picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { className } from './ui';
@@ -79,9 +80,11 @@ export class CampScene extends Phaser.Scene {
               picture(portraitUrl(c.sprite ?? c.id), 'face', ''), el('span', {}, c.name));
             return el('div', { class: run.fallen.has(c.id) ? 'member fallen' : 'member' },
               face,
-              button(run.fallen.has(c.id) ? 'Fallen' : inParty ? 'In party' : 'Benched', act(toggle), { class: inParty ? 'active' : '', title: inParty ? 'Remove from party' : 'Add to party' }));
+              button(run.fallen.has(c.id) ? 'Fallen' : inParty ? 'In party' : 'Benched', act(toggle), { class: inParty ? 'active' : '', title: inParty ? 'Remove from party' : 'Add to party' }),
+              ...woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id)));
           })),
         this.message ? el('p', { class: 'error' }, this.message) : null,
+        infirmary(() => this.refresh()),
         el('div', { class: 'camp-grid' },
           el('div', { class: 'stack' },
             ...characterSheet(ch, run.bag(), {
