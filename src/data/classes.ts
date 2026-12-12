@@ -46,7 +46,7 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'net_snare', name: 'Net Snare', branch: 'c', requires: ['fish_oil'], effect: { kind: 'attack', dmg: 3, range: 4, inflicts: 'dazed' } },
       { id: 'big_catch', name: 'Big Catch', ultimate: true, requiresAny: ['trawl', 'harpoon', 'net_snare'], effect: { kind: 'pull', dist: 5, range: 7 } },
       { id: 'sea_legs', name: 'Sea Legs', side: true, requires: ['hook'], effect: { kind: 'passive', hp: 3 } },
-      { id: 'old_salt', name: 'Old Salt', side: true, requires: ['sea_legs'], effect: { kind: 'passive', dmg: 1 } },
+      { id: 'old_salt', name: 'Old Salt', side: true, requires: ['sea_legs'], effect: { kind: 'passive', dmg: 2, when: 'beside_water' } },
     ],
     evolution: {
       name: 'Sea Captain',
@@ -98,7 +98,7 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'twin_knives', name: 'Twin Knives', branch: 'c', requires: ['knife_toss'], effect: { kind: 'attack', dmg: 4, range: 4 } },
       { id: 'finale', name: 'Grand Finale', ultimate: true, requiresAny: ['chain_hook', 'bone_breaker', 'twin_knives'], effect: { kind: 'attack', dmg: 7, proneMult: 2 } },
       { id: 'thick_skin', name: 'Thick Skin', side: true, requires: ['cleave'], effect: { kind: 'passive', hp: 3 } },
-      { id: 'iron_gut', name: 'Iron Gut', side: true, requires: ['thick_skin'], effect: { kind: 'passive', dmg: 1 } },
+      { id: 'iron_gut', name: 'Iron Gut', side: true, requires: ['thick_skin'], effect: { kind: 'passive', dmg: 2, when: 'wounded' } },
     ],
     evolution: {
       name: 'Executioner',
@@ -202,7 +202,7 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'sledge_crack', name: 'Sledge Crack', branch: 'c', requires: ['ringing_blow'], effect: { kind: 'attack', dmg: 4, inflicts: 'dazed', proneMult: 2 } },
       { id: 'meteor_anvil', name: 'Meteor Anvil', ultimate: true, requiresAny: ['siege_slam', 'molten_strike', 'sledge_crack'], effect: { kind: 'attack', dmg: 7, range: 2, inflicts: 'burn' } },
       { id: 'iron_apron', name: 'Iron Apron', side: true, requires: ['forge_bash'], effect: { kind: 'passive', hp: 4 } },
-      { id: 'tempered_grip', name: 'Tempered Grip', side: true, requires: ['iron_apron'], effect: { kind: 'passive', dmg: 1 } },
+      { id: 'tempered_grip', name: 'Tempered Grip', side: true, requires: ['iron_apron'], effect: { kind: 'passive', dmg: 2, when: 'beside_ally' } },
     ],
     evolution: {
       name: 'Forgemaster',

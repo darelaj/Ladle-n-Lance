@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 import { describeTrait } from '../data/traits';
-import { canEvolve, displayClassName, evolveClass, inheritSkill, learnSkill, unlockProgress } from '../core/classes';
+import { canEvolve, displayClassName, evolveClass, inheritSkill, learnSkill, loadout, unlockProgress } from '../core/classes';
 import { balance } from '../data/balance';
 import { CLASSES, SKILLS } from '../data/classes';
 import { RELICS } from '../data/relics';
 import { button, el, meter, mount, panel } from './dom';
 import { playMusic, playSfx } from './audio';
-import { classTreeView } from './tree';
+import { classTreeView, describe } from './tree';
 import { infirmary, woundBadges } from './infirmary';
 import { characterSheet, picture } from './sheet';
 import { portraitUrl } from './sprites';
@@ -47,6 +47,17 @@ export class CampScene extends Phaser.Scene {
     const viewUnlocked = ch.discovered.includes(this.view);
     const prog = unlockProgress(ch, this.view);
     const skillName = (id: string) => SKILLS[id]?.name ?? id;
+    const { core, flex, passives } = loadout(ch);
+    const isPassive = (id: string) => SKILLS[id].effect.kind === 'passive';
+    const optional = ch.learned.filter((id) => !core.includes(id));
+    const slotRow = (title: string, used: string[], slots: number, ids: string[]) => el('div', { class: 'row' },
+      el('span', { class: 'text-xs font-bold' }, `${title} ${used.length}/${slots}:`),
+      ...(ids.length
+        ? ids.map((id) => button(skillName(id), act(() => err(run.toggleSkill(ch.id, id))), {
+            class: used.includes(id) ? 'active' : '',
+            title: `${describe(SKILLS[id].effect)} ${used.includes(id) ? 'Click to take it out.' : 'Click to equip it.'}`,
+          }))
+        : [el('span', { class: 'muted text-xs' }, 'none learned yet')]));
     const inheritable = !ch.inherited
       ? ch.learned.filter((id) => !SKILLS[id]?.ultimate && (ch.skillUses[id] ?? 0) >= balance.inheritUses)
       : [];
@@ -117,7 +128,16 @@ export class CampScene extends Phaser.Scene {
                   meter(prog.done, Math.max(1, prog.need), 'party'))
               : this.view === ch.classId
                 ? el('div', { class: 'stack mt-1.5' },
-                    el('p', { class: 'muted text-sm' }, `Trait: ${describeTrait(ch.trait)}${ch.inherited ? ` · Inherited: ${skillName(ch.inherited)}` : ''}`),
+                    el('p', { class: 'muted text-sm' }, `Trait: ${describeTrait(ch.trait)}`),
+                    el('div', { class: 'rounded border border-brass-dark/80 bg-[#1a130f] px-3 py-2 stack gap-1.5' },
+                      el('span', { class: 'text-brass-bright font-bold text-sm' }, 'Loadout'),
+                      el('div', { class: 'row' },
+                        el('span', { class: 'text-xs font-bold' }, 'Always:'),
+                        ...core.map((id) => el('span', { class: 'badge', title: describe(SKILLS[id].effect) }, skillName(id))),
+                        el('span', { class: 'text-xs font-bold' }, 'Inherited:'),
+                        ch.inherited ? el('span', { class: 'badge', title: describe(SKILLS[ch.inherited].effect) }, skillName(ch.inherited)) : el('span', { class: 'muted text-xs' }, 'empty')),
+                      slotRow('Skills', flex, balance.slots.flex, optional.filter((id) => !isPassive(id))),
+                      slotRow('Passives', passives, balance.slots.passives, optional.filter(isPassive))),
                     inheritable.length
                       ? el('div', { class: 'row' },
                           el('span', { class: 'text-xs text-herb font-bold' }, 'Ready to inherit:'),

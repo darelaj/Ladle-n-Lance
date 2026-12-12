@@ -9,7 +9,7 @@ Nama dan angka yang masih terbuka: pakai nilai sederhana di `data/balance.ts`, c
 - [x] 25. Revival + Fragile + cedera (#14–21, #41–43): di Camp/Shop; item langka vs Meta Currency; maks 2x per karakter.
 - [x] 26. Pengobatan cedera (#19): item medis, spesialis, encounter, istirahat di cadangan.
 - [x] 27. Threat 0–20 (#9–12, #47, #48): Party Power + Journey & Choices, 5 tier, pengaruh ke komposisi musuh dan imbalan.
-- [ ] 28. Slot skill dan passive (#25, #26, #49): inti + 3 fleksibel + 1 warisan; 2 passive pilihan; ganti di camp.
+- [x] 28. Slot skill dan passive (#25, #26, #49): inti + 3 fleksibel + 1 warisan; 2 passive pilihan; ganti di camp.
 - [ ] 29. Universal tree per karakter (#30–33, #50, #52): hard cap stat, keystone, respec.
 - [ ] 30. Evolusi class (#5, #6, #22–24, #45): butuh katalog class dari pemilik (lihat "masih terbuka").
 - [ ] 31. Skill warisan (#27–29): tag + atribut minimum.

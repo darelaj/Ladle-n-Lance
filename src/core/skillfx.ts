@@ -3,7 +3,7 @@ import type { Combat } from './combat';
 import type { Pos } from './grid';
 import { throwProp } from './objects';
 import { floodTile, igniteAt, pull, push } from './terrain';
-import type { StatusId, Unit } from './types';
+import type { Condition, StatusId, Unit } from './types';
 
 /** What a skill (or base action) does. Skills are data: a kind plus numbers. */
 export type Effect =
@@ -15,7 +15,8 @@ export type Effect =
   | { kind: 'mop'; range: number } // target tile becomes slick
   | { kind: 'channel'; range: number } // needs water or a well next to the user; target tile becomes water
   | { kind: 'use_well' }
-  | { kind: 'passive'; hp?: number; move?: number; dmg?: number };
+  | { kind: 'passive'; hp?: number; move?: number; dmg?: number }
+  | { kind: 'passive'; dmg: number; when: Condition; hp?: undefined; move?: undefined };
 
 /** Actions every unit has. */
 export const BASE_EFFECTS: Record<string, Effect> = {
@@ -32,6 +33,18 @@ const near = (c: Combat, p: Pos) =>
   [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }].map((d) => ({ x: p.x + d.x, y: p.y + d.y })).filter((q) => c.grid.inBounds(q));
 const kindAt = (c: Combat, p: Pos) => c.grid.tiles[p.y][p.x].kind;
 const adjacentProp = (c: Combat, p: Pos) => c.props.find((o) => dist(o.pos, p) === 1);
+
+function holds(c: Combat, u: Unit, when: Condition): boolean {
+  switch (when) {
+    case 'beside_water': return near(c, u.pos).some((p) => kindAt(c, p) === 'water');
+    case 'beside_ally': return near(c, u.pos).some((p) => c.at(p)?.side === u.side);
+    case 'wounded': return u.hp * 2 <= u.maxHp;
+  }
+}
+
+/** Damage this unit adds to its hits right now. */
+const power = (c: Combat, u: Unit) =>
+  (u.damage ?? 0) + (u.tactics ?? []).reduce((sum, t) => sum + (holds(c, u, t.when) ? t.dmg : 0), 0);
 
 /** Damage change for hitting `to` from `from`. */
 export const heightMod = (c: Combat, from: Pos, to: Pos) => Math.sign(c.grid.heightAt(from) - c.grid.heightAt(to)) * balance.heightDamage;
@@ -87,7 +100,7 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
       if (victim) {
         if (near(c, u.pos).some((p) => kindAt(c, p) === 'water')) c.emit(u.id, 'attack_beside_water');
         if (heightMod(c, u.pos, victim.pos) > 0) c.emit(u.id, 'high_ground_hit');
-        c.damage(victim, Math.max(1, e.dmg + (u.damage ?? 0) + heightMod(c, u.pos, victim.pos)) * (victim.prone && e.proneMult ? e.proneMult : 1));
+        c.damage(victim, Math.max(1, e.dmg + power(c, u) + heightMod(c, u.pos, victim.pos)) * (victim.prone && e.proneMult ? e.proneMult : 1));
         if (e.inflicts && victim.hp > 0) c.afflict(victim, e.inflicts);
         if (victim.hp === 0) c.emit(u.id, 'final_blow');
       }
@@ -107,7 +120,7 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
     }
     case 'push':
       push(c, victim!.id, { x: target.x - u.pos.x, y: target.y - u.pos.y }, e.dist + (u.shove ?? 0));
-      if (e.dmg) c.damage(victim!, e.dmg + (u.damage ?? 0));
+      if (e.dmg) c.damage(victim!, e.dmg + power(c, u));
       return;
     case 'pull':
       pull(c, victim!.id, u.pos, e.dist + (u.shove ?? 0));

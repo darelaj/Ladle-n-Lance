@@ -1,8 +1,9 @@
 // Skill trees as round nodes joined by lines (class tree at camp, universal tree on the title screen).
-import { skillState } from '../core/classes';
+import { loadout, skillState } from '../core/classes';
 import type { SkillState } from '../core/classes';
 import type { Character } from '../core/character';
 import type { Effect } from '../core/skillfx';
+import type { Condition } from '../core/types';
 import type { Run, RunNode } from '../core/run';
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
@@ -54,7 +55,9 @@ const ICON = {
 const KIND_ICON: Record<Effect['kind'], string> = { attack: ICON.attack, heal: ICON.heart, push: ICON.push, pull: ICON.pull, throw: ICON.throw, mop: ICON.mop, channel: ICON.channel, use_well: ICON.channel, passive: ICON.heart };
 const ATTR_ICON: Record<string, string> = { tubuh: ICON.heart, tenaga: ICON.attack, kelincahan: ICON.feet, akal: ICON.eye, nyali: ICON.shield, bakat: ICON.star };
 
-function describe(e: Effect): string {
+const WHEN: Record<Condition, string> = { beside_water: 'next to water', beside_ally: 'next to an ally', wounded: 'at half HP or less' };
+
+export function describe(e: Effect): string {
   switch (e.kind) {
     case 'attack': return `Hit for ${e.dmg}${e.range ? ` from up to ${e.range} tiles` : ''}${e.proneMult ? `, x${e.proneMult} on knocked down enemies` : ''}${e.inflicts ? `, inflicts ${e.inflicts}` : ''}.`;
     case 'heal': return `Heal ${e.amount} HP${e.cleanse ? ' and cleanse statuses' : ''} within ${e.range} tiles.`;
@@ -64,7 +67,7 @@ function describe(e: Effect): string {
     case 'mop': return `Make a tile within ${e.range} slippery.`;
     case 'channel': return `Next to water or a well: flood a tile within ${e.range}.`;
     case 'use_well': return 'Heal at the well.';
-    case 'passive': return `Always on: ${[e.hp && `HP +${e.hp}`, e.move && `Move +${e.move}`, e.dmg && `Damage +${e.dmg}`].filter(Boolean).join(', ')}.`;
+    case 'passive': return 'when' in e ? `While ${WHEN[e.when]}: Damage +${e.dmg}.` : `Always on: ${[e.hp && `HP +${e.hp}`, e.move && `Move +${e.move}`, e.dmg && `Damage +${e.dmg}`].filter(Boolean).join(', ')}.`;
   }
 }
 
@@ -123,8 +126,10 @@ export function classTreeView(ch: Character, classId: string, learn: (skillId: s
   const hint = el('p', { class: 'muted hint' }, 'Point at a skill to read it.');
   const skills = CLASSES[classId].skills;
   const color = CLASS_COLOR[classId] ?? CLASS_COLOR.civilian;
+  const equipped = Object.values(loadout(ch)).flat();
   const spots = Object.fromEntries(skills.map((s) => {
     const unlocked = ch.discovered.includes(classId);
+    const idle = classId === ch.classId && ch.learned.includes(s.id) && !equipped.includes(s.id);
     const state: SkillState = classId === ch.classId ? skillState(ch, s.id) : 'locked';
     const note = classId === ch.classId
       ? STATE_NOTE[state]
@@ -133,7 +138,7 @@ export function classTreeView(ch: Character, classId: string, learn: (skillId: s
         : `Unlock first: ${CLASSES[classId].unlockHint}.`;
     return [s.id, {
       state, color, icon: KIND_ICON[s.effect.kind], label: s.name, big: s.ultimate,
-      tip: `${s.name}${s.ultimate ? ' (ultimate)' : ''}: ${describe(s.effect)} ${note}`,
+      tip: `${s.name}${s.ultimate ? ' (ultimate)' : ''}: ${describe(s.effect)} ${note}${idle ? ' Not equipped.' : ''}`,
       onClick: state === 'ready' ? () => learn(s.id) : undefined,
     }];
   }));

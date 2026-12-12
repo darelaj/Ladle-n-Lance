@@ -13,7 +13,7 @@ import { GEAR } from '../data/gear';
 import { equip, toUnit } from './character';
 import type { GearSlot, StatOptions } from './character';
 import type { Character } from './character';
-import { awardClassPoint, changeClass, defaultClassFor, recordEvent, recordSkillUse, startSkills } from './classes';
+import { awardClassPoint, changeClass, defaultClassFor, recordEvent, recordSkillUse, startSkills, toggleSkill } from './classes';
 import { createCombat } from './combat';
 import type { Combat } from './combat';
 import { parseMap } from './grid';
@@ -308,6 +308,13 @@ export class Run {
     if (!CLASSES[classId] || !ch.discovered.includes(classId)) return fail('class not discovered');
     changeClass(ch, classId);
     return OK;
+  }
+
+  toggleSkill(charId: string, skillId: string): Result {
+    const ch = this.roster.find((c) => c.id === charId);
+    if (!this.atCamp()) return fail('skills are changed at camp');
+    if (!ch) return fail('unknown member');
+    return toggleSkill(ch, skillId);
   }
 
   /** Gear found so far (camps reached, shops and treasures) that nobody is wearing. */
@@ -831,6 +838,7 @@ export function startRun(roster: Character[], permanentClassId?: string, permane
     const classId = ch === special ? permanentClassId! : defaultClassFor(ch.sprite);
     ch.classId = classId;
     ch.learned = startSkills(classId);
+    ch.loadout = [];
     ch.classPoints = 0;
     ch.evolvedClass = null;
     ch.gear = {};

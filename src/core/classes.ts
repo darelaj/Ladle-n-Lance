@@ -101,6 +101,47 @@ export function awardClassPoint(ch: Character): void {
   ch.classPoints += balance.classPointsPerWin;
 }
 
+const isPassive = (id: string) => SKILLS[id].effect.kind === 'passive';
+
+/**
+ * What the character takes into a fight: the class core always, then up to the slots for other skills and for passives.
+ * Entries that are not learned are skipped; without a stored choice the newest skills are taken.
+ */
+export function loadout(ch: Character): { core: string[]; flex: string[]; passives: string[] } {
+  const core = startSkills(ch.classId).filter((id) => ch.learned.includes(id));
+  const ids = [...new Set(ch.loadout ?? ch.learned)].filter((id) => SKILLS[id] && ch.learned.includes(id) && !core.includes(id));
+  return {
+    core,
+    flex: ids.filter((id) => !isPassive(id)).slice(-balance.slots.flex),
+    passives: ids.filter(isPassive).slice(-balance.slots.passives),
+  };
+}
+
+/** A skill just learned goes straight in; `loadout` drops the oldest of its kind when that is one too many. */
+function takeUp(ch: Character, skillId: string): void {
+  const { flex, passives } = loadout(ch);
+  ch.learned.push(skillId);
+  ch.loadout = [...flex, ...passives, skillId];
+  const now = loadout(ch);
+  ch.loadout = [...now.flex, ...now.passives];
+}
+
+/** Take a learned skill out of its slot, or put it into a free one. */
+export function toggleSkill(ch: Character, skillId: string): Result {
+  const { core, flex, passives } = loadout(ch);
+  if (core.includes(skillId)) return fail('the class core is always equipped');
+  if (!ch.learned.includes(skillId)) return fail('skill is not learned');
+  const all = [...flex, ...passives];
+  if (all.includes(skillId)) {
+    ch.loadout = all.filter((id) => id !== skillId);
+    return OK;
+  }
+  const [used, slots] = isPassive(skillId) ? [passives.length, balance.slots.passives] : [flex.length, balance.slots.flex];
+  if (used >= slots) return fail('no free slot: take something out first');
+  ch.loadout = [...all, skillId];
+  return OK;
+}
+
 /** Why the tree does not allow this skill yet, points aside. */
 function blocked(ch: Character, skill: SkillDef): 'closed' | 'locked' | null {
   const tree = CLASSES[ch.classId].skills;
@@ -126,7 +167,7 @@ export function learnSkill(ch: Character, skillId: string): Result {
   if (ch.classPoints < 1) return fail('no class point');
   const why = blocked(ch, skill);
   if (why) return fail(why === 'closed' ? 'the other branch is already taken' : 'prerequisite missing');
-  ch.learned.push(skillId);
+  takeUp(ch, skillId);
   ch.classPoints -= 1;
   return OK;
 }
@@ -137,6 +178,7 @@ export function changeClass(ch: Character, classId: string): void {
   if (!ch.discovered.includes(classId)) throw new Error(`class ${classId} is not discovered`);
   ch.classId = classId;
   ch.learned = startSkills(classId);
+  ch.loadout = [];
   ch.classPoints = 0;
   ch.evolvedClass = null;
 }
@@ -157,7 +199,7 @@ export function evolveClass(ch: Character): Result {
   const evo = CLASSES[ch.classId].evolution;
   ch.classPoints -= balance.evolveCost;
   ch.evolvedClass = ch.classId;
-  if (!ch.learned.includes(evo.skill.id)) ch.learned.push(evo.skill.id);
+  if (!ch.learned.includes(evo.skill.id)) takeUp(ch, evo.skill.id);
   return OK;
 }
 
@@ -185,6 +227,7 @@ export function inheritSkill(ch: Character, skillId: string): Result {
 
 /** Skill ids a unit of this character can use in combat (passives excluded). */
 export function activeSkills(ch: Character): string[] {
-  const ids = [...ch.learned, ...(ch.inherited ? [ch.inherited] : [])];
+  const { core, flex } = loadout(ch);
+  const ids = [...core, ...flex, ...(ch.inherited ? [ch.inherited] : [])];
   return [...new Set(ids)].filter((id) => SKILLS[id].effect.kind !== 'passive');
 }

@@ -57,6 +57,8 @@ export const balance = {
   },
   /** Won fights in a row an injured member sits out to get over one injury. */
   restFights: 2,
+  /** Skills beyond the class core that can be taken into a fight, by kind. */
+  slots: { flex: 3, passives: 2 },
   masteryWins: 5,
   baseHp: 6,
   hpPerTubuh: 2,

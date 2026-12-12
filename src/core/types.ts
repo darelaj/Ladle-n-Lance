@@ -2,6 +2,9 @@ import type { Pos } from './grid';
 
 export type Side = 'party' | 'enemy';
 export type StatusId = 'poison' | 'burn' | 'dazed';
+/** What must hold for a conditional passive: water next to the unit, an ally next to it, or at most half its HP left. */
+export type Condition = 'beside_water' | 'beside_ally' | 'wounded';
+
 export type Unit = {
   id: string;
   /** Sprite folder name when decoupled from id (for randomized characters). */
@@ -34,6 +37,8 @@ export type Unit = {
   range?: number;
   /** Enemies: what a hit leaves behind. */
   inflicts?: StatusId;
+  /** Party: extra damage while a condition holds. */
+  tactics?: { when: Condition; dmg: number }[];
   /** Enemies: tougher than others of their kind. */
   rank?: 'elite' | 'miniboss';
   /** Enemies: whoever it fells is left with an injury. */
