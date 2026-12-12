@@ -10,7 +10,7 @@ import { picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { universalTreeView } from './tree';
 import { className } from './ui';
-import { newRun, resetSave, saveNow, session } from './session';
+import { describeHaul, newRun, resetSave, saveNow, session } from './session';
 
 export class TitleScene extends Phaser.Scene {
   private selected = '';
@@ -58,6 +58,7 @@ export class TitleScene extends Phaser.Scene {
             el('h1', {}, 'Ladle & Lance'),
             el('div', { class: 'hero-meta' },
               el('span', { class: 'pill' }, `Runs finished: ${meta.runs}`),
+              el('span', { class: 'pill' }, describeHaul(meta)),
               el('span', { class: 'pill area' }, `Permanent: ${cur}`))),
           el('div', { class: 'row' },
             session.hasSavedRun && session.run.status() === 'ongoing'

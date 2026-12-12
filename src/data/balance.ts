@@ -25,6 +25,8 @@ export const balance = {
     foundry_gate: 45, smelter: 50, slag_pit: 50, assembly: 55, core_chamber: 60, boss4: 0,
   } as Record<string, number>,
   treasureCoins: 15,
+  /** Lasting currency per won fight (a boss pays its own amount), and the share kept after a defeat. */
+  renown: { win: 2, boss: 6, keptOnLoss: 0.5 },
   /** Party turns a status lasts, and what it takes at the end of each. */
   status: { poison: { turns: 2, damage: 1 }, burn: { turns: 2, damage: 2 }, dazed: { turns: 1, damage: 0 } },
   shop: { gear: 25, lesson: 20, revive: 30, stock: 3, upgrade: [20, 35] as readonly number[] },

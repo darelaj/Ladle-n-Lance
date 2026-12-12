@@ -4,7 +4,7 @@ Satu sesi = satu task, urut dari atas (yang bawah bergantung ke atas). Nomor `#`
 Nama dan angka yang masih terbuka: pakai nilai sederhana di `data/balance.ts`, catat asumsinya di PROGRESS.
 
 - [x] 22. Downed + Help (#44, #13): HP 0 = Downed 2 giliran party; aksi Help dari petak sebelah (~30% HP); menang = tertolong; habis batas atau void = gugur. Core + tampilan.
-- [ ] 23. Penyimpanan meta (#34, #35, #39, #40): Meta Currency, 3 Rare Materials, retensi kalah vs extraction, simpan di localStorage.
+- [x] 23. Penyimpanan meta (#34, #35, #39, #40): Meta Currency, 3 Rare Materials, retensi kalah vs extraction, simpan di localStorage.
 - [ ] 24. Extraction (#36–38): lokasi khusus di rute, setelah boss area, consumable setelah menang combat.
 - [ ] 25. Revival + Fragile + cedera (#14–21, #41–43): di Camp/Shop; item langka vs Meta Currency; maks 2x per karakter.
 - [ ] 26. Pengobatan cedera (#19): item medis, spesialis, encounter, istirahat di cadangan.

@@ -43,7 +43,8 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 20 | Tile terrain resolusi penuh | [x] | Atlas 256x336 per frame (tanpa pengecilan), filter LINEAR, tepi tile garis gelap tipis. Papan dibuka dekat (`openZoom` di iso.ts, 3x pada lebar 1920) ke arah kru; `MAX_ZOOM` 4 = ukuran asli lukisan. Jangan panggil `setFilter` per gambar: tiap panggilan mengunggah ulang atlas (dulu membuat combat freeze). |
 | 21 | Status, sifat, musuh pelempar, animasi | [x] | Racun/terbakar/linglung (`balance.status`, dikurangi Resist; air memadamkan api, sumur membersihkan). Sifat di `data/traits.ts`. Musuh `thrower` (pinjam gambar thug) melempar lurus; wajan memantulkan. `Combat.takeFx()` diputar di CombatScene. Bot greedy 50%. |
 
-| 22 | Downed + Help (#44) | [x] | `Unit.downed`, aksi `help`. Asumsi: badan Downed menghalangi petak dan tidak bisa didorong; yang baru dibangunkan tidak bisa bertindak giliran itu; menang = tetap dapat poin class. Belum dicek di browser. Task berikutnya: `superpowers/plans/2026-12-13-keputusan-fitur.md` (23 dst). |
+| 22 | Downed + Help (#44) | [x] | `Unit.downed`, aksi `help`. Asumsi: badan Downed menghalangi petak dan tidak bisa didorong; yang baru dibangunkan tidak bisa bertindak giliran itu; menang = tetap dapat poin class. Dicek di browser. Urutan task: `superpowers/plans/2026-12-13-keputusan-fitur.md`. |
+| 23 | Penyimpanan meta (#34, #35, #39, #40) | [x] | `Meta.renown` + `materials` (`data/materials.ts`); run mengumpulkan, `runHaul`/`endRun` di meta.ts menyetor (menang 100%, kalah 50% renown, 0 material). Field baru opsional saat memuat: versi save JANGAN dinaikkan, versi lain membuat save terhapus. Asumsi: "Renown" nama sementara; run menang = hasil penuh. Elite Crest dan Curio Essence belum punya sumber (Task 27). Task 24: tambahkan kasus extraction di `runHaul`. "New run" saat run berjalan masih membuang run tanpa setoran. |
 
 ## Keputusan desain
 

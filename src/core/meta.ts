@@ -1,3 +1,4 @@
+import { balance } from '../data/balance';
 import { starterRoster } from '../data/recruits';
 import type { Character } from './character';
 import { effectiveStats } from './character';
@@ -14,9 +15,13 @@ export type Meta = {
   /** Who starts the next run with which mastered class. */
   permanent: { charId: string; classId: string } | null;
   runs: number;
+  /** Lasting currency. */
+  renown: number;
+  /** Rare materials by id. */
+  materials: Record<string, number>;
 };
 
-export const newMeta = (seed?: number): Meta => ({ version: SAVE_VERSION, roster: starterRoster(seed), permanent: null, runs: 0 });
+export const newMeta = (seed?: number): Meta => ({ version: SAVE_VERSION, roster: starterRoster(seed), permanent: null, runs: 0, renown: 0, materials: {} });
 
 /**
  * A combat won with the character's current class. Returns the class id if this win just mastered it
@@ -39,11 +44,20 @@ export function recordWinners(meta: Meta, run: Run): { charId: string; classId: 
   });
 }
 
-/** Pays out a finished run: one universal point per three combats won. Safe to call twice. */
+/** What a finished run hands over: everything, or after a defeat only part of the renown. */
+export function runHaul(run: Run): Pick<Meta, 'renown' | 'materials'> {
+  if (run.status() === 'lost') return { renown: Math.floor(run.renown * balance.renown.keptOnLoss), materials: {} };
+  return { renown: run.renown, materials: run.materials };
+}
+
+/** Pays out a finished run: its haul, and one universal point per three combats won. Safe to call twice. */
 export function endRun(meta: Meta, run: Run): Meta {
   if (run.status() === 'ongoing' || run.settled) return meta;
   run.settled = true;
   for (const ch of meta.roster) ch.universalPoints += Math.floor((run.wins[ch.id] ?? 0) / 3);
+  const haul = runHaul(run);
+  meta.renown += haul.renown;
+  for (const [id, n] of Object.entries(haul.materials)) meta.materials[id] = (meta.materials[id] ?? 0) + n;
   meta.runs += 1;
   return meta;
 }

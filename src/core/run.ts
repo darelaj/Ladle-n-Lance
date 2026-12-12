@@ -52,6 +52,8 @@ export type RunSnapshot = {
   relicChoices?: string[];
   gearLevels?: Record<string, number>;
   eventId?: string | null;
+  renown?: number;
+  materials?: Record<string, number>;
 };
 
 export const RUN_SNAPSHOT_VERSION = 1;
@@ -67,6 +69,9 @@ export class Run {
   /** Nodes walked so far in the current area, in order. */
   path: number[] = [];
   coins = 0;
+  /** Earned so far; only `endRun` moves these into the lasting save. */
+  renown = 0;
+  materials: Record<string, number> = {};
   /** What the shop being visited still has for sale. */
   stock: string[] = [];
   /** Gear found in camps, shops and treasures during this run. */
@@ -479,6 +484,8 @@ export class Run {
       this.wins[id] = (this.wins[id] ?? 0) + 1;
     }
     const wasBoss = this.current().kind === 'boss';
+    this.renown += wasBoss ? balance.renown.boss : balance.renown.win;
+    if (wasBoss) this.materials.boss_core = (this.materials.boss_core ?? 0) + 1;
     this.coins += this.coinBonus(balance.coins[this.current().encounter!] ?? 0);
     if (wasBoss && this.area + 1 < this.areas.length) {
       const pool = Object.keys(RELICS).filter((id) => !this.relics.includes(id));
@@ -514,6 +521,8 @@ export class Run {
       relicChoices: [...this.relicChoices],
       gearLevels: { ...this.gearLevels },
       eventId: this.eventId,
+      renown: this.renown,
+      materials: { ...this.materials },
     };
   }
 
@@ -536,6 +545,8 @@ export class Run {
     this.relicChoices = [...(snap.relicChoices ?? [])];
     this.gearLevels = { ...(snap.gearLevels ?? {}) };
     this.eventId = snap.eventId ?? null;
+    this.renown = snap.renown ?? 0;
+    this.materials = { ...(snap.materials ?? {}) };
     this.combat = null;
     this.lost = false;
     this.settled = false;

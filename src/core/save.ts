@@ -1,6 +1,7 @@
 import { CLASSES, SKILLS } from '../data/classes';
 import { EVENTS } from '../data/events';
 import { GEAR } from '../data/gear';
+import { MATERIALS } from '../data/materials';
 import { RELICS } from '../data/relics';
 import { UNIVERSAL } from '../data/universal';
 import { newMeta, SAVE_VERSION } from './meta';
@@ -19,6 +20,8 @@ const isCount = (x: unknown): x is number => typeof x === 'number' && Number.isI
 const strings = (x: unknown, ok: (s: string) => boolean): x is string[] => Array.isArray(x) && x.every((s) => typeof s === 'string' && ok(s));
 const numbers = (x: unknown, ok: (k: string) => boolean): boolean =>
   isObj(x) && Object.entries(x).every(([k, v]) => ok(k) && isCount(v));
+
+const isMaterial = (id: string) => Object.hasOwn(MATERIALS, id);
 
 function validCharacter(c: unknown): boolean {
   if (!isObj(c)) return false;
@@ -41,6 +44,7 @@ function validCharacter(c: unknown): boolean {
 
 function validMeta(m: unknown): m is Meta {
   if (!isObj(m) || m.version !== SAVE_VERSION || !isCount(m.runs)) return false;
+  if (!isCount(m.renown) || !numbers(m.materials, isMaterial)) return false;
   if (!Array.isArray(m.roster) || m.roster.length === 0 || !m.roster.every(validCharacter)) return false;
   const ids = (m.roster as { id: string }[]).map((c) => c.id);
   if (new Set(ids).size !== ids.length) return false;
@@ -82,7 +86,9 @@ export function load(raw: string | null): Meta {
   try {
     const data: unknown = JSON.parse(raw);
     renameOld(data);
-    return validMeta(data) ? data : newMeta();
+    // saves from before these existed
+    const full = isObj(data) ? { renown: 0, materials: {}, ...data } : data;
+    return validMeta(full) ? full : newMeta();
   } catch {
     return newMeta();
   }
@@ -125,6 +131,8 @@ function validRunSnapshot(x: unknown, roster: Character[]): x is RunSnapshot {
   if (x.relicChoices !== undefined && !strings(x.relicChoices, (id) => !!RELICS[id])) return false;
   if (x.gearLevels !== undefined && !numbers(x.gearLevels, (id) => !!GEAR[id])) return false;
   if (x.eventId !== undefined && x.eventId !== null && (typeof x.eventId !== 'string' || !EVENTS.some((e) => e.id === x.eventId))) return false;
+  if (x.renown !== undefined && !isCount(x.renown)) return false;
+  if (x.materials !== undefined && !numbers(x.materials, isMaterial)) return false;
   // Verify node index and ways fit the generated area route for this seed
   const probe = restoreRun(roster, { ...(x as RunSnapshot), index: 0, path: [0], ways: [] });
   const len = probe.nodes.length;

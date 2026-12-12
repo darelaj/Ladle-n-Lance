@@ -1,4 +1,5 @@
-import { endRun, newMeta, recordWinners } from '../core/meta';
+import { MATERIALS } from '../data/materials';
+import { endRun, newMeta, recordWinners, runHaul } from '../core/meta';
 import type { Meta } from '../core/meta';
 import { startRun } from '../core/run';
 import type { Run } from '../core/run';
@@ -13,6 +14,10 @@ export const session: { meta: Meta; run: Run; notes: string[]; hasSavedRun: bool
 };
 
 const nameOf = (id: string) => session.meta.roster.find((c) => c.id === id)?.name ?? id;
+
+/** "12 Renown, 1 Boss Core" */
+export const describeHaul = (h: Pick<Meta, 'renown' | 'materials'>) =>
+  [`${h.renown} Renown`, ...Object.entries(h.materials).map(([id, n]) => `${n} ${MATERIALS[id].name}`)].join(', ');
 
 export function saveNow() {
   writeSave(session.meta);
@@ -41,6 +46,8 @@ export function finishCombat(outcome: 'won' | 'lost') {
   if (run.status() !== 'ongoing') {
     const before = new Map(session.meta.roster.map((c) => [c.id, c.universalPoints]));
     endRun(session.meta, run);
+    const lost = run.status() === 'lost' ? ` (of ${describeHaul(run)})` : '';
+    session.notes.push(`Brought home: ${describeHaul(runHaul(run))}${lost}`);
     for (const c of session.meta.roster) {
       const gained = c.universalPoints - (before.get(c.id) ?? 0);
       if (gained > 0) session.notes.push(`${c.name}: +${gained} universal point(s) from this run`);
