@@ -1,16 +1,63 @@
 import type { Attr } from '../core/character';
-import type { StatMods } from '../core/types';
+import type { StatMods, Unit } from '../core/types';
 
-export type UniversalNode = { id: string; name: string; attr: Attr; maxLevel: number; perLevel: StatMods };
+export type UniversalNode = {
+  id: string;
+  name: string;
+  attr: Attr;
+  maxLevel: number;
+  /** What one level does, in words. */
+  text: string;
+  perLevel?: StatMods;
+  /** Changes to how the character fights. */
+  unit?: Partial<Pick<Unit, 'tactics' | 'aid' | 'immune' | 'wellBonus' | 'frail'>>;
+  /** Extra wall slam damage for the whole party. */
+  partySlam?: number;
+  /** Any one of these must be taken first; without it the node starts a spoke at the hub. */
+  requires?: string[];
+  /** Only one keystone can be held at a time. */
+  keystone?: boolean;
+  /** Only in the tree of characters whose best attribute is `attr`. */
+  signature?: boolean;
+  /** Hidden until the character has done `event` this often, or has mastered the class. */
+  reveal?: { event: string; count: number } | { mastered: string };
+  /** What is shown while it is hidden. */
+  clue?: string;
+  /** Where it is drawn when it is not on a spoke: degrees clockwise from the right, and distance from the hub (0.5 = edge). */
+  spot?: { angle: number; r: number };
+};
 
-// One small upgrade per attribute, each with a level cap.
+const CORNER = 0.56;
+const SIGNATURE = { keystone: true, signature: true, maxLevel: 1, requires: ['agility', 'wit'], spot: { angle: 45, r: CORNER } };
+
 export const UNIVERSAL: Record<string, UniversalNode> = Object.fromEntries(
   ([
-    { id: 'body', name: 'Tough Body', attr: 'tubuh', maxLevel: 3, perLevel: { maxHp: 2 } },
-    { id: 'force', name: 'Pushing Power', attr: 'tenaga', maxLevel: 2, perLevel: { damage: 1 } },
-    { id: 'agility', name: 'Light Feet', attr: 'kelincahan', maxLevel: 1, perLevel: { move: 1 } },
-    { id: 'wit', name: 'Sharp Eyes', attr: 'akal', maxLevel: 2, perLevel: { throwBonus: 1 } },
-    { id: 'nerve', name: 'Nerves of Steel', attr: 'nyali', maxLevel: 2, perLevel: { resist: 1 } },
-    { id: 'talent', name: 'Quick Study', attr: 'bakat', maxLevel: 1, perLevel: { masteryWins: -1 } },
+    // one spoke per attribute, small numbers
+    { id: 'body', name: 'Tough Body', attr: 'tubuh', maxLevel: 3, text: 'HP +2.', perLevel: { maxHp: 2 } },
+    { id: 'force', name: 'Pushing Power', attr: 'tenaga', maxLevel: 2, text: 'Damage +1.', perLevel: { damage: 1 } },
+    { id: 'agility', name: 'Light Feet', attr: 'kelincahan', maxLevel: 1, text: 'Move +1.', perLevel: { move: 1 } },
+    { id: 'wit', name: 'Sharp Eyes', attr: 'akal', maxLevel: 2, text: 'Throw one tile further.', perLevel: { throwBonus: 1 } },
+    { id: 'nerve', name: 'Nerves of Steel', attr: 'nyali', maxLevel: 2, text: 'Resist +1.', perLevel: { resist: 1 } },
+    { id: 'talent', name: 'Quick Study', attr: 'bakat', maxLevel: 1, text: 'Master a class one win sooner.', perLevel: { masteryWins: -1 } },
+    // between two spokes, reached from either
+    { id: 'big_appetite', name: 'Big Appetite', attr: 'tubuh', maxLevel: 1, text: 'Wells heal 2 more.', unit: { wellBonus: 2 }, requires: ['body', 'force'], spot: { angle: -60, r: 0.31 } },
+    { id: 'wrecking_crew', name: 'Wrecking Crew', attr: 'tenaga', maxLevel: 1, text: 'Whole party: wall slams hurt 1 more.', partySlam: 1, requires: ['force', 'agility'], spot: { angle: 0, r: 0.27 } },
+    { id: 'riverborn', name: 'Riverborn', attr: 'akal', maxLevel: 1, text: 'Damage +1 while next to water.', unit: { tactics: [{ when: 'beside_water', dmg: 1 }] }, requires: ['agility', 'wit'], spot: { angle: 60, r: 0.31 } },
+    { id: 'shoulder', name: 'Shoulder to Shoulder', attr: 'nyali', maxLevel: 1, text: 'Damage +1 while next to an ally.', unit: { tactics: [{ when: 'beside_ally', dmg: 1 }] }, requires: ['wit', 'nerve'], spot: { angle: 120, r: 0.31 } },
+    { id: 'first_aid', name: 'First Aid', attr: 'bakat', maxLevel: 1, text: 'Allies helped up get 30% more of their HP.', unit: { aid: 0.3 }, requires: ['nerve', 'talent'], spot: { angle: 180, r: 0.27 } },
+    { id: 'fire_eater', name: 'Fire Eater', attr: 'tubuh', maxLevel: 1, text: 'Cannot be set on fire.', unit: { immune: ['burn'] }, requires: ['talent', 'body'], spot: { angle: 240, r: 0.31 } },
+    // hidden at first
+    { id: 'iron_liver', name: 'Iron Liver', attr: 'nyali', maxLevel: 1, text: 'Cannot be poisoned.', unit: { immune: ['poison'] }, requires: ['nerve', 'shoulder'], reveal: { event: 'suffer_status', count: 10 }, clue: 'Suffer a bad status 10 times.', spot: { angle: 135, r: CORNER } },
+    { id: 'demolition', name: 'Demolition', attr: 'tenaga', maxLevel: 1, text: 'Whole party: wall slams hurt 1 more.', partySlam: 1, requires: ['wrecking_crew'], reveal: { mastered: 'smith' }, clue: 'Master Smith.', spot: { angle: 0, r: 0.43 } },
+    { id: 'comfort_food', name: 'Comfort Food', attr: 'bakat', maxLevel: 1, text: 'Allies helped up get 20% more of their HP.', unit: { aid: 0.2 }, requires: ['first_aid'], reveal: { mastered: 'baker' }, clue: 'Master Baker.', spot: { angle: 180, r: 0.43 } },
+    // keystones: a new rule at a price
+    { id: 'berserker', name: 'Berserker', attr: 'tenaga', keystone: true, maxLevel: 1, text: 'Damage +3 at half HP or less. HP -4.', perLevel: { maxHp: -4 }, unit: { tactics: [{ when: 'wounded', dmg: 3 }] }, requires: ['body', 'force'], spot: { angle: -45, r: CORNER } },
+    { id: 'mirror_guard', name: 'Mirror Guard', attr: 'nyali', keystone: true, maxLevel: 1, text: 'Sends thrown things back. Move -1.', perLevel: { reflect: true, move: -1 }, requires: ['body', 'talent'], spot: { angle: -135, r: CORNER } },
+    { ...SIGNATURE, id: 'living_wall', name: 'Living Wall', attr: 'tubuh', text: 'Damage +3 while next to an ally. Move -1.', perLevel: { move: -1 }, unit: { tactics: [{ when: 'beside_ally', dmg: 3 }] } },
+    { ...SIGNATURE, id: 'wrecking_ball', name: 'Wrecking Ball', attr: 'tenaga', text: 'Push and pull 2 tiles further. Damage -1.', perLevel: { shove: 2, damage: -1 } },
+    { ...SIGNATURE, id: 'never_still', name: 'Never Still', attr: 'kelincahan', text: 'Cannot be dazed. HP -3.', perLevel: { maxHp: -3 }, unit: { immune: ['dazed'] } },
+    { ...SIGNATURE, id: 'tidecaller', name: 'Tidecaller', attr: 'akal', text: 'Damage +3 while next to water. Takes 1 more from every hit.', unit: { tactics: [{ when: 'beside_water', dmg: 3 }], frail: 1 } },
+    { ...SIGNATURE, id: 'stubborn', name: 'Stubborn', attr: 'nyali', text: 'Cannot be poisoned or set on fire. Damage -1.', perLevel: { damage: -1 }, unit: { immune: ['poison', 'burn'] } },
+    { ...SIGNATURE, id: 'born_healer', name: 'Born Healer', attr: 'bakat', text: 'Allies helped up get 70% more of their HP. HP -3.', perLevel: { maxHp: -3 }, unit: { aid: 0.7 } },
   ] as UniversalNode[]).map((n) => [n.id, n]),
 );

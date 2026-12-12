@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { GEAR } from '../data/gear';
 import { UNIVERSAL } from '../data/universal';
 import { CLASSES } from '../data/classes';
-import { effectiveStats, equip, newCharacter, spendUniversalPoint, toUnit } from './character';
+import { effectiveStats, equip, newCharacter, toUnit } from './character';
+import { spendUniversalPoint } from './universal';
 import { awardClassPoint, learnSkill } from './classes';
 
 const withPoints = (n: number, over = {}) => newCharacter('c', 'Sally', { universalPoints: n, ...over });

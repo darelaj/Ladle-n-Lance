@@ -59,6 +59,10 @@ export const balance = {
   restFights: 2,
   /** Skills beyond the class core that can be taken into a fight, by kind. */
   slots: { flex: 3, passives: 2 },
+  /** The most the universal tree may add to each stat, and the Renown it takes to start a character's tree over. */
+  universal: { caps: { maxHp: 6, damage: 2, move: 1, shove: 2, throwBonus: 2, resist: 2, masteryWins: 1 }, respec: 10 },
+  /** However much everything else adds: the furthest walk, and the fewest wins to master a class. */
+  statLimits: { move: 8, masteryWins: 1 },
   masteryWins: 5,
   baseHp: 6,
   hpPerTubuh: 2,

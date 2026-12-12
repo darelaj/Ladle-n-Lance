@@ -13,6 +13,7 @@ import { GEAR } from '../data/gear';
 import { equip, toUnit } from './character';
 import type { GearSlot, StatOptions } from './character';
 import type { Character } from './character';
+import { universalPartySlam } from './universal';
 import { awardClassPoint, changeClass, defaultClassFor, recordEvent, recordSkillUse, startSkills, toggleSkill } from './classes';
 import { createCombat } from './combat';
 import type { Combat } from './combat';
@@ -667,7 +668,7 @@ export class Run {
     ];
     const props = map.props.map((p, i) => ({ id: `prop${i}`, kind: p.kind, pos: { x: p.x, y: p.y } }));
     const combatMods = {
-      wallSlamBonus: this.relics.reduce((sum, id) => sum + (RELICS[id]?.wallSlamBonus ?? 0), 0),
+      wallSlamBonus: this.relics.reduce((sum, id) => sum + (RELICS[id]?.wallSlamBonus ?? 0), 0) + party.reduce((sum, ch) => sum + universalPartySlam(ch), 0),
       koHeal: this.relics.reduce((sum, id) => sum + (RELICS[id]?.koHeal ?? 0), 0),
     };
     this.combat = createCombat(grid, units, props, combatMods);

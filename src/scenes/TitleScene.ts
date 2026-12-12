@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import { describeTrait } from '../data/traits';
-import { effectiveStats, spendUniversalPoint } from '../core/character';
+import { effectiveStats } from '../core/character';
+import { spendUniversalPoint } from '../core/universal';
 import { unlockProgress } from '../core/classes';
-import { setPermanent } from '../core/meta';
+import { respecUniversal, setPermanent } from '../core/meta';
+import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 import { button, el, mount, panel } from './dom';
 import { playMusic, playSfx } from './audio';
@@ -124,7 +126,14 @@ export class TitleScene extends Phaser.Scene {
               const r = spendUniversalPoint(ch, nodeId);
               if (r.ok) saveNow();
               return r.ok ? '' : r.error;
-            })())),
+            })()),
+            Object.keys(ch.universal).length
+              ? button(`Reset tree (${balance.universal.respec} Renown)`, act(() => {
+                  const r = respecUniversal(meta, ch.id, session.hasSavedRun ? session.run : undefined);
+                  if (r.ok) saveNow();
+                  return r.ok ? '' : r.error;
+                }), { title: 'Between runs only. Every point comes back, and what was revealed stays revealed.' })
+              : null),
         ),
       ),
     );

@@ -39,6 +39,10 @@ export type Unit = {
   inflicts?: StatusId;
   /** Party: extra damage while a condition holds. */
   tactics?: { when: Condition; dmg: number }[];
+  /** Party: share of max HP an ally gets on top when this unit helps them up. */
+  aid?: number;
+  /** Statuses that never stick to this unit. */
+  immune?: StatusId[];
   /** Enemies: tougher than others of their kind. */
   rank?: 'elite' | 'miniboss';
   /** Enemies: whoever it fells is left with an injury. */

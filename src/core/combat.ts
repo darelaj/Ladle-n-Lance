@@ -89,7 +89,7 @@ export class Combat {
     if (u.hp <= 0) return;
     if (u.side === 'party') this.emit(u.id, 'suffer_status');
     const turns = balance.status[status].turns - (u.resist ?? 0);
-    if (turns <= 0) return this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'Resisted' });
+    if (turns <= 0 || u.immune?.includes(status)) return this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'Resisted' });
     u.status = { ...u.status, [status]: turns };
     this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: STATUS_NAME[status] });
   }
@@ -161,7 +161,7 @@ export class Combat {
     const err = this.checkAct(u, action, target);
     if (err) return fail(err);
     const enemyAliveBefore = this.units.filter((x) => x.side === 'enemy' && x.hp > 0).length;
-    if (action === 'help') this.revive(this.downedAt(target)!);
+    if (action === 'help') this.revive(this.downedAt(target)!, u.aid);
     else runEffect(this, u, this.effectFor(u, action)!, target);
     const kills = enemyAliveBefore - this.units.filter((x) => x.side === 'enemy' && x.hp > 0).length;
     if (kills > 0 && this.mods.koHeal && u.hp > 0 && u.hp < u.maxHp) {
@@ -289,11 +289,11 @@ export class Combat {
   }
 
   /** Back on their feet, but too shaken to do anything until the next turn. */
-  private revive(u: Unit) {
+  private revive(u: Unit, aid = 0) {
     delete u.downed;
     delete u.status;
     u.prone = false;
-    u.hp = Math.ceil(u.maxHp * balance.downed.helpHp);
+    u.hp = Math.ceil(u.maxHp * Math.min(1, balance.downed.helpHp + aid));
     u.moved = u.acted = true;
     this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'Back up' });
   }

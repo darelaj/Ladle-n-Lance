@@ -3,9 +3,9 @@ import { balance } from '../data/balance';
 import { GEAR } from '../data/gear';
 import { RELICS } from '../data/relics';
 import { TRAITS } from '../data/traits';
-import { UNIVERSAL } from '../data/universal';
 import { activeSkills, defaultClassFor, loadout, startSkills } from './classes';
 import type { Pos } from './grid';
+import { universalMods, universalUnit } from './universal';
 import { fail, OK } from './types';
 import type { Result, Side, StatMods, Stats, Unit } from './types';
 
@@ -65,16 +65,6 @@ export function newCharacter(id: string, name: string, over: Partial<Character> 
   };
 }
 
-export function spendUniversalPoint(ch: Character, nodeId: string): Result {
-  const node = UNIVERSAL[nodeId];
-  if (!node) return fail('no such upgrade');
-  if ((ch.universal[nodeId] ?? 0) >= node.maxLevel) return fail('upgrade is at its level cap');
-  if (ch.universalPoints < 1) return fail('no universal point');
-  ch.universal[nodeId] = (ch.universal[nodeId] ?? 0) + 1;
-  ch.universalPoints -= 1;
-  return OK;
-}
-
 export function equip(ch: Character, gearId: string): Result {
   const gear = GEAR[gearId];
   if (!gear) return fail('no such gear');
@@ -125,7 +115,7 @@ export function effectiveStats(ch: Character, opts: StatOptions = {}): Stats {
     masteryWins: balance.masteryWins - Math.floor(a.bakat / 4),
     reflect: false,
   };
-  for (const [id, level] of Object.entries(ch.universal)) add(s, UNIVERSAL[id]?.perLevel, level);
+  add(s, universalMods(ch));
   add(s, CLASSES[ch.classId].mods);
   if (ch.evolvedClass === ch.classId) add(s, CLASSES[ch.classId].evolution?.mods);
   add(s, TRAITS[ch.trait]?.mods);
@@ -140,20 +130,24 @@ export function effectiveStats(ch: Character, opts: StatOptions = {}): Stats {
   }
   for (const rid of opts.relics ?? []) add(s, RELICS[rid]?.mods);
   s.maxHp = Math.max(1, s.maxHp);
-  s.move = Math.max(1, s.move);
+  s.move = Math.min(balance.statLimits.move, Math.max(1, s.move));
+  s.masteryWins = Math.max(balance.statLimits.masteryWins, s.masteryWins);
   return s;
 }
 
 /** A combat unit for this character, at full health, with its stats and usable skills. */
 export function toUnit(ch: Character, pos: Pos, side: Side = 'party', opts: StatOptions = {}): Unit {
   const s = effectiveStats(ch, opts);
+  const tree = universalUnit(ch);
+  const trait = TRAITS[ch.trait]?.unit;
   const tactics = loadout(ch).passives.flatMap((id) => {
     const eff = SKILLS[id].effect;
     return eff.kind === 'passive' && 'when' in eff ? [{ when: eff.when, dmg: eff.dmg }] : [];
   });
   return {
     id: ch.id, sprite: ch.sprite ?? ch.id, side, pos, hp: s.maxHp, maxHp: s.maxHp, moved: false, acted: false,
-    skills: activeSkills(ch), tactics, move: s.move, damage: s.damage, shove: s.shove, throwBonus: s.throwBonus,
-    resist: s.resist, reflect: s.reflect, status: {}, ...TRAITS[ch.trait]?.unit,
+    skills: activeSkills(ch), tactics: [...tactics, ...tree.tactics], aid: tree.aid, immune: tree.immune, move: s.move, damage: s.damage, shove: s.shove, throwBonus: s.throwBonus,
+    resist: s.resist, reflect: s.reflect, status: {}, ...trait,
+    wellBonus: tree.wellBonus + (trait?.wellBonus ?? 0), frail: tree.frail + (trait?.frail ?? 0),
   };
 }

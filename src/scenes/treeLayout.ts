@@ -25,19 +25,27 @@ export function classTree(skills: SkillDef[]): Layout {
   return { nodes, links: skills.flatMap((s) => parents(s).map((from) => ({ from, to: s.id }))) };
 }
 
-/** One spoke per upgrade around a hub, one node per level going outward. Node ids are '<upgrade>:<level>'. */
-export function radialTree(upgrades: { id: string; maxLevel: number }[]): Layout {
-  const deepest = Math.max(...upgrades.map((u) => u.maxLevel));
+type Upgrade = { id: string; maxLevel: number; requires?: string[]; spot?: { angle: number; r: number } };
+
+/** One spoke per upgrade around a hub, one node per level going outward; the rest sit at their own spot. Node ids are '<upgrade>:<level>'. */
+export function radialTree(upgrades: Upgrade[]): Layout {
+  const spokes = upgrades.filter((u) => !u.spot);
+  const deepest = Math.max(...spokes.map((u) => u.maxLevel));
   const nodes: TreeNode[] = [];
   const links: Link[] = [];
-  upgrades.forEach((u, i) => {
-    const angle = (i / upgrades.length) * Math.PI * 2 - Math.PI / 2;
+  const place = (id: string, angle: number, r: number) => nodes.push({ id, x: 0.5 + r * Math.cos(angle), y: 0.5 + r * Math.sin(angle) });
+  spokes.forEach((u, i) => {
+    const angle = (i / spokes.length) * Math.PI * 2 - Math.PI / 2;
     for (let level = 0; level < u.maxLevel; level++) {
-      const r = 0.19 + (level * 0.23) / Math.max(1, deepest - 1);
-      nodes.push({ id: `${u.id}:${level}`, x: 0.5 + r * Math.cos(angle), y: 0.5 + r * Math.sin(angle) });
+      place(`${u.id}:${level}`, angle, 0.17 + (level * 0.25) / Math.max(1, deepest - 1));
       links.push({ from: level ? `${u.id}:${level - 1}` : 'hub', to: `${u.id}:${level}` });
     }
   });
+  for (const u of upgrades) {
+    if (!u.spot) continue;
+    place(`${u.id}:0`, (u.spot.angle * Math.PI) / 180, u.spot.r);
+    for (const from of u.requires ?? []) links.push({ from: `${from}:0`, to: `${u.id}:0` });
+  }
   return { nodes, links };
 }
 

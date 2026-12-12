@@ -58,6 +58,20 @@ export function reviveFull(meta: Meta, run: Run, charId: string): Result {
   return OK;
 }
 
+/** Starts a character's universal tree over, for banked renown and only between runs: every point comes back. */
+export function respecUniversal(meta: Meta, charId: string, run?: Run): Result {
+  const ch = meta.roster.find((c) => c.id === charId);
+  if (!ch) return fail('unknown member');
+  if (run?.status() === 'ongoing') return fail('finish the run first');
+  const points = Object.values(ch.universal).reduce((a, b) => a + b, 0);
+  if (!points) return fail('nothing to reset');
+  if (meta.renown < balance.universal.respec) return fail('not enough Renown');
+  meta.renown -= balance.universal.respec;
+  ch.universalPoints += points;
+  ch.universal = {};
+  return OK;
+}
+
 /** What a finished run hands over: everything, or after a defeat only part of the renown. */
 export function runHaul(run: Run): Pick<Meta, 'renown' | 'materials'> {
   if (run.status() === 'lost') return { renown: Math.floor(run.renown * balance.renown.keptOnLoss), materials: {} };

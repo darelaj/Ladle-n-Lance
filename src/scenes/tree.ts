@@ -1,6 +1,7 @@
 // Skill trees as round nodes joined by lines (class tree at camp, universal tree on the title screen).
 import { loadout, skillState } from '../core/classes';
 import type { SkillState } from '../core/classes';
+import { isRevealed, universalLevel, universalState, universalTree } from '../core/universal';
 import type { Character } from '../core/character';
 import type { Effect } from '../core/skillfx';
 import type { Condition } from '../core/types';
@@ -9,7 +10,6 @@ import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 import { GEAR } from '../data/gear';
 import { ENCOUNTERS } from '../data/encounters';
-import { UNIVERSAL } from '../data/universal';
 import { el } from './dom';
 import { picture } from './sheet';
 import { portraitUrl } from './sprites';
@@ -50,6 +50,8 @@ const ICON = {
   person: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c1-5 4-7 8-7s7 2 8 7',
   bag: 'M5 8h14l1 12H4zM9 8V6a3 3 0 0 1 6 0v2',
   chest: 'M3 10c0-4 3-5 9-5s9 1 9 5v9H3zM3 11h18M12 10v4',
+  key: 'M8 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 12h9M17 12v4M21 12v3',
+  unknown: 'M8 9a4 4 0 1 1 5 4c-1 .5-1 1-1 2M12 18v1',
   skull: 'M12 3c-5 0-8 3-8 8 0 3 2 4 3 5v4h10v-4c1-1 3-2 3-5 0-5-3-8-8-8zM9 11v1M15 11v1M10 20v-2M14 20v-2',
 };
 const KIND_ICON: Record<Effect['kind'], string> = { attack: ICON.attack, heal: ICON.heart, push: ICON.push, pull: ICON.pull, throw: ICON.throw, mop: ICON.mop, channel: ICON.channel, use_well: ICON.channel, passive: ICON.heart };
@@ -145,21 +147,27 @@ export function classTreeView(ch: Character, classId: string, learn: (skillId: s
   return [drawTree('class', classTree(skills), spots, hint), hint];
 }
 
-/** The permanent upgrades around the character, one node per level. */
+/** The permanent upgrades around the character, one node per level; hidden ones show only a clue. */
 export function universalTreeView(ch: Character, spend: (nodeId: string) => void): HTMLElement[] {
   const hint = el('p', { class: 'muted hint' }, 'Permanent upgrades. Point at one to read it.');
-  const upgrades = Object.values(UNIVERSAL);
+  const upgrades = universalTree(ch);
+  const NOTE: Record<SkillState, string> = { learned: 'Taken.', ready: 'Click to take it.', open: 'Needs a universal point.', locked: 'Take a node leading to it first.', closed: 'Closed: you hold another keystone.' };
   const spots = Object.fromEntries(upgrades.flatMap((u) => Array.from({ length: u.maxLevel }, (_, level) => {
-    const have = ch.universal[u.id] ?? 0;
-    const state: SkillState = level < have ? 'learned' : level > have ? 'locked' : ch.universalPoints > 0 ? 'ready' : 'open';
+    const have = universalLevel(ch, u.id);
+    const state: SkillState = level < have ? 'learned' : level > have ? 'locked' : universalState(ch, u.id);
+    const hidden = !isRevealed(ch, u);
     return [`${u.id}:${level}`, {
-      state, color: ATTR_COLOR[u.attr], icon: ATTR_ICON[u.attr], label: level === u.maxLevel - 1 ? ATTR_LABEL[u.attr] : undefined,
-      tip: `${u.name} ${level + 1}/${u.maxLevel} (${ATTR_LABEL[u.attr]}). ${state === 'learned' ? 'Taken.' : state === 'ready' ? 'Click to take it.' : state === 'open' ? 'Needs a universal point.' : 'Take the level below first.'}`,
+      state, color: ATTR_COLOR[u.attr], big: u.keystone,
+      icon: hidden ? ICON.unknown : u.keystone ? ICON.key : ATTR_ICON[u.attr],
+      label: hidden ? '???' : u.spot ? u.name : level === u.maxLevel - 1 ? ATTR_LABEL[u.attr] : undefined,
+      tip: hidden
+        ? `Hidden. ${u.clue}`
+        : `${u.name}${u.maxLevel > 1 ? ` ${level + 1}/${u.maxLevel}` : ''} (${u.keystone ? 'keystone' : ATTR_LABEL[u.attr]}): ${u.text} ${NOTE[state]}`,
       onClick: state === 'ready' ? () => spend(u.id) : undefined,
     }];
   })));
   const hub = el('div', { class: 'hub' }, picture(portraitUrl(ch.sprite ?? ch.id), 'face', ch.name));
-  return [drawTree('universal', radialTree(upgrades), spots, hint, { hub }), hint];
+  return [drawTree('universal', radialTree(upgrades), spots, hint, { hub, lit: (from, to) => [from, to].every((id) => id === 'hub' || spots[id].state === 'learned') }), hint];
 }
 
 export const NODE_LABEL: Record<RunNode['kind'], string> = { camp: 'Camp', combat: 'Fight', recruit: 'Recruit', shop: 'Shop', treasure: 'Treasure', event: 'Event', boss: 'Boss' };

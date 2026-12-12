@@ -5,7 +5,6 @@ import { GEAR } from '../data/gear';
 import { INJURIES } from '../data/injuries';
 import { MATERIALS } from '../data/materials';
 import { RELICS } from '../data/relics';
-import { UNIVERSAL } from '../data/universal';
 import { newMeta, SAVE_VERSION } from './meta';
 import type { Meta } from './meta';
 import type { Character } from './character';
@@ -32,7 +31,8 @@ function validCharacter(c: unknown): boolean {
   if (c.sprite !== undefined && (typeof c.sprite !== 'string' || !c.sprite)) return false;
   if (c.evolvedClass !== undefined && c.evolvedClass !== null && (typeof c.evolvedClass !== 'string' || !CLASSES[c.evolvedClass])) return false;
   if (!isObj(c.attrs) || !['tubuh', 'tenaga', 'kelincahan', 'akal', 'nyali', 'bakat'].every((a) => isCount((c.attrs as Record<string, unknown>)[a]))) return false;
-  if (!isObj(c.universal) || !Object.entries(c.universal).every(([k, v]) => UNIVERSAL[k] && isCount(v) && v <= UNIVERSAL[k].maxLevel)) return false;
+  // nodes this version does not know are skipped where the tree is read
+  if (!isObj(c.universal) || !Object.values(c.universal).every(isCount)) return false;
   if (!isObj(c.gear) || !Object.entries(c.gear).every(([slot, id]) => typeof id === 'string' && GEAR[id]?.slot === slot)) return false;
   // what is in it is not checked: `loadout` skips whatever no longer fits, which must not cost the player the save
   if (c.loadout !== undefined && !strings(c.loadout, () => true)) return false;
