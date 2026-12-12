@@ -70,10 +70,11 @@ Nomor dan huruf mengikuti jawaban dalam sesi desain. Urutan huruf mempertahankan
 | 35 | BDE | Saat kalah, pemain mempertahankan sebagian hasil sesuai jenis resource. Mata uang biasa tetap tersimpan dan material langka hilang. Pemain bisa mengakhiri run secara sukarela lewat extraction untuk mengamankan seluruh hasil. |
 | 36 | CDE | Ada tiga jalur extraction: lokasi khusus, setelah mengalahkan boss area, atau menggunakan consumable langka sekali pakai. |
 | 37 | A | Ketiga jalur extraction berdiri sendiri. Salah satunya cukup untuk mengakhiri run. |
+| 38 | C | Consumable extraction hanya bisa digunakan setelah menang combat dan sebelum memilih node rute berikutnya. |
 
 ## Detail yang masih terbuka
 
-- **Extraction dan kekalahan** — Waktu atau lokasi penggunaan consumable, persentase retensi per jenis resource saat kalah, serta apakah ada jenis yang hanya tersimpan sebagian.
+- **Extraction dan kekalahan** — Persentase retensi per jenis resource saat kalah, serta apakah ada jenis yang hanya tersimpan sebagian.
 - **Evolusi dan threat** — Kombinasi syarat per jalur, biaya loadout, rumus threat, serta akses party Civilian ke threat tertinggi dan seluruh konten dalam satu run.
 - **Revival** — Lokasi dan waktu revival, biaya, serta kondisi cedera lama saat pemulihan penuh. Aturan Fragile tetap berlaku sampai akhir run.
 - **Build dan ekonomi** — Jumlah slot, batas bonus statistik, daftar mata uang dan material, serta biaya respec.
