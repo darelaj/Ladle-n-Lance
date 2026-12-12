@@ -43,17 +43,27 @@ export function finishCombat(outcome: 'won' | 'lost') {
   if (outcome === 'won') {
     for (const m of recordWinners(session.meta, run)) session.notes.push(`${nameOf(m.charId)} mastered ${m.classId}! (+1 universal point)`);
   }
-  if (run.status() !== 'ongoing') {
-    const before = new Map(session.meta.roster.map((c) => [c.id, c.universalPoints]));
-    endRun(session.meta, run);
-    const lost = run.status() === 'lost' ? ` (of ${describeHaul(run)})` : '';
-    session.notes.push(`Brought home: ${describeHaul(runHaul(run))}${lost}`);
-    for (const c of session.meta.roster) {
-      const gained = c.universalPoints - (before.get(c.id) ?? 0);
-      if (gained > 0) session.notes.push(`${c.name}: +${gained} universal point(s) from this run`);
-    }
-  }
+  if (run.status() !== 'ongoing') payOut();
   saveNow();
+}
+
+/** Ends the run by choice, if there is a way out, and pays it out in full. */
+export function extract() {
+  if (!session.run.extract().ok) return;
+  payOut();
+  saveNow();
+}
+
+function payOut() {
+  const run = session.run;
+  const before = new Map(session.meta.roster.map((c) => [c.id, c.universalPoints]));
+  endRun(session.meta, run);
+  const lost = run.status() === 'lost' ? ` (of ${describeHaul(run)})` : '';
+  session.notes.push(`Brought home: ${describeHaul(runHaul(run))}${lost}`);
+  for (const c of session.meta.roster) {
+    const gained = c.universalPoints - (before.get(c.id) ?? 0);
+    if (gained > 0) session.notes.push(`${c.name}: +${gained} universal point(s) from this run`);
+  }
 }
 
 /** Throws the save away and starts over. */

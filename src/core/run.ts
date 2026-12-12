@@ -31,6 +31,8 @@ export type RunNode = {
   next?: number[];
   encounter?: string;
   gear?: string[];
+  /** The run can be ended here with everything it earned. */
+  exit?: boolean;
 };
 
 export type RunSnapshot = {
@@ -54,6 +56,7 @@ export type RunSnapshot = {
   eventId?: string | null;
   renown?: number;
   materials?: Record<string, number>;
+  smokeBomb?: boolean;
 };
 
 export const RUN_SNAPSHOT_VERSION = 1;
@@ -72,6 +75,8 @@ export class Run {
   /** Earned so far; only `endRun` moves these into the lasting save. */
   renown = 0;
   materials: Record<string, number> = {};
+  /** Carrying one lets the party slip away right after a won fight. */
+  smokeBomb = false;
   /** What the shop being visited still has for sale. */
   stock: string[] = [];
   /** Gear found in camps, shops and treasures during this run. */
@@ -94,6 +99,7 @@ export class Run {
   /** Set once `endRun` has paid out this run. */
   settled = false;
   private lost = false;
+  private extracted = false;
 
   /** Distinct look and feel for each area of this run. */
   readonly themes: ThemeId[];
@@ -182,9 +188,28 @@ export class Run {
     return this.status() === 'ongoing' && this.ways.length === 0 && this.current().kind === kind;
   }
 
-  status(): 'ongoing' | 'won' | 'lost' {
+  status(): 'ongoing' | 'won' | 'lost' | 'extracted' {
     if (this.lost) return 'lost';
+    if (this.extracted) return 'extracted';
     return this.index >= this.nodes.length ? 'won' : 'ongoing';
+  }
+
+  /** How the run could be ended safely right now, or null. */
+  wayOut(): 'exit' | 'boss' | 'bomb' | null {
+    if (this.status() !== 'ongoing' || this.combat) return null;
+    if (this.ways.length) return this.smokeBomb && this.current().kind === 'combat' ? 'bomb' : null;
+    if (this.current().exit) return 'exit';
+    // the first camp of a later area: its predecessor's boss has just been beaten
+    return this.area > 0 && this.index === 0 ? 'boss' : null;
+  }
+
+  /** End the run by choice and keep all of it. */
+  extract(): Result {
+    const way = this.wayOut();
+    if (!way) return fail('no way out from here');
+    if (way === 'bomb') this.smokeBomb = false;
+    this.extracted = true;
+    return OK;
   }
 
   private atCamp(): boolean {
@@ -258,6 +283,13 @@ export class Run {
     this.stock = this.stock.filter((id) => id !== gearId);
     this.loot.push(gearId);
     return OK;
+  }
+
+  buySmokeBomb(): Result {
+    if (!this.at('shop') || this.smokeBomb) return fail('not for sale');
+    const r = this.pay(balance.shop.smokeBomb);
+    if (r.ok) this.smokeBomb = true;
+    return r;
   }
 
   /** Buy one class point for someone still standing. */
@@ -496,7 +528,9 @@ export class Run {
       }
       this.relicChoices = picked;
     }
-    this.advance();
+    // With a smoke bomb in hand, stop before the next node even if only one way leads on.
+    if (this.smokeBomb && !wasBoss) this.ways = this.current().next ?? [];
+    else this.advance();
   }
 
   /** Plain JSON snapshot of an ongoing run, or null once finished. */
@@ -523,6 +557,7 @@ export class Run {
       eventId: this.eventId,
       renown: this.renown,
       materials: { ...this.materials },
+      smokeBomb: this.smokeBomb,
     };
   }
 
@@ -547,8 +582,10 @@ export class Run {
     this.eventId = snap.eventId ?? null;
     this.renown = snap.renown ?? 0;
     this.materials = { ...(snap.materials ?? {}) };
+    this.smokeBomb = snap.smokeBomb ?? false;
     this.combat = null;
     this.lost = false;
+    this.extracted = false;
     this.settled = false;
   }
 }

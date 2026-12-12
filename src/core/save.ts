@@ -133,6 +133,7 @@ function validRunSnapshot(x: unknown, roster: Character[]): x is RunSnapshot {
   if (x.eventId !== undefined && x.eventId !== null && (typeof x.eventId !== 'string' || !EVENTS.some((e) => e.id === x.eventId))) return false;
   if (x.renown !== undefined && !isCount(x.renown)) return false;
   if (x.materials !== undefined && !numbers(x.materials, isMaterial)) return false;
+  if (x.smokeBomb !== undefined && typeof x.smokeBomb !== 'boolean') return false;
   // Verify node index and ways fit the generated area route for this seed
   const probe = restoreRun(roster, { ...(x as RunSnapshot), index: 0, path: [0], ways: [] });
   const len = probe.nodes.length;

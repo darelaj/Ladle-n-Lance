@@ -29,7 +29,7 @@ export const balance = {
   renown: { win: 2, boss: 6, keptOnLoss: 0.5 },
   /** Party turns a status lasts, and what it takes at the end of each. */
   status: { poison: { turns: 2, damage: 1 }, burn: { turns: 2, damage: 2 }, dazed: { turns: 1, damage: 0 } },
-  shop: { gear: 25, lesson: 20, revive: 30, stock: 3, upgrade: [20, 35] as readonly number[] },
+  shop: { gear: 25, lesson: 20, revive: 30, smokeBomb: 40, stock: 3, upgrade: [20, 35] as readonly number[] },
   masteryWins: 5,
   baseHp: 6,
   hpPerTubuh: 2,

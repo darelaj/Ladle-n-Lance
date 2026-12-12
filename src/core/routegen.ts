@@ -163,5 +163,7 @@ export function generateAreaRoute(area: number, seed: number): RunNode[] {
     }
   }
 
+  // One late stop doubles as the way out. Its own rng, so marking it never changes the route of a saved run.
+  nodes[pick(colIndices[6], makeRng(seed * 61 + area * 503 + 7))].exit = true;
   return nodes;
 }

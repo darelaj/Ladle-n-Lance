@@ -13,7 +13,7 @@ import { describeGear, picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { describeNode, NODE_LABEL, runMapView } from './tree';
 import { attrLine, className } from './ui';
-import { saveNow, session } from './session';
+import { describeHaul, extract, saveNow, session } from './session';
 
 export class MapScene extends Phaser.Scene {
   constructor() {
@@ -32,6 +32,8 @@ export class MapScene extends Phaser.Scene {
             el('div', { class: 'hero-meta' },
               el('span', { class: 'pill area' }, `Area ${run.area + 1} / ${run.totalAreas}`),
               el('span', { class: 'pill coins' }, `${run.coins} coins`),
+              el('span', { class: 'pill', title: 'Earned by this run; kept in full only if you win or get out.' }, describeHaul(run)),
+              run.smokeBomb ? el('span', { class: 'pill', title: 'Use it right after a won fight to end the run safely.' }, 'Smoke Bomb') : null,
               ...run.relics.map((id) => el('span', { class: 'pill points', title: RELICS[id]?.desc }, RELICS[id]?.name ?? id))),
             el('h1', {}, THEMES[run.theme].name))),
         panel('', 'Route', ...runMapView(run, (i) => this.choose(i))),
@@ -44,6 +46,7 @@ export class MapScene extends Phaser.Scene {
                   el('span', { class: 'badge' }, run.fallen.has(c.id) ? 'Fallen' : run.activeIds.includes(c.id) ? 'Active' : 'Bench'))))),
           news.length ? panel('', 'News', ...news.map((line) => el('p', { class: 'note text-sm' }, line))) : null,
           this.nextStep(),
+          this.wayOut(),
         ),
       ),
     );
@@ -68,12 +71,13 @@ export class MapScene extends Phaser.Scene {
         message.textContent = r.error;
       }
     };
-    const { gear, lesson, revive } = balance.shop;
+    const { gear, lesson, revive, smokeBomb } = balance.shop;
     const upgradeables = run.upgradeableGear();
     return panel('wide', 'Shop',
       el('p', { class: 'muted' }, `You have ${run.coins} coins. Gear goes into the bag; put it on at camp.`),
       el('div', { class: 'stack' },
         ...run.stock.map((id) => button(`${GEAR[id].name}: ${gear} coins`, buy(() => run.buyGear(id)), { title: describeGear(id) })),
+        run.smokeBomb ? null : button(`Smoke Bomb: ${smokeBomb} coins`, buy(() => run.buySmokeBomb()), { title: 'Use it right after a won fight to end the run safely.' }),
         ...run.roster.map((c) => run.fallen.has(c.id)
           ? button(`Patch up ${c.name}: ${revive} coins`, buy(() => run.revive(c.id)))
           : button(`Lesson for ${c.name} (+1 class point): ${lesson} coins`, buy(() => run.buyLesson(c.id))))),
@@ -93,12 +97,37 @@ export class MapScene extends Phaser.Scene {
       button('Leave shop', () => { run.leaveShop(); saveNow(); this.scene.restart(); }, { class: 'primary' }));
   }
 
+  /** Offer to end the run with everything it earned, when there is a way out here. */
+  private wayOut(): HTMLElement | null {
+    const run = session.run;
+    const way = run.wayOut();
+    if (!way) return null;
+    const text = {
+      exit: 'An unguarded way out of the district.',
+      boss: 'With the boss beaten, the road home is open.',
+      bomb: 'Use your Smoke Bomb to slip away.',
+    }[way];
+    const leave = button('Go home', () => {
+      if (leave.textContent === 'Go home') {
+        leave.textContent = 'Really end the run?';
+        return;
+      }
+      playSfx('turn');
+      extract();
+      this.scene.restart();
+    });
+    return panel('', 'Way out',
+      el('p', {}, text),
+      el('p', { class: 'muted text-sm mb-2' }, `Ends the run and keeps everything: ${describeHaul(run)}.`),
+      leave);
+  }
+
   /** What the player can do at the current node. */
   private nextStep(): HTMLElement {
     const run = session.run;
     const status = run.status();
     if (status !== 'ongoing') {
-      return panel('', status === 'won' ? 'Run over: victory!' : 'Run over: defeat',
+      return panel('', status === 'won' ? 'Run over: victory!' : status === 'extracted' ? 'Run over: safely home' : 'Run over: defeat',
         button('To title', () => this.scene.start('title'), { class: 'primary' }));
     }
     if (run.relicChoices.length > 0) {
