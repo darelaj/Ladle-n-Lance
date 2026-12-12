@@ -52,7 +52,9 @@ describe('random maps', () => {
   test('the seed decides theme and maps', () => {
     expect(firstFight(5).rows).toBe(firstFight(5).rows);
     expect(firstFight(5).rows).not.toBe(firstFight(6).rows);
-    expect(new Set(Array.from({ length: 40 }, (_, s) => firstFight(s).run.theme)).size).toBe(Object.keys(THEMES).length - 1);
+    const themes = new Set(Array.from({ length: 60 }, (_, s) => firstFight(s).run.theme));
+    expect(themes.size).toBe(Object.keys(THEMES).length);
+    expect(themes.has('foundry')).toBe(true);
   });
   test('a tide floods two walkable tiles that nobody starts on', () => {
     for (let seed = 1; seed <= 50; seed++) {
@@ -363,7 +365,7 @@ describe('coins, shop and treasure', () => {
 });
 
 describe('multi-area run', () => {
-  test('beating Areas 1-3 bosses advances through all 4 areas ending in Iron Foundry and keeps bag gear', () => {
+  test('beating Areas 1-3 bosses advances through all 4 areas with distinct random themes and keeps bag gear', () => {
     const run = startRun(starterRoster(), undefined, undefined, 7);
     expect(run.area).toBe(0);
     expect(run.totalAreas).toBe(4);
@@ -388,15 +390,15 @@ describe('multi-area run', () => {
     expect(run.bag()).toContain(area1Gear);
     seenThemes.add(run.theme);
 
-    // Beat Area 3 boss -> Area 4 Iron Foundry
+    // Beat Area 3 boss -> Area 4
     while (run.area === 2 && run.status() === 'ongoing' && guard++ < 120) step(run);
     expect(run.status()).toBe('ongoing');
     expect(run.area).toBe(3);
-    expect(run.theme).toBe('foundry');
     expect(run.current().kind).toBe('camp');
     expect(run.bag()).toContain(area1Gear);
     seenThemes.add(run.theme);
     expect(seenThemes.size).toBe(4);
+    expect(new Set(Array.from({ length: 20 }, (_, s) => startRun(starterRoster(), undefined, undefined, s + 1).themes[3])).size).toBeGreaterThan(1);
 
     // Beat Area 4 boss -> run won
     while (run.status() === 'ongoing' && guard++ < 160) step(run);
