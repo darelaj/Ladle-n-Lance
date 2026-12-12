@@ -17,9 +17,9 @@ export const balance = {
   evolveCost: 2,
   /** Coins for winning each encounter. */
   coins: {
-    alley: 20, cellar: 30, yard: 25, dock: 30, gang: 45, boss: 50,
-    ambush: 30, sewer: 35, bridge: 35, warehouse: 45, gauntlet: 50, boss2: 60,
-    courtyard: 40, spire: 45, citadel: 45, vault: 55, sanctum: 60, boss3: 65,
+    alley: 20, cellar: 30, yard: 25, dock: 30, gang: 45, glade: 25, camp_raid: 40, boss: 50,
+    ambush: 30, sewer: 35, bridge: 35, warehouse: 45, gauntlet: 50, bog: 35, mire_den: 50, boss2: 60,
+    courtyard: 40, spire: 45, citadel: 45, vault: 55, sanctum: 60, groves: 45, ogre_hold: 60, boss3: 65,
     foundry_gate: 45, smelter: 50, slag_pit: 50, assembly: 55, core_chamber: 60, boss4: 0,
   } as Record<string, number>,
   treasureCoins: 15,

@@ -3,6 +3,7 @@ import { balance } from '../data/balance';
 import { ENCOUNTERS, RUN_NODES } from '../data/encounters';
 import { GEAR } from '../data/gear';
 import { RECRUITS, starterRoster } from '../data/recruits';
+import { THEMES } from '../data/themes';
 import { newCharacter } from './character';
 import { defaultClassFor } from './classes';
 import { startRun } from './run';
@@ -51,7 +52,7 @@ describe('random maps', () => {
   test('the seed decides theme and maps', () => {
     expect(firstFight(5).rows).toBe(firstFight(5).rows);
     expect(firstFight(5).rows).not.toBe(firstFight(6).rows);
-    expect(new Set(Array.from({ length: 40 }, (_, s) => firstFight(s).run.theme)).size).toBe(4);
+    expect(new Set(Array.from({ length: 40 }, (_, s) => firstFight(s).run.theme)).size).toBe(Object.keys(THEMES).length - 1);
   });
   test('a tide floods two walkable tiles that nobody starts on', () => {
     for (let seed = 1; seed <= 50; seed++) {

@@ -258,4 +258,20 @@ describe('baker and apothecary', () => {
     expect(b4.enemies).toContain('dread_suit');
     expect(Object.values(ENCOUNTERS).some((e) => e.enemies.includes('scrap_drone'))).toBe(true);
   });
+
+  test('goblin, orc, ogre enemies and forest, magical_forest, swamp themes exist in data and encounters', () => {
+    expect(ENEMIES.goblin).toMatchObject({ hp: 12, move: 4, range: 3, inflicts: 'poison' });
+    expect(ENEMIES.orc).toMatchObject({ hp: 26, move: 3, damage: 4 });
+    expect(ENEMIES.ogre).toMatchObject({ hp: 48, move: 2, damage: 6, inflicts: 'dazed', resist: 1 });
+
+    const themes = THEMES as Record<string, { layout: string }>;
+    expect(themes.forest?.layout).toBe('forest');
+    expect(themes.magical_forest?.layout).toBe('magical_forest');
+    expect(themes.swamp?.layout).toBe('swamp');
+
+    const encs = Object.values(ENCOUNTERS);
+    expect(encs.some((e) => e.enemies.includes('goblin'))).toBe(true);
+    expect(encs.some((e) => e.enemies.includes('orc'))).toBe(true);
+    expect(encs.some((e) => e.enemies.includes('ogre'))).toBe(true);
+  });
 });

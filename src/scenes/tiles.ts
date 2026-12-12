@@ -2,13 +2,13 @@
 import Phaser from 'phaser';
 import type { BlockCounts, Point } from './iso';
 
-const FILES = import.meta.glob('../../assets/tiles/{alley,docks,rooftops,kitchen,foundry}.png', {
+const FILES = import.meta.glob('../../assets/tiles/{alley,docks,rooftops,kitchen,foundry,forest,magical_forest,swamp}.png', {
   eager: true,
   query: '?url',
   import: 'default',
 }) as Record<string, string>;
 
-const COUNTS = import.meta.glob('../../assets/tiles/{alley,docks,rooftops,kitchen,foundry}.json', { eager: true, import: 'default' }) as Record<string, BlockCounts>;
+const COUNTS = import.meta.glob('../../assets/tiles/{alley,docks,rooftops,kitchen,foundry,forest,magical_forest,swamp}.json', { eager: true, import: 'default' }) as Record<string, BlockCounts>;
 
 export const blockCounts = (theme: string): BlockCounts | undefined => COUNTS[`../../assets/tiles/${theme}.json`];
 

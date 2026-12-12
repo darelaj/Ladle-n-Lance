@@ -118,6 +118,39 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): Gene
         glyph[coverY][coverX] = 'B';
         height[coverY][coverX] = 3;
       }
+    } else if (theme.layout === 'forest') {
+      // Forest ridges along upper and lower flanks with ancient tree trunks as cover.
+      const ridgeW = 3 + int(Math.max(2, Math.floor(span / 2) - 1));
+      const topX = 2 + int(Math.max(1, span - ridgeW + 1));
+      const botX = 2 + int(Math.max(1, span - ridgeW + 1));
+      placeStructure(topX, 1, ridgeW, 2, 1 + int(2), { x: 0, y: 1 });
+      placeStructure(botX, size - 3, ridgeW, 2, 2 + int(2), { x: 0, y: -1 });
+      for (let i = 0; i < 2; i++) {
+        const tx = 3 + int(Math.max(1, span - 2));
+        const ty = mid - 2 + int(5);
+        if (glyph[ty]?.[tx] === '.') {
+          glyph[ty][tx] = 'B';
+          height[ty][tx] = 3;
+        }
+      }
+    } else if (theme.layout === 'magical_forest') {
+      // Central arcane shrine plateau flanked by elevated crystal ledges.
+      const platW = 3;
+      const platD = 2 + int(2);
+      const platX = 2 + Math.floor((span - platW) / 2);
+      const platY = Math.max(1, mid - Math.floor(platD / 2));
+      placeStructure(platX, platY, platW, platD, 2 + int(2), { x: -1, y: 0 });
+      const ledgeX = 2 + int(Math.max(1, span - 3));
+      const ledgeY = rng() < 0.5 ? 0 : size - 2;
+      placeStructure(ledgeX, ledgeY, 3, 2, 2, { x: 0, y: ledgeY === 0 ? 1 : -1 });
+    } else if (theme.layout === 'swamp') {
+      // Low dry hummocks rising out of wide bog water and mud.
+      for (let i = 0; i < 2; i++) {
+        const hw = 2 + int(2);
+        const hx = 2 + int(Math.max(1, span - hw + 1));
+        const hy = i === 0 ? 1 + int(Math.max(1, mid - 2)) : mid + int(Math.max(1, size - mid - 3));
+        placeStructure(hx, hy, hw, 2, 1);
+      }
     } else {
       // Kitchen: raised stone cooking counters & hearth islands with clean walkways between them.
       const w1 = 3 + int(2);
@@ -172,7 +205,7 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): Gene
     glyph[p.y][p.x] = 'W';
   }
   // Water: continuous canals / pools.
-  growCluster('~', share(theme.water), theme.layout === 'docks' ? 1 : 2, 0.95);
+  growCluster('~', share(theme.water), theme.layout === 'docks' || theme.layout === 'swamp' ? 1 : 2, 0.95);
   // Dirty & slick: cohesive spills / gutters / grease pools.
   growCluster(',', share(theme.dirty), Math.max(1, Math.round(share(theme.dirty) / 5)), 0.9);
   growCluster('=', share(theme.slick), Math.max(1, Math.round(share(theme.slick) / 5)), 0.92);

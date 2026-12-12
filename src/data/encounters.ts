@@ -10,6 +10,8 @@ export const ENCOUNTERS: Record<string, Encounter> = {
   yard: { size: 14, enemies: ['thug', 'rat', 'rat', 'thrower'], tideIn: 3 },
   dock: { size: 14, enemies: ['brute', 'thrower', 'rat'] },
   gang: { size: 14, enemies: ['brute', 'thug', 'thrower'], tideIn: 3 },
+  glade: { size: 12, enemies: ['goblin', 'goblin', 'rat'], tideIn: 3 },
+  camp_raid: { size: 14, enemies: ['orc', 'goblin', 'goblin'], tideIn: 3 },
   boss: { size: 16, enemies: ['boss', 'thug', 'rat', 'rat'], tideIn: 4, boss: true },
   // Area 2
   ambush: { size: 12, enemies: ['thug', 'harpooneer', 'plague_rat'], tideIn: 3 },
@@ -17,6 +19,8 @@ export const ENCOUNTERS: Record<string, Encounter> = {
   bridge: { size: 14, enemies: ['bouncer', 'harpooneer', 'rat'], tideIn: 3 },
   warehouse: { size: 14, enemies: ['dread_mech', 'thrower', 'plague_rat'] },
   gauntlet: { size: 14, enemies: ['dread_mech', 'harpooneer', 'thrower'], tideIn: 3 },
+  bog: { size: 12, enemies: ['goblin', 'orc', 'plague_rat'], tideIn: 2 },
+  mire_den: { size: 14, enemies: ['ogre', 'goblin', 'goblin'], tideIn: 3 },
   boss2: { size: 16, enemies: ['boss2', 'harpooneer', 'plague_rat'], tideIn: 3, boss: true },
   // Area 3
   courtyard: { size: 14, enemies: ['bouncer', 'thug', 'plague_rat', 'rat'] },
@@ -24,6 +28,8 @@ export const ENCOUNTERS: Record<string, Encounter> = {
   citadel: { size: 14, enemies: ['dread_suit', 'bouncer', 'plague_rat'], tideIn: 2 },
   vault: { size: 14, enemies: ['dread_suit', 'bouncer', 'harpooneer'] },
   sanctum: { size: 16, enemies: ['dread_mech', 'bouncer', 'thrower', 'plague_rat'], tideIn: 3 },
+  groves: { size: 14, enemies: ['orc', 'orc', 'goblin', 'thrower'] },
+  ogre_hold: { size: 16, enemies: ['ogre', 'orc', 'goblin', 'goblin'], tideIn: 3 },
   boss3: { size: 16, enemies: ['boss3', 'dread_mech', 'thrower', 'plague_rat'], tideIn: 3, boss: true },
   // Area 4 — Iron Foundry
   foundry_gate: { size: 14, enemies: ['dread_mech', 'scrap_drone', 'scrap_drone'], tideIn: 3 },

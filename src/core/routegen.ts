@@ -13,25 +13,25 @@ type AreaSpec = {
 
 const AREA_SPECS: AreaSpec[] = [
   {
-    early: ['alley', 'cellar'],
-    mid: ['yard', 'alley', 'cellar'],
-    late: ['dock', 'gang'],
+    early: ['alley', 'cellar', 'glade'],
+    mid: ['yard', 'alley', 'cellar', 'glade'],
+    late: ['dock', 'gang', 'camp_raid'],
     boss: 'boss',
     startGear: ['frying_pan', 'rubber_boots'],
     midGear: ['cleaver', 'apron'],
     endGear: ['wrench', 'lucky_coin'],
   },
   {
-    early: ['ambush', 'sewer'],
-    mid: ['bridge', 'ambush', 'sewer'],
-    late: ['warehouse', 'gauntlet'],
+    early: ['ambush', 'sewer', 'bog'],
+    mid: ['bridge', 'ambush', 'sewer', 'bog'],
+    late: ['warehouse', 'gauntlet', 'mire_den'],
     boss: 'boss2',
     startGear: ['rolling_pin', 'mortar'],
   },
   {
-    early: ['courtyard', 'spire'],
-    mid: ['citadel', 'courtyard', 'spire'],
-    late: ['vault', 'sanctum'],
+    early: ['courtyard', 'spire', 'groves'],
+    mid: ['citadel', 'courtyard', 'spire', 'groves'],
+    late: ['vault', 'sanctum', 'ogre_hold'],
     boss: 'boss3',
   },
   {

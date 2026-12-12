@@ -49,6 +49,9 @@ describe('generateMap', () => {
     expect(sum('docks', (g) => count(g, 'water'))).toBeGreaterThan(2 * sum('alley', (g) => count(g, 'water')));
     expect(sum('kitchen', (g) => count(g, 'slick'))).toBeGreaterThan(2 * sum('alley', (g) => count(g, 'slick')));
     expect(sum('rooftops', (g) => (hasCliff(g) ? 1 : 0))).toBeGreaterThanOrEqual(40);
+    expect(sum('swamp' as Id, (g) => count(g, 'water'))).toBeGreaterThan(2 * sum('alley', (g) => count(g, 'water')));
+    expect(sum('swamp' as Id, (g) => count(g, 'dirty'))).toBeGreaterThan(sum('alley', (g) => count(g, 'dirty')));
+    expect(sum('magical_forest' as Id, (g) => count(g, 'slick'))).toBeGreaterThan(2 * sum('alley', (g) => count(g, 'slick')));
   });
 
   test('the boss arena puts the first enemy spawn on a dais', () => {
