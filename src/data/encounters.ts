@@ -25,6 +25,13 @@ export const ENCOUNTERS: Record<string, Encounter> = {
   vault: { size: 14, enemies: ['dread_suit', 'bouncer', 'harpooneer'] },
   sanctum: { size: 16, enemies: ['dread_mech', 'bouncer', 'thrower', 'plague_rat'], tideIn: 3 },
   boss3: { size: 16, enemies: ['boss3', 'dread_mech', 'thrower', 'plague_rat'], tideIn: 3, boss: true },
+  // Area 4 — Iron Foundry
+  foundry_gate: { size: 14, enemies: ['dread_mech', 'scrap_drone', 'scrap_drone'], tideIn: 3 },
+  smelter: { size: 14, enemies: ['dread_mech', 'thrower', 'scrap_drone'] },
+  slag_pit: { size: 14, enemies: ['dread_suit', 'scrap_drone', 'thrower'], tideIn: 3 },
+  assembly: { size: 14, enemies: ['dread_suit', 'dread_mech', 'scrap_drone'] },
+  core_chamber: { size: 16, enemies: ['dread_suit', 'dread_mech', 'scrap_drone', 'thrower'], tideIn: 3 },
+  boss4: { size: 16, enemies: ['boss4', 'dread_mech', 'dread_mech', 'dread_suit'], tideIn: 4, boss: true },
 };
 
 /**

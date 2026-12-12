@@ -95,11 +95,12 @@ export class Run {
 
   constructor(readonly roster: Character[], readonly seed = Math.floor(Math.random() * 2 ** 31)) {
     const rng = makeRng(seed);
-    const pool = [...(Object.keys(THEMES) as ThemeId[])];
+    const pool = (Object.keys(THEMES) as ThemeId[]).filter((t) => t !== 'foundry');
     const picked: ThemeId[] = [];
-    while (picked.length < TOTAL_AREAS && pool.length) {
+    while (picked.length < TOTAL_AREAS - 1 && pool.length) {
       picked.push(...pool.splice(Math.floor(rng() * pool.length), 1));
     }
+    picked.push('foundry');
     this.themes = picked;
     this.areas = Array.from({ length: TOTAL_AREAS }, (_, a) => generateAreaRoute(a, seed));
     this.nodes = this.areas[0];

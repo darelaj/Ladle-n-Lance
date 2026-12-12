@@ -19,7 +19,8 @@ export const balance = {
   coins: {
     alley: 20, cellar: 30, yard: 25, dock: 30, gang: 45, boss: 50,
     ambush: 30, sewer: 35, bridge: 35, warehouse: 45, gauntlet: 50, boss2: 60,
-    courtyard: 40, spire: 45, citadel: 45, vault: 55, sanctum: 60, boss3: 0,
+    courtyard: 40, spire: 45, citadel: 45, vault: 55, sanctum: 60, boss3: 65,
+    foundry_gate: 45, smelter: 50, slag_pit: 50, assembly: 55, core_chamber: 60, boss4: 0,
   } as Record<string, number>,
   treasureCoins: 15,
   /** Party turns a status lasts, and what it takes at the end of each. */

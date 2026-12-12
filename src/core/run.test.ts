@@ -175,11 +175,11 @@ describe('combats', () => {
 });
 
 describe('whole run', () => {
-  test('combats, a recruit, camps, then the boss; winning all 3 areas wins the run', () => {
+  test('combats, a recruit, camps, then the boss; winning all 4 areas wins the run', () => {
     const run = startRun(starterRoster());
     const kinds: string[] = [];
     let guard = 0;
-    while (run.status() === 'ongoing' && guard++ < 120) {
+    while (run.status() === 'ongoing' && guard++ < 160) {
       if (!run.options().length) kinds.push(run.current().kind);
       const wantRecruit = !kinds.includes('recruit') ? run.nodes.findIndex((n) => n.kind === 'recruit') : undefined;
       step(run, wantRecruit !== undefined && wantRecruit >= 0 ? wantRecruit : undefined);
@@ -189,8 +189,8 @@ describe('whole run', () => {
     expect(kinds.at(-1)).toBe('boss');
     expect(kinds).toContain('recruit');
     expect(run.roster.length).toBeGreaterThanOrEqual(4);
-    expect(kinds.filter((k) => k === 'combat').length).toBe(9);
-    expect(kinds.filter((k) => k === 'boss').length).toBe(3);
+    expect(kinds.filter((k) => k === 'combat').length).toBe(12);
+    expect(kinds.filter((k) => k === 'boss').length).toBe(4);
     expect(ENCOUNTERS[run.nodes.at(-1)!.encounter!].size).toBe(16);
   });
   test('cannot fight at camp or skip an unfinished combat', () => {
@@ -362,10 +362,10 @@ describe('coins, shop and treasure', () => {
 });
 
 describe('multi-area run', () => {
-  test('beating Area 1 and Area 2 bosses advances to the next area camp with a distinct theme and keeps bag gear', () => {
+  test('beating Areas 1-3 bosses advances through all 4 areas ending in Iron Foundry and keeps bag gear', () => {
     const run = startRun(starterRoster(), undefined, undefined, 7);
     expect(run.area).toBe(0);
-    expect(run.totalAreas).toBe(3);
+    expect(run.totalAreas).toBe(4);
     const seenThemes = new Set([run.theme]);
     const area1Gear = run.bag()[0];
     expect(area1Gear).toBeDefined();
@@ -386,10 +386,19 @@ describe('multi-area run', () => {
     expect(run.current().kind).toBe('camp');
     expect(run.bag()).toContain(area1Gear);
     seenThemes.add(run.theme);
-    expect(seenThemes.size).toBe(3);
 
-    // Beat Area 3 boss -> run won
-    while (run.status() === 'ongoing' && guard++ < 120) step(run);
+    // Beat Area 3 boss -> Area 4 Iron Foundry
+    while (run.area === 2 && run.status() === 'ongoing' && guard++ < 120) step(run);
+    expect(run.status()).toBe('ongoing');
+    expect(run.area).toBe(3);
+    expect(run.theme).toBe('foundry');
+    expect(run.current().kind).toBe('camp');
+    expect(run.bag()).toContain(area1Gear);
+    seenThemes.add(run.theme);
+    expect(seenThemes.size).toBe(4);
+
+    // Beat Area 4 boss -> run won
+    while (run.status() === 'ongoing' && guard++ < 160) step(run);
     expect(run.status()).toBe('won');
   });
 

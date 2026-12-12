@@ -113,6 +113,18 @@ ICONS = {
         "..ybbbbbbbbbbb..", "..dddddddddddd..", ".....d....d.....", "................",
         "................", "................", "................", "................",
     ],
+    "slag_shield": [
+        "................", "....dddddddd....", "...dMMMMMMMMd...", "..dMmmmmmmmmMd..",
+        "..dMmrrrrrrmMd..", "..dMmrYYYrmmMd..", "..dMmrrrrrrmMd..", "..dMmmmmmmmmMd..",
+        "...dmMMMMMMmd...", "...dmmmmmmmmd...", "....dmmmmmmmd...", ".....dmmmmmmd...",
+        "......dmmmmd....", ".......dmmd.....", "........dd......", "................",
+    ],
+    "tesla_coil": [
+        "................", "......dBBd......", ".....bBBBBb.....", "......dBBd......",
+        "......YmmY......", ".....dmMMmd.....", "....yYmmmmYy....", ".....dmMMmd.....",
+        "....yYmmmmYy....", ".....dmmmmmd....", "......dmmmd.....", ".....dWWWWd.....",
+        "....dWWWWWWd....", "....dddddddd....", "................", "................",
+    ],
 }
 
 out = Path("assets/gear")

@@ -34,6 +34,13 @@ const AREA_SPECS: AreaSpec[] = [
     late: ['vault', 'sanctum'],
     boss: 'boss3',
   },
+  {
+    early: ['foundry_gate', 'smelter'],
+    mid: ['slag_pit', 'foundry_gate', 'smelter'],
+    late: ['assembly', 'core_chamber'],
+    boss: 'boss4',
+    startGear: ['slag_shield', 'tesla_coil'],
+  },
 ];
 
 export const TOTAL_AREAS = AREA_SPECS.length;

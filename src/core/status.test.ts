@@ -5,6 +5,7 @@ import { GEAR } from '../data/gear';
 import { recordEvent } from './classes';
 import { ENEMIES } from '../data/enemies';
 import { ENCOUNTERS } from '../data/encounters';
+import { THEMES } from '../data/themes';
 import { RECRUITS, starterRoster } from '../data/recruits';
 import { TRAITS } from '../data/traits';
 import { effectiveStats, newCharacter, toUnit } from './character';
@@ -241,5 +242,20 @@ describe('baker and apothecary', () => {
     const encs = Object.values(ENCOUNTERS);
     expect(encs.some((e) => e.enemies.includes('dread_mech'))).toBe(true);
     expect(encs.some((e) => e.enemies.includes('dread_suit'))).toBe(true);
+  });
+
+  test('Area 4 Iron Foundry has boss4 (Artillery Overlord), scrap_drone, and Foundry gear', () => {
+    expect(ENEMIES.boss4).toMatchObject({ hp: 90, move: 2, range: 6, inflicts: 'burn', resist: 1 });
+    expect(ENEMIES.scrap_drone).toMatchObject({ hp: 16, move: 4, range: 3, inflicts: 'dazed' });
+    expect((THEMES as Record<string, { layout: string }>).foundry?.layout).toBe('foundry');
+    expect(GEAR.slag_shield?.fits).toBe('juggernaut');
+    expect(GEAR.tesla_coil?.fits).toBe('android');
+
+    const b4 = ENCOUNTERS.boss4;
+    expect(b4).toBeDefined();
+    expect(b4.enemies).toContain('boss4');
+    expect(b4.enemies).toContain('dread_mech');
+    expect(b4.enemies).toContain('dread_suit');
+    expect(Object.values(ENCOUNTERS).some((e) => e.enemies.includes('scrap_drone'))).toBe(true);
   });
 });

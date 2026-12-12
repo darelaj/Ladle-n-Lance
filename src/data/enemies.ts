@@ -13,7 +13,9 @@ export const ENEMIES: Record<string, EnemyDef> = {
   brute: { id: 'brute', hp: 40, move: 3, damage: 6, inflicts: 'dazed' },
   dread_mech: { id: 'dread_mech', hp: 30, move: 2, damage: 3, range: 3, inflicts: 'burn', resist: 1 },
   dread_suit: { id: 'dread_suit', hp: 46, move: 2, damage: 5, inflicts: 'dazed', resist: 1 },
+  scrap_drone: { id: 'scrap_drone', hp: 16, move: 4, damage: 1, range: 3, inflicts: 'dazed' },
   boss: { id: 'boss', hp: 70, move: 3, damage: 4, resist: 1 },
   boss2: { id: 'boss2', hp: 70, move: 3, damage: 4, inflicts: 'dazed', resist: 1 },
   boss3: { id: 'boss3', hp: 80, move: 3, damage: 3, range: 3, inflicts: 'burn', resist: 1 },
+  boss4: { id: 'boss4', hp: 90, move: 2, damage: 4, range: 6, inflicts: 'burn', resist: 1 },
 };

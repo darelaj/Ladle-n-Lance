@@ -106,6 +106,18 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): Gene
         const level = i === 0 ? 3 : 2 + int(2);
         placeStructure(x0, y0, w, d, level);
       }
+    } else if (theme.layout === 'foundry') {
+      // Industrial foundry catwalks & furnace gantries with cover pillars against long-range fire.
+      const catW = 4 + int(Math.max(2, Math.floor(span / 2)));
+      const catX = 2 + int(Math.max(1, span - catW + 1));
+      placeStructure(catX, 1, catW, 2, 2 + int(2), { x: 0, y: 1 });
+      placeStructure(2 + int(Math.max(1, span - catW + 1)), size - 3, catW, 2, 2, { x: 0, y: -1 });
+      const coverX = 3 + int(Math.max(1, span - 3));
+      const coverY = mid - 1 + int(2);
+      if (glyph[coverY]?.[coverX] === '.') {
+        glyph[coverY][coverX] = 'B';
+        height[coverY][coverX] = 3;
+      }
     } else {
       // Kitchen: raised stone cooking counters & hearth islands with clean walkways between them.
       const w1 = 3 + int(2);
