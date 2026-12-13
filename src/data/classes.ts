@@ -1,4 +1,5 @@
 import type { ClassDef, SkillDef } from '../core/classes';
+import { FORMS } from './forms';
 
 // Each tree: start skill(s), a middle skill, a fork into branches a / b / c of two skills each (only one may be taken), one
 // ultimate at the end of a branch, and a side line of two passives. A run gives about six points (see classPointsPerWin).
@@ -152,11 +153,6 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'yeast_rise', name: 'Yeast Rise', side: true, requires: ['warm_loaf'], effect: { kind: 'passive', hp: 3 } },
       { id: 'hot_oven', name: 'Hot Oven', side: true, requires: ['yeast_rise'], effect: { kind: 'passive', move: 1 } },
     ],
-    evolution: {
-      name: 'Grand Patissier',
-      mods: { maxHp: 4, move: 1, resist: 1 },
-      skill: { id: 'royal_banquet', name: 'Royal Banquet', effect: { kind: 'heal', amount: 10, range: 6, cleanse: true } },
-    },
   },
   apothecary: {
     id: 'apothecary',
@@ -230,11 +226,6 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'light_feet', name: 'Light Feet', side: true, requires: ['dash_strike'], effect: { kind: 'passive', move: 1 } },
       { id: 'second_breath', name: 'Second Breath', side: true, requires: ['light_feet'], effect: { kind: 'passive', hp: 3 } },
     ],
-    evolution: {
-      name: 'Windrunner',
-      mods: { maxHp: 2, move: 1, damage: 1 },
-      skill: { id: 'sonic_delivery', name: 'Sonic Delivery', effect: { kind: 'attack', dmg: 7, range: 5, inflicts: 'dazed' } },
-    },
   },
   android: {
     id: 'android',
@@ -311,14 +302,12 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'fortress_plate', name: 'Fortress Plate', side: true, requires: ['titan_slam'], effect: { kind: 'passive', hp: 5 } },
       { id: 'power_gauntlets', name: 'Power Gauntlets', side: true, requires: ['fortress_plate'], effect: { kind: 'passive', dmg: 1 } },
     ],
-    evolution: {
-      name: 'Dreadnought',
-      mods: { maxHp: 5, shove: 1, damage: 1 },
-      skill: { id: 'cataclysm_slam', name: 'Cataclysm Slam', effect: { kind: 'push', dist: 5, dmg: 6 } },
-    },
   },
 };
 
 export const SKILLS: Record<string, SkillDef> = Object.fromEntries(
-  Object.values(CLASSES).flatMap((c) => [...c.skills, c.evolution.skill].map((s) => [s.id, s])),
+  [
+    ...Object.values(CLASSES).flatMap((c) => [...c.skills, ...(c.evolution ? [c.evolution.skill] : [])]),
+    ...Object.values(FORMS).flatMap((f) => [...(f.core ? [f.core] : []), ...f.skills]),
+  ].map((s) => [s.id, s]),
 );

@@ -16,6 +16,7 @@ import type { Character } from './character';
 import { universalPartySlam } from './universal';
 import { awardClassPoint, changeClass, defaultClassFor, recordEvent, recordSkillUse, startSkills, toggleSkill } from './classes';
 import { createCombat } from './combat';
+import { currentForm, evolveInto, featId, finisherOf, formRank } from './forms';
 import type { Combat } from './combat';
 import { parseMap } from './grid';
 import { generateMap } from './mapgen';
@@ -75,6 +76,7 @@ export type RunSnapshot = {
   rested?: Record<string, number>;
   risk?: number;
   peakThreat?: number;
+  feats?: Record<string, string[]>;
 };
 
 export const RUN_SNAPSHOT_VERSION = 1;
@@ -114,6 +116,8 @@ export class Run {
   risk = 0;
   /** Highest Threat at which a fight was won. */
   peakThreat = 0;
+  /** Won fights that count toward the next evolved form, per character (see `featId`). */
+  feats: Record<string, string[]> = {};
   /** Carrying one lets the party slip away right after a won fight. */
   smokeBomb = false;
   /** What the shop being visited still has for sale. */
@@ -243,7 +247,7 @@ export class Run {
     const t = balance.threat;
     const points = this.roster
       .filter((c) => this.activeIds.includes(c.id) && !this.fallen.has(c.id))
-      .map((c) => (c.classId === 'civilian' ? 0 : 1) + (c.evolvedClass === c.classId ? 1 : 0) + Object.keys(c.gear).length - (this.injuries[c.id]?.length ?? 0))
+      .map((c) => (c.classId === 'civilian' ? 0 : 1) + formRank(c) + Object.keys(c.gear).length - (this.injuries[c.id]?.length ?? 0))
       .reduce((a, b) => a + b, this.relics.length);
     const power = Math.max(0, Math.min(t.powerMax, Math.round(points / t.powerDivisor)));
     const journey = this.area * t.perArea + this.risk;
@@ -309,6 +313,13 @@ export class Run {
     if (!CLASSES[classId] || !ch.discovered.includes(classId)) return fail('class not discovered');
     changeClass(ch, classId);
     return OK;
+  }
+
+  evolve(charId: string, formId: string): Result {
+    const ch = this.roster.find((c) => c.id === charId);
+    if (!this.atCamp()) return fail('forms are taken at camp');
+    if (!ch) return fail('unknown member');
+    return evolveInto(ch, formId, this.feats[charId]);
   }
 
   toggleSkill(charId: string, skillId: string): Result {
@@ -717,6 +728,13 @@ export class Run {
     }
     const wasBoss = this.current().kind === 'boss';
     const { threat, curio, elite } = this.fight;
+    for (const ch of this.roster.filter((x) => this.lastWinners.includes(x.id))) {
+      const form = currentForm(ch);
+      const finisher = finisherOf(ch);
+      if (!form || !finisher || !ch.learned.includes(finisher.id)) continue;
+      const earned = [...(elite ? [featId('elite', form)] : []), ...(wasBoss && curio ? [featId('boss', form)] : [])];
+      if (earned.length) this.feats[ch.id] = [...new Set([...(this.feats[ch.id] ?? []), ...earned])];
+    }
     this.renown += wasBoss ? balance.renown.boss : elite ? balance.renown.elite : balance.renown.win;
     const gain = (id: string) => { this.materials[id] = (this.materials[id] ?? 0) + 1; };
     if (wasBoss) gain('boss_core');
@@ -778,6 +796,7 @@ export class Run {
       rested: { ...this.rested },
       risk: this.risk,
       peakThreat: this.peakThreat,
+      feats: structuredClone(this.feats),
     };
   }
 
@@ -814,6 +833,7 @@ export class Run {
     this.rested = { ...(snap.rested ?? {}) };
     this.risk = snap.risk ?? 0;
     this.peakThreat = snap.peakThreat ?? 0;
+    this.feats = structuredClone(snap.feats ?? {});
     this.combat = null;
     this.lost = false;
     this.extracted = false;
@@ -842,6 +862,7 @@ export function startRun(roster: Character[], permanentClassId?: string, permane
     ch.loadout = [];
     ch.classPoints = 0;
     ch.evolvedClass = null;
+    ch.forms = [];
     ch.gear = {};
     if (!ch.discovered.includes(classId)) ch.discovered.push(classId);
   }

@@ -1,5 +1,5 @@
 import type { Attr } from '../core/character';
-import type { StatMods, Unit } from '../core/types';
+import type { StatMods, UnitChange } from '../core/types';
 
 export type UniversalNode = {
   id: string;
@@ -10,7 +10,7 @@ export type UniversalNode = {
   text: string;
   perLevel?: StatMods;
   /** Changes to how the character fights. */
-  unit?: Partial<Pick<Unit, 'tactics' | 'aid' | 'immune' | 'wellBonus' | 'frail'>>;
+  unit?: UnitChange;
   /** Extra wall slam damage for the whole party. */
   partySlam?: number;
   /** Any one of these must be taken first; without it the node starts a spoke at the hub. */

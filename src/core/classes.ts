@@ -1,6 +1,7 @@
 import { CLASSES, SKILLS } from '../data/classes';
 import { balance } from '../data/balance';
 import type { Character } from './character';
+import { currentForm, formChain } from './forms';
 import type { Effect } from './skillfx';
 import { fail, OK } from './types';
 import type { Result, StatMods } from './types';
@@ -36,7 +37,8 @@ export type ClassDef = {
   weakness: string;
   /** The weakness as numbers, when it has any. */
   mods?: StatMods;
-  evolution: EvolutionDef;
+  /** The single evolution of a class that has no forms in data/forms.ts yet. */
+  evolution?: EvolutionDef;
 };
 
 export const SPRITE_DEFAULT_CLASS: Record<string, string> = {
@@ -108,8 +110,11 @@ const isPassive = (id: string) => SKILLS[id].effect.kind === 'passive';
  * Entries that are not learned are skipped; without a stored choice the newest skills are taken.
  */
 export function loadout(ch: Character): { core: string[]; flex: string[]; passives: string[] } {
-  const core = startSkills(ch.classId).filter((id) => ch.learned.includes(id));
-  const ids = [...new Set(ch.loadout ?? ch.learned)].filter((id) => SKILLS[id] && ch.learned.includes(id) && !core.includes(id));
+  const start = startSkills(ch.classId);
+  // an evolved form puts its own skill in the place of the class core
+  const evolved = formChain(ch).filter((f) => f.core).at(-1)?.core;
+  const core = evolved ? [evolved.id] : start.filter((id) => ch.learned.includes(id));
+  const ids = [...new Set(ch.loadout ?? ch.learned)].filter((id) => SKILLS[id] && ch.learned.includes(id) && !start.includes(id));
   return {
     core,
     flex: ids.filter((id) => !isPassive(id)).slice(-balance.slots.flex),
@@ -142,9 +147,12 @@ export function toggleSkill(ch: Character, skillId: string): Result {
   return OK;
 }
 
+/** Every skill the character can learn now: its class tree and those of the forms it has taken. */
+const openTree = (ch: Character): SkillDef[] => [...CLASSES[ch.classId].skills, ...formChain(ch).flatMap((f) => f.skills)];
+
 /** Why the tree does not allow this skill yet, points aside. */
 function blocked(ch: Character, skill: SkillDef): 'closed' | 'locked' | null {
-  const tree = CLASSES[ch.classId].skills;
+  const tree = openTree(ch);
   if (skill.branch && tree.some((s) => s.branch && s.branch !== skill.branch && ch.learned.includes(s.id))) return 'closed';
   const missing = skill.requires?.some((r) => !ch.learned.includes(r)) || (skill.requiresAny && !skill.requiresAny.some((r) => ch.learned.includes(r)));
   return missing ? 'locked' : null;
@@ -154,14 +162,14 @@ function blocked(ch: Character, skill: SkillDef): 'closed' | 'locked' | null {
 export type SkillState = 'learned' | 'ready' | 'open' | 'locked' | 'closed';
 
 export function skillState(ch: Character, skillId: string): SkillState {
-  const skill = CLASSES[ch.classId].skills.find((s) => s.id === skillId);
+  const skill = openTree(ch).find((s) => s.id === skillId);
   if (!skill) return 'locked';
   if (ch.learned.includes(skillId)) return 'learned';
   return blocked(ch, skill) ?? (ch.classPoints > 0 ? 'ready' : 'open');
 }
 
 export function learnSkill(ch: Character, skillId: string): Result {
-  const skill = CLASSES[ch.classId].skills.find((s) => s.id === skillId);
+  const skill = openTree(ch).find((s) => s.id === skillId);
   if (!skill) return fail('skill is not in this class');
   if (ch.learned.includes(skillId)) return fail('already learned');
   if (ch.classPoints < 1) return fail('no class point');
@@ -181,6 +189,7 @@ export function changeClass(ch: Character, classId: string): void {
   ch.loadout = [];
   ch.classPoints = 0;
   ch.evolvedClass = null;
+  ch.forms = [];
 }
 
 export function canEvolve(ch: Character): Result {
@@ -196,7 +205,7 @@ export function canEvolve(ch: Character): Result {
 export function evolveClass(ch: Character): Result {
   const check = canEvolve(ch);
   if (!check.ok) return check;
-  const evo = CLASSES[ch.classId].evolution;
+  const evo = CLASSES[ch.classId].evolution!;
   ch.classPoints -= balance.evolveCost;
   ch.evolvedClass = ch.classId;
   if (!ch.learned.includes(evo.skill.id)) takeUp(ch, evo.skill.id);
@@ -204,9 +213,8 @@ export function evolveClass(ch: Character): Result {
 }
 
 export function displayClassName(ch: Character): string {
-  if (ch.evolvedClass === ch.classId && CLASSES[ch.classId]?.evolution) {
-    return CLASSES[ch.classId].evolution.name;
-  }
+  const evolved = currentForm(ch) ?? (ch.evolvedClass === ch.classId ? CLASSES[ch.classId]?.evolution : undefined);
+  if (evolved) return evolved.name;
   return ch.classId.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 }
 

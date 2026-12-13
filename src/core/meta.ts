@@ -1,7 +1,9 @@
 import { balance } from '../data/balance';
+import { FORMS } from '../data/forms';
 import { starterRoster } from '../data/recruits';
 import type { Character } from './character';
 import { effectiveStats } from './character';
+import { currentForm, recipePrice } from './forms';
 import type { Run } from './run';
 import { fail, OK } from './types';
 import type { Result } from './types';
@@ -26,11 +28,17 @@ export type Meta = {
 export const newMeta = (seed?: number): Meta => ({ version: SAVE_VERSION, roster: starterRoster(seed), permanent: null, runs: 0, renown: 0, materials: {}, bestThreat: 0 });
 
 /**
- * A combat won with the character's current class. Returns the class id if this win just mastered it
+ * A combat won with the character's current class and form. Returns the class id if this win just mastered it
  * (the first mastery of a class gives the character one universal point).
  */
 export function recordCombatWin(_meta: Meta, ch: Character): string[] {
   const id = ch.classId;
+  const form = currentForm(ch)?.id;
+  if (form) {
+    const won = (ch.formWins?.[form] ?? 0) + 1;
+    ch.formWins = { ...ch.formWins, [form]: won };
+    if (won >= effectiveStats(ch).masteryWins && !ch.masteredForms?.includes(form)) ch.masteredForms = [...(ch.masteredForms ?? []), form];
+  }
   ch.classWins[id] = (ch.classWins[id] ?? 0) + 1;
   if (ch.mastered.includes(id) || ch.classWins[id] < effectiveStats(ch).masteryWins) return [];
   ch.mastered.push(id);
@@ -69,6 +77,20 @@ export function respecUniversal(meta: Meta, charId: string, run?: Run): Result {
   meta.renown -= balance.universal.respec;
   ch.universalPoints += points;
   ch.universal = {};
+  return OK;
+}
+
+/** Buys a character the recipe of a Master or Legendary form, once and for all, after mastering a form that leads to it. */
+export function unlockRecipe(meta: Meta, charId: string, formId: string): Result {
+  const ch = meta.roster.find((c) => c.id === charId);
+  const form = FORMS[formId];
+  if (!ch || !form || form.tier === 'advanced') return fail('no such recipe');
+  if (ch.recipes?.includes(formId)) return fail('recipe already owned');
+  if (!form.from.some((id) => ch.masteredForms?.includes(id))) return fail('master the form before it first');
+  const price = recipePrice(form);
+  if ((meta.materials.elite_crest ?? 0) < price) return fail('not enough Elite Crests');
+  meta.materials.elite_crest -= price;
+  ch.recipes = [...(ch.recipes ?? []), formId];
   return OK;
 }
 

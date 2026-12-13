@@ -3,11 +3,13 @@ import { describeTrait } from '../data/traits';
 import { effectiveStats } from '../core/character';
 import { spendUniversalPoint } from '../core/universal';
 import { unlockProgress } from '../core/classes';
-import { respecUniversal, setPermanent } from '../core/meta';
+import { formsOfClass } from '../core/forms';
+import { respecUniversal, setPermanent, unlockRecipe } from '../core/meta';
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 import { button, el, mount, panel } from './dom';
 import { playMusic, playSfx } from './audio';
+import { recipeRows } from './forms';
 import { picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { universalTreeView } from './tree';
@@ -91,6 +93,12 @@ export class TitleScene extends Phaser.Scene {
                 el('span', { class: 'badge' }, `Mastery ${s.masteryWins} wins`)),
               el('p', { class: 'muted text-sm' }, `Progress: ${progress.join(', ') || 'none yet'}`),
               options.length ? button('Change permanent class', act(cycle)) : null),
+            panel('', `Recipes of ${ch.name}`,
+              ...recipeRows(ch, meta.materials.elite_crest ?? 0, (formId) => act(() => {
+                const r = unlockRecipe(meta, ch.id, formId);
+                if (r.ok) saveNow();
+                return r.ok ? '' : r.error;
+              })())),
             panel('', 'Class Unlock Guide',
               el('div', { class: 'stack gap-1.5 text-sm' },
                 ...Object.values(CLASSES).filter((c) => c.id !== 'civilian').map((c) => {
@@ -105,7 +113,7 @@ export class TitleScene extends Phaser.Scene {
                         : el('span', { class: 'badge' }, `${prog.done}/${prog.need}`);
                   return el('div', { class: 'rounded border border-brass-dark/60 bg-[#1a130f] px-2.5 py-1.5' },
                     el('div', { class: 'row spread' },
-                      el('strong', { class: 'text-brass-bright' }, `${className(c.id)} -> ${c.evolution.name}`),
+                      el('strong', { class: 'text-brass-bright' }, `${className(c.id)} -> ${c.evolution?.name ?? formsOfClass(c.id).filter((f) => !f.from.length).map((f) => f.name).join(' or ')}`),
                       badge),
                     el('p', { class: 'muted text-xs mt-0.5' }, `${c.role} · ${c.unlockHint}`));
                 }))),

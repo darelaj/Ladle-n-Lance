@@ -4,7 +4,7 @@ import type { SkillState } from '../core/classes';
 import { isRevealed, universalLevel, universalState, universalTree } from '../core/universal';
 import type { Character } from '../core/character';
 import type { Effect } from '../core/skillfx';
-import type { Condition } from '../core/types';
+import type { Condition, UnitChange } from '../core/types';
 import type { Run, RunNode } from '../core/run';
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
@@ -59,6 +59,11 @@ const ATTR_ICON: Record<string, string> = { tubuh: ICON.heart, tenaga: ICON.atta
 
 const WHEN: Record<Condition, string> = { beside_water: 'next to water', beside_ally: 'next to an ally', wounded: 'at half HP or less' };
 
+const unitText = (u: UnitChange = {}) => [
+  u.immune && `cannot be ${u.immune.map((s) => ({ burn: 'set on fire', dazed: 'dazed', poison: 'poisoned' })[s]).join(' or ')}`,
+  u.aid && `allies helped up get ${Math.round(u.aid * 100)}% more of their HP`,
+];
+
 export function describe(e: Effect): string {
   switch (e.kind) {
     case 'attack': return `Hit for ${e.dmg}${e.range ? ` from up to ${e.range} tiles` : ''}${e.proneMult ? `, x${e.proneMult} on knocked down enemies` : ''}${e.inflicts ? `, inflicts ${e.inflicts}` : ''}.`;
@@ -69,7 +74,7 @@ export function describe(e: Effect): string {
     case 'mop': return `Make a tile within ${e.range} slippery.`;
     case 'channel': return `Next to water or a well: flood a tile within ${e.range}.`;
     case 'use_well': return 'Heal at the well.';
-    case 'passive': return 'when' in e ? `While ${WHEN[e.when]}: Damage +${e.dmg}.` : `Always on: ${[e.hp && `HP +${e.hp}`, e.move && `Move +${e.move}`, e.dmg && `Damage +${e.dmg}`].filter(Boolean).join(', ')}.`;
+    case 'passive': return 'when' in e ? `While ${WHEN[e.when]}: Damage +${e.dmg}.` : `Always on: ${[e.hp && `HP +${e.hp}`, e.move && `Move +${e.move}`, e.dmg && `Damage +${e.dmg}`, ...unitText(e.unit)].filter(Boolean).join(', ')}.`;
   }
 }
 

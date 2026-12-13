@@ -55,6 +55,8 @@ export type Unit = {
   wellBonus?: number;
   /** Extra damage taken from every enemy hit. */
   frail?: number;
+  /** Its healing also reaches every ally next to the target. */
+  feast?: boolean;
   avoidsWater?: boolean;
 };
 
@@ -93,3 +95,6 @@ export type Result = { ok: true } | { ok: false; error: string };
 
 export const OK: Result = { ok: true };
 export const fail = (error: string): Result => ({ ok: false, error });
+
+/** What upgrades, traits, skills and forms may change about a unit besides its stats. */
+export type UnitChange = Partial<Pick<Unit, 'tactics' | 'aid' | 'immune' | 'wellBonus' | 'frail' | 'feast'>>;

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CLASSES, SKILLS } from '../data/classes';
 import { balance } from '../data/balance';
+import { formsOfClass } from './forms';
 import { effectiveStats, newCharacter } from './character';
 import { activeSkills, awardClassPoint, canEvolve, changeClass, defaultClassFor, displayClassName, evolveClass, inheritSkill, learnSkill, liveUnlockUpdates, recordEvent, recordSkillUse, skillState, unlockProgress } from './classes';
 
@@ -47,9 +48,9 @@ describe('class data', () => {
     expect(c.weakness).not.toBe('');
     expect(c.role).not.toBe('');
     expect(c.unlockHint).not.toBe('');
-    expect(c.evolution).toBeDefined();
-    expect(c.evolution.name).not.toBe('');
-    expect(SKILLS[c.evolution.skill.id]).toBe(c.evolution.skill);
+    // one evolution, or forms to choose between
+    if (c.evolution) expect(SKILLS[c.evolution.skill.id]).toBe(c.evolution.skill);
+    else expect(formsOfClass(c.id).filter((f) => !f.from.length)).toHaveLength(2);
     const ids = new Set(c.skills.map((s) => s.id));
     for (const s of c.skills) {
       [...(s.requires ?? []), ...(s.requiresAny ?? [])].forEach((r) => expect(ids.has(r)).toBe(true));
@@ -250,10 +251,10 @@ describe('default classes & evolution', () => {
     expect(evolveClass(ch).ok).toBe(true);
     expect(ch.classPoints).toBe(savedPts - balance.evolveCost);
     expect(ch.evolvedClass).toBe('android');
-    expect(displayClassName(ch)).toBe(CLASSES.android.evolution.name);
-    expect(ch.learned).toContain(CLASSES.android.evolution.skill.id);
-    expect(activeSkills(ch)).toContain(CLASSES.android.evolution.skill.id);
-    expect(effectiveStats(ch).maxHp).toBe(beforeHp + (CLASSES.android.evolution.mods.maxHp ?? 0));
+    expect(displayClassName(ch)).toBe(CLASSES.android.evolution!.name);
+    expect(ch.learned).toContain(CLASSES.android.evolution!.skill.id);
+    expect(activeSkills(ch)).toContain(CLASSES.android.evolution!.skill.id);
+    expect(effectiveStats(ch).maxHp).toBe(beforeHp + (CLASSES.android.evolution!.mods.maxHp ?? 0));
     expect(canEvolve(ch).ok).toBe(false);
 
     ch.discovered.push('smith');

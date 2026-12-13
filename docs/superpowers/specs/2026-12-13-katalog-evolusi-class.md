@@ -1,6 +1,6 @@
 # Draf katalog evolusi class
 
-13 Desember 2026 · **DRAF, menunggu koreksi pemilik.** Bahan untuk Task 30. Mengikuti [keputusan fitur](2026-12-12-keputusan-fitur.md) #5, #6, #22–24, #45, #51. Semua nama dan angka masih usulan, dan belum ada kode yang berubah.
+13 Desember 2026 · **Disetujui pemilik, termasuk ketujuh usulan.** Bahan untuk Task 30. Mengikuti [keputusan fitur](2026-12-12-keputusan-fitur.md) #5, #6, #22–24, #45, #51. Baker, Courier, dan Juggernaut sudah ada di game; class lain menyusul. Angka masih bisa berubah setelah dicoba.
 
 ## Yang perlu Anda putuskan
 

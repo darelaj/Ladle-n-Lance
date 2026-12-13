@@ -3,6 +3,7 @@ import { RUN_NODES } from '../data/encounters';
 import { starterRoster } from '../data/recruits';
 import { SKILLS, CLASSES } from '../data/classes';
 import { learnSkill, changeClass, evolveClass } from './classes';
+import { formChain, nextForms } from './forms';
 import { MAX_PARTY, startRun } from './run';
 import type { Combat } from './combat';
 import type { Pos } from './grid';
@@ -96,8 +97,11 @@ export function playRun(seed: number, policy: Policy = 'random') {
       for (const ch of run.roster) {
         for (const g of run.bag()) if (r() < 0.5) run.takeGear(ch.id, g);
         const cls = CLASSES[ch.classId];
-        for (const s of cls.skills) if (r() < 0.7) learnSkill(ch, s.id);
-        if (policy === 'greedy') evolveClass(ch);
+        for (const s of [...formChain(ch).flatMap((f) => f.skills), ...cls.skills]) if (r() < 0.7) learnSkill(ch, s.id);
+        if (policy === 'greedy') {
+          evolveClass(ch);
+          for (const f of nextForms(ch)) run.evolve(ch.id, f.id);
+        }
         const options = ch.discovered.filter((d) => d !== ch.classId);
         if (options.length && r() < 0.3) run.changeClass(ch.id, options[Math.floor(r() * options.length)]);
       }

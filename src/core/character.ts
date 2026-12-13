@@ -4,10 +4,11 @@ import { GEAR } from '../data/gear';
 import { RELICS } from '../data/relics';
 import { TRAITS } from '../data/traits';
 import { activeSkills, defaultClassFor, loadout, startSkills } from './classes';
+import { formChain } from './forms';
 import type { Pos } from './grid';
 import { universalMods, universalUnit } from './universal';
 import { fail, OK } from './types';
-import type { Result, Side, StatMods, Stats, Unit } from './types';
+import type { Result, Side, StatMods, Stats, Unit, UnitChange } from './types';
 
 export type Attr = 'tubuh' | 'tenaga' | 'kelincahan' | 'akal' | 'nyali' | 'bakat';
 export type GearSlot = 'tool' | 'clothes' | 'charm';
@@ -36,6 +37,12 @@ export type Character = {
   inherited: string | null;
   /** Class id when evolved to its apex form (null/undefined otherwise). */
   evolvedClass?: string | null;
+  /** Evolved forms taken this run, first to last; read them through `formChain` in forms.ts. */
+  forms?: string[];
+  // these last: fights won per form, forms mastered, and recipes owned
+  formWins?: Record<string, number>;
+  masteredForms?: string[];
+  recipes?: string[];
   // mastery (Task 9): combats won per class, and the classes mastered
   classWins: Record<string, number>;
   mastered: string[];
@@ -118,6 +125,7 @@ export function effectiveStats(ch: Character, opts: StatOptions = {}): Stats {
   add(s, universalMods(ch));
   add(s, CLASSES[ch.classId].mods);
   if (ch.evolvedClass === ch.classId) add(s, CLASSES[ch.classId].evolution?.mods);
+  for (const f of formChain(ch)) add(s, f.mods);
   add(s, TRAITS[ch.trait]?.mods);
   for (const id of loadout(ch).passives) {
     const eff = SKILLS[id].effect;
@@ -138,16 +146,18 @@ export function effectiveStats(ch: Character, opts: StatOptions = {}): Stats {
 /** A combat unit for this character, at full health, with its stats and usable skills. */
 export function toUnit(ch: Character, pos: Pos, side: Side = 'party', opts: StatOptions = {}): Unit {
   const s = effectiveStats(ch, opts);
-  const tree = universalUnit(ch);
   const trait = TRAITS[ch.trait]?.unit;
-  const tactics = loadout(ch).passives.flatMap((id) => {
+  const passives = loadout(ch).passives.map((id): UnitChange => {
     const eff = SKILLS[id].effect;
-    return eff.kind === 'passive' && 'when' in eff ? [{ when: eff.when, dmg: eff.dmg }] : [];
+    if (eff.kind !== 'passive') return {};
+    return 'when' in eff ? { tactics: [{ when: eff.when, dmg: eff.dmg }] } : (eff.unit ?? {});
   });
+  const changes: UnitChange[] = [...passives, ...formChain(ch).map((f) => f.unit ?? {}), universalUnit(ch), trait ?? {}];
+  const sum = (key: 'aid' | 'wellBonus' | 'frail') => changes.reduce((n, u) => n + (u[key] ?? 0), 0);
   return {
     id: ch.id, sprite: ch.sprite ?? ch.id, side, pos, hp: s.maxHp, maxHp: s.maxHp, moved: false, acted: false,
-    skills: activeSkills(ch), tactics: [...tactics, ...tree.tactics], aid: tree.aid, immune: tree.immune, move: s.move, damage: s.damage, shove: s.shove, throwBonus: s.throwBonus,
+    skills: activeSkills(ch), tactics: changes.flatMap((u) => u.tactics ?? []), aid: sum('aid'), immune: changes.flatMap((u) => u.immune ?? []), move: s.move, damage: s.damage, shove: s.shove, throwBonus: s.throwBonus,
     resist: s.resist, reflect: s.reflect, status: {}, ...trait,
-    wellBonus: tree.wellBonus + (trait?.wellBonus ?? 0), frail: tree.frail + (trait?.frail ?? 0),
+    wellBonus: sum('wellBonus'), frail: sum('frail'), feast: changes.some((u) => u.feast),
   };
 }

@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { describeTrait } from '../data/traits';
-import { canEvolve, displayClassName, evolveClass, inheritSkill, learnSkill, loadout, unlockProgress } from '../core/classes';
+import { displayClassName, inheritSkill, learnSkill, loadout, startSkills, unlockProgress } from '../core/classes';
 import { balance } from '../data/balance';
 import { CLASSES, SKILLS } from '../data/classes';
 import { RELICS } from '../data/relics';
 import { button, el, meter, mount, panel } from './dom';
 import { playMusic, playSfx } from './audio';
+import { evolutionPanel } from './forms';
 import { classTreeView, describe } from './tree';
 import { infirmary, woundBadges } from './infirmary';
 import { characterSheet, picture } from './sheet';
@@ -49,7 +50,7 @@ export class CampScene extends Phaser.Scene {
     const skillName = (id: string) => SKILLS[id]?.name ?? id;
     const { core, flex, passives } = loadout(ch);
     const isPassive = (id: string) => SKILLS[id].effect.kind === 'passive';
-    const optional = ch.learned.filter((id) => !core.includes(id));
+    const optional = ch.learned.filter((id) => !core.includes(id) && !startSkills(ch.classId).includes(id));
     const slotRow = (title: string, used: string[], slots: number, ids: string[]) => el('div', { class: 'row' },
       el('span', { class: 'text-xs font-bold' }, `${title} ${used.length}/${slots}:`),
       ...(ids.length
@@ -144,18 +145,11 @@ export class CampScene extends Phaser.Scene {
                           ...inheritable.map((id) => button(`Inherit ${skillName(id)}`, act(() => err(inheritSkill(ch, id))), { title: 'Carry this skill into any other class' })))
                       : null)
                 : button(`Switch to ${className(this.view)} (resets skills and points)`, act(() => err(run.changeClass(ch.id, this.view)))),
-            el('div', { class: 'rounded border border-brass-dark/80 bg-[#1a130f] px-3 py-2 mt-2 text-sm' },
-              el('div', { class: 'row spread' },
-                el('span', { class: 'text-brass-bright font-bold' }, `Evolution: ${viewDef.evolution.name}`),
-                this.view === ch.classId && ch.evolvedClass === ch.classId
-                  ? el('span', { class: 'badge poison' }, 'Evolved')
-                  : el('span', { class: 'badge' }, `${balance.evolveCost} pts`)),
-              el('p', { class: 'text-xs muted mt-0.5' }, `Grants skill ${viewDef.evolution.skill.name} · ${Object.entries(viewDef.evolution.mods).map(([k, v]) => `${k === 'maxHp' ? 'HP' : k === 'shove' ? 'Push' : k[0].toUpperCase() + k.slice(1)} +${v}`).join(', ')}`),
-              this.view === ch.classId && ch.evolvedClass !== ch.classId
-                ? canEvolve(ch).ok
-                  ? button(`Evolve into ${viewDef.evolution.name} (${balance.evolveCost} pts)`, act(() => err(evolveClass(ch))), { class: 'primary mt-1.5' })
-                  : el('p', { class: 'text-xs muted mt-1' }, `Requirement: Learn Ultimate + ${balance.evolveCost} class points.`)
-                : null),
+            ...evolutionPanel(ch, this.view, run.feats[ch.id] ?? [], {
+              evolve: (id) => act(() => err(run.evolve(ch.id, id)))(),
+              evolveOld: (r) => act(() => err(r))(),
+              learn: (id) => act(() => err(learnSkill(ch, id)))(),
+            }),
             el('p', { class: 'text-xs muted mt-2' }, 'Start -> Mid -> Pick 1 of 3 branches -> Ultimate · Right side: Passives'),
             ...classTreeView(ch, this.view, (id) => act(() => err(learnSkill(ch, id)))())),
         ),

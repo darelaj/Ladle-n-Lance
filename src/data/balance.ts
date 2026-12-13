@@ -17,6 +17,10 @@ export const balance = {
   inheritUses: 5,
   classPointsPerWin: 2,
   evolveCost: 2,
+  /** Class points for each tier of evolved form; `short` is a path that ends at its first form. */
+  evolve: { advanced: 2, short: 4, master: 4, legendary: 6 },
+  /** Elite Crests for the recipe of a form, paid once per character. */
+  recipe: { master: 1, legendary: 3 },
   /** Coins for winning each encounter. */
   coins: {
     alley: 20, cellar: 30, yard: 25, dock: 30, gang: 45, glade: 25, camp_raid: 40, boss: 50,

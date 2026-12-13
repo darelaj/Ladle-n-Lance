@@ -3,7 +3,7 @@ import type { Combat } from './combat';
 import type { Pos } from './grid';
 import { throwProp } from './objects';
 import { floodTile, igniteAt, pull, push } from './terrain';
-import type { Condition, StatusId, Unit } from './types';
+import type { Condition, StatusId, Unit, UnitChange } from './types';
 
 /** What a skill (or base action) does. Skills are data: a kind plus numbers. */
 export type Effect =
@@ -15,8 +15,8 @@ export type Effect =
   | { kind: 'mop'; range: number } // target tile becomes slick
   | { kind: 'channel'; range: number } // needs water or a well next to the user; target tile becomes water
   | { kind: 'use_well' }
-  | { kind: 'passive'; hp?: number; move?: number; dmg?: number }
-  | { kind: 'passive'; dmg: number; when: Condition; hp?: undefined; move?: undefined };
+  | { kind: 'passive'; hp?: number; move?: number; dmg?: number; unit?: UnitChange }
+  | { kind: 'passive'; dmg: number; when: Condition; hp?: undefined; move?: undefined; unit?: undefined };
 
 /** Actions every unit has. */
 export const BASE_EFFECTS: Record<string, Effect> = {
@@ -108,13 +108,15 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
       return;
     }
     case 'heal': {
-      const v = victim!;
-      const gain = Math.min(v.maxHp - v.hp, e.amount);
-      v.hp += gain;
-      if (gain > 0) c.show({ type: 'note', id: v.id, pos: { ...v.pos }, text: `+${gain} HP` });
-      if (e.cleanse && v.status && Object.keys(v.status).length) {
-        v.status = {};
-        c.show({ type: 'note', id: v.id, pos: { ...v.pos }, text: 'Cleansed' });
+      const around = u.feast ? near(c, target).map((p) => c.at(p)).filter((x) => x?.side === u.side) : [];
+      for (const v of [victim!, ...around] as Unit[]) {
+        const gain = Math.min(v.maxHp - v.hp, e.amount);
+        v.hp += gain;
+        if (gain > 0) c.show({ type: 'note', id: v.id, pos: { ...v.pos }, text: `+${gain} HP` });
+        if (e.cleanse && v.status && Object.keys(v.status).length) {
+          v.status = {};
+          c.show({ type: 'note', id: v.id, pos: { ...v.pos }, text: 'Cleansed' });
+        }
       }
       return;
     }

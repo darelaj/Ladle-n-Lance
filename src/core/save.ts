@@ -7,6 +7,7 @@ import { MATERIALS } from '../data/materials';
 import { RELICS } from '../data/relics';
 import { newMeta, SAVE_VERSION } from './meta';
 import type { Meta } from './meta';
+import { formsOfClass } from './forms';
 import type { Character } from './character';
 import { restoreRun, RUN_SNAPSHOT_VERSION } from './run';
 import type { Run, RunSnapshot } from './run';
@@ -36,11 +37,14 @@ function validCharacter(c: unknown): boolean {
   if (!isObj(c.gear) || !Object.entries(c.gear).every(([slot, id]) => typeof id === 'string' && GEAR[id]?.slot === slot)) return false;
   // what is in it is not checked: `loadout` skips whatever no longer fits, which must not cost the player the save
   if (c.loadout !== undefined && !strings(c.loadout, () => true)) return false;
+  // nor are evolved forms: `formChain` skips the unknown ones
+  for (const list of [c.forms, c.masteredForms, c.recipes]) if (list !== undefined && !strings(list, () => true)) return false;
+  if (c.formWins !== undefined && !numbers(c.formWins, () => true)) return false;
   const known = (id: string) => !!CLASSES[id];
   return (
     isCount(c.universalPoints) && isCount(c.classPoints) &&
     strings(c.discovered, known) && strings(c.mastered, known) &&
-    strings(c.learned, (id) => cls.skills.some((s) => s.id === id) || cls.evolution?.skill.id === id) &&
+    strings(c.learned, (id) => [...cls.skills, ...formsOfClass(cls.id).flatMap((f) => f.skills)].some((s) => s.id === id) || cls.evolution?.skill.id === id) &&
     numbers(c.events, () => true) && numbers(c.skillUses, (k) => !!SKILLS[k]) && numbers(c.classWins, known) &&
     (c.inherited === null || (typeof c.inherited === 'string' && !!SKILLS[c.inherited]))
   );
@@ -82,6 +86,17 @@ function renameOld(data: unknown): void {
   }
 }
 
+/** Classes that now have several forms: whoever had the old single evolution gets the first form, which took its place. */
+function evolveOld(data: unknown): void {
+  if (!isObj(data) || !Array.isArray(data.roster)) return;
+  for (const c of data.roster.filter(isObj)) {
+    const first = formsOfClass(String(c.classId))[0];
+    if (!first || c.evolvedClass !== c.classId) continue;
+    c.evolvedClass = null;
+    c.forms = [first.id];
+  }
+}
+
 export const serialize = (meta: Meta): string => JSON.stringify(meta);
 
 /** Anything missing, broken, from another version or not making sense gives a fresh game. */
@@ -90,6 +105,7 @@ export function load(raw: string | null): Meta {
   try {
     const data: unknown = JSON.parse(raw);
     renameOld(data);
+    evolveOld(data);
     // saves from before these existed
     const full = isObj(data) ? { renown: 0, materials: {}, bestThreat: 0, ...data } : data;
     return validMeta(full) ? full : newMeta();
@@ -143,6 +159,7 @@ function validRunSnapshot(x: unknown, roster: Character[]): x is RunSnapshot {
   if (x.injuries !== undefined && (!isObj(x.injuries) || !Object.entries(x.injuries).every(([id, list]) => inRoster(id) && strings(list, (i) => Object.hasOwn(INJURIES, i))))) return false;
   if (x.fragile !== undefined && !strings(x.fragile, inRoster)) return false;
   if (x.rested !== undefined && !numbers(x.rested, inRoster)) return false;
+  if (x.feats !== undefined && (!isObj(x.feats) || !Object.entries(x.feats).every(([id, list]) => inRoster(id) && strings(list, () => true)))) return false;
   for (const n of [x.risk, x.peakThreat]) if (n !== undefined && !isCount(n)) return false;
   // Verify node index and ways fit the generated area route for this seed
   const probe = restoreRun(roster, { ...(x as RunSnapshot), index: 0, path: [0], ways: [] });
