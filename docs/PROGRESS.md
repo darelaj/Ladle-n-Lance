@@ -60,6 +60,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | Task | Isi | Selesai | Catatan |
 | --- | --- | --- | --- |
 | 1.1 | Muat hanya atlas yang dipakai | [x] | `loadTiles(scene, theme)`; jendela Loading di `preload`, dilepas di `create` (loader tidak jalan bila semua ter-cache). Dicek di browser: satu atlas, bukan delapan (sekitar 12 MB). Waktu muat di GitHub Pages belum diukur. |
+| 1.2 | Ancaman musuh yang jujur | [x] | `Combat.threats()` (apa yang benar-benar kena bila giliran diakhiri sekarang) dan `reachOf(enemyId)`. Penting: niat mengunci petak, jadi jangkauan bukan ancaman giliran ini. Sekaligus memperbaiki galat `previewAct` saat unit berdiri di petak bekas unit tumbang. Sim tetap 19%. Berikutnya 1.3 (forecast). |
 
 
 ## Keputusan desain

@@ -30,6 +30,9 @@ export type UnitPreview = {
   notes: string[];
 };
 
+/** Damage one enemy will do to one party member on its coming turn; `pos` is where the victim stands. */
+export type Threat = { unitId: string; victimId: string; pos: Pos; amount: number };
+
 export type ActPreview = {
   hits: UnitPreview[];
   blasts: Pos[];
@@ -48,6 +51,9 @@ export class Combat {
   turn = 1;
   private plan: Intent[] = [];
   private fx: Fx[] = [];
+  /** The enemy now taking its step, so damage it causes in any way is put down to it. */
+  private attacker: string | null = null;
+  private struck: Threat[] = [];
 
   constructor(readonly grid: Grid, units: Unit[], props: Prop[] = [], readonly mods: CombatMods = {}) {
     this.units = units.map((u) => ({ ...u, pos: { ...u.pos } }));
@@ -207,8 +213,7 @@ export class Combat {
   previewAct(unitId: string, action: string, target: Pos): ActPreview | null {
     const actor = this.partyUnit(unitId);
     if (typeof actor === 'string' || actor.acted || this.checkAct(actor, action, target)) return null;
-    const simGrid = new Grid(structuredClone(this.grid.tiles), structuredClone(this.grid.spawns));
-    const sim = new Combat(simGrid, structuredClone(this.units), structuredClone(this.props), this.mods);
+    const sim = this.clone();
     const res = sim.act(unitId, action, target);
     if (!res.ok) return null;
     const fx = sim.takeFx();
@@ -251,6 +256,46 @@ export class Combat {
     return { hits, blasts, splashes };
   }
 
+  /** What would hit the party if its turn ended now. The board is left as it is. */
+  threats(): Threat[] {
+    const sim = this.clone();
+    sim.endPartyTurn();
+    return sim.struck;
+  }
+
+  /** Tiles this enemy could strike after moving, as the board stands; none while it cannot strike at all. */
+  reachOf(enemyId: string): Pos[] {
+    const e = this.order().find((u) => u.id === enemyId && u.side === 'enemy');
+    if (!e || e.prone || e.status?.dazed) return [];
+    const stands = [e.pos, ...this.grid.reachable(e.pos, e.move ?? balance.enemyMoveRange, this.blockers(e))];
+    const out = new Map<string, Pos>();
+    for (const from of stands) {
+      for (const d of [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }]) {
+        for (let i = 1; i <= (e.range ?? 1); i++) {
+          const p = { x: from.x + d.x * i, y: from.y + d.y * i };
+          // walls and props stop a throw (see `shoot`)
+          if (!this.grid.inBounds(p) || this.grid.tiles[p.y][p.x].kind === 'wall' || this.props.some((o) => same(o.pos, p))) break;
+          if (this.grid.passable(p)) out.set(`${p.x},${p.y}`, p);
+        }
+      }
+    }
+    return [...out.values()];
+  }
+
+  /**
+   * A copy to try things out on, holding the same enemy plan. Built empty and then filled, because a fight in progress
+   * may have a living unit on the tile where another fell, which the constructor rejects.
+   */
+  private clone(): Combat {
+    const sim = new Combat(new Grid(structuredClone(this.grid.tiles), structuredClone(this.grid.spawns)), [], [], this.mods);
+    sim.units.push(...structuredClone(this.units));
+    sim.props.push(...structuredClone(this.props));
+    sim.tides.push(...structuredClone(this.tides));
+    sim.plan = structuredClone(this.plan);
+    sim.turn = this.turn;
+    return sim;
+  }
+
   /** Runs the enemies on the intents they showed, then starts the next party turn. */
   endPartyTurn(): Intent[] {
     if (this.outcome() !== 'ongoing') return [];
@@ -266,8 +311,10 @@ export class Combat {
     for (const intent of this.plan) {
       if (this.outcome() !== 'ongoing') break;
       const e = this.order().find((u) => u.id === intent.unitId);
+      this.attacker = e?.id ?? null;
       if (e) this.enemyStep(e, intent.target, dazedEnemies.has(e.id));
     }
+    this.attacker = null;
     this.tickTides();
     this.units.forEach((u) => { u.moved = u.again = false; u.acted = !!u.status?.dazed; });
     this.turn++;
@@ -304,6 +351,7 @@ export class Combat {
   damage(u: Unit, dmg: number) {
     const amount = Math.min(u.hp, dmg);
     u.hp -= amount;
+    if (this.attacker && amount > 0 && u.side === 'party') this.struck.push({ unitId: this.attacker, victimId: u.id, pos: { ...u.pos }, amount });
     if (amount > 0 && u.hp <= 0 && u.side === 'party' && !u.fragile) u.downed = balance.downed.turns;
     if (amount > 0) this.show({ type: 'hit', id: u.id, pos: { ...u.pos }, amount });
   }

@@ -27,12 +27,12 @@ export const RANK_LABEL = { elite: 'Elite', miniboss: 'Miniboss' };
 export const attrLine = (a: { tubuh: number; tenaga: number; kelincahan: number; akal: number; nyali: number; bakat: number }) =>
   `Body ${a.tubuh}  Strength ${a.tenaga}  Agility ${a.kelincahan}  Wit ${a.akal}  Nerve ${a.nyali}  Talent ${a.bakat}`;
 
-export function arrow(g: Phaser.GameObjects.Graphics, x1: number, y1: number, x2: number, y2: number, color: number) {
-  g.lineStyle(4, color, 1);
+export function arrow(g: Phaser.GameObjects.Graphics, x1: number, y1: number, x2: number, y2: number, color: number, width = 4, alpha = 1) {
+  g.lineStyle(width, color, alpha);
   g.lineBetween(x1, y1, x2, y2);
   const a = Math.atan2(y2 - y1, x2 - x1);
-  const head = 12;
-  g.fillStyle(color, 1);
+  const head = width * 3;
+  g.fillStyle(color, alpha);
   g.fillTriangle(
     x2, y2,
     x2 - head * Math.cos(a - 0.5), y2 - head * Math.sin(a - 0.5),

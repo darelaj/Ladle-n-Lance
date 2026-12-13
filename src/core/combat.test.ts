@@ -380,3 +380,58 @@ describe('tactical preview (previewAct)', () => {
     expect(c.units.find((x) => x.id === 'b')!.status?.poison).toBe(2);
   });
 });
+
+describe('forecast of the enemy turn', () => {
+  const rows = ['......', '......'];
+  const tiles = (list: { x: number; y: number }[]) => list.map((p) => `${p.x},${p.y}`).sort();
+
+  test('a telegraphed attack that will connect is reported without changing the board', () => {
+    const c = createCombat(grid(rows), [u('a', 'party', 0, 0), u('e', 'enemy', 3, 0)]);
+    expect(c.threats()).toEqual([{ unitId: 'e', victimId: 'a', pos: { x: 0, y: 0 }, amount: balance.attackDamage }]);
+    expect(hp(c, 'a')).toBe(10);
+    expect(at(c, 'e')).toEqual({ x: 3, y: 0 });
+    expect(c.turn).toBe(1);
+  });
+
+  test('leaving the targeted tile clears it, and an ally stepping onto it takes it', () => {
+    const c = createCombat(grid(rows), [u('a', 'party', 0, 0), u('b', 'party', 0, 1), u('e', 'enemy', 3, 0)]);
+    c.move('a', { x: 1, y: 1 });
+    expect(c.threats()).toEqual([]);
+    c.move('b', { x: 0, y: 0 });
+    expect(c.threats().map((t) => t.victimId)).toEqual(['b']);
+  });
+
+  test('a knocked down or dazed enemy threatens nothing', () => {
+    for (const state of [{ prone: true }, { status: { dazed: 1 } }]) {
+      const c = createCombat(grid(rows), [u('a', 'party', 0, 0), { ...u('e', 'enemy', 1, 0), ...state }]);
+      expect(c.threats()).toEqual([]);
+      expect(c.reachOf('e')).toEqual([]);
+    }
+  });
+
+  test('a barrel set off by a thrower counts', () => {
+    const thrower: Unit = { ...u('e', 'enemy', 4, 0), range: 4, inflicts: 'burn' };
+    const c = createCombat(grid(['.....']), [u('a', 'party', 0, 0), thrower], [{ id: 'k', kind: 'barrel', pos: { x: 1, y: 0 } }]);
+    expect(c.threats()).toEqual([{ unitId: 'e', victimId: 'a', pos: { x: 0, y: 0 }, amount: balance.barrelDamage }]);
+    expect(c.props).toHaveLength(1);
+  });
+
+  test('a fallen unit under another breaks neither the forecast nor the preview', () => {
+    const c = createCombat(grid(rows), [u('a', 'party', 0, 0), u('b', 'enemy', 1, 0, 1), u('p', 'party', 2, 1), u('e', 'enemy', 3, 1)]);
+    c.act('a', 'attack', { x: 1, y: 0 });
+    expect(c.move('a', { x: 1, y: 0 }).ok).toBe(true);
+    expect(c.previewAct('p', 'attack', { x: 3, y: 1 })?.hits.map((h) => h.id)).toEqual(['e']);
+    expect(() => c.threats()).not.toThrow();
+  });
+
+  test('reach is where an enemy can strike after moving', () => {
+    const c = createCombat(grid(['.......']), [u('a', 'party', 0, 0), { ...u('e', 'enemy', 6, 0), move: 1 }]);
+    expect(tiles(c.reachOf('e'))).toEqual(['4,0', '5,0', '6,0']);
+    expect(c.reachOf('a')).toEqual([]);
+  });
+
+  test('reach of a thrower is a straight line that a wall stops', () => {
+    const c = createCombat(grid(['..B....']), [u('a', 'party', 0, 0), { ...u('e', 'enemy', 6, 0), move: 0, range: 4 }]);
+    expect(tiles(c.reachOf('e'))).toEqual(['3,0', '4,0', '5,0']);
+  });
+});
