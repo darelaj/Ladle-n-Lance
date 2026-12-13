@@ -5,18 +5,17 @@ import { isRevealed, universalLevel, universalState, universalTree } from '../co
 import type { Character } from '../core/character';
 import type { Effect } from '../core/skillfx';
 import type { Condition, UnitChange } from '../core/types';
-import type { Run, RunNode } from '../core/run';
+import type { Foe, Run, RunNode } from '../core/run';
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 import { GEAR } from '../data/gear';
-import { ENCOUNTERS } from '../data/encounters';
 import { el } from './dom';
 import { picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { classTree, radialTree, runLayout } from './treeLayout';
 import type { Layout } from './treeLayout';
 import { ATTR_LABEL } from '../data/universal';
-import { className } from './ui';
+import { className, RANK_LABEL } from './ui';
 
 export const CLASS_COLOR: Record<string, string> = {
   civilian: '#e8c14a',
@@ -182,21 +181,52 @@ export const NODE_LABEL: Record<RunNode['kind'], string> = { camp: 'Camp', comba
 const NODE_ICON: Record<RunNode['kind'], string> = { camp: ICON.tent, combat: ICON.attack, recruit: ICON.person, shop: ICON.bag, treasure: ICON.chest, event: ICON.star, boss: ICON.skull };
 const NODE_COLOR: Record<RunNode['kind'], string> = { camp: '#e8c14a', combat: '#ff6b5c', recruit: '#5fd47a', shop: '#55a8ff', treasure: '#ff9d42', event: '#c084fc', boss: '#ff4d6d' };
 
-/** What waits at a node, in one line. */
-export function describeNode(n: RunNode): string {
-  if (n.elite) return `${describeNode({ ...n, elite: false })} An elite is among them: better rewards, +${balance.threat.eliteRisk} Threat for good.`;
-  if (n.exit) return `${describeNode({ ...n, exit: false })} Way out: the run can be ended here, keeping everything.`;
-  if (n.kind === 'camp') {
-    const gear = (n.gear ?? []).map((id) => GEAR[id].name).join(', ');
-    return gear ? `Camp: set your party and skills. New gear: ${gear}.` : 'Camp: set your party and skills.';
+export const foeNames = (foes: Foe[]) =>
+  foes.map((f) => `${f.rank ? `${RANK_LABEL[f.rank]} ` : ''}${f.type.replace(/_/g, ' ')}`).join(', ');
+
+/** What waits at stop `i`: who fights there, what it gives, and what else to know. */
+function nodeParts(run: Run, i: number): { foes?: string; reward: string; notes: string[] } {
+  const n = run.nodes[i];
+  const notes = [
+    n.elite ? `An elite is among them: +${balance.threat.eliteRisk} Threat for good.` : '',
+    n.exit ? 'Way out: the run can be ended here, keeping everything.' : '',
+  ].filter(Boolean);
+  if (n.kind === 'combat' || n.kind === 'boss') {
+    const { coins, crest, curio } = run.rewardAt(i);
+    return { foes: foeNames(run.foesAt(i)), reward: `${coins} coins${crest ? ', Elite Crest' : ''}${curio ? ', Curio Essence' : ''}`, notes };
   }
-  if (n.kind === 'recruit') return 'Recruit: someone may join the crew.';
-  if (n.kind === 'shop') return 'Shop: spend coins on gear, lessons, upgrades and supplies.';
-  if (n.kind === 'treasure') return `Treasure: ${balance.treasureCoins} coins and a piece of gear.`;
-  if (n.kind === 'event') return 'Event: a chance encounter with a choice to make.';
-  const enc = ENCOUNTERS[n.encounter!];
-  const reward = balance.coins[n.encounter!];
-  return `${NODE_LABEL[n.kind]}: ${enc.enemies.join(', ')}${reward ? `. Reward ${reward} coins` : ''}.`;
+  const gear = (n.gear ?? []).map((id) => GEAR[id].name).join(', ');
+  const reward = {
+    camp: gear ? `Set your party and skills. New gear: ${gear}.` : 'Set your party and skills.',
+    recruit: 'Someone may join the crew.',
+    shop: 'Spend coins on gear, lessons, upgrades and supplies.',
+    treasure: n.kind === 'treasure' ? `${run.rewardAt(i).coins} coins and a piece of gear.` : '',
+    event: 'A chance encounter with a choice to make.',
+  }[n.kind];
+  return { reward, notes };
+}
+
+/** The same in one line, for pointing at the map. */
+function describeNode(run: Run, i: number): string {
+  const { foes, reward, notes } = nodeParts(run, i);
+  const text = foes ? `${foes}. Reward: ${reward}.` : reward;
+  return [`${NODE_LABEL[run.nodes[i].kind]}: ${text}`, ...notes].join(' ');
+}
+
+/** One of the open ways, with its foes and reward in view. */
+export function wayCard(run: Run, i: number, choose: () => void): HTMLElement {
+  const n = run.nodes[i];
+  const { foes, reward, notes } = nodeParts(run, i);
+  const card = el('button', { class: 'way-card', onClick: choose },
+    el('span', { class: 'way-head' },
+      el('strong', {}, NODE_LABEL[n.kind]),
+      n.elite ? el('span', { class: 'badge burn' }, 'Elite') : null,
+      n.exit ? el('span', { class: 'badge poison' }, 'Exit') : null),
+    foes ? el('span', {}, `Enemies: ${foes}`) : null,
+    el('span', { class: 'coins' }, foes ? `Reward: ${reward}` : reward),
+    ...notes.map((note) => el('span', { class: 'muted' }, note)));
+  card.style.setProperty('--c', NODE_COLOR[n.kind]);
+  return card;
 }
 
 /** The whole way of this run; at a fork the open ways can be clicked. */
@@ -213,7 +243,7 @@ export function runMapView(run: Run, choose: (index: number) => void): HTMLEleme
     return [String(i), {
       state, color: NODE_COLOR[n.kind], icon: NODE_ICON[n.kind], label: n.exit ? `${NODE_LABEL[n.kind]} / Exit` : n.elite ? 'Elite' : NODE_LABEL[n.kind], big: n.kind === 'boss',
       here: i === run.index && !options.length,
-      tip: describeNode(n),
+      tip: describeNode(run, i),
       onClick: state === 'ready' ? () => choose(i) : undefined,
     }];
   }));

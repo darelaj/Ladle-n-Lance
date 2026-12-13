@@ -81,7 +81,7 @@ export function recipeRows(ch: Character, crests: number, buy: (formId: string) 
   const open = Object.values(FORMS).filter((f) => f.from.some((id) => ch.masteredForms?.includes(id)));
   if (!open.length) return [el('p', { class: 'muted text-sm' }, `Win ${balance.masteryWins} fights in an Advanced form to master it, and the recipe of the form after it can be bought here.`)];
   return open.map((f) => el('div', { class: 'row spread text-sm' },
-    el('span', {}, el('strong', { class: 'text-brass-bright' }, f.name), el('span', { class: 'muted text-xs' }, ` ${TIER[f.tier]}`)),
+    el('span', {}, el('strong', { class: 'text-brass-bright' }, f.name), el('span', { class: 'muted text-sm' }, ` ${TIER[f.tier]}`)),
     ch.recipes?.includes(f.id)
       ? el('span', { class: 'badge poison' }, 'Owned')
       : crests >= recipePrice(f)

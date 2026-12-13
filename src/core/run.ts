@@ -260,7 +260,12 @@ export class Run {
 
   /** Who waits in the fight at the current node, at the current Threat. */
   foes(): Foe[] {
-    const node = this.current();
+    return this.foesAt(this.index);
+  }
+
+  /** The foes waiting at the combat node `index`, as things stand now. */
+  foesAt(index: number): Foe[] {
+    const node = this.nodes[index];
     const enc = ENCOUNTERS[node.encounter!];
     const t = balance.threat;
     const { tier } = this.threat();
@@ -268,9 +273,18 @@ export class Run {
     const byHp = [...foes].sort((a, b) => ENEMIES[a.type].hp - ENEMIES[b.type].hp);
     const extra = Math.min(t.tiers[tier].extra, ENEMY_SPAWNS - foes.length);
     for (let i = 0; i < extra; i++) foes.push({ type: byHp[0].type });
-    const rolled = makeRng(this.seed * 71 + this.area * 601 + this.index * 5)() < t.tiers[tier].elite;
+    const rolled = makeRng(this.seed * 71 + this.area * 601 + index * 5)() < t.tiers[tier].elite;
     if (!enc.boss && (node.elite || rolled)) byHp[byHp.length - 1].rank = tier >= t.minibossTier ? 'miniboss' : 'elite';
     return foes;
+  }
+
+  /** What winning the fight at `index` would pay, or what its chest holds. */
+  rewardAt(index: number): { coins: number; crest: boolean; curio: boolean } {
+    const node = this.nodes[index];
+    if (node.kind === 'treasure') return { coins: this.coinBonus(balance.treasureCoins), crest: false, curio: false };
+    const elite = this.foesAt(index).some((f) => f.rank);
+    const curio = this.threat().tier >= balance.threat.minibossTier && (elite || node.kind === 'boss');
+    return { coins: this.coinBonus(balance.coins[node.encounter!] ?? 0) + (elite ? balance.threat.eliteCoins : 0), crest: elite, curio };
   }
 
   /** How the run could be ended safely right now, or null. */

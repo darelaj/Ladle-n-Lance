@@ -124,9 +124,6 @@
   .hero-title { @apply flex flex-col gap-1; }
   .hero-meta { @apply flex flex-wrap items-center gap-2; }
 
-  .cols { @apply grid gap-3.5 items-start; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-  .title-grid { @apply grid gap-3.5 items-start grid-cols-1 md:grid-cols-[minmax(280px,380px)_1fr]; }
-  .cols > .wide { @apply col-span-full; }
   .stack { @apply flex flex-col gap-2; }
   .stack > .btn { @apply justify-start text-left; }
   .row { @apply flex flex-wrap gap-2 items-center; }
@@ -208,6 +205,42 @@
     .camp-body > * { @apply max-h-full min-h-0 overflow-y-auto box-border; }
   }
 
+  /* Title, loadout, growth and the route map: nothing goes under 14 px */
+  .menu .badge, .menu .skill span { @apply text-sm; }
+  h1.sub-title { @apply text-[30px]; }
+  .sub-head .portrait { @apply flex-row gap-2 px-2 py-1 max-sm:flex-col; }
+  .sub-head .portrait .face { @apply w-12 h-9; }
+  .growth-body { @apply grid gap-3.5 items-start grid-cols-1 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]; }
+  .growth-body > :last-child { @apply max-lg:order-first; } /* stacked: the tree comes first */
+  .growth-body .tree.universal { max-width: min(640px, calc(100vh - 270px)); min-width: min(100%, 420px); }
+
+  /* The route map: a low head and the route, then the way ahead on the left and the crew on the right */
+  .map-sheet .hero-bar { @apply py-2; }
+  .map-sheet .hero-title { @apply w-full flex-row flex-wrap items-center justify-between gap-x-3; }
+  .map-sheet h1 { @apply text-[30px]; }
+  /* too narrow for every stop's name: the route scrolls sideways */
+  .route-panel { @apply overflow-x-auto; }
+  .route-panel .tree { @apply mt-0 min-w-[640px]; }
+  .map-body { @apply grid gap-3.5 items-start grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px]; }
+  .ways { @apply grid gap-2.5; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .way-card {
+    @apply flex flex-col gap-1.5 min-w-0 rounded-[5px] border-2 border-brass-dark px-3 py-2.5 text-left text-paper cursor-pointer bg-gradient-to-b from-oak-top to-oak-bottom transition duration-75;
+    font: inherit;
+    font-size: 14px;
+    box-shadow: 0 3px 0 rgb(0 0 0 / 50%);
+  }
+  .way-card:hover, .way-card:focus-visible { border-color: var(--c); }
+  .way-head { @apply flex flex-wrap items-center gap-2; }
+  .way-head strong { @apply text-[18px]; color: var(--c); }
+
+  /* on a wide screen the page stays still and a column that is too long scrolls by itself */
+  @media (min-width: 1024px) and (min-height: 700px) {
+    .sheet.map-sheet, .sheet.growth-sheet { @apply h-full my-0; }
+    .map-body, .growth-body { @apply flex-1 min-h-0; grid-template-rows: minmax(0, 1fr); }
+    .map-body > *, .growth-body > * { @apply max-h-full min-h-0 overflow-y-auto box-border; }
+    .map-sheet > .window, .growth-sheet > .window { @apply shrink-0; }
+  }
+
   /* Class cards, each with its promotion path */
   .class-map { @apply grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2 content-start pointer-events-auto; }
   /* five across keeps ten cards to two rows; narrower than this the form names no longer fit */
@@ -276,7 +309,7 @@
   }
   .skill.big span { @apply top-[31px]; }
   .universal .skill .dot { @apply -left-[17px] -top-[17px] w-[34px] h-[34px]; }
-  .universal .skill span { @apply top-[19px] -left-[44px] w-[88px] text-[11px]; }
+  .universal .skill span { @apply top-[19px] -left-[44px] w-[88px]; }
   .universal .skill.big .dot { @apply -left-[21px] -top-[21px] w-[42px] h-[42px]; }
   .universal .skill.big span { @apply top-[23px]; }
   .universal .skill:not(.big) span { @apply max-sm:hidden; } /* no room: pointing at a node names it */
@@ -289,7 +322,7 @@
   .tree.route { @apply h-[250px]; }
   .route .skill .dot { @apply -left-[18px] -top-[18px] w-[36px] h-[36px]; }
   .route .skill.big .dot { @apply -left-[24px] -top-[24px] w-[48px] h-[48px]; }
-  .route .skill span { @apply top-[20px] text-[11px]; }
+  .route .skill span { @apply top-[20px]; }
   .route .skill.big span { @apply top-[26px]; }
   .route .skill.open .dot { @apply opacity-75; }
   .route .skill.here .dot { @apply bg-[#1a1410] border-[#fff6e0]; color: var(--c); box-shadow: 0 0 0 4px var(--c); }

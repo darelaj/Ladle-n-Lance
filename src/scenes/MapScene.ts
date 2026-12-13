@@ -12,8 +12,8 @@ import { playMusic, playSfx } from './audio';
 import { infirmary, woundBadges } from './infirmary';
 import { describeGear, picture } from './sheet';
 import { portraitUrl } from './sprites';
-import { describeNode, NODE_LABEL, runMapView } from './tree';
-import { attrLine, className, RANK_LABEL } from './ui';
+import { foeNames, NODE_LABEL, runMapView, wayCard } from './tree';
+import { attrLine, className } from './ui';
 import { describeHaul, extract, saveNow, session } from './session';
 
 export class MapScene extends Phaser.Scene {
@@ -28,9 +28,10 @@ export class MapScene extends Phaser.Scene {
     const root = mount(this, 'screen');
     const news = [...run.discovered.map((d) => `${run.roster.find((c) => c.id === d.charId)!.name} discovered ${className(d.classId)}`), ...session.notes];
     root.append(
-      el('div', { class: 'sheet' },
+      el('div', { class: 'sheet menu map-sheet' },
         el('header', { class: 'window hero-bar' },
           el('div', { class: 'hero-title' },
+            el('h1', {}, THEMES[run.theme].name),
             el('div', { class: 'hero-meta' },
               el('span', { class: 'pill area' }, `Area ${run.area + 1} / ${run.totalAreas}`),
               el('span', { class: 'pill coins' }, `${run.coins} coins`),
@@ -42,21 +43,22 @@ export class MapScene extends Phaser.Scene {
               run.smokeBomb ? el('span', { class: 'pill', title: 'Use it right after a won fight to end the run safely.' }, 'Smoke Bomb') : null,
               run.salts ? el('span', { class: 'pill', title: 'Brings one fallen crew member back at a camp or a shop, injured and Fragile.' }, 'Smelling Salts') : null,
               run.splint ? el('span', { class: 'pill', title: 'Heals one injury at a camp or a shop.' }, 'Splint Kit') : null,
-              ...run.relics.map((id) => el('span', { class: 'pill points', title: RELICS[id]?.desc }, RELICS[id]?.name ?? id))),
-            el('h1', {}, THEMES[run.theme].name))),
-        panel('', 'Route', ...runMapView(run, (i) => this.choose(i))),
-        el('div', { class: 'cols' },
-          panel('', 'Crew',
-            el('div', { class: 'stack' },
-              ...run.roster.map((c) =>
-                el('div', { class: `flex items-center justify-between gap-2 text-sm ${run.fallen.has(c.id) ? 'muted line-through' : ''}` },
-                  el('span', {}, `${c.name} — ${displayClassName(c)}`),
-                  ...woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id), run.rested[c.id]),
-                  el('span', { class: 'badge' }, run.fallen.has(c.id) ? 'Fallen' : run.activeIds.includes(c.id) ? 'Active' : 'Bench'))))),
-          news.length ? panel('', 'News', ...news.map((line) => el('p', { class: 'note text-sm' }, line))) : null,
-          this.nextStep(),
-          infirmary(() => this.scene.restart()),
-          this.wayOut(),
+              ...run.relics.map((id) => el('span', { class: 'pill points', title: RELICS[id]?.desc }, RELICS[id]?.name ?? id))))),
+        panel('route-panel', null, ...runMapView(run, (i) => this.choose(i))),
+        el('div', { class: 'map-body' },
+          el('div', { class: 'stack' },
+            this.nextStep(),
+            infirmary(() => this.scene.restart())),
+          el('div', { class: 'stack' },
+            this.wayOut(),
+            panel('', 'Crew',
+              el('div', { class: 'stack' },
+                ...run.roster.map((c) =>
+                  el('div', { class: `flex flex-wrap items-center justify-between gap-2 text-sm ${run.fallen.has(c.id) ? 'muted line-through' : ''}` },
+                    el('span', {}, `${c.name} — ${displayClassName(c)}`),
+                    ...woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id), run.rested[c.id]),
+                    el('span', { class: 'badge' }, run.fallen.has(c.id) ? 'Fallen' : run.activeIds.includes(c.id) ? 'Active' : 'Bench'))))),
+            news.length ? panel('', 'News', ...news.map((line) => el('p', { class: 'note text-sm' }, line))) : null),
         ),
       ),
     );
@@ -83,7 +85,7 @@ export class MapScene extends Phaser.Scene {
     };
     const { gear, lesson, salts, splint, smokeBomb } = balance.shop;
     const upgradeables = run.upgradeableGear();
-    return panel('wide', 'Shop',
+    return panel('', 'Shop',
       el('p', { class: 'muted' }, `You have ${run.coins} coins. Gear goes into the bag; put it on at camp.`),
       el('div', { class: 'stack' },
         ...run.stock.map((id) => button(`${GEAR[id].name}: ${gear} coins`, buy(() => run.buyGear(id)), { title: describeGear(id) })),
@@ -141,7 +143,7 @@ export class MapScene extends Phaser.Scene {
         button('To title', () => this.scene.start('title'), { class: 'primary' }));
     }
     if (run.relicChoices.length > 0) {
-      return panel('wide', 'Boss Victory — Choose 1 Relic',
+      return panel('', 'Boss Victory — Choose 1 Relic',
         el('p', { class: 'muted text-sm mb-2' }, 'Pick one permanent run Relic before continuing into the next area:'),
         el('div', { class: 'stack' },
           ...run.relicChoices.map((id) => {
@@ -157,7 +159,7 @@ export class MapScene extends Phaser.Scene {
     }
     if (run.options().length) {
       return panel('', 'Choose your way',
-        el('div', { class: 'stack' }, ...run.options().map((i) => button(describeNode(run.nodes[i]), () => this.choose(i)))));
+        el('div', { class: 'ways' }, ...run.options().map((i) => wayCard(run, i, () => this.choose(i)))));
     }
     const node = run.current();
     if (node.kind === 'shop') return this.shop();
@@ -165,7 +167,7 @@ export class MapScene extends Phaser.Scene {
       const ev = run.currentEvent();
       const message = el('p', { class: 'error' });
       if (!ev) return panel('', 'Event', el('p', {}, 'The alley is quiet.'));
-      return panel('wide', ev.title,
+      return panel('', ev.title,
         el('p', { class: 'mb-2' }, ev.text),
         el('div', { class: 'stack' },
           ...ev.choices.map((c, idx) => button(`${c.label} — ${c.desc}`, () => {
@@ -216,13 +218,11 @@ export class MapScene extends Phaser.Scene {
         el('div', { class: 'row' }, button('Accept', answer(true), { class: 'primary' }), button('Decline', answer(false))));
     }
     const enc = ENCOUNTERS[node.encounter!];
-    const foes = run.foes();
-    const elite = foes.find((f) => f.rank);
-    const curio = run.threat().tier >= balance.threat.minibossTier && (elite || node.kind === 'boss');
+    const reward = run.rewardAt(run.index);
     const message = el('p', { class: 'error' });
     return panel('', node.kind === 'boss' ? 'Boss fight' : 'Fight',
-      el('p', {}, `Enemies: ${foes.map((f) => `${f.rank ? `${RANK_LABEL[f.rank]} ` : ''}${f.type.replace(/_/g, ' ')}`).join(', ')}`),
-      el('p', { class: 'coins' }, `Reward: ${balance.coins[node.encounter!] + (elite ? balance.threat.eliteCoins : 0)} coins${elite ? ', Elite Crest' : ''}${curio ? ', Curio Essence' : ''}`),
+      el('p', {}, `Enemies: ${foeNames(run.foes())}`),
+      el('p', { class: 'coins' }, `Reward: ${reward.coins} coins${reward.crest ? ', Elite Crest' : ''}${reward.curio ? ', Curio Essence' : ''}`),
       el('p', { class: 'muted' }, `Battlefield ${enc.size}x${enc.size}`),
       button('Start fight', () => {
         const r = run.startCombat();

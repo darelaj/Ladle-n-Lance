@@ -3,6 +3,7 @@ import { balance } from '../data/balance';
 import { ENCOUNTERS } from '../data/encounters';
 import { ENEMIES } from '../data/enemies';
 import { EVENTS } from '../data/events';
+import { RELICS } from '../data/relics';
 import { endRun, newMeta } from './meta';
 import { generateAreaRoute, TOTAL_AREAS } from './routegen';
 import { startRun } from './run';
@@ -182,4 +183,33 @@ test('survives a reload; older saves start at zero; nonsense is refused', () => 
   const { risk: _r, peakThreat: _p, ...old } = snap;
   expect(loadRun(JSON.stringify(old), run.roster)).toMatchObject({ risk: 0, peakThreat: 0 });
   expect(loadRun(JSON.stringify({ ...snap, risk: -1 }), run.roster)).toBeNull();
+});
+
+describe('what a way ahead holds, before walking it', () => {
+  test('foesAt tells the same foes the fight there will have', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const run = fresh(seed);
+      run.risk = severe;
+      run.nodes.forEach((n, i) => {
+        if (n.kind !== 'combat') return;
+        put(run, 0);
+        const ahead = run.foesAt(i);
+        put(run, i);
+        expect(run.foes()).toEqual(ahead);
+      });
+    }
+  });
+  test('rewardAt tells the coins and spoils that winning there pays', () => {
+    const run = fresh();
+    run.relics.push(Object.keys(RELICS).find((id) => RELICS[id].coinMult)!);
+    for (const i of [plain(run), marked(run)]) {
+      put(run, i);
+      const told = run.rewardAt(i);
+      const before = { coins: run.coins, crest: run.materials.elite_crest ?? 0, curio: run.materials.curio_essence ?? 0 };
+      win(run);
+      expect(run.coins - before.coins).toBe(told.coins);
+      expect((run.materials.elite_crest ?? 0) - before.crest).toBe(told.crest ? 1 : 0);
+      expect((run.materials.curio_essence ?? 0) - before.curio).toBe(told.curio ? 1 : 0);
+    }
+  });
 });
