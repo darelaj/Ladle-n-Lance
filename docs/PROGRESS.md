@@ -61,6 +61,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | --- | --- | --- | --- |
 | 1.1 | Muat hanya atlas yang dipakai | [x] | `loadTiles(scene, theme)`; jendela Loading di `preload`, dilepas di `create` (loader tidak jalan bila semua ter-cache). Dicek di browser: satu atlas, bukan delapan (sekitar 12 MB). Waktu muat di GitHub Pages belum diukur. |
 | 1.2 | Ancaman musuh yang jujur | [x] | `Combat.threats()` (apa yang benar-benar kena bila giliran diakhiri sekarang) dan `reachOf(enemyId)`. Penting: niat mengunci petak, jadi jangkauan bukan ancaman giliran ini. Sekaligus memperbaiki galat `previewAct` saat unit berdiri di petak bekas unit tumbang. Sim tetap 19%. Belum: damage racun/api akhir giliran tidak ikut `threats()` (`attacker` masih null saat `tickStatuses`). Berikutnya 1.3 (forecast). |
+| 1.3 | Forecast dua sisi | [x] | Panel `forecast` di bawah tengah (`renderForecast`); baris pratinjau dicabut dari jendela info. Dicek di browser: Attack, Push, lempar tong dengan ledakan, Help. `previewAct` melewati unit tumbang, jadi Help hanya menulis "X gets back up" tanpa angka HP. Tong baru meledak bila sasarannya terbakar (komentar `throwProp` menyebut slick juga). HP penyerang di kiri menyusul di Fase 2. Celah `threats()` (racun/api) masih ada. Berikutnya 1.4. |
 
 
 ## Keputusan desain

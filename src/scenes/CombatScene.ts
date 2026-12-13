@@ -39,7 +39,7 @@ const FONT = '"Pixelify Sans", "Trebuchet MS", sans-serif';
 /** Where units stood and how they were before what is being played back. */
 type Stage = Map<string, Pick<Unit, 'pos' | 'hp' | 'status' | 'prone' | 'downed'>>;
 
-type Part = 'turn' | 'party' | 'zoom' | 'info' | 'log' | 'unlock' | 'unit' | 'actions' | 'menu' | 'toast' | 'result';
+type Part = 'turn' | 'party' | 'zoom' | 'info' | 'log' | 'unlock' | 'unit' | 'actions' | 'forecast' | 'menu' | 'toast' | 'result';
 type LogEntry = { turn: number; text: string; tone?: 'hit' | 'heal' | 'warn' | 'unlock' };
 
 export class CombatScene extends Phaser.Scene {
@@ -145,7 +145,7 @@ export class CombatScene extends Phaser.Scene {
     this.gfx = this.add.graphics().setDepth(TOP);
 
     const hud = mount(this, 'hud');
-    const names: Part[] = ['turn', 'party', 'zoom', 'info', 'log', 'unlock', 'unit', 'actions', 'menu', 'toast', 'result'];
+    const names: Part[] = ['turn', 'party', 'zoom', 'info', 'log', 'unlock', 'unit', 'actions', 'forecast', 'menu', 'toast', 'result'];
     this.parts = Object.fromEntries(names.map((n) => [n, el('div', { class: 'empty' })])) as Record<Part, HTMLElement>;
     hud.append(...Object.values(this.parts));
     this.renderZoom();
@@ -645,6 +645,7 @@ export class CombatScene extends Phaser.Scene {
     if (p?.x === this.hovered?.x && p?.y === this.hovered?.y) return;
     this.hovered = p;
     this.renderInfo();
+    this.renderForecast();
     if (this.combat.outcome() === 'ongoing') this.renderBoard();
   }
 
@@ -749,6 +750,7 @@ export class CombatScene extends Phaser.Scene {
     this.renderBoard();
     this.renderHud();
     this.renderInfo();
+    this.renderForecast();
   }
 
   private renderBoard() {
@@ -936,23 +938,12 @@ export class CombatScene extends Phaser.Scene {
       ? 'Building / Cliff — blocks movement & shots, wall slam +2'
       : `${t.kind[0].toUpperCase()}${t.kind.slice(1)}, height ${t.height}`);
 
-    const preview = this.activePreview();
-    const previewLines = preview?.hits.map((h) => {
-      const targetUnit = c.units.find((x) => x.id === h.id)!;
-      const name = this.unitName(targetUnit);
-      const summary = h.voidFall ? 'falls into void!' : h.killed ? `${h.hpDelta} HP (KILL!)` : h.hpDelta < 0 ? `${h.hpDelta} HP` : h.hpDelta > 0 ? `+${h.hpDelta} HP` : 'pushed';
-      const extras = [...h.notes.filter((n) => n !== 'Void!'), ...h.addedStatuses.map((s) => STATUS[s].name)];
-      const friendly = h.side === 'party' && (h.hpDelta < 0 || h.killed);
-      return el('p', { class: friendly ? 'error' : 'note' }, `${name}: ${summary}${extras.length ? ` · ${extras.join(', ')}` : ''}${friendly ? ' (ally!)' : ''}`);
-    }) ?? [];
-
     const moveDanger = !this.deploying && this.selected && this.mode === 'move'
       && c.moveTargets(this.selected).some((m) => m.x === p.x && m.y === p.y)
       && c.intents.some((i) => i.target.x === p.x && i.target.y === p.y);
 
     if (!u) {
-      return this.show('info', panel('info', previewLines.length ? `Preview: ${this.actionName(this.mode)}` : null,
-        ...previewLines,
+      return this.show('info', panel('info', null,
         moveDanger ? el('p', { class: 'error' }, 'Aimed at by enemy!') : null,
         ground));
     }
@@ -960,7 +951,6 @@ export class CombatScene extends Phaser.Scene {
     const hits = this.threats.filter((t) => t.unitId === u.id).map((t) => `${this.unitName(c.units.find((x) => x.id === t.victimId)!)} (-${t.amount})`);
     const incoming = this.threats.filter((t) => t.victimId === u.id).reduce((sum, t) => sum + t.amount, 0);
     this.show('info', panel('info', this.unitName(u),
-      ...previewLines,
       el('p', {}, `HP ${u.hp} of ${u.maxHp}`),
       meter(u.hp, u.maxHp, u.side),
       u.wet || u.prone || statuses(u).length
@@ -973,6 +963,34 @@ export class CombatScene extends Phaser.Scene {
       intent && this.mode === 'move' ? el('p', { class: 'muted' }, 'Red tiles: how far it can strike.') : null,
       incoming ? el('p', { class: 'error' }, `Will take ${incoming} damage`) : null,
       ground));
+  }
+
+  /** What the aimed action would do to everyone it reaches, before committing to it. */
+  private renderForecast() {
+    const preview = this.activePreview();
+    if (!preview) return this.show('forecast', null);
+    const c = this.combat;
+    const rows = preview.hits.map((h) => {
+      const u = c.units.find((x) => x.id === h.id)!;
+      const harmed = h.hpDelta < 0 || h.killed || h.voidFall || h.addedStatuses.length > 0 || h.notes.includes('Knocked down');
+      const notes = new Set([
+        h.voidFall ? 'Falls into the void' : h.killed ? 'KO' : h.movedTo ? 'Moved' : '',
+        ...h.notes.filter((n) => n !== 'Void!'),
+        ...h.addedStatuses.map((id) => STATUS[id].name),
+      ]);
+      notes.delete('');
+      return el('div', { class: h.side === 'party' && harmed ? 'hit ally' : 'hit' },
+        el('span', {}, this.unitName(u)),
+        el('strong', {}, `HP ${u.hp} → ${Math.max(0, u.hp + h.hpDelta)}`),
+        notes.size ? el('span', { class: 'extras' }, [...notes].join(', ')) : null);
+    });
+    // the preview leaves downed units out, so Help has no row of its own
+    const downed = this.mode === 'help' ? c.downedAt(this.hovered!) : undefined;
+    this.show('forecast', panel('forecast', this.actionName(this.mode),
+      ...rows,
+      downed ? el('p', {}, `${this.unitName(downed)} gets back up`) : null,
+      preview.blasts.length ? el('p', { class: 'note' }, 'Barrel explodes') : null,
+      rows.length || downed ? null : el('p', { class: 'muted' }, 'No unit is hurt or moved.')));
   }
 
   /** The selected unit's actions, in a small window beside it. While aiming it shrinks so it hides no targets. */

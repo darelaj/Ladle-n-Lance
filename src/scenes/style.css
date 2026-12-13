@@ -274,6 +274,13 @@
   .menu p { @apply m-0 text-center text-[13px]; }
   .skills { @apply flex flex-col gap-1 mt-1 pt-1.5 border-t-2 border-brass-dark; }
   .toast { @apply bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap px-4 py-2 border-brass-dark hidden md:block; }
+  /* above the toast; lets the pointer through so the board under it still reacts */
+  .forecast { @apply bottom-[190px] min-[880px]:bottom-[68px] left-1/2 -translate-x-1/2 w-[300px] px-3.5 py-2.5 text-sm pointer-events-none hidden md:block; }
+  .forecast h2 { @apply mb-1.5 text-base; }
+  .forecast .hit { @apply flex flex-wrap justify-between gap-x-3; }
+  .forecast .hit.ally { @apply text-[#ffab9c]; }
+  .forecast .extras { @apply w-full text-brass-bright; }
+  .forecast .hit.ally .extras { @apply text-[#ffab9c]; }
   .result { @apply inset-0 flex items-center justify-center bg-[#0c0806]/75 pointer-events-auto; }
   .result .window { @apply text-center px-12 py-7; }
   .empty { @apply hidden; }
