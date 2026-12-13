@@ -32,6 +32,56 @@ describe('movement', () => {
   });
 });
 
+describe('undo move', () => {
+  const two = () => createCombat(grid(['......', '......']), [u('a', 'party', 0, 0), u('b', 'party', 1, 0), u('e', 'enemy', 5, 0)]);
+  const refused = (c: ReturnType<typeof createCombat>, id: string) => {
+    const before = structuredClone(c.units);
+    expect(c.canUndo(id)).toBe(false);
+    expect(c.undoMove(id).ok).toBe(false);
+    expect(c.units).toEqual(before);
+  };
+
+  test('puts the unit back and lets it move again', () => {
+    const c = two();
+    c.move('b', { x: 2, y: 0 });
+    expect(c.canUndo('b')).toBe(true);
+    expect(c.undoMove('b').ok).toBe(true);
+    expect(c.units[1]).toMatchObject({ pos: { x: 1, y: 0 }, moved: false, acted: false });
+    refused(c, 'b');
+    expect(c.move('b', { x: 2, y: 0 }).ok).toBe(true);
+  });
+  test('gives back the action a broken leg took with the move', () => {
+    const c = createCombat(grid(['...']), [{ ...u('a', 'party', 0, 0), injuries: ['leg'] }, u('e', 'enemy', 2, 0)]);
+    c.move('a', { x: 1, y: 0 });
+    expect(c.units[0].acted).toBe(true);
+    c.undoMove('a');
+    expect(c.units[0]).toMatchObject({ moved: false, acted: false });
+  });
+  test('any action after the move locks it in; a refused one does not', () => {
+    const c = createCombat(grid(['......']), [u('a', 'party', 0, 0), u('b', 'party', 3, 0), u('e', 'enemy', 4, 0)]);
+    c.move('a', { x: 1, y: 0 });
+    expect(c.act('b', 'attack', { x: 5, y: 0 }).ok).toBe(false);
+    expect(c.canUndo('a')).toBe(true);
+    expect(c.act('b', 'attack', { x: 4, y: 0 }).ok).toBe(true);
+    refused(c, 'a');
+  });
+  test('refused while someone else stands on the starting tile', () => {
+    const c = two();
+    expect(c.move('a', { x: 2, y: 0 }).ok).toBe(true);
+    expect(c.move('b', { x: 0, y: 0 }).ok).toBe(true);
+    refused(c, 'a');
+    c.undoMove('b');
+    expect(c.undoMove('a').ok).toBe(true);
+  });
+  test('refused before moving and once the turn has ended', () => {
+    const c = two();
+    refused(c, 'a');
+    expect(c.move('b', { x: 2, y: 0 }).ok).toBe(true);
+    c.endPartyTurn();
+    refused(c, 'b');
+  });
+});
+
 describe('actions and outcome', () => {
   test('attack needs adjacent enemy; one action per turn', () => {
     const c = createCombat(grid(['.....']), [u('a', 'party', 0, 0), u('e', 'enemy', 2, 0)]);

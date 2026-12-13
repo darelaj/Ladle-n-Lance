@@ -355,6 +355,11 @@ export class CombatScene extends Phaser.Scene {
       }
       return;
     }
+    if (e.key === 'u' || e.key === 'U') {
+      e.preventDefault();
+      this.undoMove();
+      return;
+    }
     if (e.key === 'e' || e.key === 'E' || e.key === ' ') {
       e.preventDefault();
       this.tryEndTurn();
@@ -664,6 +669,15 @@ export class CombatScene extends Phaser.Scene {
     this.mode = this.mode === action ? 'move' : action;
     const n = this.mode === 'move' ? 0 : this.combat.actTargets(this.selected, this.mode).length;
     this.message = this.mode !== 'move' && n === 0 ? 'No targets for that action.' : '';
+    this.render();
+  }
+
+  private undoMove() {
+    if (this.deploying || this.busy || !this.selected || !this.combat.undoMove(this.selected).ok) return;
+    playSfx('step');
+    this.endTurnArmed = false;
+    this.mode = 'move';
+    this.message = '';
     this.render();
   }
 
@@ -1113,9 +1127,11 @@ export class CombatScene extends Phaser.Scene {
           badgeList(sel))
       : null);
 
-    this.show('actions', panel('actions', null, this.deploying
-      ? button('Begin battle [Space]', () => this.beginBattle(), { class: 'primary end' })
-      : button(this.endTurnArmed ? 'Confirm end [E]' : 'End turn [E]', () => this.tryEndTurn(), { class: 'primary end' })));
+    this.show('actions', panel('actions', null,
+      !this.deploying && !this.busy && sel && c.canUndo(sel.id) ? button('Undo [U]', () => this.undoMove(), { class: 'undo' }) : null,
+      this.deploying
+        ? button('Begin battle [Space]', () => this.beginBattle(), { class: 'primary end' })
+        : button(this.endTurnArmed ? 'Confirm end [E]' : 'End turn [E]', () => this.tryEndTurn(), { class: 'primary end' })));
     this.renderMenu(sel);
 
     this.show('log', this.logOpen

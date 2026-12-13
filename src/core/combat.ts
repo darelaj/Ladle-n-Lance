@@ -54,6 +54,8 @@ export class Combat {
   /** The enemy now taking its step, so damage it causes in any way is put down to it. */
   private attacker: string | null = null;
   private struck: Threat[] = [];
+  /** Where each unit moved from, while that move can still be taken back. */
+  private readonly undoable = new Map<string, { from: Pos; acted: boolean }>();
 
   constructor(readonly grid: Grid, units: Unit[], props: Prop[] = [], readonly mods: CombatMods = {}) {
     this.units = units.map((u) => ({ ...u, pos: { ...u.pos } }));
@@ -154,9 +156,27 @@ export class Combat {
     if (!this.moveTargets(id).some((p) => same(p, to))) {
       return fail('tile not reachable');
     }
+    this.undoable.set(id, { from: { ...u.pos }, acted: u.acted });
     u.pos = { ...to };
     u.moved = true;
     if (u.injuries?.includes('leg')) u.acted = true;
+    return OK;
+  }
+
+  /** A move can be taken back until anyone acts, the turn ends, or something takes the starting tile. */
+  canUndo(id: string): boolean {
+    const last = this.undoable.get(id);
+    return !!last && typeof this.partyUnit(id) !== 'string' && this.isFree(last.from);
+  }
+
+  undoMove(id: string): Result {
+    if (!this.canUndo(id)) return fail('that move cannot be undone');
+    const u = this.partyUnit(id) as Unit;
+    const last = this.undoable.get(id)!;
+    u.pos = last.from;
+    u.moved = false;
+    u.acted = last.acted;
+    this.undoable.delete(id);
     return OK;
   }
 
@@ -166,6 +186,7 @@ export class Combat {
     if (u.acted) return fail(u.status?.dazed ? 'dazed' : 'already acted this turn');
     const err = this.checkAct(u, action, target);
     if (err) return fail(err);
+    this.undoable.clear();
     const enemyAliveBefore = this.units.filter((x) => x.side === 'enemy' && x.hp > 0).length;
     if (action === 'help') this.revive(this.downedAt(target)!, u.aid);
     else runEffect(this, u, this.effectFor(u, action)!, target);
@@ -299,6 +320,7 @@ export class Combat {
   /** Runs the enemies on the intents they showed, then starts the next party turn. */
   endPartyTurn(): Intent[] {
     if (this.outcome() !== 'ongoing') return [];
+    this.undoable.clear();
     const party = this.order().filter((u) => u.side === 'party');
     for (const u of party) {
       if (this.grid.tiles[u.pos.y][u.pos.x].kind === 'dirty') this.emit(u.id, 'turn_on_dirty');
