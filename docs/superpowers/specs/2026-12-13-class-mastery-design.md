@@ -38,9 +38,9 @@ Ada dua bar, tetapi satu perolehan: tiap EXP yang didapat masuk ke **karakter** 
 | Sumber, per pertarungan yang dimenangkan | EXP |
 | --- | --- |
 | Ikut bertarung dan selamat (termasuk yang sempat Downed) | 70 |
-| Tiap aksi yang mengenai musuh atau memulihkan HP kawan | 10 |
+| Tiap aksi yang berhasil: memukul, memulihkan, mendorong, menarik, melempar, membuat petak licin atau air, menolong | 10 |
 | Menumbangkan musuh | tambahan 10 |
-| Batas bonus dari aksi | 50 |
+| Batas seluruh bonus di atas, termasuk menumbangkan | 50 |
 | Cadangan yang tidak ikut | 35 |
 | Gugur | 0 |
 
@@ -62,7 +62,9 @@ Kenaikan stat tetap, bukan acak. Stat awal dari atribut tidak berubah.
 | Nerve | Resist +1 di Lv 6 dan 12 |
 | Talent | EXP +10% |
 
-**Musuh ikut naik level**, mengikuti kemajuan run (bukan level party), dengan HP +1 per level dan Damage +1 tiap 5 level. Jadi bermain bagus tetap terasa menguntungkan.
+**Musuh ikut naik level**, mengikuti kemajuan run, bukan level party: level musuh = 1 + jumlah pertarungan di jalur yang sudah dilewati (sekitar Lv 1 sampai 16). Per level, HP +4% dan Damage +1 tiap 5 level.
+
+Threat tidak berubah dan tetap soal pilihan: class, gear, relic, dan rute berisiko. Level party tidak dihitung ke Party Power, karena pertumbuhannya sejalan dengan kemajuan run yang sudah dibalas lewat level musuh. Jadi bermain bagus tetap terasa menguntungkan.
 
 ### 3. Rank class
 
@@ -75,7 +77,7 @@ Kenaikan stat tetap, bukan acak. Stat awal dari atribut tidak berubah.
 
 Skill mastery tetap milik karakter sampai run selesai, tanpa syarat tag atau atribut, dan tidak perlu dibeli dengan poin. Passive promosi tetap dibeli dengan poin, dan setiap yang sudah dipelajari bisa dibawa; yang membatasi adalah slotnya.
 
-Syarat promosi tidak berubah. Cepatnya ditentukan rank, lewat poin class. Hitungan kebiasaan tetap dikumpulkan seumur hidup, dari class mana pun.
+Syarat promosi tidak berubah. Cepatnya ditentukan rank, lewat poin class. **Promosi dan meracik saling tarik:** poin disimpan per class, dan Legendary butuh sekitar 19 poin di satu class, kira-kira 10 dari 16 pertarungan. Mengejar Legendary berarti sedikit berpindah. Hitungan kebiasaan tetap dikumpulkan seumur hidup, dari class mana pun.
 
 Class yang sudah **dikuasai lintas run** (5 kemenangan, seperti sekarang) membuat kedua skill mastery-nya tersedia sejak awal run.
 
@@ -109,7 +111,7 @@ Permanen antar-run. Cara mendapat poin, node yang sudah dibeli, keystone, node p
 
 | Node (tingkat) | Sekarang, per tingkat | Baru, per tingkat | Total maksimal |
 | --- | --- | --- | --- |
-| Tough Body (3) | HP +2 | HP +1 tiap 6 level | +6 HP |
+| Tough Body (3) | HP +2 | HP +1 di Lv 6 dan 12 | +6 HP |
 | Pushing Power (2) | Damage +1 | Damage +1 mulai Lv 5 (tingkat 2 mulai Lv 11) | +2 |
 | Light Feet (1) | Move +1 | Move +1 mulai Lv 5 | +1 |
 | Sharp Eyes (2) | Lempar +1 | Lempar +1 mulai Lv 4 (tingkat 2 mulai Lv 9) | +2 |
@@ -159,7 +161,7 @@ Semua angka di dokumen ini adalah nilai awal yang belum diuji, dan ada di `balan
 | Rank skill aktif | 3 | Sama | Sudah punya skill dari class lain sebelum area 2 selesai | Turunkan ke 2 |
 | Rank passive | 5 | Sama | Bisa mendapat kedua skill dari minimal 2 class per run | Turunkan ke 4 |
 | Slot mastery | 3 | Akhir run, lihat 4 anggota party | Minimal 3 racikan berbeda | Turunkan ke 2 |
-| HP dan Damage per level | +1; +1 tiap 5 | Bot dan satu run | Winrate bot tetap antara 5% dan 95% | Setel kekuatan musuh dulu |
+| Pertumbuhan party (HP; Damage) | +1 per level; +1 tiap 5 level | Bot dan satu run | Winrate bot tetap antara 5% dan 95% | Setel kekuatan musuh dulu |
 
 ## Dampak ke keputusan yang sudah ada
 
@@ -172,6 +174,8 @@ Semua angka di dokumen ini adalah nilai awal yang belum diuji, dan ada di `balan
 | #28 dan #29 (syarat tag dan atribut) | Syarat dihapus. |
 | #30–33 (pohon universal) | Cabang atribut dan node warisan berubah efek. |
 | #47 (Threat) | Party Power menghitung class dan wujud tertinggi yang dicapai tiap anggota run ini, supaya ganti class tidak bisa dipakai untuk menurunkannya. |
+| #9–12, #48 (Threat dan musuh) | Rumus Threat tetap. Level musuh adalah lapisan terpisah yang mengikuti kemajuan run. |
+| Cadangan | Kini mendapat EXP, jadi rank class-nya naik. Sebelumnya cadangan tidak mendapat poin class. |
 
 Tidak berubah: empat tier dan dua cabang (#5, #6, #22), syarat evolusi (#45), batas stat pohon (#50), dan loadout awal (#46).
 
