@@ -114,6 +114,7 @@ Saya sarankan mulai dari 1.1 dan 1.2, karena dampaknya paling besar untuk pekerj
 | 2.6 Tujuan | Tambahan: kalahkan pemimpin, bertahan N giliran, capai pintu keluar, selamatkan warga. Bala bantuan selalu diberi tanda satu giliran sebelumnya. |
 | 2.7 Peta | Generator menyusun potongan buatan tangan (gang sempit, jembatan, halaman, atap) supaya ada jalur sempit dan pilihan rute. Tambah benda yang bisa didorong. |
 | 2.8 Penyeimbangan | Bot diajari membaca balasan, dorongan, dan tujuan, lalu angka disetel ulang. |
+| 2.9 Level musuh | Musuh naik level mengikuti kemajuan run, dikerjakan bersama level karakter dari [desain class](2026-12-13-class-mastery-design.md). |
 
 **Selesai bila:** pada bot yang sama, kontak pertama paling lambat giliran 2, rata-rata 5–6 giliran per pertarungan, dan giliran tanpa aksi di bawah 15%.
 
