@@ -112,7 +112,7 @@ Saya sarankan mulai dari 1.1 dan 1.2, karena dampaknya paling besar untuk pekerj
 | 2.4 Tipe musuh | Infantry, Armored, Beast, Ranged, Flying, masing-masing lemah terhadap satu tag class (misalnya Armored lemah terhadap Heavy). Memakai musuh yang sudah ada, tanpa seni baru. |
 | 2.5 Jepit | Kawan di sisi seberang sasaran menambah damage. Ini satu-satunya aturan kerja sama, supaya mudah diingat. |
 | 2.6 Tujuan | Tambahan: kalahkan pemimpin, bertahan N giliran, capai pintu keluar, selamatkan warga. Bala bantuan selalu diberi tanda satu giliran sebelumnya. |
-| 2.7 Peta | Generator menyusun potongan buatan tangan (gang sempit, jembatan, halaman, atap) supaya ada jalur sempit dan pilihan rute. Tambah benda yang bisa didorong. |
+| 2.7 Peta | Inti buatan tangan per suasana di dalam peta acak, ditambah sekeliling dan tembok per suasana: lihat [desain peta](2026-12-13-map-design.md). |
 | 2.8 Penyeimbangan | Bot diajari membaca balasan, dorongan, dan tujuan, lalu angka disetel ulang. |
 | 2.9 Level musuh | Musuh naik level mengikuti kemajuan run, dikerjakan bersama level karakter dari [desain class](2026-12-13-class-mastery-design.md). |
 
