@@ -64,7 +64,7 @@ Wujud evolusi mewarisi baris class dasarnya. Bonus HP, Move, Damage, dan Resist 
 | Janitor | Spd +1, Res +1 | Spd +15%, Res +15% |
 | Butcher | Str +2, Spd −1 | Str +20%, Def +10% |
 | Plumber | Def +1, Mag +1 | Def +15%, Dex +15% |
-| Baker | Res +2 | Res +20%, Lck +15% |
+| Baker | Mag +1, Res +1 | Mag +20%, Res +15% |
 | Apothecary | Mag +2, Dex +1 | Mag +20%, Res +10% |
 | Smith | Def +2, Spd −1 | Def +20%, Str +10% |
 | Courier | Spd +2 | Spd +25%, Lck +10% |
@@ -85,14 +85,16 @@ Keputusan overhaul 5, 10, 12, dan 13 (peluang kena dan critical, semua aksi ke m
 
 | | Rumus *(usulan saya)* |
 | --- | --- |
-| Damage | kekuatan skill + Str atau Mag + bonus − Def atau Res, minimal 1 |
+| Damage serangan | kekuatan skill + Str atau Mag + bonus − Def atau Res, minimal 1 |
 | Hit | akurasi + 2×Dex + ½ Lck − (2×Spd + Lck sasaran), 0–100 |
 | Akurasi | serangan 80; serangan berkekuatan 6 ke atas 70; dorong dan tarik 85; lempar 80; musuh 75 |
-| Crit | 5 + ½ Dex − Lck sasaran, minimal 0; damage 2x. Musuh mulai dari 0, bukan 5 |
+| Crit | 5 + ½ Dex − Lck sasaran, minimal 0; damage 2x. Serangan berkekuatan 6 ke atas +10. Musuh mulai dari 0, bukan 5 |
 | Serang dua kali | Spd unggul 3 atau lebih, hanya serangan |
 | Pemulihan | jumlah skill + Mag/3 |
 
-- **Sihir:** serangan yang membakar atau meracuni, serta semua serangan Apothecary dan Android, memakai Mag melawan Res. Selebihnya Str melawan Def. *(usulan saya)*
+- **Sihir:** semua serangan milik Apothecary, Android, dan Mech (termasuk wujudnya) dan semua pemulihan memakai Mag; serangannya melawan Res. Selebihnya Str melawan Def. Yang menentukan class asal skill, jadi Taser Dart yang dibawa Butcher tetap memakai Mag. *(usulan saya)*
+- **Dorong dan tarik:** damage = angka skill + bonus datar, tanpa Str dan Def, sama seperti medan. Kalau ikut Str, mendorong lebih kuat daripada menyerang padahal tidak dibalas. *(usulan saya)*
+- **Lempar yang meleset:** benda tetap jatuh dan pecah di petak sasaran dengan efek medannya; hanya sasarannya yang tidak terkena damage atau status. *(usulan saya)*
 - **Peluang ditampilkan jujur:** dua lemparan dirata-rata, dan angka di layar adalah peluang sebenarnya hasil cara itu.
 
 | Jenis aksi | Bisa meleset | Critical | Dobel | Dibalas |
@@ -129,13 +131,15 @@ Menggantikan aturan satu perolehan untuk dua bar di desain class. Keduanya mulai
 
 | | EXP karakter | EXP class |
 | --- | --- | --- |
-| Ikut dan selamat (termasuk sempat Downed) | 70 | 20 |
-| Tambahan | +10 per musuh ditumbangkan, maks 30 | +5 per pakai skill class itu, kena atau meleset, maks 6 kali |
+| Ikut dan selamat (termasuk sempat Downed) | 80 | 20 |
+| Tambahan | +10 per musuh ditumbangkan, maks 20 | +5 per pakai skill class itu, kena atau meleset, maks 6 kali |
 | Cadangan | 40 | 10 |
 | Gugur | 0 | 0 |
 | Naik | level tiap 100 | rank 2–5 di total 30, 70, 120, 170, lalu tiap 60 |
 
 - Hanya pertarungan yang dimenangkan. Serangan balik tidak dihitung sebagai pemakaian skill.
+- Skill mastery yang dibawa dihitung sebagai pemakaian untuk class yang sedang dipakai.
+- Pendukung tanpa tumbangan tetap mencapai Lv 4, 7, 10 setelah pertarungan ke 4, 7, 10. Angka dasar 80 (bukan 70 seperti usulan awal) dipilih supaya tidak tertinggal.
 - **Kejar level:** EXP karakter × (1 + 0,15 × (level musuh − level karakter)), dibatasi 0,5 sampai 1,6.
 - Rekrut baru bergabung di level rata-rata party dikurangi 1; kenaikan stat Lv 2 ke atas dilempar saat itu.
 - Promosi tetap di Lv 4, 7, 10. Skill mastery tetap di rank 3 dan 5. Tiap rank memberi 2 poin class.
@@ -163,7 +167,7 @@ Diuji dengan tes per level (nilai harapan, sama level) dan bot. Dari simulasi ka
 | --- | --- |
 | Pukulan untuk menumbangkan thug / brute | 2–6 / 4–12 |
 | Pukulan thug / brute untuk menjatuhkan party | 1,5–4 / 1–3 |
-| Peluang kena party / musuh | 80–97% / 75–90% |
+| Peluang kena party / musuh, anggota biasa (bukan Courier) | 80–97% / 75–90% |
 | Agility 4 terhadap thug | serang dua kali paling lambat Lv 6 |
 | Rat terhadap Butcher ber-Agility 2 | serang dua kali |
 | Lv 4, 7, 10 | setelah pertarungan ke 3–4, 6–7, 9–10 |
@@ -186,7 +190,10 @@ Bentuk data tersimpan, tata letak layar level up, lembar karakter, dan forecast,
 2. **Serangan balik** dimasukkan karena sudah Anda putuskan (keputusan 13), walau tidak saya sebut di usulan tiga lapis.
 3. **Aturan sihir** berdasarkan bakar, racun, dan dua class.
 4. **Serang dua kali** di selisih Spd 3, bukan 4 seperti Fire Emblem, karena angkanya kecil.
-5. Tabel bonus per class.
+5. **Critical jarang muncul,** sekitar 0–5% di serangan biasa dan sekitar 15% di serangan berat, karena tidak ada senjata. Kalau ingin lebih terasa, naikkan angka dasarnya.
+6. **Courier sulit dipukul** (peluang musuh kena bisa turun ke sekitar 60% di Lv 12). Saya biarkan sebagai ciri class itu.
+7. **EXP dasar 80, maks tambahan 20,** bukan 70 dan 30 seperti usulan awal.
+8. Tabel bonus per class.
 
 ## Sumber
 
