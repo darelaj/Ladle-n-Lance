@@ -46,7 +46,7 @@ function validCharacter(c: unknown): boolean {
     strings(c.discovered, known) && strings(c.mastered, known) &&
     strings(c.learned, (id) => [...cls.skills, ...formsOfClass(cls.id).flatMap((f) => f.skills)].some((s) => s.id === id) || cls.evolution?.skill.id === id) &&
     numbers(c.events, () => true) && numbers(c.skillUses, (k) => !!SKILLS[k]) && numbers(c.classWins, known) &&
-    (c.inherited === null || (typeof c.inherited === 'string' && !!SKILLS[c.inherited]))
+    (c.inherited === null || typeof c.inherited === 'string') // `loadout` skips one that does not fit
   );
 }
 

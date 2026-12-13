@@ -14,7 +14,7 @@ import { equip, toUnit } from './character';
 import type { GearSlot, StatOptions } from './character';
 import type { Character } from './character';
 import { universalPartySlam } from './universal';
-import { awardClassPoint, changeClass, defaultClassFor, recordEvent, recordSkillUse, startSkills, toggleSkill } from './classes';
+import { awardClassPoint, changeClass, defaultClassFor, inheritSkill, recordEvent, recordSkillUse, startSkills, toggleSkill } from './classes';
 import { createCombat } from './combat';
 import { currentForm, evolveInto, featId, finisherOf, formRank } from './forms';
 import type { Combat } from './combat';
@@ -327,6 +327,13 @@ export class Run {
     if (!this.atCamp()) return fail('skills are changed at camp');
     if (!ch) return fail('unknown member');
     return toggleSkill(ch, skillId);
+  }
+
+  inheritSkill(charId: string, skillId: string): Result {
+    const ch = this.roster.find((c) => c.id === charId);
+    if (!this.atCamp()) return fail('skills are changed at camp');
+    if (!ch) return fail('unknown member');
+    return inheritSkill(ch, skillId);
   }
 
   /** Gear found so far (camps reached, shops and treasures) that nobody is wearing. */

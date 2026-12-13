@@ -3,6 +3,7 @@ import { MATERIALS } from '../data/materials';
 import { endRun, newMeta, recordWinners, runHaul } from '../core/meta';
 import type { Meta } from '../core/meta';
 import { startRun } from '../core/run';
+import { CLASSES, SKILLS } from '../data/classes';
 import type { Run } from '../core/run';
 import { clearRunSave, readRunSave, readSave, writeRunSave, writeSave } from '../core/save';
 
@@ -48,7 +49,7 @@ export function finishCombat(outcome: 'won' | 'lost') {
     for (const i of was) if (!now.includes(i)) session.notes.push(`${nameOf(id)} rested and got over: ${INJURIES[i].name}`);
   }
   if (outcome === 'won') {
-    for (const m of recordWinners(session.meta, run)) session.notes.push(`${nameOf(m.charId)} mastered ${m.classId}! (+1 universal point)`);
+    for (const m of recordWinners(session.meta, run)) session.notes.push(`${nameOf(m.charId)} mastered ${m.classId}! (+1 universal point; legacy skill: ${SKILLS[CLASSES[m.classId].legacy.skill].name})`);
   }
   if (run.status() !== 'ongoing') payOut();
   saveNow();

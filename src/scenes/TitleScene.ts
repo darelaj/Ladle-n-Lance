@@ -13,7 +13,7 @@ import { recipeRows } from './forms';
 import { picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { universalTreeView } from './tree';
-import { className } from './ui';
+import { className, legacyLine } from './ui';
 import { describeHaul, newRun, resetSave, saveNow, session } from './session';
 
 export class TitleScene extends Phaser.Scene {
@@ -115,7 +115,8 @@ export class TitleScene extends Phaser.Scene {
                     el('div', { class: 'row spread' },
                       el('strong', { class: 'text-brass-bright' }, `${className(c.id)} -> ${c.evolution?.name ?? formsOfClass(c.id).filter((f) => !f.from.length).map((f) => f.name).join(' or ')}`),
                       badge),
-                    el('p', { class: 'muted text-xs mt-0.5' }, `${c.role} · ${c.unlockHint}`));
+                    el('p', { class: 'muted text-xs mt-0.5' }, `${c.role} · ${c.unlockHint}`),
+                    el('p', { class: 'muted text-xs' }, legacyLine(c)));
                 }))),
             panel('', 'Save data',
               el('p', { class: 'muted text-sm mb-2' }, 'Mastery progress and universal points are saved locally.'),

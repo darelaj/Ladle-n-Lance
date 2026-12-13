@@ -77,4 +77,10 @@ export function universalUnit(ch: Character) {
   };
 }
 
+/** What the tree adds to the legacy skills that fit the character. */
+export const universalLegacy = (ch: Character) => ({
+  tags: taken(ch).flatMap((t) => t.node.legacy?.tag ?? []),
+  ease: taken(ch).reduce((n, t) => n + (t.node.legacy?.ease ?? 0), 0),
+});
+
 export const universalPartySlam = (ch: Character): number => taken(ch).reduce((n, t) => n + (t.node.partySlam ?? 0), 0);

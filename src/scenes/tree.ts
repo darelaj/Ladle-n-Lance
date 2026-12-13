@@ -15,7 +15,8 @@ import { picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { classTree, radialTree, runLayout } from './treeLayout';
 import type { Layout } from './treeLayout';
-import { ATTR_LABEL, className } from './ui';
+import { ATTR_LABEL } from '../data/universal';
+import { className } from './ui';
 
 export const CLASS_COLOR: Record<string, string> = {
   civilian: '#e8c14a',

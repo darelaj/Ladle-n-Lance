@@ -3,7 +3,7 @@ import { CLASSES, SKILLS } from '../data/classes';
 import { balance } from '../data/balance';
 import { formsOfClass } from './forms';
 import { effectiveStats, newCharacter } from './character';
-import { activeSkills, awardClassPoint, canEvolve, changeClass, defaultClassFor, displayClassName, evolveClass, inheritSkill, learnSkill, liveUnlockUpdates, recordEvent, recordSkillUse, skillState, unlockProgress } from './classes';
+import { activeSkills, awardClassPoint, canEvolve, changeClass, defaultClassFor, displayClassName, evolveClass, learnSkill, liveUnlockUpdates, recordEvent, skillState, unlockProgress } from './classes';
 
 const pts = (ch: ReturnType<typeof newCharacter>, n: number) => { ch.classPoints += n; };
 
@@ -104,7 +104,7 @@ describe('discovery', () => {
 });
 
 describe('changeClass', () => {
-  test('resets learned skills and points, keeps the inherited slot, needs a discovered class', () => {
+  test('resets learned skills and points, needs a discovered class', () => {
     const ch = newCharacter('c1', 'Sally');
     pts(ch, 2);
     expect(learnSkill(ch, 'grit').ok).toBe(true);
@@ -145,37 +145,11 @@ describe('learnSkill', () => {
   });
 });
 
-describe('inheritSkill', () => {
-  const ready = () => {
-    const ch = newCharacter('c1', 'Sally');
-    pts(ch, 5);
-    ['grit', 'kick', 'mob_rage'].forEach((s) => learnSkill(ch, s));
-    return ch;
-  };
-  test('needs 5 uses, rejects ultimates, unknown skills and a filled slot', () => {
-    const ch = ready();
-    expect(inheritSkill(ch, 'kick').ok).toBe(false); // not used yet
-    for (let i = 0; i < balance.inheritUses; i++) { recordSkillUse(ch, 'kick'); recordSkillUse(ch, 'mob_rage'); }
-    expect(inheritSkill(ch, 'mob_rage').ok).toBe(false); // ultimate
-    expect(inheritSkill(ch, 'hook').ok).toBe(false); // not learned
-    expect(inheritSkill(ch, 'kick').ok).toBe(true);
-    for (let i = 0; i < balance.inheritUses; i++) recordSkillUse(ch, 'strike');
-    expect(inheritSkill(ch, 'strike').ok).toBe(false); // slot full
-  });
-  test('survives a class change and becomes an active skill', () => {
-    const ch = ready();
-    for (let i = 0; i < balance.inheritUses; i++) recordSkillUse(ch, 'kick');
-    inheritSkill(ch, 'kick');
-    ch.discovered.push('fisherman');
-    changeClass(ch, 'fisherman');
-    expect(ch.inherited).toBe('kick');
-    expect(activeSkills(ch)).toContain('kick');
-    expect(activeSkills(ch)).toContain('hook');
-  });
-  test('passive skills are not actions', () => {
-    const ch = ready();
-    expect(activeSkills(ch)).not.toContain('grit');
-  });
+test('passive skills are not actions', () => {
+  const ch = newCharacter('c1', 'Sally');
+  pts(ch, 1);
+  learnSkill(ch, 'grit');
+  expect(activeSkills(ch)).not.toContain('grit');
 });
 
 describe('skill states', () => {

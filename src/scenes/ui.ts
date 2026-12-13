@@ -1,4 +1,8 @@
 import Phaser from 'phaser';
+import type { ClassDef } from '../core/classes';
+import { balance } from '../data/balance';
+import { SKILLS } from '../data/classes';
+import { ATTR_LABEL } from '../data/universal';
 
 export const COLOR = {
   floor: 0x4a4f57,
@@ -20,8 +24,6 @@ export const COLOR = {
 
 export const RANK_LABEL = { elite: 'Elite', miniboss: 'Miniboss' };
 
-/** English labels for the attribute ids kept in the save. */
-export const ATTR_LABEL: Record<string, string> = { tubuh: 'Body', tenaga: 'Strength', kelincahan: 'Agility', akal: 'Wit', nyali: 'Nerve', bakat: 'Talent' };
 export const attrLine = (a: { tubuh: number; tenaga: number; kelincahan: number; akal: number; nyali: number; bakat: number }) =>
   `Body ${a.tubuh}  Strength ${a.tenaga}  Agility ${a.kelincahan}  Wit ${a.akal}  Nerve ${a.nyali}  Talent ${a.bakat}`;
 
@@ -40,3 +42,7 @@ export function arrow(g: Phaser.GameObjects.Graphics, x1: number, y1: number, x2
 
 /** Display name for a class id: 'fisherman' -> 'Fisherman'. */
 export const className = (id: string) => id.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+
+/** "Legacy once mastered: Kick, for other Melee classes with Agility 3". */
+export const legacyLine = ({ legacy: l }: ClassDef) =>
+  `Legacy once mastered: ${SKILLS[l.skill].name}, for other ${className(l.tag)} classes with ${ATTR_LABEL[l.attr]} ${balance.legacyAttr}`;

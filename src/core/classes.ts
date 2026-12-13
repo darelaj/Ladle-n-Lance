@@ -1,10 +1,12 @@
 import { CLASSES, SKILLS } from '../data/classes';
 import { balance } from '../data/balance';
-import type { Character } from './character';
+import { ATTR_LABEL } from '../data/universal';
+import type { Attr, Character } from './character';
 import { currentForm, formChain } from './forms';
 import type { Effect } from './skillfx';
 import { fail, OK } from './types';
 import type { Result, StatMods } from './types';
+import { universalLegacy } from './universal';
 
 export type SkillDef = {
   id: string;
@@ -24,9 +26,15 @@ export type SkillDef = {
 };
 export type EvolutionDef = { name: string; mods: StatMods; skill: SkillDef };
 
+/** What a class is about; a legacy skill only fits classes with its tag. */
+export type SkillTag = 'melee' | 'reach' | 'control' | 'terrain' | 'support' | 'heavy';
+
 export type ClassDef = {
   id: string;
   role: string;
+  tags: SkillTag[];
+  /** The one skill a character who has mastered the class can take into other classes, and what it asks of them. */
+  legacy: { skill: string; tag: SkillTag; attr: Attr };
   unlock: { event: string; count: number };
   unlockHint: string;
   /** Can treat one injury at each camp. */
@@ -106,10 +114,11 @@ export function awardClassPoint(ch: Character): void {
 const isPassive = (id: string) => SKILLS[id].effect.kind === 'passive';
 
 /**
- * What the character takes into a fight: the class core always, then up to the slots for other skills and for passives.
+ * What the character takes into a fight: the class core always, then up to the slots for other skills and for passives,
+ * and the inherited skill while it suits the class.
  * Entries that are not learned are skipped; without a stored choice the newest skills are taken.
  */
-export function loadout(ch: Character): { core: string[]; flex: string[]; passives: string[] } {
+export function loadout(ch: Character): { core: string[]; flex: string[]; passives: string[]; inherited: string[] } {
   const start = startSkills(ch.classId);
   // an evolved form puts its own skill in the place of the class core
   const evolved = formChain(ch).filter((f) => f.core).at(-1)?.core;
@@ -119,6 +128,7 @@ export function loadout(ch: Character): { core: string[]; flex: string[]; passiv
     core,
     flex: ids.filter((id) => !isPassive(id)).slice(-balance.slots.flex),
     passives: ids.filter(isPassive).slice(-balance.slots.passives),
+    inherited: ch.inherited && legacyNeeds(ch, ch.inherited).every((n) => n.met) ? [ch.inherited] : [],
   };
 }
 
@@ -180,7 +190,7 @@ export function learnSkill(ch: Character, skillId: string): Result {
   return OK;
 }
 
-/** Switching class resets the tree (skills and unspent points). The inherited skill stays. */
+/** Switching class resets the tree (skills and unspent points). The inherited skill stays, but sleeps in a class it does not suit. */
 export function changeClass(ch: Character, classId: string): void {
   if (!CLASSES[classId]) throw new Error(`unknown class ${classId}`);
   if (!ch.discovered.includes(classId)) throw new Error(`class ${classId} is not discovered`);
@@ -222,20 +232,31 @@ export function recordSkillUse(ch: Character, skillId: string): void {
   ch.skillUses[skillId] = (ch.skillUses[skillId] ?? 0) + 1;
 }
 
-/** One non-ultimate skill, used enough times, may be carried into any class. */
+/** Everything a legacy skill asks of the character in its current class, met or not. Only its own attributes count, never gear. */
+export function legacyNeeds(ch: Character, skillId: string): { text: string; met: boolean }[] {
+  const from = Object.values(CLASSES).find((c) => c.legacy.skill === skillId);
+  if (!from) return [{ text: 'Not a legacy skill', met: false }];
+  const { tag, attr } = from.legacy;
+  const { tags, ease } = universalLegacy(ch);
+  const min = balance.legacyAttr - ease;
+  const title = (id: string) => id[0].toUpperCase() + id.slice(1);
+  return [
+    { text: `Master ${title(from.id)}`, met: ch.mastered.includes(from.id) },
+    { text: `Another ${title(tag)} class`, met: ch.classId !== from.id && [...CLASSES[ch.classId].tags, ...tags].includes(tag) },
+    { text: `${ATTR_LABEL[attr]} ${min}`, met: ch.attrs[attr] >= min },
+  ];
+}
+
+/** Puts a legacy skill in the inherited slot, in place of the one there. */
 export function inheritSkill(ch: Character, skillId: string): Result {
-  const skill = SKILLS[skillId];
-  if (!skill || !ch.learned.includes(skillId)) return fail('skill is not learned');
-  if (skill.ultimate) return fail('ultimates cannot be inherited');
-  if ((ch.skillUses[skillId] ?? 0) < balance.inheritUses) return fail('skill not used enough');
-  if (ch.inherited) return fail('inheritance slot is full');
+  const missing = legacyNeeds(ch, skillId).find((n) => !n.met);
+  if (missing) return fail(`missing: ${missing.text}`);
   ch.inherited = skillId;
   return OK;
 }
 
 /** Skill ids a unit of this character can use in combat (passives excluded). */
 export function activeSkills(ch: Character): string[] {
-  const { core, flex } = loadout(ch);
-  const ids = [...core, ...flex, ...(ch.inherited ? [ch.inherited] : [])];
-  return [...new Set(ids)].filter((id) => SKILLS[id].effect.kind !== 'passive');
+  const { core, flex, inherited } = loadout(ch);
+  return [...new Set([...core, ...flex, ...inherited])];
 }

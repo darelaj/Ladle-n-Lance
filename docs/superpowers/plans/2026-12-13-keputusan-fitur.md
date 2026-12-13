@@ -12,5 +12,5 @@ Nama dan angka yang masih terbuka: pakai nilai sederhana di `data/balance.ts`, c
 - [x] 28. Slot skill dan passive (#25, #26, #49): inti + 3 fleksibel + 1 warisan; 2 passive pilihan; ganti di camp.
 - [x] 29. Universal tree per karakter (#30–33, #50, #52): hard cap stat, keystone, respec.
 - [x] 30. Evolusi class (#5, #6, #22–24, #45): tiga tier, dua cabang per class, sesuai katalog evolusi class.
-- [ ] 31. Skill warisan (#27–29): tag + atribut minimum.
+- [x] 31. Skill warisan (#27–29): tag + atribut minimum.
 - [ ] 32. Loadout awal berpoin (#7, #8, #46, #51).

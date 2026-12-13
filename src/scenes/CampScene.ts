@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { describeTrait } from '../data/traits';
-import { displayClassName, inheritSkill, learnSkill, loadout, startSkills, unlockProgress } from '../core/classes';
+import { displayClassName, learnSkill, legacyNeeds, loadout, startSkills, unlockProgress } from '../core/classes';
 import { balance } from '../data/balance';
 import { CLASSES, SKILLS } from '../data/classes';
 import { RELICS } from '../data/relics';
@@ -11,7 +11,7 @@ import { classTreeView, describe } from './tree';
 import { infirmary, woundBadges } from './infirmary';
 import { characterSheet, picture } from './sheet';
 import { portraitUrl } from './sprites';
-import { className } from './ui';
+import { className, legacyLine } from './ui';
 import { saveNow, session } from './session';
 
 export class CampScene extends Phaser.Scene {
@@ -48,7 +48,7 @@ export class CampScene extends Phaser.Scene {
     const viewUnlocked = ch.discovered.includes(this.view);
     const prog = unlockProgress(ch, this.view);
     const skillName = (id: string) => SKILLS[id]?.name ?? id;
-    const { core, flex, passives } = loadout(ch);
+    const { core, flex, passives, inherited } = loadout(ch);
     const isPassive = (id: string) => SKILLS[id].effect.kind === 'passive';
     const optional = ch.learned.filter((id) => !core.includes(id) && !startSkills(ch.classId).includes(id));
     const slotRow = (title: string, used: string[], slots: number, ids: string[]) => el('div', { class: 'row' },
@@ -59,9 +59,20 @@ export class CampScene extends Phaser.Scene {
             title: `${describe(SKILLS[id].effect)} ${used.includes(id) ? 'Click to take it out.' : 'Click to equip it.'}`,
           }))
         : [el('span', { class: 'muted text-xs' }, 'none learned yet')]));
-    const inheritable = !ch.inherited
-      ? ch.learned.filter((id) => !SKILLS[id]?.ultimate && (ch.skillUses[id] ?? 0) >= balance.inheritUses)
-      : [];
+    const legacyRow = () => {
+      const ids = ch.mastered.filter((id) => CLASSES[id] && id !== ch.classId).map((id) => CLASSES[id].legacy.skill);
+      const missing = (id: string) => legacyNeeds(ch, id).filter((n) => !n.met).map((n) => n.text).join(', ');
+      return el('div', { class: 'row' },
+        el('span', { class: 'text-xs font-bold' }, `Inherited ${inherited.length}/1:`),
+        ...ids.map((id) => {
+          const lacks = missing(id);
+          return button(lacks ? `${skillName(id)} (needs ${lacks})` : skillName(id), act(() => err(run.inheritSkill(ch.id, id))), {
+            class: inherited.includes(id) ? 'active' : lacks ? 'opacity-75' : '',
+            title: `${describe(SKILLS[id].effect)} ${inherited.includes(id) ? 'In use.' : lacks ? `Needs ${lacks}.` : 'Click to use it.'}`,
+          });
+        }),
+        ids.length ? null : el('span', { class: 'muted text-xs' }, 'master another class to open its legacy skill'));
+    };
     const active = run.activeIds.filter((i) => !run.fallen.has(i)).length;
 
     this.root.replaceChildren(
@@ -120,7 +131,9 @@ export class CampScene extends Phaser.Scene {
                 })),
             el('div', { class: 'mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm' },
               el('span', { class: 'text-brass-bright font-bold' }, viewDef.role),
-              el('span', { class: 'muted' }, `Weakness: ${viewDef.weakness}`)),
+              el('span', { class: 'muted' }, `Weakness: ${viewDef.weakness}`),
+              el('span', { class: 'muted' }, `Tags: ${viewDef.tags.map(className).join(', ')}`)),
+            el('p', { class: 'muted text-xs' }, legacyLine(viewDef)),
             !viewUnlocked
               ? el('div', { class: 'rounded border border-brass-dark bg-[#1a130f] px-3 py-2 mt-2' },
                   el('div', { class: 'row spread text-sm' },
@@ -134,16 +147,10 @@ export class CampScene extends Phaser.Scene {
                       el('span', { class: 'text-brass-bright font-bold text-sm' }, 'Loadout'),
                       el('div', { class: 'row' },
                         el('span', { class: 'text-xs font-bold' }, 'Always:'),
-                        ...core.map((id) => el('span', { class: 'badge', title: describe(SKILLS[id].effect) }, skillName(id))),
-                        el('span', { class: 'text-xs font-bold' }, 'Inherited:'),
-                        ch.inherited ? el('span', { class: 'badge', title: describe(SKILLS[ch.inherited].effect) }, skillName(ch.inherited)) : el('span', { class: 'muted text-xs' }, 'empty')),
+                        ...core.map((id) => el('span', { class: 'badge', title: describe(SKILLS[id].effect) }, skillName(id)))),
                       slotRow('Skills', flex, balance.slots.flex, optional.filter((id) => !isPassive(id))),
-                      slotRow('Passives', passives, balance.slots.passives, optional.filter(isPassive))),
-                    inheritable.length
-                      ? el('div', { class: 'row' },
-                          el('span', { class: 'text-xs text-herb font-bold' }, 'Ready to inherit:'),
-                          ...inheritable.map((id) => button(`Inherit ${skillName(id)}`, act(() => err(inheritSkill(ch, id))), { title: 'Carry this skill into any other class' })))
-                      : null)
+                      slotRow('Passives', passives, balance.slots.passives, optional.filter(isPassive)),
+                      legacyRow()))
                 : button(`Switch to ${className(this.view)} (resets skills and points)`, act(() => err(run.changeClass(ch.id, this.view)))),
             ...evolutionPanel(ch, this.view, run.feats[ch.id] ?? [], {
               evolve: (id) => act(() => err(run.evolve(ch.id, id)))(),

@@ -6,7 +6,8 @@ import type { StatMods } from '../core/types';
 import { GEAR } from '../data/gear';
 import { el, panel } from './dom';
 import { portraitUrl } from './sprites';
-import { ATTR_LABEL, className } from './ui';
+import { ATTR_LABEL } from '../data/universal';
+import { className } from './ui';
 
 const ICONS = import.meta.glob('../../assets/gear/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const SLOTS: [GearSlot, string][] = [['tool', 'Tool'], ['clothes', 'Clothes'], ['charm', 'Charm']];

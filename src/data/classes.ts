@@ -7,6 +7,8 @@ export const CLASSES: Record<string, ClassDef> = {
   civilian: {
     id: 'civilian',
     role: 'All-Rounder',
+    tags: ['melee', 'control', 'support'],
+    legacy: { skill: 'kick', tag: 'melee', attr: 'kelincahan' },
     unlock: { event: 'start', count: 0 },
     unlockHint: 'Available from the start',
     weakness: 'No real skills',
@@ -33,6 +35,8 @@ export const CLASSES: Record<string, ClassDef> = {
   fisherman: {
     id: 'fisherman',
     role: 'Ranged Pull & Control',
+    tags: ['reach', 'control', 'terrain'],
+    legacy: { skill: 'longcast', tag: 'reach', attr: 'tubuh' },
     unlock: { event: 'attack_beside_water', count: 3 },
     unlockHint: 'Attack an enemy while standing next to water 3 times',
     weakness: 'Weak up close',
@@ -53,6 +57,8 @@ export const CLASSES: Record<string, ClassDef> = {
   janitor: {
     id: 'janitor',
     role: 'Terrain & Poison Control',
+    tags: ['terrain', 'control'],
+    legacy: { skill: 'wet_floor', tag: 'control', attr: 'bakat' },
     unlock: { event: 'turn_on_dirty', count: 3 },
     unlockHint: 'End your turn on a dirty tile 3 times',
     weakness: 'Low damage',
@@ -74,6 +80,8 @@ export const CLASSES: Record<string, ClassDef> = {
   butcher: {
     id: 'butcher',
     role: 'Heavy Melee Finisher',
+    tags: ['melee', 'heavy'],
+    legacy: { skill: 'heavy_swing', tag: 'heavy', attr: 'tenaga' },
     unlock: { event: 'final_blow', count: 3 },
     unlockHint: 'Land the finishing blow on an enemy 3 times',
     weakness: 'Slow mover',
@@ -95,6 +103,8 @@ export const CLASSES: Record<string, ClassDef> = {
   plumber: {
     id: 'plumber',
     role: 'Water & Well Tactician',
+    tags: ['terrain', 'control'],
+    legacy: { skill: 'burst_pipe', tag: 'terrain', attr: 'akal' },
     unlock: { event: 'use_well', count: 2 },
     unlockHint: 'Heal at a well 2 times',
     weakness: 'Needs a water source',
@@ -115,6 +125,8 @@ export const CLASSES: Record<string, ClassDef> = {
   baker: {
     id: 'baker',
     role: 'Healer & Cleanse Support',
+    tags: ['support', 'control'],
+    legacy: { skill: 'sweet_bun', tag: 'support', attr: 'bakat' },
     medic: true,
     unlock: { event: 'end_turn_beside_ally', count: 3 },
     unlockHint: 'End your turn next to an ally 3 times',
@@ -137,6 +149,8 @@ export const CLASSES: Record<string, ClassDef> = {
   apothecary: {
     id: 'apothecary',
     role: 'Status & Alchemy Ranged',
+    tags: ['reach', 'support'],
+    legacy: { skill: 'venom_brew', tag: 'reach', attr: 'akal' },
     unlock: { event: 'suffer_status', count: 2 },
     unlockHint: 'Suffer a status effect (poison, burn, or dazed) 2 times',
     weakness: 'Fragile',
@@ -158,6 +172,8 @@ export const CLASSES: Record<string, ClassDef> = {
   smith: {
     id: 'smith',
     role: 'Wall Slam & Forge Tank',
+    tags: ['heavy', 'melee'],
+    legacy: { skill: 'iron_ram', tag: 'heavy', attr: 'tubuh' },
     unlock: { event: 'throw_prop', count: 2 },
     unlockHint: 'Throw a barrel or bucket 2 times',
     weakness: 'Heavy gear (Move -1)',
@@ -179,6 +195,8 @@ export const CLASSES: Record<string, ClassDef> = {
   courier: {
     id: 'courier',
     role: 'High-Mobility Flanker',
+    tags: ['melee', 'reach'],
+    legacy: { skill: 'skillet_fling', tag: 'melee', attr: 'kelincahan' },
     unlock: { event: 'high_ground_hit', count: 2 },
     unlockHint: 'Attack an enemy from higher ground 2 times',
     weakness: 'Light build (HP -2)',
@@ -200,6 +218,8 @@ export const CLASSES: Record<string, ClassDef> = {
   android: {
     id: 'android',
     role: 'Precision Tech & Utility',
+    tags: ['reach', 'support'],
+    legacy: { skill: 'taser_dart', tag: 'reach', attr: 'nyali' },
     unlock: { event: 'start', count: 0 },
     unlockHint: 'Default class for Android crew',
     innateFor: ['android'],
@@ -222,6 +242,8 @@ export const CLASSES: Record<string, ClassDef> = {
   mech: {
     id: 'mech',
     role: 'Armored Bruiser & Burner',
+    tags: ['heavy', 'control'],
+    legacy: { skill: 'boiler_jet', tag: 'heavy', attr: 'nyali' },
     unlock: { event: 'start', count: 0 },
     unlockHint: 'Default class for Mech crew',
     innateFor: ['mech'],
@@ -244,6 +266,8 @@ export const CLASSES: Record<string, ClassDef> = {
   juggernaut: {
     id: 'juggernaut',
     role: 'Colossal Siege Suit',
+    tags: ['heavy', 'melee'],
+    legacy: { skill: 'quake_stomp', tag: 'melee', attr: 'tenaga' },
     unlock: { event: 'start', count: 0 },
     unlockHint: 'Default class for Big Mech Suit crew',
     innateFor: ['big_mech_suit'],

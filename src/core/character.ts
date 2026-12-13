@@ -34,6 +34,7 @@ export type Character = {
   loadout?: string[];
   classPoints: number;
   skillUses: Record<string, number>;
+  /** The legacy skill chosen at camp; it may not suit the current class, so read it through `loadout`. */
   inherited: string | null;
   /** Class id when evolved to its apex form (null/undefined otherwise). */
   evolvedClass?: string | null;

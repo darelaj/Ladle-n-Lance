@@ -14,7 +14,8 @@ export const balance = {
   pullRange: 4,
   throwRange: 4,
   wellHeal: 2,
-  inheritUses: 5,
+  /** How much of its attribute a legacy skill asks for. */
+  legacyAttr: 3,
   classPointsPerWin: 2,
   evolveCost: 2,
   /** Class points for each tier of evolved form; `short` is a path that ends at its first form. */
