@@ -12,7 +12,7 @@ import type { Unit } from './types';
 
 const setup = (seed = 1) => {
   const meta = newMeta(seed);
-  const run = startRun(meta.roster, undefined, undefined, seed);
+  const run = startRun(meta.roster, seed);
   return { meta, run, id: run.roster[1].id };
 };
 const put = (run: Run, kind: string) => {

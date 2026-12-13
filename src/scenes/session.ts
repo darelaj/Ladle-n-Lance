@@ -3,6 +3,7 @@ import { MATERIALS } from '../data/materials';
 import { endRun, newMeta, recordWinners, runHaul } from '../core/meta';
 import type { Meta } from '../core/meta';
 import { startRun } from '../core/run';
+import { readPlan } from '../core/start';
 import { CLASSES, SKILLS } from '../data/classes';
 import type { Run } from '../core/run';
 import { clearRunSave, readRunSave, readSave, writeRunSave, writeSave } from '../core/save';
@@ -29,10 +30,9 @@ export function saveNow() {
   }
 }
 
-/** Starts a run from the saved roster, with the chosen permanent class if there is one. */
+/** Starts a run from the saved roster, with what was planned for it. */
 export function newRun() {
-  const p = session.meta.permanent;
-  session.run = startRun(session.meta.roster, p?.classId, p?.charId);
+  session.run = startRun(session.meta.roster, undefined, readPlan(session.meta));
   session.notes = [];
   session.hasSavedRun = true;
   saveNow();
@@ -90,7 +90,6 @@ if (restored) {
   session.run = restored;
   session.hasSavedRun = true;
 } else {
-  const p = session.meta.permanent;
-  session.run = startRun(session.meta.roster, p?.classId, p?.charId);
+  session.run = startRun(session.meta.roster, undefined, readPlan(session.meta));
   session.hasSavedRun = false;
 }

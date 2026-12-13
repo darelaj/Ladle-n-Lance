@@ -8,7 +8,7 @@ import { loadRun, serializeRun } from './save';
 
 /** A run whose second member is hurt twice and Fragile. */
 const setup = () => {
-  const run = startRun(newMeta(1).roster, undefined, undefined, 1);
+  const run = startRun(newMeta(1).roster, 1);
   const [a, b, c] = run.roster.map((x) => x.id);
   run.injuries[b] = ['leg', 'arm'];
   run.fragile.add(b);
@@ -125,7 +125,7 @@ describe('event', () => {
     expect(pick(run).ok).toBe(true);
     expect(run.injuries).toEqual({ [b]: ['arm'] });
     expect(run.fragile.has(b)).toBe(true);
-    const well = startRun(newMeta(1).roster, undefined, undefined, 1);
+    const well = startRun(newMeta(1).roster, 1);
     pick(well);
     expect(well.coins).toBe(10);
   });

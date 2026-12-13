@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { balance } from '../data/balance';
-import { endRun, newMeta, recordCombatWin, recordWinners, setPermanent } from './meta';
+import { endRun, newMeta, recordCombatWin, recordWinners } from './meta';
 import { startRun } from './run';
 import { changeClass, defaultClassFor } from './classes';
 
@@ -83,21 +83,5 @@ describe('endRun', () => {
     const open = newMeta();
     endRun(open, startRun(open.roster));
     expect(open.runs).toBe(0);
-  });
-});
-
-describe('permanent class', () => {
-  test('needs a mastered class, and the next run starts with it', () => {
-    const meta = newMeta();
-    const [a, b] = meta.roster;
-    expect(setPermanent(meta, a.id, 'butcher').ok).toBe(false);
-    a.mastered.push('butcher');
-    a.discovered.push('butcher');
-    expect(setPermanent(meta, a.id, 'butcher').ok).toBe(true);
-    expect(setPermanent(meta, b.id, 'butcher').ok).toBe(false);
-    const run = startRun(meta.roster, meta.permanent!.classId, meta.permanent!.charId);
-    expect(run.roster.map((c) => c.classId)).toEqual(['butcher', defaultClassFor(meta.roster[1].sprite), defaultClassFor(meta.roster[2].sprite)]);
-    expect(setPermanent(meta, null, null).ok).toBe(true);
-    expect(meta.permanent).toBeNull();
   });
 });

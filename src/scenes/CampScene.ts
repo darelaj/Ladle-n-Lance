@@ -151,7 +151,9 @@ export class CampScene extends Phaser.Scene {
                       slotRow('Skills', flex, balance.slots.flex, optional.filter((id) => !isPassive(id))),
                       slotRow('Passives', passives, balance.slots.passives, optional.filter(isPassive)),
                       legacyRow()))
-                : button(`Switch to ${className(this.view)} (resets skills and points)`, act(() => err(run.changeClass(ch.id, this.view)))),
+                : run.settingOut()
+                  ? el('p', { class: 'muted text-sm mt-1.5' }, 'Classes can be changed from the next camp on. What you start as is chosen on the title screen.')
+                  : button(`Switch to ${className(this.view)} (resets skills and points)`, act(() => err(run.changeClass(ch.id, this.view)))),
             ...evolutionPanel(ch, this.view, run.feats[ch.id] ?? [], {
               evolve: (id) => act(() => err(run.evolve(ch.id, id)))(),
               evolveOld: (r) => act(() => err(r))(),

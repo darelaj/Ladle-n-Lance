@@ -55,11 +55,7 @@ function validMeta(m: unknown): m is Meta {
   if (!isCount(m.renown) || !isCount(m.bestThreat) || !numbers(m.materials, isMaterial)) return false;
   if (!Array.isArray(m.roster) || m.roster.length === 0 || !m.roster.every(validCharacter)) return false;
   const ids = (m.roster as { id: string }[]).map((c) => c.id);
-  if (new Set(ids).size !== ids.length) return false;
-  if (m.permanent === null) return true;
-  const p = m.permanent;
-  return isObj(p) && typeof p.charId === 'string' && typeof p.classId === 'string' &&
-    (m.roster as { id: string; mastered: string[] }[]).some((c) => c.id === p.charId && c.mastered.includes(p.classId as string));
+  return new Set(ids).size === ids.length;
 }
 
 // Characters were renamed after the first release; older saves still use these ids.
@@ -97,6 +93,19 @@ function evolveOld(data: unknown): void {
   }
 }
 
+/** The one class a run could start with before there was a plan moves into it; a broken plan is dropped rather than the save. */
+function tidyPlan(data: unknown): void {
+  if (!isObj(data)) return;
+  const p = data.permanent;
+  if (isObj(p) && data.startPlan === undefined) data.startPlan = { classes: { [String(p.charId)]: p.classId }, gear: [], items: [] };
+  delete data.permanent;
+  const plan = data.startPlan;
+  const any = () => true;
+  const sound = isObj(plan) && isObj(plan.classes) && strings(Object.values(plan.classes), any) && strings(plan.gear, any) && strings(plan.items, any);
+  if (!sound) delete data.startPlan;
+  if (!isCount(data.startExtra)) delete data.startExtra;
+}
+
 export const serialize = (meta: Meta): string => JSON.stringify(meta);
 
 /** Anything missing, broken, from another version or not making sense gives a fresh game. */
@@ -106,6 +115,7 @@ export function load(raw: string | null): Meta {
     const data: unknown = JSON.parse(raw);
     renameOld(data);
     evolveOld(data);
+    tidyPlan(data);
     // saves from before these existed
     const full = isObj(data) ? { renown: 0, materials: {}, bestThreat: 0, ...data } : data;
     return validMeta(full) ? full : newMeta();

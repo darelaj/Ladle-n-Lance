@@ -6,7 +6,7 @@ import { startRun } from './run';
 import type { Run } from './run';
 import { loadRun, serializeRun } from './save';
 
-const fresh = (seed = 1) => startRun(newMeta(seed).roster, undefined, undefined, seed);
+const fresh = (seed = 1) => startRun(newMeta(seed).roster, seed);
 /** Stand at a node with it still to be dealt with. */
 const put = (run: Run, index: number) => {
   run.index = index;
@@ -57,7 +57,7 @@ describe('after an area boss', () => {
   });
   test('brings everything home', () => {
     const meta = newMeta(1);
-    const run = startRun(meta.roster, undefined, undefined, 1);
+    const run = startRun(meta.roster, 1);
     put(run, find(run, (n) => n.kind === 'boss'));
     win(run);
     run.extract();

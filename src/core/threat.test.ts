@@ -10,7 +10,7 @@ import type { Run } from './run';
 import { load, loadRun, serializeRun } from './save';
 
 const fresh = (seed = 1) => {
-  const run = startRun(newMeta(seed).roster, undefined, undefined, seed);
+  const run = startRun(newMeta(seed).roster, seed);
   for (const c of run.roster) c.classId = 'civilian';
   return run;
 };
@@ -160,7 +160,7 @@ describe('what it pays', () => {
   });
   test('the highest threat beaten is remembered between runs', () => {
     const meta = newMeta(1);
-    const run = startRun(meta.roster, undefined, undefined, 1);
+    const run = startRun(meta.roster, 1);
     run.risk = severe;
     put(run, plain(run));
     win(run);

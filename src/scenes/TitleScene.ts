@@ -4,7 +4,7 @@ import { effectiveStats } from '../core/character';
 import { spendUniversalPoint } from '../core/universal';
 import { unlockProgress } from '../core/classes';
 import { formsOfClass } from '../core/forms';
-import { respecUniversal, setPermanent, unlockRecipe } from '../core/meta';
+import { respecUniversal, unlockRecipe } from '../core/meta';
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 import { button, el, mount, panel } from './dom';
@@ -12,6 +12,7 @@ import { playMusic, playSfx } from './audio';
 import { recipeRows } from './forms';
 import { picture } from './sheet';
 import { portraitUrl } from './sprites';
+import { startPanel } from './start';
 import { universalTreeView } from './tree';
 import { className, legacyLine } from './ui';
 import { describeHaul, newRun, resetSave, saveNow, session } from './session';
@@ -46,15 +47,6 @@ export class TitleScene extends Phaser.Scene {
     const s = effectiveStats(ch);
     const progress = Object.entries(ch.classWins).map(([id, n]) => `${className(id)} ${ch.mastered.includes(id) ? 'mastered' : `${n}/${s.masteryWins}`}`);
 
-    const options = meta.roster.flatMap((c) => c.mastered.filter((id) => CLASSES[id]).map((id) => ({ charId: c.id, classId: id })));
-    const cur = meta.permanent ? `${meta.roster.find((c) => c.id === meta.permanent!.charId)?.name} as ${className(meta.permanent.classId)}` : 'none';
-    const cycle = () => {
-      const i = meta.permanent ? options.findIndex((o) => o.charId === meta.permanent!.charId && o.classId === meta.permanent!.classId) : -1;
-      const next = options[i + 1];
-      const r = next ? setPermanent(meta, next.charId, next.classId) : setPermanent(meta, null, null);
-      if (r.ok) saveNow();
-    };
-
     this.root.replaceChildren(
       el('div', { class: 'sheet' },
         el('header', { class: 'window hero-bar' },
@@ -63,8 +55,7 @@ export class TitleScene extends Phaser.Scene {
             el('div', { class: 'hero-meta' },
               el('span', { class: 'pill' }, `Runs finished: ${meta.runs}`),
               el('span', { class: 'pill' }, describeHaul(meta)),
-              meta.bestThreat ? el('span', { class: 'pill points', title: 'Highest Threat at which you won a fight.' }, `Best Threat: ${meta.bestThreat}`) : null,
-              el('span', { class: 'pill area' }, `Permanent: ${cur}`))),
+              meta.bestThreat ? el('span', { class: 'pill points', title: 'Highest Threat at which you won a fight.' }, `Best Threat: ${meta.bestThreat}`) : null)),
           el('div', { class: 'row' },
             session.hasSavedRun && session.run.status() === 'ongoing'
               ? button(`Continue run (Area ${session.run.area + 1}/${session.run.totalAreas})`, () => {
@@ -82,6 +73,7 @@ export class TitleScene extends Phaser.Scene {
             class: `portrait${c.id === this.selected ? ' active' : ''}`,
             onClick: act(() => { this.selected = c.id; }),
           }, picture(portraitUrl(c.sprite ?? c.id), 'face', ''), el('span', {}, c.name), el('span', { class: 'text-xs muted' }, `${c.mastered.length} mastered`)))),
+        this.message ? el('p', { class: 'error' }, this.message) : null,
         el('div', { class: 'title-grid' },
           el('div', { class: 'stack' },
             panel('', ch.name,
@@ -91,8 +83,13 @@ export class TitleScene extends Phaser.Scene {
                 el('span', { class: 'badge' }, `Move ${s.move}`),
                 el('span', { class: 'badge' }, `Dmg +${s.damage}`),
                 el('span', { class: 'badge' }, `Mastery ${s.masteryWins} wins`)),
-              el('p', { class: 'muted text-sm' }, `Progress: ${progress.join(', ') || 'none yet'}`),
-              options.length ? button('Change permanent class', act(cycle)) : null),
+              el('p', { class: 'muted text-sm' }, `Progress: ${progress.join(', ') || 'none yet'}`)),
+            panel('', 'Starting loadout',
+              ...startPanel(meta, ch, (fn) => act(() => {
+                const r = fn();
+                if (r.ok) saveNow();
+                return r.ok ? '' : r.error;
+              }))),
             panel('', `Recipes of ${ch.name}`,
               ...recipeRows(ch, meta.materials.elite_crest ?? 0, (formId) => act(() => {
                 const r = unlockRecipe(meta, ch.id, formId);
@@ -128,8 +125,7 @@ export class TitleScene extends Phaser.Scene {
                 }
                 resetSave();
                 this.scene.restart();
-              }, { class: 'danger' })),
-            this.message ? el('p', { class: 'error' }, this.message) : null),
+              }, { class: 'danger' }))),
           panel('', `Universal points: ${ch.universalPoints}`,
             ...universalTreeView(ch, (nodeId) => act(() => {
               const r = spendUniversalPoint(ch, nodeId);

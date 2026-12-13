@@ -8,7 +8,7 @@ Sumber lengkap: https://claude.ai/artifact/X2CFmmZhJvvPogwdjGWQeG (Rancangan Gam
 
 **Combat:** peta 7×7 sampai 11×11, boleh asimetris. Party bergerak dulu, lalu musuh. 1 gerak + 1 aksi per karakter. Niat musuh terlihat. Medan bereaksi (api, air, listrik, lumpur). Peta bisa berubah (air pasang) dengan tanda 1 giliran sebelumnya. Benda (ember, tong) bisa diangkat dan dilempar.
 
-**Class:** Ditemukan (syarat di run) → Dikuasai (menang 5 combat, lintas run) → Permanen (satu karakter boleh mulai run dengan class itu). Ganti class mereset class tree. Warisan: menguasai class membuka satu skill khususnya untuk class lain yang punya tag yang cocok, dengan atribut minimum (keputusan #27-29).
+**Class:** Ditemukan (syarat di run) → Dikuasai (menang 5 combat, lintas run) → karakter itu boleh mulai run dengannya, dibayar dengan poin loadout awal (keputusan #46). Ganti class mereset class tree. Warisan: menguasai class membuka satu skill khususnya untuk class lain yang punya tag yang cocok, dengan atribut minimum (keputusan #27-29).
 
 **Universal tree:** milik tiap karakter. Atribut Tubuh, Tenaga, Kelincahan, Akal, Nyali, Bakat, plus 1 sifat. Upgrade kecil, ada batas tingkat. Poin akhir run: 1 per 3 combat menang.
 

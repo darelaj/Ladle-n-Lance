@@ -46,7 +46,7 @@ describe('slots', () => {
 
 describe('changing it', () => {
   const setup = () => {
-    const run = startRun(newMeta(1).roster, undefined, undefined, 1);
+    const run = startRun(newMeta(1).roster, 1);
     const ch = run.roster[0];
     ch.discovered.push('fisherman');
     changeClass(ch, 'fisherman');

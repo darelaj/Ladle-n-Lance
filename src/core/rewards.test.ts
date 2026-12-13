@@ -17,7 +17,7 @@ const toFirstFight = (run: Run) => {
 
 describe('what a run earns', () => {
   test('a won fight gives renown, a boss also a core', () => {
-    const run = startRun(newMeta(1).roster, undefined, undefined, 1);
+    const run = startRun(newMeta(1).roster, 1);
     toFirstFight(run);
     win(run);
     expect(run.renown).toBe(balance.renown.win);
@@ -31,7 +31,7 @@ describe('what a run earns', () => {
   });
   test('survives a reload mid-run', () => {
     const meta = newMeta(1);
-    const run = startRun(meta.roster, undefined, undefined, 1);
+    const run = startRun(meta.roster, 1);
     run.renown = 7;
     run.materials = { boss_core: 2 };
     const back = loadRun(serializeRun(run.snapshot()!), meta.roster)!;
@@ -39,7 +39,7 @@ describe('what a run earns', () => {
   });
   test('a run saved before this existed still loads; nonsense does not', () => {
     const meta = newMeta(1);
-    const snap = startRun(meta.roster, undefined, undefined, 1).snapshot()!;
+    const snap = startRun(meta.roster, 1).snapshot()!;
     const { renown, materials, ...old } = snap;
     expect([renown, materials]).toEqual([0, {}]);
     expect(loadRun(JSON.stringify(old), meta.roster)).toMatchObject({ renown: 0, materials: {} });
@@ -53,7 +53,7 @@ describe('what is kept', () => {
     const meta = newMeta(1);
     meta.renown = 10;
     meta.materials = { boss_core: 1 };
-    const run = startRun(meta.roster, undefined, undefined, 1);
+    const run = startRun(meta.roster, 1);
     if (outcome === 'won') run.index = run.nodes.length;
     else {
       toFirstFight(run);

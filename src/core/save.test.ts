@@ -25,11 +25,9 @@ describe('load', () => {
     ['unknown skill', JSON.stringify((() => { const m = fresh(); m.roster[0].learned = ['nope']; return m; })())],
     ['bad number', JSON.stringify((() => { const m = fresh(); m.roster[0].classPoints = 'x'; return m; })())],
     ['duplicate ids', JSON.stringify((() => { const m = fresh(); m.roster[1].id = m.roster[0].id; return m; })())],
-    ['permanent without mastery', JSON.stringify((() => { const m = fresh(); m.permanent = { charId: 'sally', classId: 'butcher' }; return m; })())],
   ])('%s gives a fresh game without throwing', (_n, raw) => {
     const got = load(raw as string | null);
     expect(got.runs).toBe(0);
-    expect(got.permanent).toBeNull();
     expect(got.roster).toHaveLength(3);
   });
 
@@ -41,7 +39,6 @@ describe('load', () => {
     meta.roster[0].universal = { body: 1 };
     meta.roster[0].classWins = { civilian: 4 };
     meta.roster[1].gear = { tool: 'cleaver' };
-    meta.permanent = { charId: meta.roster[0].id, classId: 'butcher' };
     meta.runs = 3;
     expect(load(serialize(meta))).toEqual(meta);
   });
@@ -101,13 +98,12 @@ describe('saves from before the English names', () => {
   test('get the English names and keep their progress', () => {
     const meta = old(['sari', 'Sari'], ['bimo', 'Bimo'], ['joko', 'Joko']);
     meta.runs = 3;
-    meta.roster[1].mastered = ['civilian'];
-    meta.permanent = { charId: 'bimo', classId: 'civilian' };
-    const got = load(serialize(meta));
+    meta.roster[1].mastered = ['butcher'];
+    const got = load(JSON.stringify({ ...meta, permanent: { charId: 'bimo', classId: 'butcher' } }));
     expect(got.runs).toBe(3);
     expect(got.roster.map((c) => [c.id, c.name])).toEqual([['sally', 'Sally'], ['bob', 'Bob'], ['jack', 'Jack']]);
-    expect(got.roster[1].mastered).toEqual(['civilian']);
-    expect(got.permanent).toEqual({ charId: 'bob', classId: 'civilian' });
+    expect(got.roster[1].mastered).toEqual(['butcher']);
+    expect(got.startPlan?.classes).toEqual({ bob: 'butcher' });
   });
 
   test('leave an old character alone when the new one is already there', () => {
@@ -137,7 +133,7 @@ describe('mid-run auto-save', () => {
   test('saves and restores an ongoing run with coins, route, bag, fallen and wins intact', () => {
     const store = memoryStore();
     const meta = newMeta();
-    const run = startRun(meta.roster, undefined, undefined, 42);
+    const run = startRun(meta.roster, 42);
     run.coins = 55;
     run.takeGear(meta.roster[0].id, 'frying_pan');
     run.leaveCamp();
@@ -171,7 +167,7 @@ describe('mid-run auto-save', () => {
     expect(loadRun(JSON.stringify({ version: 99, seed: 1 }), meta.roster)).toBeNull();
     expect(loadRun(JSON.stringify({ version: 1, seed: 1, area: 9, index: 0, path: [0], ways: [], coins: 0, stock: [], loot: [], activeIds: ['sally'], fallen: [], wins: {}, lastWinners: [], discovered: [] }), meta.roster)).toBeNull();
 
-    const run = startRun(meta.roster, undefined, undefined, 7);
+    const run = startRun(meta.roster, 7);
     writeRunSave(run, store);
     expect(store.getItem(RUN_SAVE_KEY)).not.toBeNull();
     run.leaveCamp();

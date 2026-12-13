@@ -171,7 +171,7 @@ describe('Master and Legendary', () => {
 describe('during a run', () => {
   const inRun = () => {
     const meta = newMeta(2);
-    const run = startRun(meta.roster, undefined, undefined, 2);
+    const run = startRun(meta.roster, 2);
     const ch = run.roster[0];
     ch.discovered.push('baker');
     changeClass(ch, 'baker');

@@ -105,7 +105,7 @@ describe('in a fight', () => {
     expect(c.units[1].hp).toBe(6);
   });
   test('a party node helps the whole party while its owner is in it', () => {
-    const run = startRun(newMeta(3).roster, undefined, undefined, 3);
+    const run = startRun(newMeta(3).roster, 3);
     run.leaveCamp();
     if (run.options().length) run.choose(run.options()[0]);
     run.roster[0].universal = { wrecking_crew: 1 };
@@ -138,7 +138,7 @@ describe('respec', () => {
     expect(respecUniversal(poor.meta, poor.ch.id).ok).toBe(false);
     expect(poor.ch.universal.body).toBe(2);
     const { meta, ch } = setup(99);
-    expect(respecUniversal(meta, ch.id, startRun(meta.roster, undefined, undefined, 1)).ok).toBe(false);
+    expect(respecUniversal(meta, ch.id, startRun(meta.roster, 1)).ok).toBe(false);
     expect(meta.renown).toBe(99);
   });
 });

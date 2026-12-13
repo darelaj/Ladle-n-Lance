@@ -43,7 +43,7 @@ const walkTo = (run: Run, kind: string) => {
 };
 
 const firstFight = (seed: number) => {
-  const run = startRun(starterRoster(), undefined, undefined, seed);
+  const run = startRun(starterRoster(), seed);
   enterFight(run);
   return { run, rows: run.combat!.grid.tiles.map((r) => r.map((t) => t.kind + t.height).join()).join('|') };
 };
@@ -58,7 +58,7 @@ describe('random maps', () => {
   });
   test('a tide floods two walkable tiles that nobody starts on', () => {
     for (let seed = 1; seed <= 50; seed++) {
-      const run = startRun(starterRoster(), undefined, undefined, seed);
+      const run = startRun(starterRoster(), seed);
       run.leaveCamp();
       const tideOpt = run.options().find((i) => ENCOUNTERS[run.nodes[i].encounter!].tideIn) ?? run.options()[0];
       run.choose(tideOpt);
@@ -95,16 +95,15 @@ describe('active party', () => {
 });
 
 describe('start of a run', () => {
-  test('everyone starts in their default class except one permanent class', () => {
+  test('everyone starts over in their default class', () => {
     const roster = starterRoster();
     roster[0].classId = 'butcher';
     roster[0].discovered.push('butcher');
     roster[0].evolvedClass = 'butcher';
     roster[1].gear.tool = 'cleaver';
     roster[1].classPoints = 3;
-    const run = startRun(roster, 'fisherman');
-    expect(run.roster.map((c) => c.classId)).toEqual(['fisherman', defaultClassFor(roster[1].sprite), defaultClassFor(roster[2].sprite)]);
-    expect(run.roster[0].discovered).toContain('fisherman');
+    const run = startRun(roster);
+    expect(run.roster.map((c) => c.classId)).toEqual(roster.map((c) => defaultClassFor(c.sprite)));
     expect(run.roster[0].evolvedClass).toBeNull();
     expect(run.roster[1].gear).toEqual({});
     expect(run.roster[1].classPoints).toBe(0);
@@ -203,7 +202,7 @@ describe('whole run', () => {
     expect(run.leaveCamp().ok).toBe(false);
   });
   test('recruits are randomized new members with valid sprites; declining adds nobody', () => {
-    const run = startRun(starterRoster(10), undefined, undefined, 10);
+    const run = startRun(starterRoster(10), 10);
     walkTo(run, 'recruit');
     const preview = run.peekRecruit();
     expect(preview).not.toBeNull();
@@ -214,7 +213,7 @@ describe('whole run', () => {
     expect(run.roster).toContain(got);
     expect(run.activeIds).not.toContain(got!.id); // joins the roster, not the party
 
-    const run2 = startRun(starterRoster(11), undefined, undefined, 11);
+    const run2 = startRun(starterRoster(11), 11);
     walkTo(run2, 'recruit');
     const before = run2.roster.length;
     expect(run2.resolveRecruit(false)).toBeNull();
@@ -224,6 +223,7 @@ describe('whole run', () => {
     const roster = starterRoster();
     roster[0].discovered.push('butcher');
     const run = startRun(roster);
+    run.area = 1; // classes are fixed at the very first camp
     expect(run.changeClass(roster[0].id, 'butcher').ok).toBe(true);
     expect(roster[0].classId).toBe('butcher');
     expect(run.changeClass(roster[0].id, 'plumber').ok).toBe(false); // not discovered
@@ -314,7 +314,7 @@ describe('coins, shop and treasure', () => {
     expect(run.coins).toBe(balance.coins[enc]);
   });
   test('the shop sells gear into the bag, once each, if you can pay', () => {
-    const run = startRun(starterRoster(), undefined, undefined, 3);
+    const run = startRun(starterRoster(), 3);
     walkTo(run, 'shop');
     expect(run.stock.length).toBeGreaterThan(0);
     expect(run.stock.length).toBeLessThanOrEqual(balance.shop.stock);
@@ -363,7 +363,7 @@ describe('coins, shop and treasure', () => {
 
 describe('multi-area run', () => {
   test('beating Areas 1-3 bosses advances through all 4 areas with distinct random themes and keeps bag gear', () => {
-    const run = startRun(starterRoster(), undefined, undefined, 7);
+    const run = startRun(starterRoster(), 7);
     expect(run.area).toBe(0);
     expect(run.totalAreas).toBe(4);
     const seenThemes = new Set([run.theme]);
@@ -395,7 +395,7 @@ describe('multi-area run', () => {
     expect(run.bag()).toContain(area1Gear);
     seenThemes.add(run.theme);
     expect(seenThemes.size).toBe(4);
-    expect(new Set(Array.from({ length: 20 }, (_, s) => startRun(starterRoster(), undefined, undefined, s + 1).themes[3])).size).toBeGreaterThan(1);
+    expect(new Set(Array.from({ length: 20 }, (_, s) => startRun(starterRoster(), s + 1).themes[3])).size).toBeGreaterThan(1);
 
     // Beat Area 4 boss -> run won
     while (run.status() === 'ongoing' && guard++ < 160) step(run);
@@ -404,7 +404,7 @@ describe('multi-area run', () => {
 
   test('routes vary across seeds, are deterministic for the same seed, and form a valid DAG with 3 fights + 1 boss', () => {
     const sig = (seed: number) => {
-      const r = startRun(starterRoster(), undefined, undefined, seed);
+      const r = startRun(starterRoster(), seed);
       return r.nodes.map((n) => `${n.col}:${n.kind}:${n.encounter ?? ''}:${(n.next ?? []).join(',')}`).join('|');
     };
     expect(sig(11)).toBe(sig(11));
@@ -413,7 +413,7 @@ describe('multi-area run', () => {
 
     // Every node is reachable from 0, every non-boss has outgoing edges, and every path has 3 combats + 1 boss
     for (let seed = 1; seed <= 25; seed++) {
-      const r = startRun(starterRoster(), undefined, undefined, seed);
+      const r = startRun(starterRoster(), seed);
       const nodes = r.nodes;
       expect(nodes[0].kind).toBe('camp');
       expect(nodes.at(-1)!.kind).toBe('boss');

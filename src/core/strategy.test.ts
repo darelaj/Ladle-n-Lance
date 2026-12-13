@@ -52,7 +52,7 @@ describe('relics', () => {
   });
 
   test('beating area boss offers 3 relic choices and pickRelic grants the relic', () => {
-    const run = startRun(starterRoster(), undefined, undefined, 7);
+    const run = startRun(starterRoster(), 7);
     const stepForward = () => {
       const opts = run.options();
       if (opts.length) return run.choose(opts[0]);
@@ -80,7 +80,7 @@ describe('relics', () => {
   });
 
   test('scholars_bell gives extra class point and merchants_ledger boosts coins', () => {
-    const run = startRun(starterRoster(), undefined, undefined, 3);
+    const run = startRun(starterRoster(), 3);
     run.relics.push('scholars_bell', 'merchants_ledger');
     while (run.current().kind !== 'combat') {
       if (run.options().length) run.choose(run.options()[0]);
@@ -98,7 +98,7 @@ describe('relics', () => {
 
 describe('gear upgrades', () => {
   test('upgrading gear at shop costs coins (+1: 20, +2: 35) and scales stats', () => {
-    const run = startRun(starterRoster(), undefined, undefined, 3);
+    const run = startRun(starterRoster(), 3);
     const ch = run.roster[0];
     expect(run.takeGear(ch.id, 'rubber_boots').ok).toBe(true);
     expect(run.takeGear(run.roster[1].id, 'frying_pan').ok).toBe(true);
@@ -155,7 +155,7 @@ describe('random map events & snapshot persistence', () => {
   });
 
   test('resolving an event applies reward and RunSnapshot persists relics, choices, gearLevels, and eventId', () => {
-    const run = startRun(starterRoster(), undefined, undefined, 7);
+    const run = startRun(starterRoster(), 7);
     const goal = run.nodes.findIndex((n) => n.kind === 'event');
     const reaches = (from: number): boolean => from === goal || (run.nodes[from].next ?? []).some(reaches);
     while (run.options().length || run.current().kind !== 'event') {

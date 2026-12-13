@@ -60,6 +60,18 @@ export const balance = {
     ],
     ranks: { elite: { hp: 1.25, damage: 1 }, miniboss: { hp: 1.6, damage: 2 } },
   },
+  /**
+   * Free points to spend before a run: on a mastered class or form per character, gear, and supplies. `expand` is the Boss Cores
+   * for each further point; every point spent adds `threat` to the journey.
+   */
+  start: {
+    points: 6,
+    expand: [1, 2, 3, 4] as readonly number[],
+    classes: { base: 1, advanced: 2, short: 4, master: 4, legendary: 8 },
+    gear: 1,
+    items: { splint: 1, salts: 2, smokeBomb: 2 },
+    threat: 1,
+  },
   /** Won fights in a row an injured member sits out to get over one injury. */
   restFights: 2,
   /** Skills beyond the class core that can be taken into a fight, by kind. */

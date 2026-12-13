@@ -89,7 +89,7 @@ describe('universal nodes', () => {
 });
 
 test('taken at camp only', () => {
-  const run = startRun(newMeta(1).roster, undefined, undefined, 1);
+  const run = startRun(newMeta(1).roster, 1);
   const ch = run.roster[0];
   Object.assign(ch, { mastered: ['butcher'], discovered: ['smith'], attrs: { ...flat, [attr]: min } });
   changeClass(ch, 'smith');

@@ -5,6 +5,7 @@ import type { Character } from './character';
 import { effectiveStats } from './character';
 import { currentForm, recipePrice } from './forms';
 import type { Run } from './run';
+import type { StartPlan } from './start';
 import { fail, OK } from './types';
 import type { Result } from './types';
 
@@ -14,8 +15,6 @@ export const SAVE_VERSION = 1;
 export type Meta = {
   version: number;
   roster: Character[];
-  /** Who starts the next run with which mastered class. */
-  permanent: { charId: string; classId: string } | null;
   runs: number;
   /** Lasting currency. */
   renown: number;
@@ -23,9 +22,13 @@ export type Meta = {
   materials: Record<string, number>;
   /** Highest Threat at which a fight was won, over all runs. */
   bestThreat: number;
+  /** What the next run should begin with; read it through `readPlan` in start.ts. */
+  startPlan?: StartPlan;
+  /** Start points bought on top of the free ones. */
+  startExtra?: number;
 };
 
-export const newMeta = (seed?: number): Meta => ({ version: SAVE_VERSION, roster: starterRoster(seed), permanent: null, runs: 0, renown: 0, materials: {}, bestThreat: 0 });
+export const newMeta = (seed?: number): Meta => ({ version: SAVE_VERSION, roster: starterRoster(seed), runs: 0, renown: 0, materials: {}, bestThreat: 0 });
 
 /**
  * A combat won with the character's current class and form. Returns the class id if this win just mastered it
@@ -111,16 +114,4 @@ export function endRun(meta: Meta, run: Run): Meta {
   meta.bestThreat = Math.max(meta.bestThreat, run.peakThreat);
   meta.runs += 1;
   return meta;
-}
-
-/** Choose who starts the next run with a mastered class, or pass nulls to clear it. */
-export function setPermanent(meta: Meta, charId: string | null, classId: string | null): Result {
-  if (charId === null || classId === null) {
-    meta.permanent = null;
-    return OK;
-  }
-  const ch = meta.roster.find((c) => c.id === charId);
-  if (!ch || !ch.mastered.includes(classId)) return fail('that character has not mastered the class');
-  meta.permanent = { charId, classId };
-  return OK;
 }

@@ -1,5 +1,6 @@
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
+import { FORMS } from '../data/forms';
 import { ENCOUNTERS } from '../data/encounters';
 import { ENEMIES } from '../data/enemies';
 import { EVENTS } from '../data/events';
@@ -22,6 +23,8 @@ import { parseMap } from './grid';
 import { generateMap } from './mapgen';
 import { makeRng } from './rng';
 import { generateAreaRoute, TOTAL_AREAS } from './routegen';
+import { formPath } from './start';
+import type { StartPlan } from './start';
 import { scheduleTide } from './terrain';
 import { fail, OK } from './types';
 import type { Result, Unit } from './types';
@@ -306,9 +309,15 @@ export class Run {
     return OK;
   }
 
+  /** At the camp the run begins at: what the party starts as was settled before it set out. */
+  settingOut(): boolean {
+    return this.area === 0 && this.index === 0;
+  }
+
   changeClass(charId: string, classId: string): Result {
     const ch = this.roster.find((c) => c.id === charId);
     if (!this.atCamp()) return fail('classes change at camp');
+    if (this.settingOut()) return fail('classes change from the next camp on');
     if (!ch) return fail('unknown member');
     if (!CLASSES[classId] || !ch.discovered.includes(classId)) return fail('class not discovered');
     changeClass(ch, classId);
@@ -358,6 +367,13 @@ export class Run {
     if (!ch?.gear[slot]) return fail('nothing to take off');
     delete ch.gear[slot];
     return OK;
+  }
+
+  /** Puts what was bought before the run in the bag; the points spent count as Threat for good. */
+  pack({ gear, items, cost }: StartPlan & { cost: number }): void {
+    this.loot.push(...gear);
+    for (const id of items) this[id] = true;
+    this.risk += cost * balance.start.threat;
   }
 
   leaveCamp(): Result {
@@ -857,21 +873,23 @@ export function restoreRun(roster: Character[], snap: RunSnapshot): Run {
 
 /**
  * Begins a run with the persistent roster (the same Character objects are changed in place).
- * Everyone resets to Civilian with no gear, except one member who may start with `permanentClassId`.
+ * Everyone resets to their usual class with no gear, then gets what `plan` (from `readPlan`) says.
  */
-export function startRun(roster: Character[], permanentClassId?: string, permanentCharId?: string, seed?: number): Run {
-  if (permanentClassId && !CLASSES[permanentClassId]) throw new Error(`unknown class ${permanentClassId}`);
-  const special = permanentClassId ? (roster.find((c) => c.id === permanentCharId) ?? roster[0]) : undefined;
+export function startRun(roster: Character[], seed?: number, plan?: StartPlan & { cost: number }): Run {
   for (const ch of roster) {
-    const classId = ch === special ? permanentClassId! : defaultClassFor(ch.sprite);
+    const pick = plan?.classes[ch.id];
+    const form = pick ? FORMS[pick] : undefined;
+    const classId = form?.base ?? pick ?? defaultClassFor(ch.sprite);
     ch.classId = classId;
     ch.learned = startSkills(classId);
     ch.loadout = [];
     ch.classPoints = 0;
     ch.evolvedClass = null;
-    ch.forms = [];
+    ch.forms = form ? formPath(ch, form.id) : [];
     ch.gear = {};
     if (!ch.discovered.includes(classId)) ch.discovered.push(classId);
   }
-  return new Run(roster, seed);
+  const run = new Run(roster, seed);
+  if (plan) run.pack(plan);
+  return run;
 }

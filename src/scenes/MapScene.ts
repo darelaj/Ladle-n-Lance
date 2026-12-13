@@ -36,7 +36,7 @@ export class MapScene extends Phaser.Scene {
               el('span', { class: 'pill coins' }, `${run.coins} coins`),
               el('span', {
                 class: 'pill area',
-                title: 'Party Power follows your classes, gear and relics, and drops with losses. The Journey never goes down. Higher Threat: more foes, more elites, better rewards.',
+                title: 'Party Power follows your classes, gear and relics, and drops with losses. The Journey grows with each area, elite fights, risky choices and the points spent before the run, and never goes down. Higher Threat: more foes, more elites, better rewards.',
               }, `Threat ${threat.total}/${balance.threat.max} ${balance.threat.tiers[threat.tier].name} = Party ${threat.power} + Journey ${threat.journey}`),
               el('span', { class: 'pill', title: 'Earned by this run; kept in full only if you win or get out.' }, describeHaul(run)),
               run.smokeBomb ? el('span', { class: 'pill', title: 'Use it right after a won fight to end the run safely.' }, 'Smoke Bomb') : null,
