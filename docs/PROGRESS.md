@@ -69,8 +69,9 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 
 ## Keputusan desain
 
+- [ ] 14 Desember 2026 — [Keputusan overhaul](superpowers/specs/2026-12-14-keputusan-overhaul.md): 3 area, peluang kena tanpa niat musuh, Classic/Casual, class dikerjakan sebelum map dan combat. **Baca ini sebelum dokumen overhaul.**
 - [ ] 14 Desember 2026 — [Desain peta: inti buatan tangan per suasana](superpowers/specs/2026-12-13-map-design.md) (Fase 2.7). Pemilik memilih cara B; dokumen menunggu persetujuan.
-- [ ] 13 Desember 2026 — [Desain class: EXP, promosi, ganti class, skill mastery](superpowers/specs/2026-12-13-class-mastery-design.md) (Fase 3). Pemilik memilih: skill mastery, level mengulang tiap run, pohon universal mengarahkan pertumbuhan. Dokumen menunggu persetujuan.
+- [ ] 13 Desember 2026 — [Desain class: EXP, promosi, ganti class, skill mastery](superpowers/specs/2026-12-13-class-mastery-design.md) (Fase 3, dimajukan). Disetujui 14 Desember kecuali aturan promosi.
 - [x] 12 Desember 2026 — [Keputusan fitur 1–52](superpowers/specs/2026-12-12-keputusan-fitur.md) tercatat (detail extraction, revival, evolusi/threat, slot/cap build, mata uang/material, dan respec sudah selesai). Tersisa penamaan, angka balance, dan katalog konten. Belum ada perubahan gameplay.
 
 - [x] 13 Desember 2026 — [Riset dan rencana overhaul](superpowers/specs/2026-12-13-riset-dan-rencana-overhaul.md) (UI → map dan combat → class → skill tree). Disetujui pemilik. Rencana Fase 1: [rencana](superpowers/plans/2026-12-13-overhaul-fase1-ui.md).

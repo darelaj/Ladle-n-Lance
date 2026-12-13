@@ -10,3 +10,22 @@
 | 2 | Serangan musuh | **Seperti Fire Emblem penuh:** tanpa niat terlihat. Musuh memilih sasaran setelah party bergerak; pemain membaca jangkauan bahaya. | "Niat musuh terlihat" di `spec.md`; usulan 2.0 di overhaul |
 | 3 | Gugur | **Mode pilihan** saat mulai run: Classic (mati permanen) atau Casual (kembali setelah pertarungan). | Satu aturan gugur (keputusan #13–21 berlaku sebagian, lihat ronde berikutnya) |
 | 4 | Prioritas | Setelah Fase 1, **class dikerjakan dulu** (ganti class, EXP class, skill mastery), baru map dan combat. Level karakter tetap menunggu musuh yang ikut naik level. | Urutan UI → map dan combat → class |
+
+## Ronde 2
+
+| No. | Topik | Keputusan | Menggantikan |
+| --- | --- | --- | --- |
+| 5 | Peluang kena | **Peluang kena dan critical** seperti Fire Emblem, tanpa rewind. | Overhaul pertanyaan 1 ("pasti kena + balasan + Break") |
+| 6 | Pergantian class | Diminta dibuat lebih mirip Fire Emblem. Bentuknya belum diputuskan. | Masih terbuka |
+| 7 | Classic | Bisa diselamatkan: yang gugur dapat dihidupkan selama run; bila run selesai tanpa itu, hilang selamanya. Casual: kembali setelah pertarungan. | – |
+| 8 | Desain class | Disetujui: EXP, ganti class tanpa kehilangan progres, 3 slot mastery, pohon pertumbuhan. **Aturan promosi dan angka untuk 12 pertarungan masih terbuka.** | – |
+
+### Akibat yang perlu dibawa ke perancangan
+
+- `threats()` (tugas 1.2) tidak berlaku lagi setelah niat musuh dihapus. `reachOf` tetap dipakai: itu jangkauan bahaya Fire Emblem.
+- Forecast dan HUD perlu peluang kena dan critical.
+- Stat Hit, Avoid, Crit, dan Speed belum ada; dirancang di Fase 2 dari atribut.
+- Bot simulasi membaca niat, jadi harus ditulis ulang. Combat perlu RNG ber-seed supaya `sim.test` bisa diulang.
+- Peluang kena ditampilkan jujur memakai 2 lemparan atau hybrid ([True hit](https://fireemblemwiki.org/wiki/True_hit)), bukan 1 lemparan.
+- Peringatan air pasang dan bala bantuan tetap ada: itu peringatan peta, bukan niat musuh.
+- Tabel EXP di desain class memberi EXP untuk "aksi yang berhasil"; perlu aturan untuk aksi yang meleset.

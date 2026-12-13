@@ -1,6 +1,6 @@
 # Desain class: EXP, promosi, ganti class, dan skill mastery
 
-13 Desember 2026 · **Menunggu persetujuan pemilik.** Ini rancangan Fase 3 dari [overhaul](2026-12-13-riset-dan-rencana-overhaul.md). Belum ada kode yang diubah.
+13 Desember 2026 · **Disetujui pemilik 14 Desember, kecuali aturan promosi** (lihat [keputusan overhaul](2026-12-14-keputusan-overhaul.md)). Angka masih ditulis untuk 16 pertarungan dan akan disesuaikan ke 12. Ini rancangan Fase 3 dari [overhaul](2026-12-13-riset-dan-rencana-overhaul.md). Belum ada kode yang diubah.
 
 ## Maksud
 

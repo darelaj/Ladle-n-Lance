@@ -2,6 +2,8 @@
 
 Sumber lengkap: https://claude.ai/artifact/X2CFmmZhJvvPogwdjGWQeG (Rancangan Game). Berkas ini hanya ringkasan untuk agent yang tidak bisa membuka tautan. Bila ada beda, dokumen sumber yang benar.
 
+**Perubahan 14 Desember 2026:** run menjadi 3 area, niat musuh tidak lagi ditampilkan, dan serangan memakai peluang kena. Lihat `docs/superpowers/specs/2026-12-14-keputusan-overhaul.md`.
+
 **Inti:** roguelite turn-based pixel di grid, dimainkan sendiri oleh pemilik. Tiap run mencoba class dan skill berbeda. Fokus gameplay, bukan cerita. Latar fantasy yang aneh.
 
 **Run:** 45-60 menit target akhir (3 area, sekitar 12 combat). Versi 1: 1 area + 1 boss, 15-20 menit. Mulai dengan 3 Civilian. Rekrut tanpa batas, party aktif maksimal 4, susunan bisa diganti di camp dan saat pindah area.

@@ -4,6 +4,8 @@
 
 ## Keputusan
 
+**Sebagian sudah diganti pada 14 Desember:** panjang run, urutan fase, model combat (peluang kena, tanpa niat musuh), dan aturan gugur. Lihat [keputusan overhaul](2026-12-14-keputusan-overhaul.md) sebelum memakai dokumen ini.
+
 Pertanyaan 1–5 diputuskan sesuai usulan.
 
 | No. | Pertanyaan | Keputusan | Berlaku mulai |
