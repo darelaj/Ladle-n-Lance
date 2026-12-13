@@ -15,6 +15,8 @@ Skill dipasang dengan `npx -y skills add <repo> --skill <nama> --agent <agent> -
 | 4 agen dari `Donchitos/Claude-Code-Game-Studios` (commit `abc0de7`, MIT): `game-designer`, `systems-designer`, `ux-designer`, `level-designer` | Konsultan desain sebagai subagent | Hanya bila pemilik meminta |
 | `game-design` dari `rbergman/dark-matter-marketplace` (commit `ac843d6`) | Saringan 5 komponen dan kebijakan angka untuk menilai satu mekanik. Rujukannya ke skill `dm-game` lain tidak ikut dipasang | Merancang atau mengkritik mekanik |
 
+**REA (`morluto/rea`, paket npm `rea-agents@7.1.0`, MIT), khusus project ini.** MCP server untuk membongkar aplikasi, game, dan website. Terdaftar sebagai `rea` di `.mcp.json`; kodenya di `.tools/rea` (tidak masuk git). Pasang ulang di komputer lain: `npm install rea-agents@7.1.0 --prefix .tools/rea --ignore-scripts --omit=optional`. `rea setup` sengaja tidak dijalankan karena mendaftarkannya untuk semua project; skill bawaannya juga tidak dipasang. Tool-nya bisa menjalankan dan menyadap program di komputer ini, jadi pakai hanya atas permintaan pemilik. Hasil bongkaran dipakai untuk memahami mekanik, bukan menyalin kode atau aset orang lain.
+
 Ponytail dan Karpathy saling tumpang tindih. Kalau konteks terasa boros, pertahankan satu saja (saran: ponytail) dan hapus yang lain dari folder skill.
 
 Keempat agen itu diubah: klausul yang membolehkan menulis berkas tanpa izin, `memory: project`, dan rujukan skill `balance-check` dibuang. Template Studios sisanya (`CLAUDE.md`, `settings.json`, hook, 75 skill) sengaja tidak dipasang, karena menimpa pengaturan project dan menambah izin menjalankan skrip otomatis. Lisensi ada di `docs/third-party/`.
