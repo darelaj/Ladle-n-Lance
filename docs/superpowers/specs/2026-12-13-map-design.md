@@ -1,6 +1,6 @@
 # Desain peta: tempat buatan tangan di dalam peta acak
 
-13 Desember 2026 · **Menunggu persetujuan pemilik.** Bagian dari Fase 2.7 di [overhaul](2026-12-13-riset-dan-rencana-overhaul.md). Belum ada kode yang diubah.
+13 Desember 2026 · **Disetujui pemilik 14 Desember.** Bagian dari Fase 2.7 di [overhaul](2026-12-13-riset-dan-rencana-overhaul.md). Belum ada kode yang diubah. Niat musuh akan dihapus (lihat [keputusan overhaul](2026-12-14-keputusan-overhaul.md)); target tempo di sini tetap berlaku.
 
 ## Maksud
 

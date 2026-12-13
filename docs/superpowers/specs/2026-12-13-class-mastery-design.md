@@ -1,6 +1,6 @@
 # Desain class: EXP, promosi, ganti class, dan skill mastery
 
-13 Desember 2026 · **Disetujui pemilik 14 Desember, kecuali aturan promosi** (lihat [keputusan overhaul](2026-12-14-keputusan-overhaul.md)). Angka masih ditulis untuk 16 pertarungan dan akan disesuaikan ke 12. Ini rancangan Fase 3 dari [overhaul](2026-12-13-riset-dan-rencana-overhaul.md). Belum ada kode yang diubah.
+13 Desember 2026 · **Disetujui pemilik 14 Desember.** Aturan promosi dan angka sudah disesuaikan dengan [keputusan overhaul](2026-12-14-keputusan-overhaul.md): 3 area, sekitar 12 pertarungan. Belum ada kode yang diubah.
 
 ## Maksud
 
@@ -38,7 +38,7 @@ Ada dua bar, tetapi satu perolehan: tiap EXP yang didapat masuk ke **karakter** 
 | Sumber, per pertarungan yang dimenangkan | EXP |
 | --- | --- |
 | Ikut bertarung dan selamat (termasuk yang sempat Downed) | 70 |
-| Tiap aksi yang berhasil: memukul, memulihkan, mendorong, menarik, melempar, membuat petak licin atau air, menolong | 10 |
+| Tiap aksi yang dilakukan (kena atau meleset): memukul, memulihkan, mendorong, menarik, melempar, membuat petak licin atau air, menolong | 10 |
 | Menumbangkan musuh | tambahan 10 |
 | Batas seluruh bonus di atas, termasuk menumbangkan | 50 |
 | Cadangan yang tidak ikut | 35 |
@@ -62,7 +62,7 @@ Kenaikan stat tetap, bukan acak. Stat awal dari atribut tidak berubah.
 | Nerve | Resist +1 di Lv 6 dan 12 |
 | Talent | EXP +10% |
 
-**Musuh ikut naik level**, mengikuti kemajuan run, bukan level party: level musuh = 1 + jumlah pertarungan di jalur yang sudah dilewati (sekitar Lv 1 sampai 16). Per level, HP +4% dan Damage +1 tiap 5 level.
+**Musuh ikut naik level**, mengikuti kemajuan run, bukan level party: level musuh = 1 + jumlah pertarungan di jalur yang sudah dilewati (sekitar Lv 1 sampai 12). Per level, HP +4% dan Damage +1 tiap 5 level.
 
 Threat tidak berubah dan tetap soal pilihan: class, gear, relic, dan rute berisiko. Level party tidak dihitung ke Party Power, karena pertumbuhannya sejalan dengan kemajuan run yang sudah dibalas lewat level musuh. Jadi bermain bagus tetap terasa menguntungkan.
 
@@ -77,7 +77,15 @@ Threat tidak berubah dan tetap soal pilihan: class, gear, relic, dan rute berisi
 
 Skill mastery tetap milik karakter sampai run selesai, tanpa syarat tag atau atribut, dan tidak perlu dibeli dengan poin. Passive promosi tetap dibeli dengan poin, dan setiap yang sudah dipelajari bisa dibawa; yang membatasi adalah slotnya.
 
-Syarat promosi tidak berubah. Cepatnya ditentukan rank, lewat poin class. **Promosi dan meracik saling tarik:** poin disimpan per class, dan Legendary butuh sekitar 19 poin di satu class, kira-kira 10 dari 16 pertarungan. Mengejar Legendary berarti sedikit berpindah. Hitungan kebiasaan tetap dikumpulkan seumur hidup, dari class mana pun.
+**Promosi dipegang level karakter**, bukan poin di satu class, jadi ganti class tidak menunda promosi:
+
+| Tingkat | Level | Syarat lain (tetap seperti sekarang) | Paling cepat |
+| --- | --- | --- | --- |
+| Advanced | 4 | Kebiasaan bertarung | Sekitar pertarungan 3 |
+| Master | 7 | Wujud Advanced dikuasai, resep (1 Elite Crest), menang satu fight Elite dengan wujud itu di run ini | Sekitar pertarungan 6 |
+| Legendary | 10 | Wujud Master dikuasai, resep (3 Elite Crest), pencapaian khusus, menang satu fight Elite di Threat High atau lebih | Sekitar pertarungan 9 |
+
+Promosi tidak lagi memakai poin class dan tidak mensyaratkan jurus puncak. Di camp, karakter boleh mengambil wujud class mana pun yang ditemukan, sesuai levelnya, asalkan syarat wujud itu terpenuhi. Poin class hanya membeli pohon class dan pohon wujud. Jalur pendek (Android, Mech, Juggernaut) terbuka di Lv 7. Memulai run dari wujud yang dikuasai lewat loadout awal (#46) tidak perlu level. Hitungan kebiasaan tetap dikumpulkan seumur hidup, dari class mana pun.
 
 Class yang sudah **dikuasai lintas run** (5 kemenangan, seperti sekarang) membuat kedua skill mastery-nya tersedia sejak awal run.
 
@@ -157,7 +165,7 @@ Semua angka di dokumen ini adalah nilai awal yang belum diuji, dan ada di `balan
 
 | Angka | Nilai | Diuji dengan | Lulus bila | Kalau gagal |
 | --- | --- | --- | --- | --- |
-| EXP menang | 70 | Pemilik memainkan satu run | Level naik kira-kira sekali tiap pertarungan, Lv 14–19 di akhir | Naikkan atau turunkan 10 |
+| EXP menang | 70 | Pemilik memainkan satu run | Level naik kira-kira sekali tiap pertarungan, Lv 10–15 di akhir | Naikkan atau turunkan 10 |
 | Rank skill aktif | 3 | Sama | Sudah punya skill dari class lain sebelum area 2 selesai | Turunkan ke 2 |
 | Rank passive | 5 | Sama | Bisa mendapat kedua skill dari minimal 2 class per run | Turunkan ke 4 |
 | Slot mastery | 3 | Akhir run, lihat 4 anggota party | Minimal 3 racikan berbeda | Turunkan ke 2 |
@@ -169,6 +177,7 @@ Semua angka di dokumen ini adalah nilai awal yang belum diuji, dan ada di `balan
 | --- | --- |
 | `spec.md`: "Ganti class mereset class tree" | Dihapus. |
 | Poin class per kemenangan | Menjadi 2 poin per rank. |
+| #45 (syarat evolusi) dan tabel biaya katalog | Poin class diganti level karakter; syarat jurus puncak dihapus; Legendary tidak lagi butuh boss di Threat Severe. |
 | #25 dan #49 (slot) | 1 slot warisan menjadi 3 slot mastery. |
 | #27 (satu skill warisan per class) | Menjadi satu aktif, satu passive, ditambah passive promosi. |
 | #28 dan #29 (syarat tag dan atribut) | Syarat dihapus. |
@@ -177,7 +186,7 @@ Semua angka di dokumen ini adalah nilai awal yang belum diuji, dan ada di `balan
 | #9–12, #48 (Threat dan musuh) | Rumus Threat tetap. Level musuh adalah lapisan terpisah yang mengikuti kemajuan run. |
 | Cadangan | Kini mendapat EXP, jadi rank class-nya naik. Sebelumnya cadangan tidak mendapat poin class. |
 
-Tidak berubah: empat tier dan dua cabang (#5, #6, #22), syarat evolusi (#45), batas stat pohon (#50), dan loadout awal (#46).
+Tidak berubah: empat tier dan dua cabang (#5, #6, #22), batas stat pohon (#50), resep Elite Crest, dan loadout awal (#46).
 
 ## Batasan untuk pembangun
 
@@ -193,4 +202,4 @@ Bentuk persis data tersimpan, tata letak layar, dan teks bahasa Inggris di dalam
 
 ## Waktu pengerjaan
 
-Fase 3, sesuai urutan pemilik. **Level karakter** butuh musuh yang ikut naik level dan penyeimbangan ulang, jadi dikerjakan setelah Fase 2. EXP class, ganti class, dan skill mastery tidak bergantung pada Fase 2 dan bisa dimajukan bila pemilik mau, dengan catatan racikannya terasa hambar sampai Fase 4. Aturan khas (6) menunggu Fase 2.
+Dikerjakan **setelah Fase 1, sebelum map dan combat**, termasuk level karakter dan level musuh. Aturan khas (6) dan skill yang lebih berbeda (Fase 4) menyusul; sampai itu racikannya masih terasa hambar. Peluang kena, serangan balik, dan musuh tanpa niat datang di Fase map dan combat.

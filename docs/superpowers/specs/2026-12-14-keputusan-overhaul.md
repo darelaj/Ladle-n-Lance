@@ -38,3 +38,12 @@
 | 10 | Meleset | **Semua aksi ke musuh bisa meleset,** termasuk dorong dan tarik. |
 | 11 | Classic, kru habis | Rekrut baru tanpa mastery mengisi kru; save tetap jalan. |
 | 12 | Muat ulang | Lemparan acak ber-seed: langkah yang sama memberi hasil yang sama. |
+
+## Ronde 4
+
+| No. | Topik | Keputusan |
+| --- | --- | --- |
+| 13 | Balasan | **Serangan balik dan serangan dobel** dari selisih Speed, seperti Fire Emblem. |
+| 14 | Support (Ikatan) | Tetap ditunda sampai versi 1 selesai. |
+| 15 | Desain peta | [Disetujui](2026-12-13-map-design.md). Dikerjakan bersama Fase map dan combat. |
+| 16 | Gambar | Lewat web Gemini. Pemilik masuk ke akunnya di browser. |
