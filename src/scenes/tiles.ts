@@ -22,9 +22,10 @@ const key = (theme: string) => `tiles:${theme}`;
 const PROPS = import.meta.glob('../../assets/props/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const nameOf = (path: string) => path.split('/').pop()!.replace('.png', '');
 
-export function loadTiles(scene: Phaser.Scene) {
+export function loadTiles(scene: Phaser.Scene, theme: string) {
+  // only this fight's atlas: each is up to 3 MB
   for (const [path, url] of Object.entries(FILES)) {
-    scene.load.spritesheet(key(nameOf(path)), url, { frameWidth: 64 * DENSITY, frameHeight: 84 * DENSITY });
+    if (nameOf(path) === theme) scene.load.spritesheet(key(theme), url, { frameWidth: 64 * DENSITY, frameHeight: 84 * DENSITY });
   }
   for (const [path, url] of Object.entries(PROPS)) scene.load.image(`prop:${nameOf(path)}`, url);
 }

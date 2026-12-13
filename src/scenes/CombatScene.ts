@@ -73,6 +73,7 @@ export class CombatScene extends Phaser.Scene {
   private unlockBanner: { text: string; unlocked: boolean } | null = null;
   private unlockTimer?: Phaser.Time.TimerEvent;
   private endTurnArmed = false;
+  private stopLoading = () => {};
 
   constructor() {
     super('combat');
@@ -94,11 +95,21 @@ export class CombatScene extends Phaser.Scene {
   };
 
   preload() {
+    const root = mount(this, 'loading');
+    const show = (done: number) => root.replaceChildren(panel('', 'Loading', meter(done, 1, 'party')));
+    show(0);
+    this.load.on('progress', show);
+    this.stopLoading = () => {
+      this.load.off('progress', show);
+      root.remove();
+    };
     loadSprites(this);
-    loadTiles(this);
+    loadTiles(this, session.run.theme);
   }
 
   create() {
+    // here and not on 'complete': with everything cached the loader never starts
+    this.stopLoading();
     const run = session.run;
     if (!run.combat) {
       this.scene.start('map');
@@ -594,7 +605,7 @@ export class CombatScene extends Phaser.Scene {
     if (started) {
       this.selected = id;
       this.mode = 'move';
-      this.message = this.deploying ? 'Drop on a gold tile.' : 'Drop on a blue tile.';
+      this.message = this.deploying ? 'Drop on a gold tile.' : 'Drop on a purple tile.';
       const who = artOf(u);
       if (hasSprite(this, who)) this.carry = standingSprite(this, who, this.facingFor(u), world);
       else {

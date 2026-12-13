@@ -277,6 +277,8 @@
   .result { @apply inset-0 flex items-center justify-center bg-[#0c0806]/75 pointer-events-auto; }
   .result .window { @apply text-center px-12 py-7; }
   .empty { @apply hidden; }
+  .loading { @apply absolute inset-0 flex items-center justify-center pointer-events-auto; }
+  .loading .window { @apply w-[260px] text-center; }
 
   .meter { @apply h-[9px] bg-[#140f0c] border border-black rounded-[2px] my-1 overflow-hidden; }
   .meter .fill { @apply h-full transition-[width] duration-150 ease-out; }

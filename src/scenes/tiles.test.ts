@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { blockImage } from './tiles';
+import { blockImage, loadTiles } from './tiles';
 
 vi.mock('phaser', () => ({ default: { Textures: { FilterMode: { LINEAR: 0 } } } }));
 
@@ -11,5 +11,15 @@ describe('blockImage', () => {
     const scene = { textures: { get: () => texture }, add: { image: () => image } } as unknown as Parameters<typeof blockImage>[0];
     for (let i = 0; i < 200; i++) blockImage(scene, 'alley', 0, { x: 0, y: 0 });
     expect(texture.setFilter).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('loadTiles', () => {
+  // All eight atlases are about 12 MB, and a fight is fought in one theme.
+  test('loads only the atlas of the theme being fought in', () => {
+    const load = { spritesheet: vi.fn(), image: vi.fn() };
+    loadTiles({ load } as unknown as Parameters<typeof loadTiles>[0], 'docks');
+    expect(load.spritesheet.mock.calls.map((c) => c[0])).toEqual(['tiles:docks']);
+    expect(load.image.mock.calls.map((c) => c[0])).toEqual(expect.arrayContaining(['prop:barrel', 'prop:bucket']));
   });
 });
