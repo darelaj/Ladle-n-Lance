@@ -76,3 +76,5 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 - Task 2: tes dan implementasi ditulis bersamaan, langkah "FAIL dulu" dilewati.
 - Void: unit yang didorong atau ditarik ke petak kosong, termasuk melewati tepi peta, langsung mati. Berlaku untuk semua unit (party juga), boss tidak kebal.
 - Task 13: "posisi karakter bisa di drag & drop" ditafsirkan sebagai cara lain untuk bergerak saat bertarung (aturan gerak sama), bukan fase menata posisi awal sebelum bertarung (fase itu kemudian diminta dan dibuat di Task 14).
+- Untuk Fase 2: komentar `throwProp` bilang tong meledak bila dilempar ke api atau lantai licin, tetapi kodenya hanya meledak bila sasarannya sedang terbakar. Pemilik yang memutuskan mana yang benar.
+- Forecast 1.3: Help belum menampilkan angka HP (`previewAct` melewati unit tumbang); `threats()` belum menghitung damage racun/api akhir giliran.

@@ -52,7 +52,9 @@ Class yang sudah **dikuasai lintas run** (5 kemenangan, seperti sekarang) membua
 
 Tiap karakter punya **3 slot mastery**, bebas diisi aktif atau passive. Ini menggantikan 1 slot warisan. Slot lain tetap: skill inti, 3 skill fleksibel, 2 passive dari class yang sedang dipakai.
 
-Skill mastery hanya berlaku bila dipasang di slot mastery, termasuk saat berada di class asalnya. Satu skill hanya dihitung sekali: bila sudah ada di slot mastery, ia tidak memakai slot fleksibel atau passive.
+Seperti aturan warisan sekarang, skill mastery **hanya bekerja di class lain**. Di class asalnya skill itu tetap dibeli lewat pohon, sehingga pilihan cabang tidak bisa diakali.
+
+Bonus stat tetap (HP, Move, Damage) dari slot mastery **tidak menumpuk**: untuk tiap stat hanya yang terbesar yang dihitung. Satu slot bisa menutup sebagian kelemahan class, tidak lebih.
 
 ### 4. Yang tidak bisa dibawa
 
@@ -95,7 +97,7 @@ Skill aktif memakai skill warisan yang sudah ada. Passive memakai passive yang s
 | Mech | Boiler Jet | Steam Drive |
 | Juggernaut | Quake Stomp | Power Gauntlets |
 
-Banyak passive di sini hanya menambah Move atau Damage. Itu diganti di Fase 4, dan skill mastery yang pertama dirombak di sana, karena meracik baru berarti kalau skill-nya berbeda.
+**Tabel ini hanya pengisi sementara, dan Fase 4 mengganti ke-24-nya.** Ke-12 skill aktifnya kalah mutlak oleh skill lain di class asalnya, dan banyak passive-nya hanya menambah Move atau Damage. Meracik baru terasa kalau skill-nya berbeda.
 
 ## Angka awal
 
@@ -134,4 +136,4 @@ Bentuk persis data tersimpan, tata letak layar, dan teks bahasa Inggris di dalam
 
 ## Waktu pengerjaan
 
-Fase 3, sesuai urutan pemilik. Bagian "ganti class dan skill mastery" (aturan 1–3) tidak bergantung pada Fase 2, jadi bisa dimajukan bila pemilik mau. Aturan khas (5) menunggu Fase 2, karena bergantung pada aturan combat yang baru.
+Fase 3, sesuai urutan pemilik. Bagian "ganti class dan skill mastery" (aturan 1–3) tidak bergantung pada Fase 2, jadi bisa dimajukan bila pemilik mau. Kalau dimajukan, racikannya akan terasa hambar sampai Fase 4 mengganti skill di tabel. Aturan khas (5) menunggu Fase 2, karena bergantung pada aturan combat yang baru.
