@@ -13,6 +13,7 @@ Skill dipasang dengan `npx -y skills add <repo> --skill <nama> --agent <agent> -
 | RTK (rtk-ai/rtk) | Memadatkan keluaran perintah shell sebelum masuk konteks | Semua sesi |
 | 7 skill dari `gamedev-skills/awesome-gamedev-agent-skills` (commit `88cd631`, Apache-2.0): `game-ui-ux`, `game-feel`, `level-design`, `procedural-gen`, `game-ai`, `roguelike`, `rpg` | Panduan desain: HUD dan menu, rasa pukulan, peta, AI musuh, roguelite, stat dan class | Overhaul fase 1-4 |
 | 4 agen dari `Donchitos/Claude-Code-Game-Studios` (commit `abc0de7`, MIT): `game-designer`, `systems-designer`, `ux-designer`, `level-designer` | Konsultan desain sebagai subagent | Hanya bila pemilik meminta |
+| `game-design` dari `rbergman/dark-matter-marketplace` (commit `ac843d6`) | Saringan 5 komponen dan kebijakan angka untuk menilai satu mekanik. Rujukannya ke skill `dm-game` lain tidak ikut dipasang | Merancang atau mengkritik mekanik |
 
 Ponytail dan Karpathy saling tumpang tindih. Kalau konteks terasa boros, pertahankan satu saja (saran: ponytail) dan hapus yang lain dari folder skill.
 
