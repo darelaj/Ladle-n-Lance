@@ -277,7 +277,7 @@
   .actionbar .btn.off, .actionbar .btn.off:hover:not(:disabled) { @apply border-[#59412a] text-[#8f7f6c]; background: #231a15; box-shadow: none; }
   .toast { @apply max-w-full px-4 py-2 border-brass-dark hidden md:block; }
   /* lets the pointer through so the board under it still reacts; on a narrow gap it takes the info window's place instead */
-  .forecast { @apply w-[300px] px-3.5 py-2.5 text-sm pointer-events-none hidden md:block max-lg:fixed max-lg:top-[96px] max-lg:right-3 max-lg:w-[224px]; }
+  .forecast { @apply w-[300px] px-3.5 py-2.5 text-sm pointer-events-none hidden md:block max-lg:fixed max-lg:top-[96px] max-lg:right-3 max-lg:z-30 max-lg:w-[224px]; }
   .hud:has(.forecast) .info { @apply max-lg:hidden; }
   .forecast h2 { @apply mb-1.5 text-base; }
   .forecast .hit { @apply flex flex-wrap justify-between gap-x-3; }

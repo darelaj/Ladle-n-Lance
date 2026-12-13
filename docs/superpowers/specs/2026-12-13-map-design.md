@@ -43,6 +43,7 @@ Pada 10 Desember pemilik [memilih generator](2026-12-10-random-maps-design.md) d
 - Inti milik **suasana**, bukan milik pertarungan, karena suasana tiap area diundi acak. Tiap suasana punya **3 tempat biasa dan 1 arena boss**, cukup untuk satu jalur (3 pertarungan dan boss).
 - Tiap pertarungan mengambil tempat dari suasananya, tanpa mengulang selama masih ada yang belum dipakai di area itu. Jenis encounter tidak menentukan tempat.
 - Inti diletakkan di tengah, di antara sisi party dan sisi musuh. Ia boleh dicerminkan atas-bawah. Di peta 14 dan 16 posisinya digeser acak.
+- **Tempo (target Fase 2.1):** zona muncul boleh menempati baris terluar inti, supaya jarak awal bisa 7–9 langkah. Tiap inti punya jalur dari tepi sisi party ke tepi sisi musuh paling panjang 10 langkah, dan punya beberapa petak tinggi.
 - Nama tempat ditampilkan di panel giliran, misalnya *Fish Market — Flooded Docks*.
 
 ### 2. Sambungan
@@ -103,7 +104,8 @@ Dimulai dari **Flooded Docks** saja sebagai percobaan. Suasana yang belum punya 
 | Angka | Nilai | Diuji dengan | Lulus bila | Kalau gagal |
 | --- | --- | --- | --- | --- |
 | Ukuran inti | 8×8 | Pemilik memainkan suasana percobaan | Tempatnya dikenali dan sambungannya tidak janggal | Coba 6×6 atau 10×10 |
-| Tempat per suasana | 3 + 1 boss | Satu run penuh | Pengulangan tidak mengganggu | Tambah jadi 5 |
+| Tempat per suasana | 3 + 1 boss | Tiga run yang mendapat suasana yang sama | Pengulangan tidak mengganggu | Tambah jadi 5 |
+| Jarak awal dan kontak | 7–9 langkah | Bot, di peta berinti | Kontak pertama paling lambat giliran 2 | Geser zona muncul atau buka jalur di inti |
 | Petak tinggi rata-rata | minimal 15% | Tes generator, 200 seed tiap ukuran | Rata-rata terpenuhi | Tambah struktur |
 
 ## Batasan untuk pembangun
