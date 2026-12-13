@@ -85,7 +85,7 @@
 - `ClassDef.stats?: Partial<Record<StatKey, number>>`, `ClassDef.growth?: Partial<Record<StatKey, number>>` (persen): isi dari tabel "Class" di spec. Wujud memakai milik class dasar.
 - `growthChance(ch, key): number` (0–100), rumus tabel "Stat" di spec + class + node universal.
 - `levelUp(ch, level): StatKey[]` memakai `makeRng(hash(growthSeed, ch.id, level))`, menambah `gains`, mengembalikan yang naik.
-- `gainExp(ch, amount): StatKey[][]` — menambah `exp` dan memanggil `levelUp` per level yang dilewati.
+- `gainExp(ch, amount): StatKey[][]` di `progress.ts` — menambah `exp` dan memanggil `levelUp` per level yang dilewati.
 - `UniversalNode.growth?: Partial<Record<StatKey, number>>` (per tingkat), `atLevels?: number[]` (ambang `perLevel` per tingkat), `classExp?: number`.
 
 `effectiveStats`: `maxHp` lama + `gains.hp`; `str = tenaga + class + gains.str`, dan seterusnya sesuai tabel; `spd` minimal 0; `def = floor(tubuh / 2) + ...`; `res = floor(nyali / 2) + ...`. `damage` tidak lagi memuat `floor(tenaga / 3)`; upgrade gear `damage` tetap.
@@ -103,6 +103,7 @@
 - [ ] Tes `levelUp`: seed, id, dan level sama → hasil sama, di `ch` yang berbeda objeknya; `hp` selalu minimal +1; 200 seed: minimal satu stat selain HP selalu naik.
 - [ ] Tes node: force tingkat 2 → chance str +20; agility memberi move +1 mulai Lv 5, bukan Lv 4; talent → EXP class 20 menjadi 23. Id dan `maxLevel` tidak berubah.
 - [ ] Tes run: `startRun` mengosongkan `gains` dan mengisi `growthSeed` dari seed run. Rekrut pada party level 4 dan 5 bergabung level 3 dengan `gains` terisi; `peekRecruit` dan `resolveRecruit` sama. Snapshot lama (roster tanpa `exp`) dipulihkan: tiap anggota di `max(1, enemyLevel() - 1)` dengan `gains` terisi, dan memulihkan dua kali memberi angka sama.
+- [ ] `finishCombat` memberi EXP karakter lewat `gainExp`, bukan menambah `exp` langsung. Tes run: menang pertarungan yang membuat `exp` melewati 100 meninggalkan `gains.hp >= 1`.
 - [ ] Label UI: `Talent` → `Luck`, `resist` → `Status Guard` (`ATTR_LABEL`, teks trait, node, gear).
 - [ ] Jalankan tes, `npm run build`, commit.
 
@@ -114,6 +115,8 @@
 - `foeStats(def: EnemyDef, level: number, rank?)` → `{ hp, str, def, res, spd, dex, lck, magic }` menurut tabel "Musuh" di spec, hasil `floor`; `hp = round(d.hp * (1 + 0.04n))` lalu pengali rank; bonus damage rank ditambahkan ke `str`. `magic` bila `def.range` dan `inflicts` `burn` atau `poison`.
 - `Effect` jenis `attack` mendapat `magic?: boolean`, dipasang saat menyusun `SKILLS` untuk semua skill milik apothecary, android, mech, dan wujudnya.
 - `Unit.magic?: boolean` (musuh).
+- `Unit.level?: number`: musuh `enemyLevel()`, party `levelOf(ch)`.
+- Angka musuh di `balance.foes`.
 
 Aturan: serangan party `e.dmg + (magic ? mag : str) + power + height - (magic ? res : def)`, minimal 1, lalu × `proneMult`. Serangan musuh `(e.str ?? balance.attackDamage + e.damage) + frail + height - (e.magic ? res : def)`, minimal 1. Dorong, tarik, medan, barrel, status: tidak berubah. Pulih `amount + floor(mag / 3)`. Unit tanpa stat (0) berperilaku seperti sekarang.
 
@@ -132,6 +135,8 @@ Aturan: serangan party `e.dmg + (magic ? mag : str) + power + height - (magic ? 
 - `critChance(base, a, d): number` = `max(0, base + floor(dex/2) - d.lck)`; dasar party 5 (+10 bila `dmg >= 6`), musuh 0.
 - `trueHit(chance): number` — peluang (0–1) bahwa rata-rata dua bilangan bulat 0–99 kurang dari `chance`.
 - `CombatMods.seed?: number`; `Combat.odds(unitId, action, target): { hit: number; crit: number; damage: number; double: boolean } | null` (`hit`, `crit` dalam persen yang sudah jujur).
+
+Petak sasaran tanpa unit (serangan api ke barrel) tidak pernah melempar.
 
 Urutan lemparan per serangan: kena (dua angka), lalu critical (satu angka) bila kena. Serang dua kali: bila `a.spd - d.spd >= 3` dan target masih hidup, ulangi sekali. Meleset: tidak ada damage, status, maim, api, atau perpindahan; muncul `Fx` note `Miss`. Lempar yang meleset: benda tetap pecah dengan efek medannya, hanya korban di petak sasaran tidak terkena. `run.startCombat` mengisi `seed` dari seed run, area, dan index. `previewAct` dan `threats()` memakai salinan tanpa `seed`.
 
@@ -211,6 +216,7 @@ Urutan lemparan per serangan: kena (dua angka), lalu critical (satu angka) bila 
 
 - [ ] Tes: `growthNote` dengan `before`/`after` literal → `'Jasper: Lv 4 → 5, HP 19 → 20, Str 6 → 7. Butcher Rank 5: learned Iron Gut.'`; tanpa perubahan → `null`.
 - [ ] `session.finishCombat` memotret sebelum `run.finishCombat` dan mendorong catatan ke `session.notes`.
+- [ ] Layar level up: sesudah pertarungan yang dimenangkan, satu panel per anggota yang naik level (`LEVEL UP`, nama, `Lv 4 → 5`, semua stat dengan `▲` pada yang naik), dibuat dari selisih snapshot; `Continue` menutupnya sebelum peta.
 - [ ] Lembar karakter: `Lv N` dan bar EXP, `<Class> Rank N` dan bar-nya, peluang tumbuh tiap stat. Baris kru di peta dan info musuh: `Lv N`.
 - [ ] Jalankan tes, `npm run build`, cek camp dan peta di 1440x810 dan 1024x768, commit.
 
@@ -218,7 +224,7 @@ Urutan lemparan per serangan: kena (dua angka), lalu critical (satu angka) bila 
 
 **Files:** Create `src/core/balance.test.ts`. Modify `sim.test.ts`, `data/balance.ts`, `docs/spec.md`, `docs/repo_map.md`, `docs/PROGRESS.md`.
 
-- [ ] `balance.test.ts`, untuk Lv 1, 6, 12 (stat party = awal + jumlah level × peluang tumbuh, tanpa lemparan; Butcher Strength 3 dan Civilian semua 2; musuh `foeStats` level sama): pukulan menumbangkan thug 2–6, brute 4–12; pukulan thug menjatuhkan party 1,5–4, brute 1–3; peluang kena party 80–97%, musuh 75–90%; Agility 4 serang dua kali thug paling lambat Lv 6; rat serang dua kali Butcher Agility 2.
+- [ ] `balance.test.ts`, untuk Lv 1, 6, 12 (stat party = awal + jumlah level × peluang tumbuh, tanpa lemparan; Butcher Strength 3 dan Civilian semua 2; musuh `foeStats` level sama): pukulan menumbangkan thug 2–6, brute 4–12; pukulan thug menjatuhkan party 1,5–4, brute 1–3; peluang kena party 80–97%, musuh 75–90% (keduanya sesudah `trueHit`, seperti di layar); Civilian dengan Agility 4 (lainnya 2) serang dua kali thug paling lambat Lv 6; rat serang dua kali Butcher Agility 2.
 - [ ] Di camp bot memasang `masteryPool` yang muat, promosi, dan kadang ganti class. Tes `the bot grows`: dari 100 run greedy ada yang mencapai Lv 8, ganti class, memasang mastery, dan berwujud.
 - [ ] Jalankan `sim.test`; bila greedy di luar 5–95%, setel `balance.foes` dulu, baru pertumbuhan party. Catat winrate dan level rata-rata di akhir (target 11–13).
 - [ ] `spec.md`: hapus "Ganti class mereset class tree" dan kalimat warisan lama; tulis 3 area, stat baru, dan peluang kena. `repo_map.md`: `progress.ts`, `growth.ts`, `foes.ts`, `odds.ts`.
