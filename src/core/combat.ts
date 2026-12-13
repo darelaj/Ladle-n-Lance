@@ -112,7 +112,7 @@ export class Combat {
 
   /** The party can still be rearranged: nobody has done anything yet. */
   canDeploy(): boolean {
-    return this.turn === 1 && this.units.every((u) => !u.moved && (!u.acted || !!u.status?.dazed));
+    return this.turn === 1 && this.units.every((u) => !u.moved && !u.again && (!u.acted || !!u.status?.dazed));
   }
 
   /** Where the party may start: open ground close to the map's party spawns (allies' tiles included). */
@@ -170,7 +170,10 @@ export class Combat {
       if (gain > 0) this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: `+${gain} HP` });
     }
     if (SKILLS[action]) this.emit(u.id, 'skill_used', action);
-    u.acted = true;
+    if (kills > 0 && u.rule === 'encore' && !u.again) {
+      u.again = true;
+      this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'Again!' });
+    } else u.acted = true;
     if (u.injuries?.includes('leg')) u.moved = true;
     return OK;
   }
@@ -266,7 +269,7 @@ export class Combat {
       if (e) this.enemyStep(e, intent.target, dazedEnemies.has(e.id));
     }
     this.tickTides();
-    this.units.forEach((u) => { u.moved = false; u.acted = !!u.status?.dazed; });
+    this.units.forEach((u) => { u.moved = u.again = false; u.acted = !!u.status?.dazed; });
     this.turn++;
     this.plan = this.outcome() === 'ongoing' ? this.makePlan() : [];
     return this.intents;

@@ -37,7 +37,9 @@ export function habitDone(ch: Character, h: Habit): number {
   if ('event' in h) return ch.events[h.event] ?? 0;
   return Object.entries(ch.skillUses).reduce((sum, [id, n]) => {
     const e = SKILLS[id]?.effect;
-    const fits = e && ('kinds' in h ? h.kinds.includes(e.kind) : 'inflicts' in e && e.inflicts === h.inflicts);
+    const fits = e && ('kinds' in h ? h.kinds.includes(e.kind)
+      : 'ranged' in h ? e.kind === 'attack' && (e.range ?? 1) > 1
+        : 'inflicts' in e && e.inflicts === h.inflicts);
     return sum + (fits ? n : 0);
   }, 0);
 }

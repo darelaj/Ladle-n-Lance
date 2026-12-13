@@ -49,11 +49,6 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'sea_legs', name: 'Sea Legs', side: true, requires: ['hook'], effect: { kind: 'passive', hp: 3 } },
       { id: 'old_salt', name: 'Old Salt', side: true, requires: ['sea_legs'], effect: { kind: 'passive', dmg: 2, when: 'beside_water' } },
     ],
-    evolution: {
-      name: 'Sea Captain',
-      mods: { maxHp: 2, shove: 1, damage: 1 },
-      skill: { id: 'kraken_haul', name: 'Kraken Haul', effect: { kind: 'pull', dist: 6, range: 8 } },
-    },
   },
   janitor: {
     id: 'janitor',
@@ -75,11 +70,6 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'soft_soles', name: 'Soft Soles', side: true, requires: ['mop'], effect: { kind: 'passive', move: 1 } },
       { id: 'long_gloves', name: 'Long Gloves', side: true, requires: ['soft_soles'], effect: { kind: 'passive', hp: 3 } },
     ],
-    evolution: {
-      name: 'Hazmat Chief',
-      mods: { maxHp: 3, resist: 1, damage: 1 },
-      skill: { id: 'toxic_deluge', name: 'Toxic Deluge', effect: { kind: 'attack', dmg: 6, range: 4, inflicts: 'poison' } },
-    },
   },
   butcher: {
     id: 'butcher',
@@ -101,11 +91,6 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'thick_skin', name: 'Thick Skin', side: true, requires: ['cleave'], effect: { kind: 'passive', hp: 3 } },
       { id: 'iron_gut', name: 'Iron Gut', side: true, requires: ['thick_skin'], effect: { kind: 'passive', dmg: 2, when: 'wounded' } },
     ],
-    evolution: {
-      name: 'Executioner',
-      mods: { maxHp: 3, move: 1, damage: 1 },
-      skill: { id: 'guillotine', name: 'Guillotine', effect: { kind: 'attack', dmg: 8, proneMult: 2 } },
-    },
   },
   plumber: {
     id: 'plumber',
@@ -126,11 +111,6 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'tool_belt', name: 'Tool Belt', side: true, requires: ['channel'], effect: { kind: 'passive', dmg: 1 } },
       { id: 'work_boots', name: 'Work Boots', side: true, requires: ['tool_belt'], effect: { kind: 'passive', hp: 3 } },
     ],
-    evolution: {
-      name: 'Hydromancer',
-      mods: { maxHp: 3, shove: 1, resist: 1 },
-      skill: { id: 'tidal_surge', name: 'Tidal Surge', effect: { kind: 'push', dist: 5, dmg: 4 } },
-    },
   },
   baker: {
     id: 'baker',
@@ -174,11 +154,6 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'iron_stomach', name: 'Iron Stomach', side: true, requires: ['bitter_vial'], effect: { kind: 'passive', hp: 3 } },
       { id: 'potent_mix', name: 'Potent Mix', side: true, requires: ['iron_stomach'], effect: { kind: 'passive', dmg: 1 } },
     ],
-    evolution: {
-      name: 'Grand Alchemist',
-      mods: { maxHp: 3, damage: 1, resist: 1 },
-      skill: { id: 'philosopher_fire', name: 'Philosopher Fire', effect: { kind: 'attack', dmg: 7, range: 5, inflicts: 'burn' } },
-    },
   },
   smith: {
     id: 'smith',
@@ -200,11 +175,6 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'iron_apron', name: 'Iron Apron', side: true, requires: ['forge_bash'], effect: { kind: 'passive', hp: 4 } },
       { id: 'tempered_grip', name: 'Tempered Grip', side: true, requires: ['iron_apron'], effect: { kind: 'passive', dmg: 2, when: 'beside_ally' } },
     ],
-    evolution: {
-      name: 'Forgemaster',
-      mods: { maxHp: 4, shove: 1, damage: 1 },
-      skill: { id: 'volcanic_anvil', name: 'Volcanic Anvil', effect: { kind: 'attack', dmg: 8, range: 3, inflicts: 'burn' } },
-    },
   },
   courier: {
     id: 'courier',
@@ -248,11 +218,6 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'servo_boost', name: 'Servo Boost', side: true, requires: ['pulse_jab'], effect: { kind: 'passive', move: 1 } },
       { id: 'alloy_plating', name: 'Alloy Plating', side: true, requires: ['servo_boost'], effect: { kind: 'passive', hp: 3 } },
     ],
-    evolution: {
-      name: 'Prime Android',
-      mods: { maxHp: 3, move: 1, resist: 1 },
-      skill: { id: 'singularity_pulse', name: 'Singularity Pulse', effect: { kind: 'attack', dmg: 8, range: 5, inflicts: 'dazed' } },
-    },
   },
   mech: {
     id: 'mech',
@@ -275,11 +240,6 @@ export const CLASSES: Record<string, ClassDef> = {
       { id: 'riveted_hull', name: 'Riveted Hull', side: true, requires: ['pincer_clamp'], effect: { kind: 'passive', hp: 4 } },
       { id: 'steam_drive', name: 'Steam Drive', side: true, requires: ['riveted_hull'], effect: { kind: 'passive', move: 1 } },
     ],
-    evolution: {
-      name: 'Siege Mech',
-      mods: { maxHp: 4, shove: 1, damage: 1 },
-      skill: { id: 'inferno_salvo', name: 'Inferno Salvo', effect: { kind: 'attack', dmg: 8, range: 4, inflicts: 'burn' } },
-    },
   },
   juggernaut: {
     id: 'juggernaut',

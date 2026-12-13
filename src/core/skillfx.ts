@@ -108,7 +108,7 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
       return;
     }
     case 'heal': {
-      const around = u.feast ? near(c, target).map((p) => c.at(p)).filter((x) => x?.side === u.side) : [];
+      const around = u.rule === 'feast' ? near(c, target).map((p) => c.at(p)).filter((x) => x?.side === u.side) : [];
       for (const v of [victim!, ...around] as Unit[]) {
         const gain = Math.min(v.maxHp - v.hp, e.amount);
         v.hp += gain;
@@ -121,11 +121,12 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
       return;
     }
     case 'push':
-      push(c, victim!.id, { x: target.x - u.pos.x, y: target.y - u.pos.y }, e.dist + (u.shove ?? 0));
+      if (push(c, victim!.id, { x: target.x - u.pos.x, y: target.y - u.pos.y }, e.dist + (u.shove ?? 0)) && u.rule === 'stun') c.afflict(victim!, 'dazed');
       if (e.dmg) c.damage(victim!, e.dmg + power(c, u));
       return;
     case 'pull':
       pull(c, victim!.id, u.pos, e.dist + (u.shove ?? 0));
+      if (u.rule === 'flood' && victim!.hp > 0 && kindAt(c, victim!.pos) !== 'well') floodTile(c, victim!.pos);
       return;
     case 'throw': {
       const prop = adjacentProp(c, u.pos)!;

@@ -55,8 +55,13 @@ export type Unit = {
   wellBonus?: number;
   /** Extra damage taken from every enemy hit. */
   frail?: number;
-  /** Its healing also reaches every ally next to the target. */
-  feast?: boolean;
+  /**
+   * The one rule of a Legendary form. `feast`: healing also reaches every ally next to the target. `flood`: an enemy it pulls
+   * ends up in water. `stun`: an enemy it slams into a wall is dazed. `encore`: its first kill each turn gives the action back.
+   */
+  rule?: 'feast' | 'flood' | 'stun' | 'encore';
+  /** The action was already given back this turn. */
+  again?: boolean;
   avoidsWater?: boolean;
 };
 
@@ -97,4 +102,4 @@ export const OK: Result = { ok: true };
 export const fail = (error: string): Result => ({ ok: false, error });
 
 /** What upgrades, traits, skills and forms may change about a unit besides its stats. */
-export type UnitChange = Partial<Pick<Unit, 'tactics' | 'aid' | 'immune' | 'wellBonus' | 'frail' | 'feast'>>;
+export type UnitChange = Partial<Pick<Unit, 'tactics' | 'aid' | 'immune' | 'wellBonus' | 'frail' | 'reflect' | 'rule'>>;

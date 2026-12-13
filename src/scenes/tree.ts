@@ -62,6 +62,8 @@ const WHEN: Record<Condition, string> = { beside_water: 'next to water', beside_
 const unitText = (u: UnitChange = {}) => [
   u.immune && `cannot be ${u.immune.map((s) => ({ burn: 'set on fire', dazed: 'dazed', poison: 'poisoned' })[s]).join(' or ')}`,
   u.aid && `allies helped up get ${Math.round(u.aid * 100)}% more of their HP`,
+  u.wellBonus && `wells heal ${u.wellBonus} more`,
+  u.reflect && 'sends thrown things back',
 ];
 
 export function describe(e: Effect): string {

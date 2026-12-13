@@ -15,10 +15,10 @@ function douseUnit(c: Combat, u: { id: string; pos: Pos; hp: number; wet?: boole
   }
 }
 
-/** Slide a unit step by step. Higher ground, a unit or a prop stops it; drops can hurt; a void or the map edge kills. */
-function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number) {
+/** Slide a unit step by step. Higher ground, a unit or a prop stops it; drops can hurt; a void or the map edge kills. Returns whether it hit a wall. */
+function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number): boolean {
   const u = c.order().find((x) => x.id === id);
-  if (!u) return;
+  if (!u) return false;
   const from = { ...u.pos };
   let fall = 0;
   let slam = 0;
@@ -47,7 +47,7 @@ function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number)
     c.show({ type: 'note', id, pos: { ...u.pos }, text: 'Void!' });
     c.damage(u, u.hp);
     delete u.downed; // nobody can be helped out of the void
-    return;
+    return false;
   }
   if (fall) c.damage(u, fall);
   if (slam && u.hp > 0) {
@@ -58,18 +58,20 @@ function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number)
     douseUnit(c, u);
     c.show({ type: 'splash', pos: { ...u.pos } });
   }
+  return slam > 0;
 }
 
-/** Push along `dir` (a unit vector). A unit that starts on a slick tile slides one tile extra. */
-export function push(c: Combat, id: string, dir: Pos, dist: number): void {
+/** Push along `dir` (a unit vector). A unit that starts on a slick tile slides one tile extra. Returns whether it hit a wall. */
+export function push(c: Combat, id: string, dir: Pos, dist: number): boolean {
   const u = c.order().find((x) => x.id === id);
-  if (!u) return;
+  if (!u) return false;
   const extra = c.grid.tiles[u.pos.y][u.pos.x].kind === 'slick' ? 1 : 0;
-  slide(c, id, () => ({ x: sign(dir.x), y: sign(dir.y) }), dist + extra);
+  const slammed = slide(c, id, () => ({ x: sign(dir.x), y: sign(dir.y) }), dist + extra);
   if (extra) {
     u.prone = true;
     c.show({ type: 'note', id, pos: { ...u.pos }, text: 'Knocked down' });
   }
+  return slammed;
 }
 
 /** Pull toward `toward`, stopping on it or before whatever blocks the way. */

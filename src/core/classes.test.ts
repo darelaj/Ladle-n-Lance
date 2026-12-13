@@ -49,7 +49,7 @@ describe('class data', () => {
     expect(c.role).not.toBe('');
     expect(c.unlockHint).not.toBe('');
     // one evolution, or forms to choose between
-    if (c.evolution) expect(SKILLS[c.evolution.skill.id]).toBe(c.evolution.skill);
+    if (c.id === 'civilian') expect(SKILLS[c.evolution!.skill.id]).toBe(c.evolution!.skill);
     else expect(formsOfClass(c.id).filter((f) => !f.from.length)).toHaveLength(2);
     const ids = new Set(c.skills.map((s) => s.id));
     for (const s of c.skills) {
@@ -232,12 +232,12 @@ describe('default classes & evolution', () => {
   });
 
   test('evolving requires ultimate + evolveCost points, boosts stats & adds apex skill, and resets on class change', () => {
-    const ch = newCharacter('a1', 'Unit-7', { sprite: 'android' });
-    expect(displayClassName(ch)).toBe('Android');
+    const ch = newCharacter('a1', 'Sally');
+    expect(displayClassName(ch)).toBe('Civilian');
     expect(canEvolve(ch).ok).toBe(false);
 
     pts(ch, 4 + balance.evolveCost);
-    ['arc_bolt', 'taser_dart', 'emp_surge', 'overclock_beam'].forEach((id) => expect(learnSkill(ch, id).ok).toBe(true));
+    ['grit', 'kick', 'roundhouse', 'mob_rage'].forEach((id) => expect(learnSkill(ch, id).ok).toBe(true));
 
     // remove points below cost to test guard
     const savedPts = ch.classPoints;
@@ -250,11 +250,11 @@ describe('default classes & evolution', () => {
     expect(canEvolve(ch).ok).toBe(true);
     expect(evolveClass(ch).ok).toBe(true);
     expect(ch.classPoints).toBe(savedPts - balance.evolveCost);
-    expect(ch.evolvedClass).toBe('android');
-    expect(displayClassName(ch)).toBe(CLASSES.android.evolution!.name);
-    expect(ch.learned).toContain(CLASSES.android.evolution!.skill.id);
-    expect(activeSkills(ch)).toContain(CLASSES.android.evolution!.skill.id);
-    expect(effectiveStats(ch).maxHp).toBe(beforeHp + (CLASSES.android.evolution!.mods.maxHp ?? 0));
+    expect(ch.evolvedClass).toBe('civilian');
+    expect(displayClassName(ch)).toBe(CLASSES.civilian.evolution!.name);
+    expect(ch.learned).toContain(CLASSES.civilian.evolution!.skill.id);
+    expect(activeSkills(ch)).toContain(CLASSES.civilian.evolution!.skill.id);
+    expect(effectiveStats(ch).maxHp).toBe(beforeHp + (CLASSES.civilian.evolution!.mods.maxHp ?? 0));
     expect(canEvolve(ch).ok).toBe(false);
 
     ch.discovered.push('smith');

@@ -157,7 +157,7 @@ export function toUnit(ch: Character, pos: Pos, side: Side = 'party', opts: Stat
   return {
     id: ch.id, sprite: ch.sprite ?? ch.id, side, pos, hp: s.maxHp, maxHp: s.maxHp, moved: false, acted: false,
     skills: activeSkills(ch), tactics: changes.flatMap((u) => u.tactics ?? []), aid: sum('aid'), immune: changes.flatMap((u) => u.immune ?? []), move: s.move, damage: s.damage, shove: s.shove, throwBonus: s.throwBonus,
-    resist: s.resist, reflect: s.reflect, status: {}, ...trait,
-    wellBonus: sum('wellBonus'), frail: sum('frail'), feast: changes.some((u) => u.feast),
+    resist: s.resist, reflect: s.reflect || changes.some((u) => u.reflect), status: {}, ...trait,
+    wellBonus: sum('wellBonus'), frail: sum('frail'), rule: changes.find((u) => u.rule)?.rule,
   };
 }
