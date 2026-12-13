@@ -230,6 +230,18 @@ export class Combat {
     return out;
   }
 
+  /** Why this action has nothing to be used on right now, in a few words; null when it has a target. */
+  whyNot(id: string, action: string): string | null {
+    const u = this.partyUnit(id);
+    if (typeof u === 'string') return u;
+    if (u.acted) return u.status?.dazed ? 'dazed' : 'already acted';
+    if (this.actTargets(id, action).length) return null;
+    if (action === 'help') return this.units.some((x) => x.downed) ? 'not beside a downed ally' : 'nobody is down';
+    // a reason shared by every tile is the real one (no prop, broken arm); mixed ones only mean nothing is in reach
+    const reasons = new Set(this.grid.tiles.flatMap((row, y) => row.map((_, x) => this.checkAct(u, action, { x, y }))));
+    return reasons.size === 1 ? [...reasons][0] : 'nothing in range';
+  }
+
   /** Dry-run an action on a cloned board to preview exact damage, slides, chain reactions and statuses without mutating live state. */
   previewAct(unitId: string, action: string, target: Pos): ActPreview | null {
     const actor = this.partyUnit(unitId);

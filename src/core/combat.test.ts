@@ -485,3 +485,35 @@ describe('forecast of the enemy turn', () => {
     expect(tiles(c.reachOf('e'))).toEqual(['3,0', '4,0', '5,0']);
   });
 });
+
+describe('whyNot', () => {
+  const fight = (party: Partial<Unit> = {}, ex = 1) =>
+    createCombat(grid(['......', '......']), [{ ...u('a', 'party', 0, 0), ...party }, u('e', 'enemy', ex, 0)]);
+
+  test('null when the action has a target', () => {
+    expect(fight().whyNot('a', 'attack')).toBeNull();
+  });
+  test('gives the one reason that holds on every tile', () => {
+    expect(fight().whyNot('a', 'throw')).toBe('no prop next to the unit');
+    expect(fight().whyNot('a', 'use_well')).toBe('no well next to the unit');
+    expect(fight({ injuries: ['arm'] }).whyNot('a', 'push')).toBe('broken arm');
+  });
+  test('sums up reasons that differ from tile to tile', () => {
+    expect(fight({}, 4).whyNot('a', 'attack')).toBe('nothing in range');
+  });
+  test('help says whether anyone is down', () => {
+    const c = createCombat(grid(['......']), [u('a', 'party', 0, 0), u('b', 'party', 3, 0), u('e', 'enemy', 5, 0)]);
+    expect(c.whyNot('a', 'help')).toBe('nobody is down');
+    c.damage(c.units[1], 99);
+    expect(c.whyNot('a', 'help')).toBe('not beside a downed ally');
+    c.move('a', { x: 2, y: 0 });
+    expect(c.whyNot('a', 'help')).toBeNull();
+  });
+  test('a spent or dazed unit, and one that is not the party’s', () => {
+    const c = fight();
+    c.act('a', 'attack', { x: 1, y: 0 });
+    expect(c.whyNot('a', 'attack')).toBe('already acted');
+    expect(fight({ acted: true, status: { dazed: 1 } }).whyNot('a', 'attack')).toBe('dazed');
+    expect(fight().whyNot('e', 'attack')).toBe('not a party unit');
+  });
+});

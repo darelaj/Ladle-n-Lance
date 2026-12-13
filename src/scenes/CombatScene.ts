@@ -23,6 +23,8 @@ const TOP = 1000;
 const MAX_ZOOM = 4; // the size the tiles are painted at
 const DRAG_SLOP = 6;
 const STEP_MS = 160;
+/** Kept apart from the save: it is a setting of this browser, like mute. */
+const SPEED_KEY = 'ladle-n-lance-speed';
 const kindOf = (u: Unit) => u.id.replace(/\d+$/, '');
 /** Kinds without art of their own borrow another's, tinted to tell them apart. */
 const BORROWED: Record<string, { art: string; tint: number }> = {};
@@ -39,7 +41,7 @@ const FONT = '"Pixelify Sans", "Trebuchet MS", sans-serif';
 /** Where units stood and how they were before what is being played back. */
 type Stage = Map<string, Pick<Unit, 'pos' | 'hp' | 'status' | 'prone' | 'downed'>>;
 
-type Part = 'turn' | 'party' | 'zoom' | 'info' | 'log' | 'unlock' | 'unit' | 'actions' | 'forecast' | 'menu' | 'toast' | 'result';
+type Part = 'turn' | 'party' | 'zoom' | 'info' | 'log' | 'unlock' | 'unit' | 'actions' | 'forecast' | 'bar' | 'toast' | 'result';
 type LogEntry = { turn: number; text: string; tone?: 'hit' | 'heal' | 'warn' | 'unlock' };
 
 export class CombatScene extends Phaser.Scene {
@@ -73,6 +75,7 @@ export class CombatScene extends Phaser.Scene {
   private unlockBanner: { text: string; unlocked: boolean } | null = null;
   private unlockTimer?: Phaser.Time.TimerEvent;
   private endTurnArmed = false;
+  private speed = 1;
   private stopLoading = () => {};
   /** What the enemy turn would really do as things stand; refreshed on every `render`. */
   private threats: Threat[] = [];
@@ -145,9 +148,13 @@ export class CombatScene extends Phaser.Scene {
     this.gfx = this.add.graphics().setDepth(TOP);
 
     const hud = mount(this, 'hud');
-    const names: Part[] = ['turn', 'party', 'zoom', 'info', 'log', 'unlock', 'unit', 'actions', 'forecast', 'menu', 'toast', 'result'];
+    const names: Part[] = ['turn', 'party', 'zoom', 'info', 'log', 'unlock', 'unit', 'actions', 'forecast', 'toast', 'bar', 'result'];
     this.parts = Object.fromEntries(names.map((n) => [n, el('div', { class: 'empty' })])) as Record<Part, HTMLElement>;
-    hud.append(...Object.values(this.parts));
+    // the bottom-middle windows stack in one column, so none can cover another
+    const docked: Part[] = ['forecast', 'toast', 'bar'];
+    hud.append(...names.filter((n) => !docked.includes(n)).map((n) => this.parts[n]), el('div', { class: 'dock' }, ...docked.map((n) => this.parts[n])));
+    this.speed = localStorage.getItem(SPEED_KEY) === '2' ? 2 : 1;
+    this.applySpeed();
     this.renderZoom();
 
     this.frame();
@@ -237,7 +244,21 @@ export class CombatScene extends Phaser.Scene {
     this.show('zoom', el('div', { class: 'zoom' },
       button('Zoom out [-]', () => this.zoom(-1)),
       button('Zoom in [+]', () => this.zoom(1)),
-      button('Log [L]', () => this.toggleLog(), { class: this.logOpen ? 'active' : '' })));
+      button('Log [L]', () => this.toggleLog(), { class: this.logOpen ? 'active' : '' }),
+      button(`Speed ${this.speed}x`, () => this.toggleSpeed(), { class: this.speed > 1 ? 'active' : '' })));
+  }
+
+  private applySpeed() {
+    // tweens keep their own clock, so both need setting
+    this.tweens.timeScale = this.time.timeScale = this.speed;
+  }
+
+  private toggleSpeed() {
+    playSfx('click');
+    this.speed = this.speed === 1 ? 2 : 1;
+    localStorage.setItem(SPEED_KEY, String(this.speed));
+    this.applySpeed();
+    this.renderZoom();
   }
 
   private toggleLog() {
@@ -266,7 +287,7 @@ export class CombatScene extends Phaser.Scene {
         this.unlockBanner = { text, unlocked: up.justUnlocked };
         if (up.justUnlocked) playSfx('turn');
         this.unlockTimer?.remove(false);
-        this.unlockTimer = this.time.delayedCall(3600, () => {
+        this.unlockTimer = this.time.delayedCall(3600 * this.speed, () => {
           this.unlockBanner = null;
           if (this.parts) this.renderHud();
         });
@@ -275,10 +296,9 @@ export class CombatScene extends Phaser.Scene {
     this.seenEvents = events.length;
   }
 
-  private usableActions(sel: Unit): string[] {
-    const c = this.combat;
-    const usable = (ids: string[]) => ids.filter((id) => c.actTargets(sel.id, id).length);
-    return [...usable(BASE.map(([id]) => id)), ...usable(sel.skills ?? [])];
+  /** Everything on the bar, in the order of the number keys: it never shifts with what happens to be usable. */
+  private allActions(sel: Unit): string[] {
+    return [...BASE.map(([id]) => id), ...(sel.skills ?? []).filter((id) => SKILLS[id]?.effect.kind !== 'passive')];
   }
 
   private cycleUnit(step: number) {
@@ -367,13 +387,9 @@ export class CombatScene extends Phaser.Scene {
     }
     if (!this.deploying && this.selected && e.key >= '1' && e.key <= '9') {
       const sel = this.combat.order().find((u) => u.id === this.selected);
-      if (!sel || sel.acted) return;
-      const list = this.usableActions(sel);
-      const action = list[Number(e.key) - 1];
-      if (action) {
-        this.endTurnArmed = false;
-        this.chooseMode(action);
-      }
+      if (!sel) return;
+      const action = this.allActions(sel)[Number(e.key) - 1];
+      if (action) this.chooseMode(action);
     }
   }
 
@@ -421,6 +437,7 @@ export class CombatScene extends Phaser.Scene {
       const facing = facingOf(at, next);
       this.facing.set(u.id, facing);
       playWalk(sprite.setDepth(Math.max(depthOf(at, 2), depthOf(next, 2))), who, facing);
+      sprite.anims.timeScale = this.speed;
       playSfx('step');
       const to = this.center(next);
       this.tweens.add({ targets: sprite, x: to.x, y: to.y + 2, duration: STEP_MS, onComplete: () => step(i + 1, next) });
@@ -663,12 +680,15 @@ export class CombatScene extends Phaser.Scene {
   }
 
   private chooseMode(action: string) {
-    if (this.combat.outcome() !== 'ongoing' || !this.selected) return;
+    if (this.busy || this.deploying || this.combat.outcome() !== 'ongoing' || !this.selected) return;
     playSfx('click');
     this.endTurnArmed = false;
-    this.mode = this.mode === action ? 'move' : action;
-    const n = this.mode === 'move' ? 0 : this.combat.actTargets(this.selected, this.mode).length;
-    this.message = this.mode !== 'move' && n === 0 ? 'No targets for that action.' : '';
+    const why = this.mode === action ? null : this.combat.whyNot(this.selected, action);
+    if (why) this.message = `${this.actionName(action)}: ${why}`;
+    else {
+      this.mode = this.mode === action ? 'move' : action;
+      this.message = this.mode === 'move' ? '' : `${this.actionName(action)}: pick a target (Esc cancels)`;
+    }
     this.render();
   }
 
@@ -783,7 +803,7 @@ export class CombatScene extends Phaser.Scene {
       return o;
     };
     const label = (x: number, y: number, s: string, color: string) => {
-      const t = this.add.text(x, y, s, { fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color, stroke: '#101216', strokeThickness: 3, resolution: 3 });
+      const t = this.add.text(x, y, s, { fontFamily: FONT, fontSize: '14px', fontStyle: 'bold', color, stroke: '#101216', strokeThickness: 3, resolution: 3 });
       this.dynamic.push(t.setOrigin(0.5).setDepth(TOP + 1));
     };
 
@@ -932,7 +952,7 @@ export class CombatScene extends Phaser.Scene {
       bar.fillStyle(u.side === 'party' ? 0x6ee08a : 0xff6b5c, 1).fillRect(at.x - width / 2, head - 1, hpBarWidth(u.hp, u.maxHp, width), 3);
       label(at.x, head - 8, focus ? `${this.unitName(u)} ${u.hp}` : `${u.hp}`, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
       const marks = u.downed ? [{ tag: `DOWNED ${u.downed}`, color: '#ff9a8a' }] : [...statuses(u).map((id) => STATUS[id]), ...(u.prone ? [{ tag: 'DOWN', color: '#ffe08a' }] : [])];
-      marks.forEach((m, i) => label(at.x, head - 20 - i * 11, m.tag, m.color));
+      marks.forEach((m, i) => label(at.x, head - 20 - i * 13, m.tag, m.color));
     });
   }
 
@@ -1007,46 +1027,21 @@ export class CombatScene extends Phaser.Scene {
       rows.length || downed ? null : el('p', { class: 'muted' }, 'No unit is hurt or moved.')));
   }
 
-  /** The selected unit's actions, in a small window beside it. While aiming it shrinks so it hides no targets. */
-  private renderMenu(sel: Unit | undefined) {
+  /** Every action of the selected unit, always in the same place; one with nothing to be used on says why. */
+  private renderBar(sel: Unit | undefined) {
     const c = this.combat;
-    if (!sel || sel.acted || this.deploying || this.busy || this.carry || c.outcome() !== 'ongoing') return this.show('menu', null);
-    // only what would hit something from here
-    const usable = (ids: string[]) => ids.filter((id) => c.actTargets(sel.id, id).length);
-    const basic = usable(BASE.map(([id]) => id));
-    const skills = usable(sel.skills ?? []);
-    const action = (id: string, idx: number) => button(idx < 9 ? `[${idx + 1}] ${this.actionName(id)}` : this.actionName(id), () => this.chooseMode(id));
-    // nothing to offer: no window at all, so it does not cover the board
-    if (this.mode === 'move' && !basic.length && !skills.length) return this.show('menu', null);
-    this.show('menu', this.mode === 'move'
-      ? panel('menu', null,
-          ...basic.map((id, i) => action(id, i)),
-          skills.length ? el('div', { class: basic.length ? 'skills' : 'skills first' }, ...skills.map((id, i) => action(id, basic.length + i))) : null)
-      : panel('menu', null,
-          el('p', { class: 'muted' }, `${this.actionName(this.mode)}: pick a target`),
-          button('Cancel [Esc]', () => this.chooseMode(this.mode), { class: 'active' })));
-    this.placeMenu();
-  }
-
-  /** Keep the menu beside its unit while the map pans and zooms. */
-  private placeMenu() {
-    const menu = this.parts.menu;
-    const sel = this.selected ? this.combat.order().find((u) => u.id === this.selected) : undefined;
-    if (!sel || menu.className === 'empty') return;
-    const cam = this.cameras.main;
-    const at = this.center(sel.pos);
-    const x = (at.x - cam.scrollX - cam.width / 2) * cam.zoom + cam.width / 2;
-    const y = (at.y - cam.scrollY - cam.height / 2) * cam.zoom + cam.height / 2;
-    // a tile and a half away, on the other side when there is no room on the right
-    const gap = 48 * cam.zoom;
-    const left = x + gap + menu.offsetWidth > cam.width - 8 ? x - gap - menu.offsetWidth : x + gap;
-    const top = Math.max(8, Math.min(cam.height - menu.offsetHeight - 8, y - 20 * cam.zoom - menu.offsetHeight / 2));
-    menu.style.left = `${Math.round(left)}px`;
-    menu.style.top = `${Math.round(top)}px`;
+    if (!sel || this.deploying || c.outcome() !== 'ongoing') return this.show('bar', null);
+    this.show('bar', panel('actionbar', null, ...this.allActions(sel).map((id, i) => {
+      const why = c.whyNot(sel.id, id);
+      const node = el('button', { class: `btn${this.mode === id ? ' active' : why ? ' off' : ''}`, onClick: () => this.chooseMode(id) },
+        el('span', {}, i < 9 ? `[${i + 1}] ${this.actionName(id)}` : this.actionName(id)),
+        why ? el('span', { class: 'why' }, why) : null);
+      if (why) node.setAttribute('aria-disabled', 'true');
+      return node;
+    })));
   }
 
   update(time: number, delta: number) {
-    if (this.parts) this.placeMenu();
     if (!this.combat || this.finished) return;
     for (const entry of this.unitSprites.values()) {
       if (!entry.unit.prone && entry.img.active) {
@@ -1077,7 +1072,7 @@ export class CombatScene extends Phaser.Scene {
 
     this.show('turn', panel('turn', this.deploying ? 'Set up' : `Turn ${c.turn}`,
       el('div', { class: 'hero-meta' },
-        el('span', { class: 'pill area text-xs' }, `Area ${session.run.area + 1}`),
+        el('span', { class: 'pill area' }, `Area ${session.run.area + 1}`),
         el('span', { class: 'muted text-sm' }, THEMES[session.run.theme].name))));
 
     const partyUnits = c.order().filter((u) => u.side === 'party');
@@ -1132,7 +1127,7 @@ export class CombatScene extends Phaser.Scene {
       this.deploying
         ? button('Begin battle [Space]', () => this.beginBattle(), { class: 'primary end' })
         : button(this.endTurnArmed ? 'Confirm end [E]' : 'End turn [E]', () => this.tryEndTurn(), { class: 'primary end' })));
-    this.renderMenu(sel);
+    this.renderBar(sel);
 
     this.show('log', this.logOpen
       ? panel('combat-log', 'Combat Log',
