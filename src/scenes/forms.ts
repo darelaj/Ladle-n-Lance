@@ -26,19 +26,24 @@ const TIER: Record<FormDef['tier'], string> = { advanced: 'Advanced', master: 'M
 const box = (...kids: (HTMLElement | null)[]) => el('div', { class: 'rounded border border-brass-dark/80 bg-[#1a130f] px-3 py-2 mt-2 text-sm' }, ...kids);
 const head = (title: string, note: string) => el('div', { class: 'row spread' }, el('span', { class: 'text-brass-bright font-bold' }, title), el('span', { class: 'badge' }, note));
 
-type Actions = { evolve: (formId: string) => void; evolveOld: (r: Result) => void; learn: (skillId: string) => void };
+type Actions = { evolve: (formId: string) => void; evolveOld: (r: Result) => void };
 
 /** The skills a form brings, each learned for a class point. */
-function formSkills(ch: Character, f: FormDef, learn: Actions['learn']): HTMLElement {
+function formSkills(ch: Character, f: FormDef, learn: (skillId: string) => void): HTMLElement {
   const equipped = Object.values(loadout(ch)).flat();
   return el('div', { class: 'stack gap-1 mt-1.5' }, ...f.skills.map((s) => {
     const state = skillState(ch, s.id);
     const needs = (s.requires ?? []).map((id) => f.skills.find((x) => x.id === id)?.name ?? id).join(', ');
     const note = state === 'learned' ? (equipped.includes(s.id) ? 'Learned' : 'Learned, not equipped') : state === 'locked' ? `Needs ${needs}` : 'Needs a class point';
     return el('div', { class: 'row spread' },
-      el('span', { class: 'flex-1' }, el('strong', {}, s.name), el('span', { class: 'muted text-xs' }, ` ${describe(s.effect)}`)),
+      el('span', { class: 'flex-1' }, el('strong', {}, s.name), el('span', { class: 'muted' }, ` ${describe(s.effect)}`)),
       state === 'ready' ? button('Learn (1 pt)', () => learn(s.id)) : el('span', { class: 'badge' }, note));
   }));
+}
+
+/** The skills of the forms already taken, to learn and to see which are equipped. */
+export function formSkillPanels(ch: Character, learn: (skillId: string) => void): HTMLElement[] {
+  return formChain(ch).filter((f) => f.skills.length).map((f) => box(head(f.name, TIER[f.tier]), formSkills(ch, f, learn)));
 }
 
 /** Where the class being looked at leads, and how far the character has come. */
@@ -49,23 +54,23 @@ export function evolutionPanel(ch: Character, classId: string, feats: string[], 
     const done = mine && ch.evolvedClass === classId;
     return [box(
       head(`Evolution: ${old.name}`, done ? 'Evolved' : `${balance.evolveCost} pts`),
-      el('p', { class: 'text-xs muted mt-0.5' }, `Grants skill ${old.skill.name} · ${modText(old.mods)}`),
+      el('p', { class: 'muted mt-0.5' }, `Grants skill ${old.skill.name} · ${modText(old.mods)}`),
       !mine || done ? null : canEvolve(ch).ok
         ? button(`Evolve into ${old.name} (${balance.evolveCost} pts)`, () => act.evolveOld(evolveClass(ch)), { class: 'primary mt-1.5' })
-        : el('p', { class: 'text-xs muted mt-1' }, `Requirement: Learn Ultimate + ${balance.evolveCost} class points.`))];
+        : el('p', { class: 'muted mt-1' }, `Requirement: Learn Ultimate + ${balance.evolveCost} class points.`))];
   }
   const taken = mine ? formChain(ch) : [];
   const next = mine ? nextForms(ch) : formsOfClass(classId).filter((f) => !f.from.length);
   return [
-    ...taken.map((f) => box(head(f.name, TIER[f.tier]), el('p', { class: 'text-xs muted mt-0.5' }, formText(f)), formSkills(ch, f, act.learn))),
+    ...taken.map((f) => box(head(f.name, TIER[f.tier]), el('p', { class: 'muted mt-0.5' }, formText(f)))),
     ...next.map((f) => {
       const needs = formNeeds(ch, f, feats);
       return box(
         head(`${currentForm(ch) && mine ? 'Next form' : 'Evolution'}: ${f.name}`, `${TIER[f.tier]}${f.short ? ', final' : ''} · ${formCost(f)} pts`),
-        el('p', { class: 'text-xs muted mt-0.5' }, formText(f)),
+        el('p', { class: 'muted mt-0.5' }, formText(f)),
         mine
-          ? el('ul', { class: 'text-xs mt-1' }, ...needs.map((n) => el('li', { class: n.met ? 'text-herb' : 'muted' }, `${n.met ? '✓' : '○'} ${n.text}`)))
-          : f.habit ? el('p', { class: 'text-xs muted mt-1' }, `Habit: ${f.habit.text} ${f.habit.count} times.`) : null,
+          ? el('ul', { class: 'mt-1' }, ...needs.map((n) => el('li', { class: n.met ? 'text-herb' : 'muted' }, `${n.met ? '✓' : '○'} ${n.text}`)))
+          : f.habit ? el('p', { class: 'muted mt-1' }, `Habit: ${f.habit.text} ${f.habit.count} times.`) : null,
         mine && needs.every((n) => n.met) ? button(`Evolve into ${f.name}`, () => act.evolve(f.id), { class: 'primary mt-1.5' }) : null);
     }),
   ];
