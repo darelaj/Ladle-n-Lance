@@ -1,6 +1,6 @@
 # Desain stat, level, dan EXP
 
-14 Desember 2026 · **Menunggu tinjauan pemilik.** Arah besarnya sudah disetujui di percakapan; angka dan pilihan bertanda *(usulan saya)* belum. Belum ada kode yang diubah. Bila bertentangan dengan [desain class](2026-12-13-class-mastery-design.md), dokumen ini yang berlaku.
+14 Desember 2026 · **Disetujui pemilik 14 Desember, tanpa serangan balik.** Angka bertanda *(usulan saya)* masih nilai awal yang belum diuji. Belum ada kode yang diubah. Bila bertentangan dengan [desain class](2026-12-13-class-mastery-design.md), dokumen ini yang berlaku.
 
 ## Maksud
 
@@ -81,7 +81,7 @@ Wujud evolusi mewarisi baris class dasarnya. Bonus HP, Move, Damage, dan Resist 
 
 ## 3. Combat
 
-Keputusan overhaul 5, 10, 12, dan 13 (peluang kena dan critical, semua aksi ke musuh bisa meleset, lemparan ber-seed, serangan balik dan dobel) dikerjakan di fase ini, bukan menunggu Fase 2.
+Keputusan overhaul 5, 10, 12, dan 13 (peluang kena dan critical, semua aksi ke musuh bisa meleset, lemparan ber-seed, serang dua kali) dikerjakan di fase ini, bukan menunggu Fase 2. **Serangan balik dibatalkan** (keputusan 19).
 
 | | Rumus *(usulan saya)* |
 | --- | --- |
@@ -93,21 +93,20 @@ Keputusan overhaul 5, 10, 12, dan 13 (peluang kena dan critical, semua aksi ke m
 | Pemulihan | jumlah skill + Mag/3 |
 
 - **Sihir:** semua serangan milik Apothecary, Android, dan Mech (termasuk wujudnya) dan semua pemulihan memakai Mag; serangannya melawan Res. Selebihnya Str melawan Def. Yang menentukan class asal skill, jadi Taser Dart yang dibawa Butcher tetap memakai Mag. *(usulan saya)*
-- **Dorong dan tarik:** damage = angka skill + bonus datar, tanpa Str dan Def, sama seperti medan. Kalau ikut Str, mendorong lebih kuat daripada menyerang padahal tidak dibalas. *(usulan saya)*
+- **Dorong dan tarik:** damage = angka skill + bonus datar, tanpa Str dan Def, sama seperti medan. Kalau ikut Str, mendorong lebih kuat daripada menyerang karena sudah membawa damage medan. *(usulan saya)*
 - **Lempar yang meleset:** benda tetap jatuh dan pecah di petak sasaran dengan efek medannya; hanya sasarannya yang tidak terkena damage atau status. *(usulan saya)*
 - **Peluang ditampilkan jujur:** dua lemparan dirata-rata, dan angka di layar adalah peluang sebenarnya hasil cara itu.
 
-| Jenis aksi | Bisa meleset | Critical | Dobel | Dibalas |
-| --- | --- | --- | --- | --- |
-| Serangan | ya | ya | ya | ya |
-| Dorong, tarik | ya | tidak | tidak | tidak |
-| Lempar ke musuh | ya | tidak | tidak | tidak |
-| Pulih, pel, air, sumur | tidak | – | – | – |
+| Jenis aksi | Bisa meleset | Critical | Dobel |
+| --- | --- | --- | --- |
+| Serangan | ya | ya | ya |
+| Dorong, tarik | ya | tidak | tidak |
+| Lempar ke musuh | ya | tidak | tidak |
+| Pulih, pel, air, sumur | tidak | – | – |
 
 - Meleset berarti tidak ada damage, status, atau perpindahan.
-- **Serangan balik:** sasaran yang selamat dan penyerangnya ada dalam jangkauan serangannya membalas sekali (dua kali bila Spd unggul 3). Anggota party membalas dengan skill serangan pertama di loadout; tanpa skill serangan, tidak membalas.
 - **Medan tidak dikurangi Def atau Res:** benturan, jatuh, barrel, api, dan status tetap angka tetap. Angka itu relatif mengecil saat HP tumbuh, dan itu diterima. *(usulan saya)*
-- **Forecast** menampilkan Hit, Crit, damage, tanda ×2, dan balasan.
+- **Forecast** menampilkan Hit, Crit, damage, dan tanda ×2.
 
 ## 4. Musuh
 
@@ -137,7 +136,7 @@ Menggantikan aturan satu perolehan untuk dua bar di desain class. Keduanya mulai
 | Gugur | 0 | 0 |
 | Naik | level tiap 100 | rank 2–5 di total 30, 70, 120, 170, lalu tiap 60 |
 
-- Hanya pertarungan yang dimenangkan. Serangan balik tidak dihitung sebagai pemakaian skill.
+- Hanya pertarungan yang dimenangkan.
 - Skill mastery yang dibawa dihitung sebagai pemakaian untuk class yang sedang dipakai.
 - Pendukung tanpa tumbangan tetap mencapai Lv 4, 7, 10 setelah pertarungan ke 4, 7, 10. Angka dasar 80 (bukan 70 seperti usulan awal) dipilih supaya tidak tertinggal.
 - **Kejar level:** EXP karakter × (1 + 0,15 × (level musuh − level karakter)), dibatasi 0,5 sampai 1,6.
@@ -184,11 +183,11 @@ Diuji dengan tes per level (nilai harapan, sama level) dan bot. Dari simulasi ka
 
 Bentuk data tersimpan, tata letak layar level up, lembar karakter, dan forecast, serta teks bahasa Inggris di dalam game.
 
-## Perlu dicek pemilik
+## Sudah dicek pemilik
 
 1. **Fase ini membesar:** hitungan combat ikut dikerjakan bersama class.
-2. **Serangan balik** dimasukkan karena sudah Anda putuskan (keputusan 13), walau tidak saya sebut di usulan tiga lapis.
-3. **Aturan sihir** berdasarkan bakar, racun, dan dua class.
+2. **Serangan balik tidak ada** (diputuskan pemilik 14 Desember).
+3. **Aturan sihir** berdasarkan class asal skill.
 4. **Serang dua kali** di selisih Spd 3, bukan 4 seperti Fire Emblem, karena angkanya kecil.
 5. **Critical jarang muncul,** sekitar 0–5% di serangan biasa dan sekitar 15% di serangan berat, karena tidak ada senjata. Kalau ingin lebih terasa, naikkan angka dasarnya.
 6. **Courier sulit dipukul** (peluang musuh kena bisa turun ke sekitar 60% di Lv 12). Saya biarkan sebagai ciri class itu.

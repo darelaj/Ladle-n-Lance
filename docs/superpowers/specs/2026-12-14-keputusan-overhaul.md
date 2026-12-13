@@ -54,5 +54,6 @@
 | --- | --- | --- |
 | 17 | EXP | EXP karakter dan EXP class **dipisah**. |
 | 18 | Stat | Tiga lapis: atribut jadi bakat, stat ala Fire Emblem, class menambah keduanya, tanpa sistem senjata. **Stat tumbuh acak.** Rinciannya di [desain stat, level, dan EXP](2026-12-14-stat-dan-level-design.md). |
+| 19 | Serangan balik | **Tidak ada.** Serang dua kali tetap. Menggantikan sebagian keputusan 13. |
 
 Akibatnya Hit, Avoid, Crit, dan Speed dikerjakan bersama class, bukan menunggu Fase 2.
