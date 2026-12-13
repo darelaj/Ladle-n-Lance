@@ -29,3 +29,12 @@
 - Peluang kena ditampilkan jujur memakai 2 lemparan atau hybrid ([True hit](https://fireemblemwiki.org/wiki/True_hit)), bukan 1 lemparan.
 - Peringatan air pasang dan bala bantuan tetap ada: itu peringatan peta, bukan niat musuh.
 - Tabel EXP di desain class memberi EXP untuk "aksi yang berhasil"; perlu aturan untuk aksi yang meleset.
+
+## Ronde 3
+
+| No. | Topik | Keputusan |
+| --- | --- | --- |
+| 9 | Promosi | **Tingkatan dipegang level karakter:** Lv 4, 7, dan 10 membuka Advanced, Master, dan Legendary untuk class mana pun yang syarat kebiasaannya terpenuhi. Poin class hanya membeli pohon class dan skill. Akibatnya level karakter dan level musuh dikerjakan bersama class (dimajukan dari Fase 2). Membuka lagi #45, tabel biaya katalog, dan resep Elite Crest. |
+| 10 | Meleset | **Semua aksi ke musuh bisa meleset,** termasuk dorong dan tarik. |
+| 11 | Classic, kru habis | Rekrut baru tanpa mastery mengisi kru; save tetap jalan. |
+| 12 | Muat ulang | Lemparan acak ber-seed: langkah yang sama memberi hasil yang sama. |
