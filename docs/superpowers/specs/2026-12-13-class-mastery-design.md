@@ -2,6 +2,8 @@
 
 13 Desember 2026 · **Disetujui pemilik 14 Desember.** Aturan promosi dan angka sudah disesuaikan dengan [keputusan overhaul](2026-12-14-keputusan-overhaul.md): 3 area, sekitar 12 pertarungan. Belum ada kode yang diubah.
 
+**Sebagian diganti oleh [desain stat, level, dan EXP](2026-12-14-stat-dan-level-design.md)** (menunggu tinjauan): bukan tujuan "kenaikan stat acak", aturan 1 (EXP), aturan 2 (level dan level musuh), ambang rank, efek pohon universal di aturan 7, dan baris pertumbuhan di "Angka awal".
+
 ## Maksud
 
 Kata pemilik: yang paling disukai dari Fire Emblem adalah **promosi dan ganti class untuk meracik skill antar class**, dan **class yang unik**: cara bermain, skill, dan mekaniknya berubah sesuai class. Pemilik juga meminta **EXP karakter dan EXP class**.

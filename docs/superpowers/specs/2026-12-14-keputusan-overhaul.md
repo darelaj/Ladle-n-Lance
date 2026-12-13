@@ -47,3 +47,12 @@
 | 14 | Support (Ikatan) | Tetap ditunda sampai versi 1 selesai. |
 | 15 | Desain peta | [Disetujui](2026-12-13-map-design.md). Dikerjakan bersama Fase map dan combat. |
 | 16 | Gambar | Lewat web Gemini. Pemilik masuk ke akunnya di browser. |
+
+## Ronde 5
+
+| No. | Topik | Keputusan |
+| --- | --- | --- |
+| 17 | EXP | EXP karakter dan EXP class **dipisah**. |
+| 18 | Stat | Tiga lapis: atribut jadi bakat, stat ala Fire Emblem, class menambah keduanya, tanpa sistem senjata. **Stat tumbuh acak.** Rinciannya di [desain stat, level, dan EXP](2026-12-14-stat-dan-level-design.md). |
+
+Akibatnya Hit, Avoid, Crit, dan Speed dikerjakan bersama class, bukan menunggu Fase 2.
