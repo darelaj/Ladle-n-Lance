@@ -16,3 +16,6 @@ Perbarui saat ada berkas atau folder baru.
 | `docs/superpowers/specs/2026-12-12-keputusan-fitur.md` | Keputusan desain fitur dan detail yang masih terbuka. |
 | `art/` | Skrip pengolah seni (`terrain.py`: lembar Gemini → atlas balok; `icons.py`: ikon gear). |
 | `assets/` | Semua aset game dan lembar sumbernya; asal-usul di `assets/README.md`. |
+| `.claude/skills/`, `.agents/skills/` | Skill untuk agent (daftar dan asalnya di `AGENT_SETUP.md`). |
+| `.claude/agents/` | Agen desain dari Claude-Code-Game-Studios, sudah dipangkas. |
+| `docs/third-party/` | Lisensi skill dan agen pihak ketiga. |
