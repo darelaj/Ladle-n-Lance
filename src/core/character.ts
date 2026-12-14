@@ -33,6 +33,9 @@ export type Character = {
   /** Learned skills taken into fights, oldest first; read it through `loadout` in classes.ts. */
   loadout?: string[];
   classPoints: number;
+  /** Totals earned this run, missing on older saves; read them through `levelOf` and `classRank` in progress.ts. */
+  exp?: number;
+  classExp?: Record<string, number>;
   skillUses: Record<string, number>;
   /** The legacy skill chosen at camp; it may not suit the current class, so read it through `loadout`. */
   inherited: string | null;

@@ -196,6 +196,7 @@ export class Combat {
       u.hp += gain;
       if (gain > 0) this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: `+${gain} HP` });
     }
+    for (let i = 0; i < kills; i++) this.emit(u.id, 'takedown');
     if (SKILLS[action]) this.emit(u.id, 'skill_used', action);
     if (kills > 0 && u.rule === 'encore' && !u.again) {
       u.again = true;

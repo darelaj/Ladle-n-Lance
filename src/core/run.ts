@@ -20,9 +20,10 @@ import { createCombat } from './combat';
 import { currentForm, evolveInto, featId, finisherOf, formRank } from './forms';
 import type { Combat } from './combat';
 import { parseMap } from './grid';
+import { awardFight } from './progress';
 import { generateMap } from './mapgen';
 import { makeRng } from './rng';
-import { generateAreaRoute, TOTAL_AREAS } from './routegen';
+import { FIGHTS_PER_AREA, generateAreaRoute, TOTAL_AREAS } from './routegen';
 import { formPath } from './start';
 import type { StartPlan } from './start';
 import { scheduleTide } from './terrain';
@@ -246,6 +247,12 @@ export class Run {
     if (this.lost) return 'lost';
     if (this.extracted) return 'extracted';
     return this.index >= this.nodes.length ? 'won' : 'ongoing';
+  }
+
+  /** The level of the enemies at the current node: one more for each fight on the way here. */
+  enemyLevel(): number {
+    const before = this.path.slice(0, -1).filter((i) => ['combat', 'boss'].includes(this.nodes[i].kind));
+    return 1 + FIGHTS_PER_AREA * this.area + before.length;
   }
 
   /** Party power rises and falls with the party; the journey only ever adds up. */
@@ -749,6 +756,7 @@ export class Run {
       if (!ch) continue;
       if (e.event === 'skill_used' && e.skillId) recordSkillUse(ch, e.skillId);
       else if (e.event === 'maimed') this.injure(ch.id);
+      else if (e.event === 'takedown') continue; // only counts toward EXP
       else this.discovered.push(...recordEvent(ch, e.event).map((classId) => ({ charId: ch.id, classId })));
     }
     this.combat = null;
@@ -765,6 +773,13 @@ export class Run {
       awardClassPoint(winner);
       winner.classPoints += extraPts;
       this.wins[id] = (this.wins[id] ?? 0) + 1;
+    }
+    const enemyLevel = this.enemyLevel();
+    for (const ch of this.roster) {
+      if (this.fallen.has(ch.id)) continue;
+      const own = c.events.filter((e) => e.unitId === ch.id);
+      const count = (event: string) => own.filter((e) => e.event === event).length;
+      awardFight(ch, enemyLevel, this.lastWinners.includes(ch.id) ? { takedowns: count('takedown'), skillUses: count('skill_used') } : null);
     }
     const wasBoss = this.current().kind === 'boss';
     const { threat, curio, elite } = this.fight;
@@ -901,6 +916,8 @@ export function startRun(roster: Character[], seed?: number, plan?: StartPlan & 
     ch.learned = startSkills(classId);
     ch.loadout = [];
     ch.classPoints = 0;
+    ch.exp = 0;
+    ch.classExp = {};
     ch.evolvedClass = null;
     ch.forms = form ? formPath(ch, form.id) : [];
     ch.gear = {};

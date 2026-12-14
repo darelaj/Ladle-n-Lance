@@ -45,6 +45,9 @@ const AREA_SPECS: AreaSpec[] = [
 
 export const TOTAL_AREAS = AREA_SPECS.length;
 
+/** Combat and boss nodes on every way through one area. */
+export const FIGHTS_PER_AREA = 4;
+
 function shuffle<T>(items: T[], rng: () => number): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {

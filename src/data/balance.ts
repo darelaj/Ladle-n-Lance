@@ -17,6 +17,13 @@ export const balance = {
   /** How much of its attribute a legacy skill asks for. */
   legacyAttr: 3,
   classPointsPerWin: 2,
+  /**
+   * Character EXP from a won fight, `step` to a level. `catchUpPct` more or less for each level the enemies are
+   * above or below, kept between `minPct` and `maxPct`.
+   */
+  exp: { step: 100, fight: 80, takedown: 10, takedownCap: 20, bench: 40, catchUpPct: 15, minPct: 50, maxPct: 160 },
+  /** Class EXP from a won fight. `ranks` is where ranks 1 to 5 begin; every `step` after that is one more. */
+  classExp: { fight: 20, use: 5, useCap: 6, bench: 10, ranks: [0, 30, 70, 120, 170] as readonly number[], step: 60 },
   evolveCost: 2,
   /** Class points for each tier of evolved form; `short` is a path that ends at its first form. */
   evolve: { advanced: 2, short: 4, master: 4, legendary: 6 },

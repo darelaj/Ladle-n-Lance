@@ -517,3 +517,25 @@ describe('whyNot', () => {
     expect(fight().whyNot('e', 'attack')).toBe('not a party unit');
   });
 });
+
+describe('takedowns', () => {
+  const takedowns = (c: ReturnType<typeof createCombat>) => c.events.filter((e) => e.event === 'takedown');
+
+  test('a killing hit counts one for whoever struck', () => {
+    const c = createCombat(grid(['....']), [u('a', 'party', 0, 0), u('e', 'enemy', 1, 0, 1), u('f', 'enemy', 3, 0)]);
+    expect(c.act('a', 'attack', { x: 1, y: 0 }).ok).toBe(true);
+    expect(takedowns(c)).toEqual([expect.objectContaining({ unitId: 'a' })]);
+  });
+  test('so does a shove into the void', () => {
+    const c = createCombat(grid(['...#']), [u('a', 'party', 1, 0), u('e', 'enemy', 2, 0)]);
+    expect(c.act('a', 'push', { x: 2, y: 0 }).ok).toBe(true);
+    expect(hp(c, 'e')).toBe(0);
+    expect(takedowns(c)).toHaveLength(1);
+  });
+  test('a refused action and a preview count nothing', () => {
+    const c = createCombat(grid(['......']), [u('a', 'party', 0, 0), u('e', 'enemy', 1, 0, 1), u('f', 'enemy', 5, 0)]);
+    expect(c.act('a', 'attack', { x: 5, y: 0 }).ok).toBe(false);
+    expect(c.previewAct('a', 'attack', { x: 1, y: 0 })).not.toBeNull();
+    expect(takedowns(c)).toHaveLength(0);
+  });
+});

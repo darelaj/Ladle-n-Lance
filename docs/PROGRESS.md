@@ -73,6 +73,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | Task | Isi | Selesai | Catatan |
 | --- | --- | --- | --- |
 | 1 | Run tiga area | [x] | `balance.run.areas` = 3; `Run.totalAreas` = `max(areas, area + 1)`, jadi save di area 4 lama tetap termuat dan selesai. `TOTAL_AREAS` di routegen tetap 4 supaya peta seed lama sama. Tes multi-area dan "winning all" ditulis ulang; tes baru untuk save di area 4. Bot greedy menang 33%. |
+| 2 | EXP karakter dan EXP class | [x] | `core/progress.ts`: `levelOf`, `classRank`, `charGain`, `awardFight` (dipanggil `finishCombat` saat menang). `Character.exp`/`classExp` opsional, nilai rusak dianggap kosong. `Run.enemyLevel()`; event baru `takedown`. Belum tampil di UI. Task 3: run tersimpan setelah task ini sudah punya `exp` tetapi belum punya `gains`. |
 
 ## Keputusan desain
 
@@ -85,6 +86,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 
 ## Asumsi dan pertanyaan terbuka
 
+- Overhaul class Task 2: kejar level juga berlaku untuk EXP cadangan (40). Gugur = 0, termasuk yang gugur di pertarungan sebelumnya.
 - Task 2: tes dan implementasi ditulis bersamaan, langkah "FAIL dulu" dilewati.
 - Void: unit yang didorong atau ditarik ke petak kosong, termasuk melewati tepi peta, langsung mati. Berlaku untuk semua unit (party juga), boss tidak kebal.
 - Task 13: "posisi karakter bisa di drag & drop" ditafsirkan sebagai cara lain untuk bergerak saat bertarung (aturan gerak sama), bukan fase menata posisi awal sebelum bertarung (fase itu kemudian diminta dan dibuat di Task 14).

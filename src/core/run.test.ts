@@ -6,7 +6,7 @@ import { RECRUITS, starterRoster } from '../data/recruits';
 import { THEMES } from '../data/themes';
 import { newCharacter } from './character';
 import { defaultClassFor } from './classes';
-import { startRun } from './run';
+import { restoreRun, startRun } from './run';
 import { loadRun } from './save';
 import type { Run } from './run';
 
@@ -439,5 +439,78 @@ describe('multi-area run', () => {
       checkPaths(0, 0);
       expect(seen.size).toBe(nodes.length);
     }
+  });
+});
+
+describe('experience', () => {
+  const crew = () => [...starterRoster(), newCharacter('d', 'D'), newCharacter('e', 'E'), newCharacter('f', 'F')];
+  const inFight = () => {
+    const run = startRun(crew(), 3);
+    enterFight(run);
+    const c = run.combat!;
+    const fighting = c.units.filter((u) => u.side === 'party');
+    const of = (id: string) => run.roster.find((x) => x.id === id)!;
+    return { run, c, fighting, of };
+  };
+  const got = (ch: ReturnType<typeof newCharacter>) => [ch.exp, ch.classExp![ch.classId] ?? 0];
+
+  test('enemy level follows the fights of the way, the same after a restore', () => {
+    const run = startRun(starterRoster(), 7);
+    const levels: number[][] = [[], [], []];
+    for (let i = 0; i < 160 && run.status() === 'ongoing'; i++) {
+      const k = run.current().kind;
+      if (!run.options().length && (k === 'combat' || k === 'boss')) {
+        levels[run.area].push(run.enemyLevel());
+        expect(restoreRun(run.roster, run.snapshot()!).enemyLevel()).toBe(run.enemyLevel());
+      }
+      step(run);
+    }
+    expect(levels).toEqual([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]]);
+  });
+
+  test('a won fight pays the fighters, those who held on and those who stayed back, never the fallen', () => {
+    const { run, c, fighting, of } = inFight();
+    const [plain, keen, down, gone] = fighting;
+    const bench = run.roster.filter((x) => !fighting.some((u) => u.id === x.id));
+    run.fallen.add(bench[1].id);
+    for (let i = 0; i < 3; i++) c.emit(keen.id, 'takedown');
+    for (let i = 0; i < 8; i++) c.emit(keen.id, 'skill_used', 'cleave');
+    down.hp = 0;
+    down.downed = 2;
+    gone.hp = 0;
+    killEnemies(run);
+    run.finishCombat('won');
+    expect(got(of(plain.id))).toEqual([80, 20]);
+    expect(got(of(keen.id))).toEqual([100, 50]);
+    expect(got(of(down.id))).toEqual([80, 20]);
+    expect(got(of(gone.id))).toEqual([0, 0]);
+    expect(got(bench[0])).toEqual([40, 10]);
+    expect(got(bench[1])).toEqual([0, 0]);
+    expect(of(keen.id).events.takedown).toBeUndefined();
+  });
+
+  test('a lost fight pays nothing', () => {
+    const { run, fighting, of } = inFight();
+    fighting.forEach((u) => (u.hp = 0));
+    run.finishCombat('lost');
+    expect(got(of(fighting[0].id))).toEqual([0, 0]);
+  });
+
+  test('broken saved totals start over when they are added to', () => {
+    const { run, fighting, of } = inFight();
+    const ch = of(fighting[0].id);
+    ch.exp = 'x' as never;
+    ch.classExp = 'x' as never;
+    killEnemies(run);
+    run.finishCombat('won');
+    expect(ch.exp).toBe(80);
+    expect(ch.classExp).toEqual({ [ch.classId]: 20 });
+  });
+
+  test('a new run starts everyone from nothing', () => {
+    const roster = starterRoster();
+    Object.assign(roster[0], { exp: 500, classExp: { butcher: 90 } });
+    startRun(roster);
+    expect(roster[0]).toMatchObject({ exp: 0, classExp: {} });
   });
 });
