@@ -117,7 +117,7 @@ Tipe: infantry = thug, brute, orc; armored = bouncer, dread_mech, dread_suit, og
 
 Urutan damage: `max(1, dmg + stat + power + height + effective + flank − guard − guarded)`, lalu `proneMult`, lalu crit. Jepit: penyerang party bersebelahan dengan sasaran dan sekutu hidup di `2·target − attacker`. Effective dan jepit hanya untuk efek `attack`.
 
-- [ ] Tes: serangan dasar tanpa stat ke armored ber-tag heavy = 6; dengan kawan di seberang = 8; ditambah bodyguard di sebelah sasaran = 6; lawan Def 20 = 1; diagonal atau kawan Downed tidak menjepit; musuh tidak pernah menjepit; `push` dan lempar tidak berubah. Untuk tiap kasus `odds().damage` sama dengan HP yang hilang (combat tanpa seed).
+- [ ] Tes: serangan dasar tanpa stat ke armored ber-tag heavy = 6; dengan kawan di seberang = 8; ditambah bodyguard di sebelah sasaran = 6; lawan Def 20 = 1; diagonal atau kawan Downed tidak menjepit; musuh tidak pernah menjepit; `push` dan lempar tidak berubah. Untuk tiap kasus `odds().damage` sama dengan HP yang hilang (combat tanpa seed). Satu tes ber-seed: cari seed yang memberi crit, HP hilang = `odds().damage × critMult`; dan penyerang ber-Spd unggul 3 menghilangkan dua kali `odds().damage`.
 - [ ] Tes `character.test.ts`: `toUnit` membawa tag class yang sedang dipakai.
 - [ ] Implementasi.
 - [ ] Scene: forecast menulis `Effective` dan `Flank`; jendela info musuh menulis tipe dan `Weak to <tag>`.
@@ -158,7 +158,7 @@ Data: `goal: 'leader'` untuk `boss`, `boss2`, `boss3`, `boss4`, `mire_den` (pemi
 
 Data: `escape` untuk `bridge` dan `vault`; `rescue` untuk `camp_raid` (2 warga).
 
-- Pintu keluar: petak bisa dilewati di dua kolom paling kanan, baris `mid-3..mid+2` (minimal 4).
+- Pintu keluar: minimal 4 petak yang bisa dilewati dan terjangkau dari spawn party, diambil yang paling dekat ke tepi kanan (dua kolom terkanan, baris `mid-3..mid+2` lebih dulu).
 - Warga: petak lantai bebas di paruh musuh, diundi dari seed pertarungan, tidak memutus jalur. Menghalangi gerak, dorongan, dan tembakan seperti prop; tidak bisa diserang atau terluka.
 - `help` diterima pada warga yang bersebelahan dan menghapusnya.
 
@@ -196,6 +196,7 @@ Isi: `Fish Bridge`, `Tide Market`, `Crane Quay`, boss `Lighthouse Steps` (contoh
 
 - [ ] Tes `cores.test.ts`, tiap inti: 8×8; baris/kolom terluar hanya tinggi 0–1, air, atau tembok; tinggi 2–3 hanya di 6×6 dalam; prop tidak di tepi; `landmark` adalah `B`; minimal 4 petak tinggi; ada jalur tepi kiri → tepi kanan ≤10 langkah; kolom barat ≥4 petak lantai, timur ≥5.
 - [ ] Tes `mapgen.test.ts`: tiap inti × ukuran × 200 seed: playable, jarak awal 7–9, inti ada utuh (boleh cermin atas-bawah, digeser di 14/16). Rata-rata petak tinggi ≥15% dari yang bisa dilewati, semua suasana tiap ukuran. `pickCore` tidak mengulang dalam tiga pertarungan.
+- Kolom muncul mengikuti `x0` inti (`{x0-1, x0}` dan `{x0+7, x0+8}`); `x0` yang digeser tetap di `1..size-9`.
 - [ ] FAIL, implementasi: petak inti dicadangkan sebelum generator menaruh struktur dan medan; `core.tide` menggantikan pilihan petak pasang. Tambah struktur sesuai ukuran sampai syarat tinggi terpenuhi. PASS.
 - [ ] Panel giliran: `Fish Bridge — Flooded Docks`. Tes, build, cek satu pertarungan Docks di browser, commit.
 
