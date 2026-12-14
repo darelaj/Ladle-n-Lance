@@ -1,7 +1,7 @@
 // What the Flooded Docks looks like around and on the board: art from assets/scenery/docks/ (cut by art/docks.py).
 import Phaser from 'phaser';
 import type { Grid, Pos } from '../core/grid';
-import { ISO, isoCenter, placeHash } from './iso';
+import { depthOf, inStonePatch, ISO, isoCenter, placeHash } from './iso';
 import type { Point } from './iso';
 
 const FILES = import.meta.glob('../../assets/scenery/docks/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -79,7 +79,18 @@ export function drawDocks(scene: Phaser.Scene, grid: Grid, origin: Point) {
           [[0, -16], [32, 0], [0, 16], [-32, 0]].map(([dx, dy]) => new Phaser.Math.Vector2(c.x + dx, low + dy)), true);
         return;
       }
-      if (t.kind === 'water') return; // open sea: nothing is built under it
+      if (t.kind === 'water') {
+        // open sea: nothing is built on it, but the deck behind a pool shows plain planks, without posts
+        const w = isoCenter({ x, y }, t.height, origin);
+        for (const [name, dx, behind] of [['poolwall_l', 0, { x, y: y - 1 }], ['poolwall_r', -32, { x: x - 1, y }]] as const) {
+          const back = grid.tiles[behind.y]?.[behind.x];
+          if (back && back.kind !== 'water' && back.kind !== 'void') {
+            const art = (back.kind === 'floor' || back.kind === 'wall') && inStonePatch(behind) ? name.replace('poolwall', 'poolwall_stone') : name;
+            scene.add.image(w.x + dx, w.y - 16 + 0.5, smooth(scene, art)).setOrigin(0, 0).setScale(0.25).setDepth(depthOf({ x, y }, 0) + 0.5);
+          }
+        }
+        return;
+      }
       // the pier's shadow on the water, under the legs painted on the two near edges
       for (const [dx, near] of [[-16, solid(x, y + 1)], [16, solid(x + 1, y)]] as const) {
         if (!near) holes.fillStyle(0x03070b, 0.35).fillEllipse(c.x + dx, low + 50, 46, 18);

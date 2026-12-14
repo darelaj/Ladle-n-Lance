@@ -31,6 +31,9 @@ export function placeHash({ x, y }: Pos) {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
+/** Whether floor at `p` is laid with stone slabs, in a theme that has them. */
+export const inStonePatch = (p: Pos) => placeHash({ x: Math.floor(p.x / 3), y: Math.floor(p.y / 3) }) % 3 === 0;
+
 /** Frame in a theme's block atlas (one row per height 0-3), or null for void. */
 export function blockFrame(kind: TileKind, p: Pos, height: number, counts: BlockCounts): number | null {
   if (kind === 'void') return null;
@@ -38,7 +41,7 @@ export function blockFrame(kind: TileKind, p: Pos, height: number, counts: Block
   // about one floor in eight carries a detail; wall borrows floor's side walls
   const base = kind === 'wall' ? 'floor' : kind;
   // stone slabs lie in patches, never one stray slab among the planks
-  const stone = base === 'floor' && counts.stone && placeHash({ x: Math.floor(p.x / 3), y: Math.floor(p.y / 3) }) % 3 === 0;
+  const stone = base === 'floor' && counts.stone && inStonePatch(p);
   const group = stone ? 'stone' : base === 'floor' && counts.detail && h % 8 === 0 ? 'detail' : base;
   const first = COLUMNS.slice(0, COLUMNS.indexOf(group)).reduce((n, k) => n + (counts[k] ?? 0), 0);
   const total = COLUMNS.reduce((n, k) => n + (counts[k] ?? 0), 0);
