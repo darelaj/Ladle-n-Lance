@@ -22,7 +22,7 @@
 
 ## Acuan tampilan (Task 2, 3, 4, 6, 7)
 
-[Draf HUD superdesign](https://p.superdesign.dev/draft/53f49590-2673-4767-8f42-970eac9a6895) ([kanvas](https://superdesign.dev/teams/ba7aeb3b-f5e6-4f2c-99b7-b76a08cd4f2d/projects/0aea1a12-7764-4173-bef5-c08c384852c1)). Belum disetujui pemilik. **Pakai hanya untuk letak:** panel giliran (nama tempat, tujuan), tombol `Danger [D]` aktif, tag di forecast, dan baris info musuh. **Abaikan:** tombol `Guard` dan `Potion` (tidak ada di game), legenda peran (teksnya salah), papan, dan angka contoh. Aturan selalu dari spec.
+[Draf HUD superdesign](https://p.superdesign.dev/draft/53f49590-2673-4767-8f42-970eac9a6895) ([kanvas](https://superdesign.dev/teams/ba7aeb3b-f5e6-4f2c-99b7-b76a08cd4f2d/projects/0aea1a12-7764-4173-bef5-c08c384852c1)). Belum disetujui pemilik. Disusun di atas tangkapan papan asli. **Pakai untuk letak dan bentuk:** tujuan di panel giliran (bilah hitungan, peringatan bala bantuan), lencana peran di atas HP, petak `Danger` merah bergaris tepi, forecast dua sisi dengan tag dan sebabnya, pratinjau dorong. **Abaikan:** posisi unit dan angka contoh. Aturan selalu dari spec.
 
 ## Keputusan yang perlu dicek pemilik
 
