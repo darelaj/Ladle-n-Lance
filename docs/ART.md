@@ -248,10 +248,15 @@ A sprite sheet of solid obstacle structures for the isometric pier board shown i
 
 ## Lantai → `floor.jpg`
 
-Acuan: `hud-arah.png`, `terrain/docks.webp`, `terrain/template.png`.
+Dibuat ulang 14 Desember (pemilik menolak lembar pertama: petaknya tidak setara dengan sekelilingnya). Acuan: `walls.jpg`, `surround.jpg`, `hud-arah.png`, `terrain/template.png`. Balok 3-4 batu, 5-7 papan berdetail, 8 petak licin. Air di papan dipotong dari muka laut `surround.jpg`.
 
 ```text
-An isometric pixel-art floor tile sheet: 8 blocks on flat magenta (#FF00FF), arranged and angled like template.png (4 columns x 2 rows), with the richness, colours and warm night lighting of concept.png, side walls of heavy timber like docks.webp. Only the top faces differ, all completely flat: weathered brown planks; planks in another direction; worn pale stone slabs; stone slabs with cracks; planks with a flat coil of rope; planks with an iron drain grate; mossy stone; planks with a few fish scales and shells. Calm and low in contrast so characters stay readable. No props standing up, no characters, no text.
+Generate one image, 16:9. Reference files in this folder: template.png (exact block layout and angle), walls.jpg and surround.jpg (match their painting style, sharpness, palette and night lighting exactly), hud-arah.png (mood and floor feel).
+An isometric 2:1 pixel-art floor block sheet: 8 blocks on flat magenta (#FF00FF), positioned and sized exactly like template.png (4 columns x 2 rows). The top faces must look hand painted, smooth and clean, with LARGE calm shapes that still read well when the image is shrunk to a quarter: no fine stripes, no noise, no raised frame, bevel or trim around the top face, the surface runs right to the diamond edge. Dark warm night palette like the plank bases under the structures in walls.jpg.
+Top faces, left to right, top row: 1 four wide weathered dark-brown planks; 2 the same planks running the other direction; 3 four large worn grey-brown flagstones with soft joints; 4 the same flagstones with a little dark green moss.
+Bottom row: 5 wide planks with one flat coil of rope; 6 wide planks with a flat iron drain grate; 7 wide planks with a few silver fish scales and shells; 8 wide planks glossy with a wet slippery puddle reflecting warm lantern light and cool sky.
+Side faces of all blocks: identical heavy dark timber pier beams with a few iron bolts, darker than the tops.
+No characters, no interface, no text.
 ```
 
 ## Catatan untuk skrip potong

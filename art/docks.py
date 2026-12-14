@@ -55,6 +55,19 @@ def sea(sheet):
     return Image.composite(face, ImageChops.offset(face, 128, 64), weight)
 
 
+def night(found):
+    """Bring the old daytime blocks the deck still uses into the night, and paint water from the sea itself."""
+    for kind in ("dirty", "well"):
+        found[kind] = [b.point(lambda v: round(v * 0.68)) for b in found[kind]]
+    # untinted, so lighter than the open water around the pier
+    sheet = Image.open(SOURCE / "surround.jpg").convert("RGB")
+    found["water"] = []
+    for x in (0, 336):
+        block = Image.new("RGB", (256, 336))
+        block.paste(sheet.crop((x + 45, 62, x + 289, 184)).resize((256, 128), Image.LANCZOS), (0, 0))
+        found["water"].append(block)
+
+
 def cut():
     OUT.mkdir(parents=True, exist_ok=True)
     surround = Image.open(SOURCE / "surround.jpg").convert("RGB")

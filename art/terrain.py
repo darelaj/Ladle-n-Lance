@@ -89,13 +89,17 @@ def block(sheet, n):
 
 
 found = {kind: [] for kind in KINDS}
+night = None
+if theme == "docks":
+    import docks
+    night = docks.night
 others = sorted(q for q in SOURCE.glob(f"{theme}-*") if q.suffix in (".webp", ".png"))
 sheets = [(path, layout(path)) for path in [base, *others]]
 if theme == "docks":
-    # Task 10: the new pier sheet replaces every floor (and so the walls under all blocks);
-    # the old base still supplies water, slick, dirty and the well
-    old = [None if k in ("floor", "detail") else k for k in MIXED]
-    new = ["floor", "floor", "stone", "stone", "detail", "detail", "stone", "detail"]
+    # Task 10: the pier sheet gives the floors, the slick tile and the walls under all blocks;
+    # water comes from the sea art (art/docks.py), dirty and the well from the old base
+    old = [None if k in ("floor", "detail", "water", "slick") else k for k in MIXED]
+    new = ["floor", "floor", "stone", "stone", "detail", "detail", "detail", "slick"]
     sheets = [(Path("assets/source/docks/floor.jpg"), new), (base, old)]
 for path, kinds in sheets:
     sheet = Image.open(path).convert("RGB")
@@ -104,6 +108,8 @@ for path, kinds in sheets:
     for n, kind in enumerate(kinds):
         if kind and n not in SKIP.get(path.stem, ()):
             found[kind].append(block(sheet, n))
+if night:
+    night(found)
 
 # one wall for the whole theme: put each top face on the base's first block
 wall = found["floor"][0]
@@ -132,6 +138,8 @@ for h in range(LEVELS):
                 f = 1.0
                 if y < t + 2 or b - 2 < y <= b:
                     f = 0.65  # a thin dark outline, as painted, so neighbouring tiles read as separate
+                    if night:  # the night deck wants only a faint seam, one row deep
+                        f = 0.82 if y < t + 1 or y == b else 1.0
                 elif y > b and (y - b) % STEP < S and 0 < (y - b) // STEP <= h:
                     f = 0.6  # one line per level, so heights can be counted
                 atlas.putpixel((ox + x, oy + y), (min(255, int(r * f)), min(255, int(g * f)), min(255, int(bl * f)), 255))
@@ -139,6 +147,5 @@ atlas.save(f"assets/tiles/{theme}.png")
 counts = {kind: len(found[kind]) for kind in KINDS}
 Path(f"assets/tiles/{theme}.json").write_text(json.dumps(counts) + "\n")
 print(theme, counts)
-if theme == "docks":
-    import docks
+if night:
     docks.cut()
