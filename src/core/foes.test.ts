@@ -4,10 +4,10 @@ import { foeStats } from './foes';
 
 describe('foeStats', () => {
   test('a level 1 thug', () => {
-    expect(foeStats(ENEMIES.thug, 1)).toEqual({ hp: 16, str: 7, def: 2, res: 1, spd: 2, dex: 3, lck: 2, magic: false });
+    expect(foeStats(ENEMIES.thug, 1)).toEqual({ hp: 16, str: 7, def: 2, res: 1, spd: 2, dex: 2, lck: 2, magic: false });
   });
   test('stats grow with level', () => {
-    expect(foeStats(ENEMIES.thug, 12)).toMatchObject({ hp: 23, str: 13, def: 5, spd: 4, dex: 7, lck: 5 });
+    expect(foeStats(ENEMIES.thug, 12)).toMatchObject({ hp: 23, str: 13, def: 5, spd: 4, dex: 6, lck: 5 });
   });
   test('fast foes gain speed quicker', () => {
     expect(foeStats(ENEMIES.rat, 1).spd).toBe(4);

@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { RUN_NODES } from '../data/encounters';
 import { starterRoster } from '../data/recruits';
 import { SKILLS, CLASSES } from '../data/classes';
-import { learnSkill, changeClass, evolveClass } from './classes';
+import { learnSkill, changeClass, evolveClass, fillMastery, loadout } from './classes';
+import { levelOf } from './progress';
 import { formChain, nextForms } from './forms';
 import { MAX_PARTY, startRun } from './run';
 import type { Combat } from './combat';
@@ -77,6 +78,9 @@ export function playRun(seed: number, policy: Policy = 'random') {
   const run = startRun(starterRoster(seed), seed);
   let error: string | null = null;
   let stalled = false;
+  let changed = false;
+  let mastery = false;
+  let formed = false;
   for (let guard = 0; guard < 180 && run.status() === 'ongoing' && !error && !stalled; guard++) {
     const node = run.current();
     const options = run.options();
@@ -113,7 +117,11 @@ export function playRun(seed: number, policy: Policy = 'random') {
           for (const f of nextForms(ch)) run.evolve(ch.id, f.id);
         }
         const options = ch.discovered.filter((d) => d !== ch.classId);
-        if (options.length && r() < 0.3) run.changeClass(ch.id, options[Math.floor(r() * options.length)]);
+        if (options.length && r() < 0.3 && run.changeClass(ch.id, options[Math.floor(r() * options.length)]).ok) changed = true;
+        // whatever is mastered and fits goes into the free slots
+        if (policy === 'greedy') fillMastery(ch, []);
+        mastery ||= loadout(ch).mastery.length > 0;
+        formed ||= formChain(ch).length > 0 || ch.evolvedClass === ch.classId;
       }
       run.leaveCamp();
     } else if (node.kind === 'recruit') {
@@ -127,7 +135,10 @@ export function playRun(seed: number, policy: Policy = 'random') {
       else run.finishCombat(out);
     }
   }
-  return { status: run.status(), error, stalled, wins: Object.values(run.wins).reduce((a, b) => a + b, 0), nodes: RUN_NODES.length };
+  const standing = run.roster.filter((c) => !run.fallen.has(c.id));
+  const level = standing.reduce((n, c) => n + levelOf(c), 0) / (standing.length || 1);
+  const maxLevel = Math.max(...run.roster.map(levelOf));
+  return { status: run.status(), error, stalled, level, maxLevel, changed, mastery, formed, wins: Object.values(run.wins).reduce((a, b) => a + b, 0), nodes: RUN_NODES.length };
 }
 void SKILLS; void changeClass;
 
@@ -141,19 +152,22 @@ describe('simulated runs', { timeout: 60_000 }, () => {
     }
     expect(bad).toEqual([]);
   });
+  let cache: ReturnType<typeof playRun>[] | undefined;
+  const greedy = () => (cache ??= Array.from({ length: 100 }, (_, i) => playRun(i + 1, 'greedy')));
   test('a sensible policy beats the run sometimes but not always', () => {
-    let won = 0;
-    let stalls = 0;
-    for (let seed = 1; seed <= 100; seed++) {
-      const res = playRun(seed, 'greedy');
-      if (res.status === 'won') won++;
-      if (res.stalled) stalls++;
-    }
+    const results = greedy();
+    const won = results.filter((r) => r.status === 'won');
+    const stalls = results.filter((r) => r.stalled).length;
     let rnd = 0;
     for (let seed = 1; seed <= 100; seed++) if (playRun(seed).status === 'won') rnd++;
-    console.log(`win rate: greedy ${won}%, random ${rnd}%, greedy stalls ${stalls}`);
+    const level = won.reduce((n, r) => n + r.level, 0) / (won.length || 1);
+    console.log(`win rate: greedy ${won.length}%, random ${rnd}%, greedy stalls ${stalls}, average level at the end of a won run ${level.toFixed(1)}`);
     expect(stalls).toBeLessThanOrEqual(5);
-    expect(won).toBeGreaterThan(5);
-    expect(won).toBeLessThan(95);
+    expect(won.length).toBeGreaterThan(5);
+    expect(won.length).toBeLessThan(95);
+  });
+  test('the bot grows', () => {
+    const all = greedy().filter((r) => r.maxLevel >= 8 && r.changed && r.mastery && r.formed);
+    expect(all.length).toBeGreaterThan(0);
   });
 });

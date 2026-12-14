@@ -6,11 +6,15 @@ Sumber lengkap: https://claude.ai/artifact/X2CFmmZhJvvPogwdjGWQeG (Rancangan Gam
 
 **Inti:** roguelite turn-based pixel di grid, dimainkan sendiri oleh pemilik. Tiap run mencoba class dan skill berbeda. Fokus gameplay, bukan cerita. Latar fantasy yang aneh.
 
-**Run:** 45-60 menit target akhir (3 area, sekitar 12 combat). Versi 1: 1 area + 1 boss, 15-20 menit. Mulai dengan 3 Civilian. Rekrut tanpa batas, party aktif maksimal 4, susunan bisa diganti di camp dan saat pindah area.
+**Run:** 45-60 menit target akhir (3 area, sekitar 12 combat). Run punya 3 area, masing-masing ditutup boss; sesudah boss boleh pulang dari camp pertama area berikutnya. Mulai dengan 3 Civilian. Rekrut tanpa batas, party aktif maksimal 4, susunan bisa diganti di camp dan saat pindah area.
 
-**Combat:** peta 7×7 sampai 11×11, boleh asimetris. Party bergerak dulu, lalu musuh. 1 gerak + 1 aksi per karakter. Niat musuh terlihat. Medan bereaksi (api, air, listrik, lumpur). Peta bisa berubah (air pasang) dengan tanda 1 giliran sebelumnya. Benda (ember, tong) bisa diangkat dan dilempar.
+**Combat:** peta 7×7 sampai 11×11, boleh asimetris. Party bergerak dulu, lalu musuh. 1 gerak + 1 aksi per karakter. Niat musuh tidak ditampilkan. Medan bereaksi (api, air, listrik, lumpur). Peta bisa berubah (air pasang) dengan tanda 1 giliran sebelumnya. Benda (ember, tong) bisa diangkat dan dilempar.
 
-**Class:** Ditemukan (syarat di run) → Dikuasai (menang 5 combat, lintas run) → karakter itu boleh mulai run dengannya, dibayar dengan poin loadout awal (keputusan #46). Ganti class mereset class tree. Warisan: menguasai class membuka satu skill khususnya untuk class lain yang punya tag yang cocok, dengan atribut minimum (keputusan #27-29).
+**Peluang kena:** serangan, dorong, tarik, dan lempar bisa meleset; peluang dan angkanya tampil sebelum bertindak. Lemparannya rata-rata dua dadu, jadi peluang di atas 50% lebih sering kena daripada angka mentahnya. Serangan bisa critical (damage x2), dan unit dengan Spd unggul 3 atau lebih menyerang dua kali. Tidak ada serangan balik.
+
+**Stat:** HP, Str, Mag, Dex, Spd, Lck, Def, Res. Str/Mag menambah damage fisik/sihir, Def/Res menguranginya (minimal 1). Karakter naik level dari EXP (100 per level) dan tiap stat tumbuh acak; peluangnya dari atribut, class, dan universal tree.
+
+**Class:** Ditemukan (syarat di run) → Dikuasai (menang 5 combat, lintas run) → karakter itu boleh mulai run dengannya, dibayar dengan poin loadout awal (keputusan #46). Tiap class punya rank sendiri dari EXP class; ganti class di camp tidak menghilangkan skill, poin, atau rank. Mastery: Rank 3 membuka skill aktif khas class dan Rank 5 pasifnya, untuk dibawa ke class lain (3 slot). Evolusi (promosi) diraih lewat level karakter di camp.
 
 **Universal tree:** milik tiap karakter. Atribut Tubuh, Tenaga, Kelincahan, Akal, Nyali, Bakat, plus 1 sifat. Upgrade kecil, ada batas tingkat. Poin akhir run: 1 per 3 combat menang.
 
@@ -18,6 +22,6 @@ Sumber lengkap: https://claude.ai/artifact/X2CFmmZhJvvPogwdjGWQeG (Rancangan Gam
 
 **Class versi 1:** Civilian, Fisherman, Janitor, Butcher, Plumber.
 
-**Setelah versi 1 (jangan dikerjakan dulu):** Ikatan, Pekerjaan sampingan, Musuh ber-class, Bekas luka, Julukan, class tambahan, area 2-3.
+**Setelah versi 1 (jangan dikerjakan dulu):** Ikatan, Pekerjaan sampingan, Musuh ber-class, Bekas luka, Julukan, class tambahan.
 
 **Dihindari:** class atau upgrade overpower, party yang itu-itu saja, giliran yang terasa lama.
