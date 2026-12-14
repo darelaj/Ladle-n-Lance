@@ -42,16 +42,20 @@ Pertarungan cepat bersentuhan, ancaman dibaca dari jangkauan seperti Fire Emblem
 - Ditambah: tombol **Danger [D]** menampilkan gabungan jangkauan semua musuh. Menyorot satu musuh tetap menampilkan jangkauannya, dan bila ada unit party terpilih, juga damage serta peluang kenanya terhadap unit itu **(usulan)**.
 - Peringatan air pasang tetap.
 
-### Perilaku (usulan)
+### Peran musuh
 
-| Perilaku | Aturan | Musuh |
-| --- | --- | --- |
-| Charger | Aturan pilihan di atas; bila tidak ada yang terjangkau, mendekati yang terdekat. | thug, brute, thrower, harpooneer, orc, dread_mech |
-| Hunter | Mengincar party dengan HP paling sedikit, walau lebih jauh. | rat, plague_rat, goblin, scrap_drone |
-| Guard | Diam sampai ada party di jangkauannya atau ia terluka, lalu menjadi Charger. | semua boss, dread_suit, ogre |
-| Protector | Tetap bersebelahan dengan kawan; menyerang hanya dari petak yang masih bersebelahan. Tanpa kawan menjadi Charger. | bouncer |
+Pemilik memilih (14 Desember): tiap peran memaksa pemain menjawab dengan cara berbeda. Dipertimbangkan: (A) Charger dan Sentry yang bangun berkelompok, paling murah tetapi musuh tetap terasa sama; (**B, dipilih**) empat peran yang memakai posisi dan medan; (C) perilaku mengikuti tujuan pertarungan, tidak berbeda di Defeat all. Rincian di bawah **(usulan)**.
 
-Ditampilkan sebagai ikon di unit dan satu kalimat di jendela info.
+| Peran | Aturan | Jawaban pemain | Musuh |
+| --- | --- | --- | --- |
+| Charger | Aturan pilihan di atas; bila tidak ada yang terjangkau, mendekati yang terdekat. | Duel biasa. | thug, thrower, harpooneer, goblin, dread_mech |
+| Hunter | Selalu menuju party dengan HP paling sedikit, lewat jalan memutar bila perlu. Tidak bisa menembus unit. Bila mangsanya belum terjangkau, ia memukul siapa pun yang terjangkau dari petak akhirnya. | Hadang jalannya dengan badan. | rat, plague_rat, scrap_drone |
+| Shover | Serangan yang kena juga mendorong 1 petak, dengan aturan dorong yang sudah ada. Memilih petak serang yang membenturkan ke dinding atau unit, atau menjatuhkan ke air atau api. Tidak pernah mendorong ke jurang: di tepi jurang unit tetap di tempat. | Jaga tempat berdiri. | brute, orc, ogre |
+| Bodyguard | Kawan yang bersebelahan menerima damage serangan 2 lebih kecil (tidak menumpuk, tidak untuk dirinya sendiri, tidak untuk medan). Bergerak ke sebelah pemimpin, atau kawan ber-HP paling sedikit, dan menyerang hanya bila tetap bersebelahan. Tanpa kawan menjadi Charger. | Dorong ia menjauh, atau habisi dulu. | bouncer, dread_suit |
+
+- Boss adalah Charger ditambah satu peran: boss area 1 Shover, area 2 Bodyguard, area 3 Hunter, area 4 Shover.
+- Peran tampil sebagai ikon di unit dan satu kalimat di jendela info. Forecast menulis `Guarded`; menyorot Shover dengan unit party terpilih menampilkan arah dorongnya.
+- Bila membaca `reachOf` saja menyesatkan (Shover), jendela info menulis `Pushes on hit`.
 
 ## 2. Tipe musuh dan jepit
 
@@ -102,7 +106,7 @@ Mengikuti [desain peta](2026-12-13-map-design.md). Tambahan:
 
 ## 7. Penutup: keseimbangan dan sisa lama
 
-- Bot membaca jangkauan bahaya, tipe, jepit, dan tujuan.
+- Bot membaca jangkauan bahaya, peran musuh, tipe, jepit, dan tujuan.
 - Boss ikut diuji jumlah pukulannya (sekarang Def 4 membuat serangan dasar hanya 1 damage).
 - Komentar `throwProp` disamakan dengan kode: tong meledak hanya bila sasarannya terbakar **(usulan)**.
 - Forecast Help menampilkan HP; teks skill di pohon class ikut Str/Mag; News tidak menyebut mastery dua kali.
