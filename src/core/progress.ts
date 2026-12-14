@@ -14,6 +14,15 @@ export function classRank(ch: Character, classId = ch.classId): number {
   return ranks.filter((from) => n >= from).length + Math.max(0, Math.floor((n - ranks[ranks.length - 1]) / step));
 }
 
+/** EXP gathered toward the next rank of the class, and how much that rank takes. */
+export function classRankProgress(ch: Character, classId = ch.classId): { done: number; need: number } {
+  const { ranks, step } = balance.classExp;
+  const n = total(classTotals(ch)[classId]);
+  const rank = classRank(ch, classId);
+  const startOf = (r: number) => (r <= ranks.length ? ranks[r - 1] : ranks[ranks.length - 1] + (r - ranks.length) * step);
+  return { done: n - startOf(rank), need: startOf(rank + 1) - startOf(rank) };
+}
+
 /** Character EXP, more for someone behind the enemies and less for someone ahead of them. */
 export function charGain(base: number, level: number, enemyLevel: number): number {
   const { catchUpPct, minPct, maxPct } = balance.exp;

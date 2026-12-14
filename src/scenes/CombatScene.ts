@@ -991,7 +991,7 @@ export class CombatScene extends Phaser.Scene {
     const hits = [...dealt].map(([id, amount]) => `${this.unitName(c.units.find((x) => x.id === id)!)} (-${amount})`);
     const incoming = this.threats.filter((t) => t.victimId === u.id).reduce((sum, t) => sum + t.amount, 0);
     this.show('info', panel('info', this.unitName(u),
-      el('p', {}, `HP ${u.hp} of ${u.maxHp}`),
+      el('p', {}, `${u.level ? `Lv ${u.level}, ` : ''}HP ${u.hp} of ${u.maxHp}`),
       meter(u.hp, u.maxHp, u.side),
       el('dl', { class: 'stats compact' }, ...[
         ['Str', u.str], ['Mag', u.mag], ['Dex', u.dex], ['Spd', u.spd], ['Lck', u.lck], ['Def', u.def], ['Res', u.res],

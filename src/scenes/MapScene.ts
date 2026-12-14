@@ -8,6 +8,9 @@ import { GEAR } from '../data/gear';
 import { RELICS } from '../data/relics';
 import { THEMES } from '../data/themes';
 import { button, el, mount, panel } from './dom';
+import { STAT_LABEL } from '../core/growth';
+import { levelOf } from '../core/progress';
+import { STAT_KEYS } from '../core/types';
 import { playMusic, playSfx } from './audio';
 import { infirmary, woundBadges } from './infirmary';
 import { describeGear, picture } from './sheet';
@@ -26,6 +29,10 @@ export class MapScene extends Phaser.Scene {
     const run = session.run;
     const threat = run.threat();
     const root = mount(this, 'screen');
+    if (session.levelUps.length) {
+      this.levelUpScreen(root);
+      return;
+    }
     const news = [...run.discovered.map((d) => `${run.roster.find((c) => c.id === d.charId)!.name} discovered ${className(d.classId)}`), ...session.notes];
     root.append(
       el('div', { class: 'sheet menu map-sheet' },
@@ -55,13 +62,34 @@ export class MapScene extends Phaser.Scene {
               el('div', { class: 'stack' },
                 ...run.roster.map((c) =>
                   el('div', { class: `flex flex-wrap items-center justify-between gap-2 text-sm ${run.fallen.has(c.id) ? 'muted line-through' : ''}` },
-                    el('span', {}, `${c.name} — ${displayClassName(c)}`),
+                    el('span', {}, `${c.name} — Lv ${levelOf(c)} ${displayClassName(c)}`),
                     ...woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id), run.rested[c.id]),
                     el('span', { class: 'badge' }, run.fallen.has(c.id) ? 'Fallen' : run.activeIds.includes(c.id) ? 'Active' : 'Bench'))))),
             news.length ? panel('', 'News', ...news.map((line) => el('p', { class: 'note text-sm' }, line))) : null),
         ),
       ),
     );
+  }
+
+  /** One window for each member who levelled up in the fight just won. */
+  private levelUpScreen(root: HTMLElement) {
+    playSfx('win');
+    root.append(
+      el('div', { class: 'sheet menu items-center' },
+        el('div', { class: 'flex flex-wrap justify-center gap-3' },
+          ...session.levelUps.map(({ name, before, after }) =>
+            panel('w-[220px]', 'LEVEL UP',
+              el('strong', {}, name),
+              el('p', { class: 'note font-bold mb-2' }, `Lv ${before.level} → ${after.level}`),
+              el('dl', { class: 'stats' }, ...STAT_KEYS.flatMap((key) => {
+                const up = after.stats[key] > before.stats[key];
+                return [el('dt', {}, STAT_LABEL[key]), el('dd', { class: up ? 'note' : '' }, `${after.stats[key]}${up ? ' ▲' : ''}`)];
+              }))))),
+        button('Continue', () => {
+          playSfx('click');
+          session.levelUps = [];
+          this.scene.restart();
+        }, { class: 'primary big' })));
   }
 
   private choose(index: number) {
@@ -221,7 +249,7 @@ export class MapScene extends Phaser.Scene {
     const reward = run.rewardAt(run.index);
     const message = el('p', { class: 'error' });
     return panel('', node.kind === 'boss' ? 'Boss fight' : 'Fight',
-      el('p', {}, `Enemies: ${foeNames(run.foes())}`),
+      el('p', {}, `Enemies (Lv ${run.enemyLevel()}): ${foeNames(run.foes())}`),
       el('p', { class: 'coins' }, `Reward: ${reward.coins} coins${reward.crest ? ', Elite Crest' : ''}${reward.curio ? ', Curio Essence' : ''}`),
       el('p', { class: 'muted' }, `Battlefield ${enc.size}x${enc.size}`),
       button('Start fight', () => {

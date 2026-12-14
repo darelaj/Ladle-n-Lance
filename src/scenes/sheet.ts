@@ -1,10 +1,14 @@
 // The character sheet at camp: attributes, worn gear around the figure, and the bag.
+import { balance } from '../data/balance';
 import { displayClassName } from '../core/classes';
+import { growthChance, STAT_LABEL, total } from '../core/growth';
+import { classRank, classRankProgress, levelOf } from '../core/progress';
+import { STAT_KEYS } from '../core/types';
 import { effectiveStats, upgradedGearMods } from '../core/character';
 import type { Character, GearSlot, StatOptions } from '../core/character';
 import type { StatMods } from '../core/types';
 import { GEAR } from '../data/gear';
-import { el, panel } from './dom';
+import { el, meter, panel } from './dom';
 import { portraitUrl } from './sprites';
 import { ATTR_LABEL } from '../data/universal';
 import { className } from './ui';
@@ -79,13 +83,23 @@ export function characterSheet(ch: Character, bag: string[], actions: Actions, o
   });
 
   const s = effectiveStats(ch, opts);
-  const rows = (pairs: [string, string | number][]) => el('dl', { class: 'stats' }, ...pairs.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, String(v))]));
+  const rows = (pairs: [string, string | number | Node][]) => el('dl', { class: 'stats' }, ...pairs.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v instanceof Node ? v : String(v))]));
+  const bar = (label: string, done: number, need: number) =>
+    el('div', { class: 'mb-2' }, el('div', { class: 'row spread text-sm' }, el('strong', {}, label), el('span', { class: 'muted' }, `${done}/${need} EXP`)), meter(done, need, 'party'));
+  const rank = classRankProgress(ch);
+  /** The value, and the chance that it rises at a level up. */
+  const grown = STAT_KEYS.map((key): [string, Node] => [STAT_LABEL[key], el('span', {
+    title: key === 'hp' ? 'HP rises by 1 every level; this is the chance of a second point.' : 'Chance to rise at a level up.',
+  }, `${key === 'hp' ? s.maxHp : s[key]} `, el('small', { class: 'muted inline-block w-11' }, `${growthChance(ch, key)}%`))]);
 
   return [
     panel('', `${ch.name}, ${displayClassName(ch)}`,
+      bar(`Lv ${levelOf(ch)}`, total(ch.exp) % balance.exp.step, balance.exp.step),
+      bar(`${className(ch.classId)} Rank ${classRank(ch)}`, rank.done, rank.need),
       rows(Object.entries(ch.attrs).map(([k, v]) => [ATTR_LABEL[k], v])),
       el('hr'),
-      rows([['HP', s.maxHp], ['Str', s.str], ['Mag', s.mag], ['Dex', s.dex], ['Spd', s.spd], ['Lck', s.lck], ['Def', s.def], ['Res', s.res], ['Mov', s.move], ['Damage bonus', s.damage], ['Push bonus', s.shove], ['Throw bonus', s.throwBonus], ['Status Guard', s.resist]])),
+      el('p', { class: 'muted text-sm' }, '% = chance to rise at a level up'),
+      rows([...grown, ['Mov', s.move], ['Damage bonus', s.damage], ['Push bonus', s.shove], ['Throw bonus', s.throwBonus], ['Status Guard', s.resist]])),
     panel('', 'Equipment',
       el('div', { class: 'doll' }, picture(portraitUrl(ch.sprite ?? ch.id), 'figure', ch.name), ...slots)),
     panel('', 'Bag', grid, hint),

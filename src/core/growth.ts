@@ -1,6 +1,9 @@
 import { balance } from '../data/balance';
-import { CLASSES } from '../data/classes';
-import type { Attr, Character } from './character';
+import { CLASSES, SKILLS } from '../data/classes';
+import { effectiveStats } from './character';
+import type { Attr, Character, StatOptions } from './character';
+import { masteryPool } from './classes';
+import { classRank, levelOf } from './progress';
 import { makeRng } from './rng';
 import { STAT_KEYS } from './types';
 import type { StatKey } from './types';
@@ -51,4 +54,30 @@ export function levelUp(ch: Character, level: number): StatKey[] {
   for (const key of up) gains[key] = (gains[key] ?? 0) + 1;
   ch.gains = gains;
   return ['hp', ...up];
+}
+
+export const STAT_LABEL: Record<StatKey, string> = { hp: 'HP', str: 'Str', mag: 'Mag', dex: 'Dex', spd: 'Spd', lck: 'Lck', def: 'Def', res: 'Res' };
+
+/** What the level up screen and the growth note compare. */
+export type Snapshot = { level: number; classId: string; rank: number; stats: Record<StatKey, number>; mastery: string[] };
+
+export function snapshotOf(ch: Character, opts: StatOptions = {}): Snapshot {
+  const s = effectiveStats(ch, opts);
+  const stats = Object.fromEntries(STAT_KEYS.map((key) => [key, key === 'hp' ? s.maxHp : s[key]])) as Record<StatKey, number>;
+  return { level: levelOf(ch), classId: ch.classId, rank: classRank(ch), stats, mastery: masteryPool(ch) };
+}
+
+/** "Jasper: Lv 4 → 5, Str 6 → 7. Butcher Rank 5: learned Iron Gut.", or null when nothing is worth telling. */
+export function growthNote(name: string, before: Snapshot, after: Snapshot): string | null {
+  const rose = [
+    ...(after.level !== before.level ? [`Lv ${before.level} → ${after.level}`] : []),
+    ...STAT_KEYS.filter((key) => after.stats[key] !== before.stats[key]).map((key) => `${STAT_LABEL[key]} ${before.stats[key]} → ${after.stats[key]}`),
+  ];
+  const learned = after.mastery.filter((id) => !before.mastery.includes(id)).map((id) => SKILLS[id].name);
+  const cls = after.classId.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  const parts = [
+    ...(rose.length ? [rose.join(', ')] : []),
+    ...(after.rank !== before.rank || learned.length ? [`${cls} Rank ${after.rank}${learned.length ? `: learned ${learned.join(', ')}` : ''}`] : []),
+  ];
+  return parts.length ? `${name}: ${parts.join('. ')}.` : null;
 }

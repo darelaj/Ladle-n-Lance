@@ -3,7 +3,7 @@ import type { Character } from '../core/character';
 import { unlockProgress } from '../core/classes';
 import type { ClassDef } from '../core/classes';
 import { formChain, formLevel, formsOfClass, habitDone, nextForms } from '../core/forms';
-import { levelOf } from '../core/progress';
+import { classRank, levelOf } from '../core/progress';
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 import { FORMS } from '../data/forms';
@@ -82,7 +82,9 @@ export function classMap(ch: Character, onPick: (classId: string) => void): HTML
     },
     el('span', { class: 'card-head' },
       el('strong', {}, className(cls.id)),
-      current ? el('small', { class: 'met' }, 'Current') : p.unlocked ? null : el('small', {}, p.need ? `Locked ${p.done}/${p.need}` : 'Locked')),
+      p.unlocked || current
+        ? el('small', { class: current ? 'met' : '' }, `${current ? 'Current, ' : ''}Rank ${classRank(ch, cls.id)}`)
+        : el('small', {}, p.need ? `Locked ${p.done}/${p.need}` : 'Locked')),
     // a class with nothing to count toward it (Civilian) has no progress to draw
     p.unlocked || !p.need ? null : meter(p.done, p.need, 'party'),
     path(ch, cls));

@@ -3,16 +3,22 @@ import { MATERIALS } from '../data/materials';
 import { endRun, newMeta, recordWinners, runHaul } from '../core/meta';
 import type { Meta } from '../core/meta';
 import { startRun } from '../core/run';
+import { growthNote, snapshotOf } from '../core/growth';
+import type { Snapshot } from '../core/growth';
 import { readPlan } from '../core/start';
 import { CLASSES, SKILLS } from '../data/classes';
 import type { Run } from '../core/run';
 import { clearRunSave, readRunSave, readSave, writeRunSave, writeSave } from '../core/save';
 
 /** The save in memory, the run in progress, and messages to show about it. */
-export const session: { meta: Meta; run: Run; notes: string[]; hasSavedRun: boolean } = {
+export type LevelUp = { name: string; before: Snapshot; after: Snapshot };
+
+/** `levelUps` waits for the screen that shows it; it is not saved. */
+export const session: { meta: Meta; run: Run; notes: string[]; levelUps: LevelUp[]; hasSavedRun: boolean } = {
   meta: readSave(),
   run: undefined as unknown as Run,
   notes: [],
+  levelUps: [],
   hasSavedRun: false,
 };
 
@@ -34,6 +40,7 @@ export function saveNow() {
 export function newRun() {
   session.run = startRun(session.meta.roster, undefined, readPlan(session.meta));
   session.notes = [];
+  session.levelUps = [];
   session.hasSavedRun = true;
   saveNow();
 }
@@ -42,6 +49,7 @@ export function newRun() {
 export function finishCombat(outcome: 'won' | 'lost') {
   const run = session.run;
   const before = structuredClone(run.injuries);
+  const shots = new Map(run.roster.map((c) => [c.id, snapshotOf(c, run.statOpts())]));
   run.finishCombat(outcome);
   for (const { id } of run.roster) {
     const [was, now] = [before[id] ?? [], run.injuries[id] ?? []];
@@ -50,6 +58,13 @@ export function finishCombat(outcome: 'won' | 'lost') {
   }
   if (outcome === 'won') {
     for (const m of recordWinners(session.meta, run)) session.notes.push(`${nameOf(m.charId)} mastered ${m.classId}! (+1 universal point; mastery skills: ${SKILLS[CLASSES[m.classId].mastery.active].name}, ${SKILLS[CLASSES[m.classId].mastery.passive].name})`);
+  }
+  // after the masteries, so what they open is told too
+  for (const c of run.roster) {
+    const [was, now] = [shots.get(c.id)!, snapshotOf(c, run.statOpts())];
+    const note = growthNote(c.name, was, now);
+    if (note) session.notes.push(note);
+    if (outcome === 'won' && now.level > was.level) session.levelUps.push({ name: c.name, before: was, after: now });
   }
   if (run.status() !== 'ongoing') payOut();
   saveNow();
@@ -82,6 +97,7 @@ export function resetSave() {
   writeSave(session.meta);
   session.run = startRun(session.meta.roster);
   session.notes = [];
+  session.levelUps = [];
 }
 
 // Restore an in-progress run if one was saved, otherwise prepare a fresh unsaved run in memory.
