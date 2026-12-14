@@ -105,26 +105,21 @@ describe('actions and outcome', () => {
   });
 });
 
-describe('enemy intents', () => {
-  test('endPartyTurn returns next-turn intents and enemies execute exactly the shown intent', () => {
+describe('enemy turn', () => {
+  test('enemies walk in from the board as it stands, then strike', () => {
     const c = createCombat(grid(['.........']), [u('a', 'party', 0, 0), u('e', 'enemy', 5, 0)]);
-    const shown = c.intents;
-    expect(shown).toEqual([{ unitId: 'e', action: 'attack', target: { x: 0, y: 0 } }]);
-    const next = c.endPartyTurn(); // e moves 3: 5 -> 2, not adjacent, no damage
+    c.endPartyTurn(); // e moves 3: 5 -> 2, not adjacent, no damage
     expect(at(c, 'e')).toEqual({ x: 2, y: 0 });
     expect(hp(c, 'a')).toBe(10);
-    expect(next).toEqual([{ unitId: 'e', action: 'attack', target: { x: 0, y: 0 } }]);
     c.endPartyTurn(); // moves to 1 and hits
     expect(at(c, 'e')).toEqual({ x: 1, y: 0 });
     expect(hp(c, 'a')).toBe(10 - balance.attackDamage);
   });
-  test('intent whiffs if its target moved away', () => {
+  test('stepping away does not shake off an enemy that can follow', () => {
     const c = createCombat(grid(['.......', '.......']), [u('a', 'party', 1, 0), u('e', 'enemy', 2, 0)]);
-    expect(c.intents[0].target).toEqual({ x: 1, y: 0 });
     expect(c.move('a', { x: 3, y: 1 }).ok).toBe(true);
-    const next = c.endPartyTurn();
-    expect(hp(c, 'a')).toBe(10);
-    expect(next[0].target).toEqual({ x: 3, y: 1 }); // re-aimed for the following turn
+    c.endPartyTurn();
+    expect(hp(c, 'a')).toBe(10 - balance.attackDamage);
   });
   test('turn flags reset after endPartyTurn', () => {
     const c = createCombat(grid(['.....']), [u('a', 'party', 0, 0), u('e', 'enemy', 4, 0)]);
@@ -345,12 +340,14 @@ describe('deployment', () => {
     // radius 2 around (0,0) and (0,2), without the void (1,1) and the barrel (1,0)
     expect(keys(start().deployZone())).toEqual(['0,0', '0,1', '0,2', '1,2', '2,0', '2,2']);
   });
-  test('placing a unit does not use its move, and the enemy aims at the new spot', () => {
+  test('placing a unit does not use its move, and the enemy goes for the new spot', () => {
     const c = start();
     expect(c.deploy('b', { x: 2, y: 2 }).ok).toBe(true);
     expect(at(c, 'b')).toEqual({ x: 2, y: 2 });
     expect(c.units.find((x) => x.id === 'b')!.moved).toBe(false);
-    expect(c.intents[0].target).toEqual({ x: 2, y: 2 });
+    c.endPartyTurn();
+    expect(at(c, 'e')).toEqual({ x: 3, y: 2 });
+    expect(hp(c, 'b')).toBeLessThan(10);
   });
   test('placing a unit on an ally swaps them', () => {
     const c = start();
@@ -431,47 +428,22 @@ describe('tactical preview (previewAct)', () => {
   });
 });
 
-describe('forecast of the enemy turn', () => {
+describe('enemy reach', () => {
   const rows = ['......', '......'];
   const tiles = (list: { x: number; y: number }[]) => list.map((p) => `${p.x},${p.y}`).sort();
-
-  test('a telegraphed attack that will connect is reported without changing the board', () => {
-    const c = createCombat(grid(rows), [u('a', 'party', 0, 0), u('e', 'enemy', 3, 0)]);
-    expect(c.threats()).toEqual([{ unitId: 'e', victimId: 'a', pos: { x: 0, y: 0 }, amount: balance.attackDamage }]);
-    expect(hp(c, 'a')).toBe(10);
-    expect(at(c, 'e')).toEqual({ x: 3, y: 0 });
-    expect(c.turn).toBe(1);
-  });
-
-  test('leaving the targeted tile clears it, and an ally stepping onto it takes it', () => {
-    const c = createCombat(grid(rows), [u('a', 'party', 0, 0), u('b', 'party', 0, 1), u('e', 'enemy', 3, 0)]);
-    c.move('a', { x: 1, y: 1 });
-    expect(c.threats()).toEqual([]);
-    c.move('b', { x: 0, y: 0 });
-    expect(c.threats().map((t) => t.victimId)).toEqual(['b']);
-  });
 
   test('a knocked down or dazed enemy threatens nothing', () => {
     for (const state of [{ prone: true }, { status: { dazed: 1 } }]) {
       const c = createCombat(grid(rows), [u('a', 'party', 0, 0), { ...u('e', 'enemy', 1, 0), ...state }]);
-      expect(c.threats()).toEqual([]);
       expect(c.reachOf('e')).toEqual([]);
     }
   });
 
-  test('a barrel set off by a thrower counts', () => {
-    const thrower: Unit = { ...u('e', 'enemy', 4, 0), range: 4, inflicts: 'burn' };
-    const c = createCombat(grid(['.....']), [u('a', 'party', 0, 0), thrower], [{ id: 'k', kind: 'barrel', pos: { x: 1, y: 0 } }]);
-    expect(c.threats()).toEqual([{ unitId: 'e', victimId: 'a', pos: { x: 0, y: 0 }, amount: balance.barrelDamage }]);
-    expect(c.props).toHaveLength(1);
-  });
-
-  test('a fallen unit under another breaks neither the forecast nor the preview', () => {
+  test('a fallen unit under another does not break the preview', () => {
     const c = createCombat(grid(rows), [u('a', 'party', 0, 0), u('b', 'enemy', 1, 0, 1), u('p', 'party', 2, 1), u('e', 'enemy', 3, 1)]);
     c.act('a', 'attack', { x: 1, y: 0 });
     expect(c.move('a', { x: 1, y: 0 }).ok).toBe(true);
     expect(c.previewAct('p', 'attack', { x: 3, y: 1 })?.hits.map((h) => h.id)).toEqual(['e']);
-    expect(() => c.threats()).not.toThrow();
   });
 
   test('reach is where an enemy can strike after moving', () => {
@@ -645,7 +617,8 @@ describe('hit, crit and double attack', () => {
     once.act('a', 'attack', { x: 1, y: 0 });
     expect(lost(once)).toBe(3);
     const c = duel({ hp: 30, maxHp: 30 }, { spd: 3 });
-    expect(c.threats().map((t) => t.amount)).toEqual([3, 3]);
+    c.endPartyTurn();
+    expect(hp(c, 'a')).toBe(30 - 6);
   });
   test('an enemy can miss', () => {
     const c = duel({ spd: 99 }, {}, 1);
@@ -661,7 +634,7 @@ describe('hit, crit and double attack', () => {
         if (look) {
           c.previewAct('a', 'attack', { x: 1, y: 0 });
           c.odds('a', 'attack', { x: 1, y: 0 });
-          c.threats();
+          c.reachOf('e');
         }
         c.act('a', 'attack', { x: 1, y: 0 });
         c.endPartyTurn();

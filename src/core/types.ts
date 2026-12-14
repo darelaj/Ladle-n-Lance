@@ -102,7 +102,6 @@ export type StatMods = Partial<Stats>;
 
 /** Things that happened in combat, for class discovery and skill-use counts. */
 export type CombatEvent = { unitId: string; event: string; skillId?: string };
-export type Intent = { unitId: string; action: string; target: Pos };
 
 /** Something that visibly happened, in order, for the screen to play back. */
 export type Fx =

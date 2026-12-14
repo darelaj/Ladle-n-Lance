@@ -25,34 +25,51 @@ function checkBoard(c: Combat): string | null {
   return null;
 }
 
-function playCombat(c: Combat, policy: Policy, r: () => number): string | null {
+/** Pace of one fight: the turn HP first dropped (0 if never), turns it ran, and unit turns that ended without an action. */
+type Pace = { contact: number; turns: number; unitTurns: number; idle: number };
+
+function playCombat(c: Combat, policy: Policy, r: () => number, pace: Pace): string | null {
+  const full = new Map(c.units.map((u) => [u.id, u.hp]));
+  const touch = () => { if (!pace.contact && c.units.some((u) => u.hp < full.get(u.id)!)) pace.contact = pace.turns; };
   // Def makes a weak lone survivor chip away for a long time, so a fight gets this many turns before it counts as stuck.
   for (let turn = 0; turn < 60 && c.outcome() === 'ongoing'; turn++) {
+    pace.turns++;
     for (const u of c.order().filter((x) => x.side === 'party')) {
       const enemies = c.order().filter((x) => x.side === 'enemy');
       if (!enemies.length) break;
+      let acted = false;
       if (policy === 'greedy') {
-        const near = enemies.sort((a, b) => dist(u.pos, a.pos) - dist(u.pos, b.pos))[0];
-        // Like a player reading the intents: attack from a tile no enemy is aiming at, else close in.
-        const path = c.grid.distancesTo(near.pos, c.props.map((p) => p.pos));
-        const aimed = (p: Pos) => c.intents.some((i) => i.target.x === p.x && i.target.y === p.y);
-        const score = (p: Pos) => (dist(p, near.pos) === 1 ? 0 : 1000) + (aimed(p) ? 100 : 0) + (path.get(`${p.x},${p.y}`) ?? 99);
-        const best = [u.pos, ...c.moveTargets(u.id)].sort((a, b) => score(a) - score(b))[0];
-        if (best !== u.pos) c.move(u.id, best);
-        // Like a player reading the odds: finish someone off if possible, else the most damage to expect.
-        let pick: { a: string; t: Pos; kill: number; worth: number } | undefined;
-        for (const a of ['attack', ...(u.skills ?? [])]) {
-          for (const t of c.actTargets(u.id, a)) {
-            const e = enemies.find((x) => x.hp > 0 && x.pos.x === t.x && x.pos.y === t.y);
-            if (!e) continue;
-            const o = c.odds(u.id, a, t);
-            const damage = o ? o.damage * (o.double ? 2 : 1) : 0;
-            const kill = o && damage >= e.hp ? 1 : 0;
-            const worth = o ? (kill ? o.hit : damage * o.hit) : 0;
-            if (!pick || kill > pick.kill || (kill === pick.kill && worth > pick.worth)) pick = { a, t, kill, worth };
+        // Like a player reading enemy reach: from any tile it can walk to, finish someone off if possible, else the most damage
+        // to expect; with nobody in range, close in while staying where few enemies can strike.
+        const threats = new Map<string, number>();
+        for (const e of enemies) for (const p of c.reachOf(e.id)) threats.set(`${p.x},${p.y}`, (threats.get(`${p.x},${p.y}`) ?? 0) + 1);
+        const danger = (p: Pos) => threats.get(`${p.x},${p.y}`) ?? 0;
+        const stands = [u.pos, ...c.moveTargets(u.id)];
+        let pick: { from: Pos; a: string; t: Pos; kill: number; worth: number } | undefined;
+        for (const from of stands) {
+          const stepped = from !== u.pos && c.move(u.id, from).ok;
+          if (from !== u.pos && !stepped) continue;
+          for (const a of ['attack', ...(u.skills ?? [])]) {
+            for (const e of enemies) {
+              const o = e.hp > 0 ? c.odds(u.id, a, e.pos) : null;
+              if (!o) continue;
+              const damage = o.damage * (o.double ? 2 : 1);
+              const kill = damage >= e.hp ? 1 : 0;
+              const worth = (kill ? o.hit : damage * o.hit) - danger(from);
+              if (!pick || kill > pick.kill || (kill === pick.kill && worth > pick.worth)) pick = { from, a, t: e.pos, kill, worth };
+            }
           }
+          if (stepped) c.undoMove(u.id);
         }
-        if (pick) c.act(u.id, pick.a, pick.t);
+        let to = pick?.from;
+        if (!to) {
+          const near = enemies.filter((e) => e.hp > 0).sort((a, b) => dist(u.pos, a.pos) - dist(u.pos, b.pos))[0];
+          const path = c.grid.distancesTo(near.pos, c.props.map((p) => p.pos));
+          const score = (p: Pos) => 100 * danger(p) + (path.get(`${p.x},${p.y}`) ?? 99);
+          to = [...stands].sort((a, b) => score(a) - score(b))[0];
+        }
+        if (to !== u.pos) c.move(u.id, to);
+        if (pick) acted = c.act(u.id, pick.a, pick.t).ok;
       } else {
         const moves = c.moveTargets(u.id);
         if (moves.length && r() < 0.8) c.move(u.id, moves[Math.floor(r() * moves.length)]);
@@ -60,13 +77,17 @@ function playCombat(c: Combat, policy: Policy, r: () => number): string | null {
         if (acts.length) {
           const a = acts[Math.floor(r() * acts.length)];
           const ts = c.actTargets(u.id, a);
-          c.act(u.id, a, ts[Math.floor(r() * ts.length)]);
+          acted = c.act(u.id, a, ts[Math.floor(r() * ts.length)]).ok;
         }
       }
+      pace.unitTurns++;
+      if (!acted) pace.idle++;
+      touch();
       const bad = checkBoard(c);
       if (bad) return bad;
     }
     c.endPartyTurn();
+    touch();
     const bad = checkBoard(c);
     if (bad) return bad;
   }
@@ -81,6 +102,7 @@ export function playRun(seed: number, policy: Policy = 'random') {
   let changed = false;
   let mastery = false;
   let formed = false;
+  const paces: Pace[] = [];
   for (let guard = 0; guard < 180 && run.status() === 'ongoing' && !error && !stalled; guard++) {
     const node = run.current();
     const options = run.options();
@@ -129,7 +151,9 @@ export function playRun(seed: number, policy: Policy = 'random') {
     } else {
       run.startCombat();
       const c = run.combat!;
-      error = playCombat(c, policy, r);
+      const pace = { contact: 0, turns: 0, unitTurns: 0, idle: 0 };
+      paces.push(pace);
+      error = playCombat(c, policy, r, pace);
       const out = c.outcome();
       if (out === 'ongoing') stalled = true;
       else run.finishCombat(out);
@@ -138,7 +162,7 @@ export function playRun(seed: number, policy: Policy = 'random') {
   const standing = run.roster.filter((c) => !run.fallen.has(c.id));
   const level = standing.reduce((n, c) => n + levelOf(c), 0) / (standing.length || 1);
   const maxLevel = Math.max(...run.roster.map(levelOf));
-  return { status: run.status(), error, stalled, level, maxLevel, changed, mastery, formed, wins: Object.values(run.wins).reduce((a, b) => a + b, 0), nodes: RUN_NODES.length };
+  return { paces, status: run.status(), error, stalled, level, maxLevel, changed, mastery, formed, wins: Object.values(run.wins).reduce((a, b) => a + b, 0), nodes: RUN_NODES.length };
 }
 void SKILLS; void changeClass;
 
@@ -162,6 +186,10 @@ describe('simulated runs', { timeout: 60_000 }, () => {
     for (let seed = 1; seed <= 100; seed++) if (playRun(seed).status === 'won') rnd++;
     const level = won.reduce((n, r) => n + r.level, 0) / (won.length || 1);
     console.log(`win rate: greedy ${won.length}%, random ${rnd}%, greedy stalls ${stalls}, average level at the end of a won run ${level.toFixed(1)}`);
+    const paces = results.flatMap((r) => r.paces);
+    const sum = (f: (p: (typeof paces)[number]) => number, list = paces) => list.reduce((n, p) => n + f(p), 0);
+    const met = paces.filter((p) => p.contact);
+    console.log(`pace over ${paces.length} greedy fights: first contact turn ${(sum((p) => p.contact, met) / met.length).toFixed(2)}, turns per fight ${(sum((p) => p.turns) / paces.length).toFixed(2)}, unit turns without an action ${(100 * sum((p) => p.idle) / sum((p) => p.unitTurns)).toFixed(1)}%`);
     expect(stalls).toBeLessThanOrEqual(5);
     expect(won.length).toBeGreaterThan(5);
     expect(won.length).toBeLessThan(95);

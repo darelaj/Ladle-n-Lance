@@ -1,27 +1,20 @@
 import { balance } from '../data/balance';
+import { choose, foeDamage, foePower } from './ai';
 import { Grid } from './grid';
 import type { Pos } from './grid';
 import type { Prop } from './objects';
 import { critChance, doubles, hitChance, trueHit } from './odds';
 import { makeRng } from './rng';
 import { SKILLS } from '../data/classes';
-import { BASE_EFFECTS, checkEffect, heightMod, rollNumbers, runEffect } from './skillfx';
+import { BASE_EFFECTS, checkEffect, rollNumbers, runEffect } from './skillfx';
 import type { Effect } from './skillfx';
 import { floodTile, igniteAt } from './terrain';
 import { fail, OK } from './types';
-import type { CombatEvent, Fx, Intent, Result, Side, StatusId, Unit } from './types';
+import type { CombatEvent, Fx, Result, Side, StatusId, Unit } from './types';
 
 const dist = (a: Pos, b: Pos) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 const same = (a: Pos, b: Pos) => a.x === b.x && a.y === b.y;
-/** What an enemy's own attack starts from, before height, frailty and the victim's guard. */
-const foePower = (e: Unit) => e.str ?? balance.attackDamage + (e.damage ?? 0);
 const STATUS_NAME: Record<StatusId, string> = { poison: 'Poisoned', burn: 'On fire', dazed: 'Dazed' };
-/** Is `a` lexicographically smaller than `b`? */
-const better = (a: number[], b: number[]) => {
-  const i = a.findIndex((v, n) => v !== b[n]);
-  return i >= 0 && a[i] < b[i];
-};
-
 export type UnitPreview = {
   id: string;
   side: Side;
@@ -33,9 +26,6 @@ export type UnitPreview = {
   addedStatuses: StatusId[];
   notes: string[];
 };
-
-/** Damage one enemy will do to one party member on its coming turn; `pos` is where the victim stands. */
-export type Threat = { unitId: string; victimId: string; pos: Pos; amount: number };
 
 export type ActPreview = {
   hits: UnitPreview[];
@@ -57,11 +47,7 @@ export class Combat {
   /** Scheduled map changes; the tiles flood when turnsLeft reaches 0. */
   readonly tides: { tiles: Pos[]; turnsLeft: number }[] = [];
   turn = 1;
-  private plan: Intent[] = [];
   private fx: Fx[] = [];
-  /** The enemy now taking its step, so damage it causes in any way is put down to it. */
-  private attacker: string | null = null;
-  private struck: Threat[] = [];
   private readonly rng?: () => number;
   /** Where each unit moved from, while that move can still be taken back. */
   private readonly undoable = new Map<string, { from: Pos; acted: boolean }>();
@@ -75,7 +61,6 @@ export class Combat {
       if (seen.some((p) => same(p, o.pos))) throw new Error(`${o.id} shares a tile`);
       seen.push(o.pos);
     }
-    this.plan = this.makePlan();
     if (mods.seed !== undefined) this.rng = makeRng(mods.seed);
   }
 
@@ -86,11 +71,6 @@ export class Combat {
 
   survivors(side: Side): string[] {
     return this.order().filter((u) => u.side === side).map((u) => u.id);
-  }
-
-  /** What the enemies will do after the party ends its turn. */
-  get intents(): Intent[] {
-    return this.plan.map((i) => ({ ...i, target: { ...i.target } }));
   }
 
   /** Hands over what has happened since the last call. */
@@ -185,7 +165,6 @@ export class Combat {
     const ally = this.at(to);
     if (ally) ally.pos = { ...u.pos };
     u.pos = { ...to };
-    this.plan = this.makePlan();
     return OK;
   }
 
@@ -330,13 +309,6 @@ export class Combat {
     return { hits, blasts, splashes };
   }
 
-  /** What would hit the party if its turn ended now. The board is left as it is. */
-  threats(): Threat[] {
-    const sim = this.clone();
-    sim.endPartyTurn();
-    return sim.struck;
-  }
-
   /** Tiles this enemy could strike after moving, as the board stands; none while it cannot strike at all. */
   reachOf(enemyId: string): Pos[] {
     const e = this.order().find((u) => u.id === enemyId && u.side === 'enemy');
@@ -347,7 +319,7 @@ export class Combat {
       for (const d of [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }]) {
         for (let i = 1; i <= (e.range ?? 1); i++) {
           const p = { x: from.x + d.x * i, y: from.y + d.y * i };
-          // walls and props stop a throw (see `shoot`)
+          // walls and props stop a throw (see `aims`)
           if (!this.grid.inBounds(p) || this.grid.tiles[p.y][p.x].kind === 'wall' || this.props.some((o) => same(o.pos, p))) break;
           if (this.grid.passable(p)) out.set(`${p.x},${p.y}`, p);
         }
@@ -357,7 +329,7 @@ export class Combat {
   }
 
   /**
-   * A copy to try things out on, holding the same enemy plan. Built empty and then filled, because a fight in progress
+   * A copy to try things out on. Built empty and then filled, because a fight in progress
    * may have a living unit on the tile where another fell, which the constructor rejects.
    */
   private clone(): Combat {
@@ -365,14 +337,13 @@ export class Combat {
     sim.units.push(...structuredClone(this.units));
     sim.props.push(...structuredClone(this.props));
     sim.tides.push(...structuredClone(this.tides));
-    sim.plan = structuredClone(this.plan);
     sim.turn = this.turn;
     return sim;
   }
 
-  /** Runs the enemies on the intents they showed, then starts the next party turn. */
-  endPartyTurn(): Intent[] {
-    if (this.outcome() !== 'ongoing') return [];
+  /** Lets each enemy choose and act from the board as it then stands, then starts the next party turn. */
+  endPartyTurn(): void {
+    if (this.outcome() !== 'ongoing') return;
     this.undoable.clear();
     const party = this.order().filter((u) => u.side === 'party');
     for (const u of party) {
@@ -383,18 +354,14 @@ export class Combat {
     for (const u of this.units) if (u.downed && --u.downed === 0) delete u.downed;
     const dazedEnemies = new Set(this.order().filter((u) => u.side === 'enemy' && u.status?.dazed).map((u) => u.id));
     this.tickStatuses();
-    for (const intent of this.plan) {
+    for (const e of this.order().filter((u) => u.side === 'enemy')) {
       if (this.outcome() !== 'ongoing') break;
-      const e = this.order().find((u) => u.id === intent.unitId);
-      this.attacker = e?.id ?? null;
-      if (e) this.enemyStep(e, intent.target, dazedEnemies.has(e.id));
+      // a reflected throw or a blast may have felled it before its step
+      if (e.hp > 0) this.enemyStep(e, dazedEnemies.has(e.id));
     }
-    this.attacker = null;
     this.tickTides();
     this.units.forEach((u) => { u.moved = u.again = false; u.acted = !!u.status?.dazed; });
     this.turn++;
-    this.plan = this.outcome() === 'ongoing' ? this.makePlan() : [];
-    return this.intents;
   }
 
   private partyUnit(id: string): Unit | string {
@@ -426,7 +393,6 @@ export class Combat {
   damage(u: Unit, dmg: number) {
     const amount = Math.min(u.hp, dmg);
     u.hp -= amount;
-    if (this.attacker && amount > 0 && u.side === 'party') this.struck.push({ unitId: this.attacker, victimId: u.id, pos: { ...u.pos }, amount });
     if (amount > 0 && u.hp <= 0 && u.side === 'party' && !u.fragile) u.downed = balance.downed.turns;
     if (amount > 0) this.show({ type: 'hit', id: u.id, pos: { ...u.pos }, amount });
   }
@@ -460,7 +426,8 @@ export class Combat {
     return e ? checkEffect(this, u, e, target) : `unknown action ${action}`;
   }
 
-  private blockers(except: Unit): Pos[] {
+  /** Tiles nobody can walk onto or through: bodies, standing or downed, and props. */
+  blockers(except: Unit): Pos[] {
     return [...this.units.filter((o) => o !== except && (o.hp > 0 || o.downed)).map((o) => o.pos), ...this.props.map((p) => p.pos)];
   }
 
@@ -472,41 +439,19 @@ export class Combat {
     }
   }
 
-  private makePlan(): Intent[] {
-    const party = this.order().filter((u) => u.side === 'party');
-    return this.order()
-      .filter((u) => u.side === 'enemy')
-      .map((e) => {
-        const nearest = party.reduce((a, b) => (dist(e.pos, b.pos) < dist(e.pos, a.pos) ? b : a));
-        return { unitId: e.id, action: 'attack', target: { ...nearest.pos } };
-      });
-  }
-
-  /** Move into position for the intent's tile, then hit it: up close, or by throwing along a line. */
-  private enemyStep(e: Unit, target: Pos, dazed = false) {
+  private enemyStep(e: Unit, dazed = false) {
     if (e.prone) {
       e.prone = false; // spends the turn getting up
       return;
     }
-    // Walking distance, not straight-line, so cliffs are walked around.
-    const path = this.grid.distancesTo(target, this.props.map((p) => p.pos));
-    const far = (p: Pos) => path.get(`${p.x},${p.y}`) ?? Infinity;
-    const aims = (p: Pos) => (e.range ? (p.x === target.x || p.y === target.y) && dist(p, target) >= 1 && dist(p, target) <= e.range : dist(p, target) === 1);
-    // A thrower wants to be as far off as it can still aim from.
-    const score = (p: Pos) => (e.range && aims(p) ? [0, -dist(p, target), 0] : [aims(p) ? 0 : 1, far(p), dist(p, target)]);
-    const blockers = this.blockers(e);
-    let best = e.pos;
-    for (const p of this.grid.reachable(e.pos, e.move ?? balance.enemyMoveRange, blockers)) {
-      if (better(score(p), score(best))) best = p;
+    const { stand, victim } = choose(this, e);
+    if (!same(stand, e.pos)) {
+      this.show({ type: 'move', id: e.id, path: [{ ...e.pos }, ...this.grid.path(e.pos, stand, this.blockers(e))] });
+      e.pos = { ...stand };
     }
-    if (!same(best, e.pos)) {
-      this.show({ type: 'move', id: e.id, path: [{ ...e.pos }, ...this.grid.path(e.pos, best, blockers)] });
-      e.pos = { ...best };
-    }
-    if (dazed || !aims(e.pos)) return;
-    if (e.range) return this.shoot(e, target);
-    const victim = this.at(target);
-    if (victim?.side === 'party') this.strike(e, victim);
+    if (dazed || !victim) return;
+    if (e.range) return this.shoot(e, victim);
+    this.strike(e, victim);
   }
 
   private strike(e: Unit, victim: Unit) {
@@ -514,30 +459,16 @@ export class Combat {
     for (let i = 0; i < swings && victim.hp > 0 && e.hp > 0; i++) {
       const res = this.attempt(e, victim, balance.hit.enemy, 0);
       if (res === 'miss') continue;
-      const guard = (e.magic ? victim.res : victim.def) ?? 0;
-      const dmg = foePower(e) + (victim.frail ?? 0) + heightMod(this, e.pos, victim.pos) - guard;
-      this.damage(victim, Math.max(1, dmg) * (res === 'crit' ? balance.hit.critMult : 1));
+      this.damage(victim, foeDamage(this, e, e.pos, victim) * (res === 'crit' ? balance.hit.critMult : 1));
       if (e.maims && victim.side === 'party' && victim.hp <= 0) this.emit(victim.id, 'maimed');
       if (e.inflicts && victim.side === 'party') this.afflict(victim, e.inflicts);
       if (e.inflicts === 'burn') igniteAt(this, victim.pos);
     }
   }
 
-  /** The first prop or unit on the way takes it; a reflecting unit sends it back. */
-  private shoot(e: Unit, target: Pos) {
-    const step = { x: Math.sign(target.x - e.pos.x), y: Math.sign(target.y - e.pos.y) };
-    let p = e.pos;
-    let hit: Unit | undefined;
-    while (!hit && !same(p, target)) {
-      p = { x: p.x + step.x, y: p.y + step.y };
-      if (this.grid.tiles[p.y][p.x].kind === 'wall' || this.props.some((o) => same(o.pos, p))) break;
-      hit = this.at(p);
-    }
-    this.show({ type: 'shot', from: { ...e.pos }, to: { ...p } });
-    if (!hit) {
-      if (e.inflicts === 'burn') igniteAt(this, p);
-      return;
-    }
+  /** `aims` already saw a clear line; a reflecting unit sends the throw back. */
+  private shoot(e: Unit, hit: Unit) {
+    this.show({ type: 'shot', from: { ...e.pos }, to: { ...hit.pos } });
     if (!hit.reflect) return this.strike(e, hit);
     this.show({ type: 'note', id: hit.id, pos: { ...hit.pos }, text: 'Reflected' });
     this.show({ type: 'shot', from: { ...hit.pos }, to: { ...e.pos } });

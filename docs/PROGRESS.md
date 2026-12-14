@@ -88,7 +88,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 
 | Task | Isi | Selesai | Catatan |
 | --- | --- | --- | --- |
-| 1 | Musuh memilih saat gilirannya | [ ] | |
+| 1 | Musuh memilih saat gilirannya | [x] | `core/ai.ts` (`choose`/`aims`/`foeDamage`); niat dan `threats()` dihapus. Tempo sim (496 pertarungan greedy): kontak pertama giliran 2,17, 6,73 giliran/pertarungan, 41,1% giliran unit tanpa aksi. **Cek pemilik:** tanpa bisa menghindar, greedy turun 74% → 3%; `balance.foes.str` 1 → -1 menjadikannya 16% (disetel lagi di Task 11). Bot kini mencoba semua petak serang. Belum dicoba main manusia. |
 | 2 | Danger dan odds musuh | [ ] | |
 | 3 | Empat peran | [ ] | |
 | 4 | Tipe musuh dan jepit | [ ] | |

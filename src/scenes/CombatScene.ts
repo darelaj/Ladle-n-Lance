@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { displayClassName, liveUnlockUpdates } from '../core/classes';
-import type { ActPreview, Combat, Threat } from '../core/combat';
+import type { ActPreview, Combat } from '../core/combat';
 import type { Pos } from '../core/grid';
 import type { Fx, StatusId, Unit } from '../core/types';
 import { balance } from '../data/balance';
@@ -78,8 +78,6 @@ export class CombatScene extends Phaser.Scene {
   private endTurnArmed = false;
   private speed = 1;
   private stopLoading = () => {};
-  /** What the enemy turn would really do as things stand; refreshed on every `render`. */
-  private threats: Threat[] = [];
 
   constructor() {
     super('combat');
@@ -783,7 +781,6 @@ export class CombatScene extends Phaser.Scene {
   }
 
   private render() {
-    this.threats = this.combat.threats();
     this.renderBoard();
     this.renderHud();
     this.renderInfo();
@@ -837,12 +834,6 @@ export class CombatScene extends Phaser.Scene {
       if (this.carry && this.hovered && tiles.some((p) => p.x === this.hovered!.x && p.y === this.hovered!.y)) {
         g.lineStyle(3, 0xffffff, 1).strokePoints(diamond(this.center(this.hovered), 3), true);
       }
-      // move mode: warn with a red outline when hovering a walkable tile aimed at by an enemy
-      if (!this.deploying && this.mode === 'move' && this.hovered && tiles.some((p) => p.x === this.hovered!.x && p.y === this.hovered!.y)) {
-        if (c.intents.some((i) => i.target.x === this.hovered!.x && i.target.y === this.hovered!.y)) {
-          g.lineStyle(3, COLOR.intent, 1).strokePoints(diamond(this.center(this.hovered), 2), true);
-        }
-      }
     }
 
     const preview = this.activePreview();
@@ -884,39 +875,13 @@ export class CombatScene extends Phaser.Scene {
       this.dynamic.push(propImage(this, p.kind, this.center(p.pos)).setDepth(depthOf(p.pos, 2)));
     });
 
-    // a full arrow and a red tile only where an attack will really land; a faint arrow when the enemy just closes in
-    (this.stage ? [] : c.intents).forEach((i) => {
-      const from = c.order().find((u) => u.id === i.unitId);
-      if (!from) return;
-      const a = this.center(from.pos);
-      const hits = this.threats.filter((t) => t.unitId === i.unitId);
-      if (!hits.length) {
-        const b = this.center(i.target);
-        arrow(g, a.x, a.y - 10, b.x, b.y, COLOR.intent, 2, 0.3);
-      }
-      hits.forEach((h) => {
-        const b = this.center(h.pos);
-        arrow(g, a.x, a.y - 10, b.x, b.y, COLOR.intent);
+    // how far the hovered enemy can strike, unless an action is being aimed
+    const enemy = !this.stage && this.mode === 'move' && this.hovered ? c.at(this.hovered) : undefined;
+    if (enemy?.side === 'enemy') {
+      c.reachOf(enemy.id).forEach((p) => {
+        layer(p, 1).fillStyle(COLOR.intent, 0.2).fillPoints(diamond(this.center(p), 3), true);
+        g.lineStyle(1, COLOR.intent, 0.8).strokePoints(diamond(this.center(p), 3), true);
       });
-    });
-
-    if (!this.stage) {
-      const taken = new Map<string, { pos: Pos; amount: number }>();
-      for (const t of this.threats) taken.set(t.victimId, { pos: t.pos, amount: (taken.get(t.victimId)?.amount ?? 0) + t.amount });
-      taken.forEach(({ pos, amount }, id) => {
-        const at = this.center(pos);
-        layer(pos, 1).fillStyle(COLOR.intent, 0.45).fillPoints(diamond(at, 4), true);
-        const hp = c.units.find((u) => u.id === id)!.hp;
-        label(at.x, at.y + 12, amount >= hp ? `-${amount} KO` : `-${amount}`, '#ff8a7a');
-      });
-      // how far the hovered enemy can strike, unless an action is being aimed
-      const hovered = this.mode === 'move' && this.hovered ? c.at(this.hovered) : undefined;
-      if (hovered?.side === 'enemy') {
-        c.reachOf(hovered.id).forEach((p) => {
-          layer(p, 1).fillStyle(COLOR.intent, 0.2).fillPoints(diamond(this.center(p), 3), true);
-          g.lineStyle(1, COLOR.intent, 0.8).strokePoints(diamond(this.center(p), 3), true);
-        });
-      }
     }
 
     const occupied = this.occupied();
@@ -975,21 +940,9 @@ export class CombatScene extends Phaser.Scene {
       ? 'Building / Cliff — blocks movement & shots, wall slam +2'
       : `${t.kind[0].toUpperCase()}${t.kind.slice(1)}, height ${t.height}`);
 
-    const moveDanger = !this.deploying && this.selected && this.mode === 'move'
-      && c.moveTargets(this.selected).some((m) => m.x === p.x && m.y === p.y)
-      && c.intents.some((i) => i.target.x === p.x && i.target.y === p.y);
-
     if (!u) {
-      return this.show('info', panel('info', null,
-        moveDanger ? el('p', { class: 'error' }, 'Aimed at by enemy!') : null,
-        ground));
+      return this.show('info', panel('info', null, ground));
     }
-    const intent = c.intents.find((i) => i.unitId === u.id);
-    // one entry per victim: an enemy that doubles strikes the same one twice
-    const dealt = new Map<string, number>();
-    for (const t of this.threats) if (t.unitId === u.id) dealt.set(t.victimId, (dealt.get(t.victimId) ?? 0) + t.amount);
-    const hits = [...dealt].map(([id, amount]) => `${this.unitName(c.units.find((x) => x.id === id)!)} (-${amount})`);
-    const incoming = this.threats.filter((t) => t.victimId === u.id).reduce((sum, t) => sum + t.amount, 0);
     this.show('info', panel('info', this.unitName(u),
       el('p', {}, `${u.level ? `Lv ${u.level}, ` : ''}HP ${u.hp} of ${u.maxHp}`),
       meter(u.hp, u.maxHp, u.side),
@@ -1003,9 +956,7 @@ export class CombatScene extends Phaser.Scene {
       u.maims ? el('p', { class: 'muted' }, 'Whoever it fells is left injured.') : null,
       u.range ? el('p', { class: 'muted' }, `Throws up to ${u.range} tiles in a straight line.`) : null,
       u.inflicts ? el('p', { class: 'muted' }, `Its hit leaves you ${STATUS[u.inflicts].name.toLowerCase()}.`) : null,
-      intent ? (hits.length ? el('p', { class: 'error' }, `Will hit ${hits.join(', ')} if every hit lands`) : el('p', {}, 'Cannot reach anyone this turn')) : null,
-      intent && this.mode === 'move' ? el('p', { class: 'muted' }, 'Red tiles: how far it can strike.') : null,
-      incoming ? el('p', { class: 'error' }, `Will take ${incoming} damage if every hit lands`) : null,
+      u.side === 'enemy' && this.mode === 'move' ? el('p', { class: 'muted' }, 'Red tiles: how far it can strike.') : null,
       ground));
   }
 
