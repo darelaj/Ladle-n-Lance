@@ -28,6 +28,10 @@ export function formRank(ch: Character): number {
   return now.short ? 2 : TIERS.indexOf(now.tier) + 1;
 }
 
+/** The highest rank the character holds in any class it has worn this run. */
+export const peakRank = (ch: Character): number =>
+  Math.max(...[ch.classId, ...Object.keys(ch.progress ?? {})].map((classId) => (CLASSES[classId] ? formRank({ ...ch, classId }) : 0)));
+
 export const formCost = (f: FormDef): number => (f.short ? balance.evolve.short : balance.evolve[f.tier]);
 
 /** Elite Crests its recipe takes; 0 when it needs none. */
@@ -80,6 +84,6 @@ export function evolveInto(ch: Character, formId: string, feats: string[] = []):
   const missing = formNeeds(ch, form, feats).find((n) => !n.met);
   if (missing) return fail(`missing: ${missing.text}`);
   ch.classPoints -= formCost(form);
-  ch.forms = [...formChain(ch).map((f) => f.id), form.id];
+  ch.forms = [...(ch.forms ?? []), form.id];
   return OK;
 }

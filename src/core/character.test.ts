@@ -5,7 +5,7 @@ import { CLASSES } from '../data/classes';
 import { effectiveStats, equip, newCharacter, toUnit } from './character';
 import { growthChance } from './growth';
 import { spendUniversalPoint } from './universal';
-import { awardClassPoint, learnSkill } from './classes';
+import { learnSkill } from './classes';
 
 const withPoints = (n: number, over = {}) => newCharacter('c', 'Sally', { universalPoints: n, ...over });
 const attrs = (o: Partial<ReturnType<typeof newCharacter>['attrs']>) => ({ tubuh: 1, tenaga: 1, kelincahan: 1, akal: 1, nyali: 1, bakat: 1, ...o });
@@ -67,7 +67,7 @@ describe('effectiveStats', () => {
   test('class passives and class weaknesses count', () => {
     const ch = newCharacter('c', 'Sally');
     const base = effectiveStats(ch).maxHp;
-    awardClassPoint(ch);
+    ch.classPoints = 1;
     learnSkill(ch, 'grit');
     expect(effectiveStats(ch).maxHp).toBe(base + 2);
     const butcher = newCharacter('b', 'B', { classId: 'butcher', learned: ['cleave'] });

@@ -91,7 +91,7 @@ describe('relics', () => {
     run.startCombat();
     run.combat!.units.filter((x) => x.side === 'enemy').forEach((x) => (x.hp = 0));
     run.finishCombat('won');
-    expect(run.roster[0].classPoints).toBe(beforePts + balance.classPointsPerWin + 1);
+    expect(run.roster[0].classPoints).toBe(beforePts + 1);
     expect(run.coins).toBe(Math.round(balance.coins[enc] * 1.3));
   });
 });

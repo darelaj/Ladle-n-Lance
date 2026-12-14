@@ -1,8 +1,8 @@
 import { CLASSES, SKILLS } from '../data/classes';
 import { balance } from '../data/balance';
 import { ATTR_LABEL } from '../data/universal';
-import type { Attr, Character } from './character';
-import { currentForm, formChain } from './forms';
+import type { Attr, Character, ClassProgress } from './character';
+import { currentForm, formChain, formsOfClass } from './forms';
 import type { Effect } from './skillfx';
 import { fail, OK } from './types';
 import type { Result, StatKey, StatMods } from './types';
@@ -110,11 +110,6 @@ export function recordEvent(ch: Character, event: string): string[] {
   return found;
 }
 
-/** Class tree points earned for each combat the character wins. */
-export function awardClassPoint(ch: Character): void {
-  ch.classPoints += balance.classPointsPerWin;
-}
-
 const isPassive = (id: string) => SKILLS[id].effect.kind === 'passive';
 
 /**
@@ -194,16 +189,35 @@ export function learnSkill(ch: Character, skillId: string): Result {
   return OK;
 }
 
-/** Switching class resets the tree (skills and unspent points). The inherited skill stays, but sleeps in a class it does not suit. */
+/**
+ * What the character has in a class it is not wearing. Anything unknown or broken is dropped, since the save check
+ * refuses a learned skill from outside the current class.
+ */
+export function progressOf(ch: Character, classId: string): ClassProgress {
+  const p: Partial<ClassProgress> | undefined = ch.progress?.[classId];
+  const { skills, evolution } = CLASSES[classId];
+  const tree = [...skills, ...formsOfClass(classId).flatMap((f) => f.skills), ...(evolution ? [evolution.skill] : [])];
+  const known = (list: unknown): string[] => (Array.isArray(list) ? list.filter((id) => tree.some((s) => s.id === id)) : []);
+  const points = p?.classPoints;
+  return {
+    learned: [...new Set([...startSkills(classId), ...known(p?.learned)])],
+    loadout: Array.isArray(p?.loadout) ? known(p.loadout) : undefined,
+    classPoints: Number.isInteger(points) && points! > 0 ? points! : 0,
+  };
+}
+
+/**
+ * Keeps the skills and points of the class being left and brings back those of the new one. Forms stay, and the
+ * inherited skill stays too, though it sleeps in a class it does not suit.
+ */
 export function changeClass(ch: Character, classId: string): void {
   if (!CLASSES[classId]) throw new Error(`unknown class ${classId}`);
   if (!ch.discovered.includes(classId)) throw new Error(`class ${classId} is not discovered`);
-  ch.classId = classId;
-  ch.learned = startSkills(classId);
-  ch.loadout = [];
-  ch.classPoints = 0;
-  ch.evolvedClass = null;
-  ch.forms = [];
+  if (classId === ch.classId) return;
+  const next = progressOf(ch, classId);
+  const left = { ...ch.progress, [ch.classId]: { learned: ch.learned, loadout: ch.loadout, classPoints: ch.classPoints } };
+  delete left[classId];
+  Object.assign(ch, next, { classId, progress: left });
 }
 
 export function canEvolve(ch: Character): Result {

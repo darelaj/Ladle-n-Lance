@@ -6,7 +6,7 @@ import { effectiveStats, newCharacter, toUnit } from './character';
 import type { Character } from './character';
 import { activeSkills, changeClass, displayClassName, learnSkill, loadout, skillState, toggleSkill } from './classes';
 import { createCombat } from './combat';
-import { evolveInto, featId, formNeeds, formRank, habitDone, nextForms } from './forms';
+import { evolveInto, featId, formNeeds, formRank, formsOfClass, habitDone, nextForms, peakRank } from './forms';
 import { Grid } from './grid';
 import { newMeta, recordCombatWin, unlockRecipe } from './meta';
 import { restoreRun, startRun } from './run';
@@ -111,12 +111,18 @@ describe('from class to Advanced', () => {
     expect(formRank(ch)).toBe(2);
     expect(toUnit(ch, { x: 0, y: 0 }).frail).toBe(1);
   });
-  test('switching class drops the form', () => {
+  test('the form waits in its class while another one is worn', () => {
     const ch = patissier();
     changeClass(ch, 'civilian');
     expect(formRank(ch)).toBe(0);
+    expect(peakRank(ch)).toBe(1);
     changeClass(ch, 'baker');
-    expect(displayClassName(ch)).toBe('Baker');
+    expect(displayClassName(ch)).toBe('Grand Patissier');
+  });
+  test('taking a form keeps the forms of other classes', () => {
+    const ch = ready('juggernaut', { skillUses: { titan_slam: 15 }, forms: ['grand_patissier'] });
+    expect(evolveInto(ch, 'dreadnought').ok).toBe(true);
+    expect(ch.forms).toEqual(['grand_patissier', 'dreadnought']);
   });
 });
 
@@ -196,6 +202,18 @@ describe('during a run', () => {
     expect(run.threat().power).toBe(1); // (class 1 + form 1 + gear 2) / 4
     run.leaveCamp();
     expect(run.evolve(ch.id, 'oven_guard').ok).toBe(false);
+  });
+  test('party power keeps the best form after switching to another class', () => {
+    const { run, ch } = inRun();
+    ch.classId = 'butcher';
+    ch.discovered = ['civilian', 'butcher'];
+    ch.forms = [formsOfClass('butcher')[0].id];
+    ch.gear = {};
+    run.activeIds = [ch.id];
+    const power = run.threat().power;
+    expect(power).toBe(1); // (class 1 + form 1) / 4
+    changeClass(ch, 'civilian');
+    expect(run.threat().power).toBe(power);
   });
   test('an Elite win counts only with the finisher learned, and is kept in the saved run', () => {
     const { meta, run, ch } = inRun();

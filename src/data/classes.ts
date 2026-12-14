@@ -2,7 +2,7 @@ import type { ClassDef, SkillDef } from '../core/classes';
 import { FORMS } from './forms';
 
 // Each tree: start skill(s), a middle skill, a fork into branches a / b / c of two skills each (only one may be taken), one
-// ultimate at the end of a branch, and a side line of two passives. A run gives about six points (see classPointsPerWin).
+// ultimate at the end of a branch, and a side line of two passives. Class ranks pay the points (see classPointsPerRank).
 export const CLASSES: Record<string, ClassDef> = {
   civilian: {
     id: 'civilian',

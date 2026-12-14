@@ -122,7 +122,7 @@ export class CampScene extends Phaser.Scene {
               ? null
               : run.settingOut()
                 ? el('p', { class: 'muted mt-2' }, 'Classes can be changed from the next camp on. What you start as is chosen on the title screen.')
-                : button(`Switch to ${className(this.view)} (resets skills and points)`, act(() => err(run.changeClass(ch.id, this.view))), { class: 'mt-2' }),
+                : button(`Switch to ${className(this.view)}`, act(() => err(run.changeClass(ch.id, this.view))), { class: 'mt-2' }),
           mine ? null : el('div', { class: 'badges' }, ...def.skills.map((s) => el('span', { class: 'badge', title: describe(s.effect) }, s.name))),
           ...evolutionPanel(ch, this.view, run.feats[ch.id] ?? [], {
             evolve: (id) => act(() => err(run.evolve(ch.id, id)))(),

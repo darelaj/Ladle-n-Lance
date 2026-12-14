@@ -7,6 +7,7 @@ import { MATERIALS } from '../data/materials';
 import { RELICS } from '../data/relics';
 import { newMeta, SAVE_VERSION } from './meta';
 import type { Meta } from './meta';
+import { progressOf } from './classes';
 import { formsOfClass } from './forms';
 import type { Character } from './character';
 import { restoreRun, RUN_SNAPSHOT_VERSION } from './run';
@@ -93,6 +94,13 @@ function evolveOld(data: unknown): void {
   }
 }
 
+/** Cleans what is kept for classes left behind, after the save has passed: a bad entry must not cost the player the save. */
+function tidyProgress(ch: Character): void {
+  if (ch.progress === undefined) return;
+  const kept = isObj(ch.progress) ? Object.keys(ch.progress).filter((id) => Object.hasOwn(CLASSES, id)) : [];
+  ch.progress = Object.fromEntries(kept.map((id) => [id, progressOf(ch, id)]));
+}
+
 /** The one class a run could start with before there was a plan moves into it; a broken plan is dropped rather than the save. */
 function tidyPlan(data: unknown): void {
   if (!isObj(data)) return;
@@ -118,7 +126,9 @@ export function load(raw: string | null): Meta {
     tidyPlan(data);
     // saves from before these existed
     const full = isObj(data) ? { renown: 0, materials: {}, bestThreat: 0, ...data } : data;
-    return validMeta(full) ? full : newMeta();
+    if (!validMeta(full)) return newMeta();
+    full.roster.forEach(tidyProgress);
+    return full;
   } catch {
     return newMeta();
   }

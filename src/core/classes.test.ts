@@ -3,7 +3,10 @@ import { CLASSES, SKILLS } from '../data/classes';
 import { balance } from '../data/balance';
 import { formsOfClass } from './forms';
 import { effectiveStats, newCharacter } from './character';
-import { activeSkills, awardClassPoint, canEvolve, changeClass, defaultClassFor, displayClassName, evolveClass, learnSkill, liveUnlockUpdates, recordEvent, skillState, unlockProgress } from './classes';
+import { activeSkills, canEvolve, changeClass, defaultClassFor, displayClassName, evolveClass, learnSkill, liveUnlockUpdates, recordEvent, skillState, startSkills, unlockProgress } from './classes';
+import { newMeta } from './meta';
+import { awardFight, classRank } from './progress';
+import { load, serialize } from './save';
 
 const pts = (ch: ReturnType<typeof newCharacter>, n: number) => { ch.classPoints += n; };
 
@@ -104,16 +107,73 @@ describe('discovery', () => {
 });
 
 describe('changeClass', () => {
-  test('resets learned skills and points, needs a discovered class', () => {
+  const saved = () => {
+    const meta = newMeta(1);
+    const ch = meta.roster[0];
+    ch.discovered.push('butcher', 'courier');
+    return { meta, ch };
+  };
+  const reload = (meta: ReturnType<typeof newMeta>) => load(serialize(meta));
+
+  test('needs a discovered class and starts an unvisited one from nothing', () => {
     const ch = newCharacter('c1', 'Sally');
     pts(ch, 2);
     expect(learnSkill(ch, 'grit').ok).toBe(true);
     expect(() => changeClass(ch, 'fisherman')).toThrow();
-    recordEvent(ch, 'attack_beside_water'); recordEvent(ch, 'attack_beside_water'); recordEvent(ch, 'attack_beside_water');
+    ch.discovered.push('fisherman');
     changeClass(ch, 'fisherman');
     expect(ch.classId).toBe('fisherman');
-    expect(ch.learned).toEqual(CLASSES.fisherman.skills.filter((s) => s.start).map((s) => s.id));
+    expect(ch.learned).toEqual(startSkills('fisherman'));
     expect(ch.classPoints).toBe(0);
+  });
+
+  test('switching away and back keeps skills, points, forms, rank and growth, through a save', () => {
+    const { meta, ch } = saved();
+    changeClass(ch, 'butcher');
+    ch.classPoints = 5;
+    const skill = CLASSES.butcher.skills.find((s) => skillState(ch, s.id) === 'ready')!.id;
+    expect(learnSkill(ch, skill).ok).toBe(true);
+    ch.forms = [formsOfClass('butcher')[0].id];
+    ch.classExp = { butcher: 70 };
+    ch.gains = { str: 2 };
+    const before = structuredClone({ learned: ch.learned, loadout: ch.loadout, classPoints: ch.classPoints, forms: ch.forms, gains: ch.gains, rank: classRank(ch) });
+
+    changeClass(ch, 'courier');
+    expect(ch.classPoints).toBe(0);
+    const back = reload(meta).roster[0];
+    expect(back.classId).toBe('courier'); // the save was accepted, not replaced by a new game
+    changeClass(back, 'butcher');
+    expect({ learned: back.learned, loadout: back.loadout, classPoints: back.classPoints, forms: back.forms, gains: back.gains, rank: classRank(back) }).toEqual(before);
+  });
+
+  test('choosing the class already worn changes nothing', () => {
+    const ch = newCharacter('c1', 'Sally', { classPoints: 3 });
+    changeClass(ch, 'civilian');
+    expect(ch.classPoints).toBe(3);
+  });
+
+  test('what is kept for a class drops unknown skills on load, without costing the save', () => {
+    const { meta, ch } = saved();
+    meta.renown = 7;
+    ch.progress = {
+      butcher: { learned: ['nope', 'roundhouse'], classPoints: -3 },
+      nope_class: { learned: [], classPoints: 1 },
+    };
+    const next = reload(meta);
+    expect(next.renown).toBe(7);
+    expect(next.roster[0].progress).toEqual({ butcher: { learned: startSkills('butcher'), classPoints: 0 } });
+    changeClass(next.roster[0], 'butcher');
+    expect(reload(next).roster[0].classId).toBe('butcher');
+  });
+
+  test('a broken record of left classes reads as empty', () => {
+    const { meta, ch } = saved();
+    meta.renown = 7;
+    (ch as { progress?: unknown }).progress = 'broken';
+    const next = reload(meta);
+    expect(next.renown).toBe(7);
+    changeClass(next.roster[0], 'butcher');
+    expect(next.roster[0].learned).toEqual(startSkills('butcher'));
   });
 });
 
@@ -179,11 +239,13 @@ describe('skill states', () => {
 });
 
 describe('points', () => {
-  test('a win is worth enough to finish a branch within a run', () => {
+  test('each class rank reached is worth two points', () => {
     const ch = newCharacter('a', 'A');
-    awardClassPoint(ch);
-    expect(ch.classPoints).toBe(balance.classPointsPerWin);
-    expect(balance.classPointsPerWin).toBe(2);
+    awardFight(ch, 1, { takedowns: 0, skillUses: 6 });
+    awardFight(ch, 1, { takedowns: 0, skillUses: 0 });
+    expect(ch.classExp).toEqual({ civilian: 70 });
+    expect(ch.classPoints).toBe(4);
+    expect(balance.classPointsPerRank).toBe(2);
   });
 });
 
@@ -233,7 +295,8 @@ describe('default classes & evolution', () => {
 
     ch.discovered.push('smith');
     changeClass(ch, 'smith');
-    expect(ch.evolvedClass).toBeNull();
     expect(displayClassName(ch)).toBe('Smith');
+    changeClass(ch, 'civilian');
+    expect(displayClassName(ch)).toBe(CLASSES.civilian.evolution!.name);
   });
 });

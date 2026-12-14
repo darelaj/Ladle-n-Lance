@@ -29,7 +29,8 @@ export const balance = {
   wellHeal: 2,
   /** How much of its attribute a legacy skill asks for. */
   legacyAttr: 3,
-  classPointsPerWin: 2,
+  /** Class tree points for each class rank reached. */
+  classPointsPerRank: 2,
   /**
    * Character EXP from a won fight, `step` to a level. `catchUpPct` more or less for each level the enemies are
    * above or below, kept between `minPct` and `maxPct`.

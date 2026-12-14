@@ -16,9 +16,9 @@ import { equip, toUnit } from './character';
 import type { GearSlot, StatOptions } from './character';
 import type { Character } from './character';
 import { universalPartySlam } from './universal';
-import { awardClassPoint, changeClass, defaultClassFor, inheritSkill, recordEvent, recordSkillUse, startSkills, toggleSkill } from './classes';
+import { changeClass, defaultClassFor, inheritSkill, recordEvent, recordSkillUse, startSkills, toggleSkill } from './classes';
 import { createCombat } from './combat';
-import { currentForm, evolveInto, featId, finisherOf, formRank } from './forms';
+import { currentForm, evolveInto, featId, finisherOf, peakRank } from './forms';
 import type { Combat } from './combat';
 import { parseMap } from './grid';
 import { awardFight, gainExp, levelOf } from './progress';
@@ -261,7 +261,7 @@ export class Run {
     const t = balance.threat;
     const points = this.roster
       .filter((c) => this.activeIds.includes(c.id) && !this.fallen.has(c.id))
-      .map((c) => (c.classId === 'civilian' ? 0 : 1) + formRank(c) + Object.keys(c.gear).length - (this.injuries[c.id]?.length ?? 0))
+      .map((c) => (c.classId !== 'civilian' || c.forms?.length ? 1 : 0) + peakRank(c) + Object.keys(c.gear).length - (this.injuries[c.id]?.length ?? 0))
       .reduce((a, b) => a + b, this.relics.length);
     const power = Math.max(0, Math.min(t.powerMax, Math.round(points / t.powerDivisor)));
     const journey = this.area * t.perArea + this.risk;
@@ -794,7 +794,6 @@ export class Run {
     const extraPts = this.relics.reduce((sum, id) => sum + (RELICS[id]?.extraClassPoints ?? 0), 0);
     for (const id of this.lastWinners) {
       const winner = this.roster.find((x) => x.id === id)!;
-      awardClassPoint(winner);
       winner.classPoints += extraPts;
       this.wins[id] = (this.wins[id] ?? 0) + 1;
     }
@@ -941,6 +940,7 @@ export function startRun(roster: Character[], seed?: number, plan?: StartPlan & 
     ch.learned = startSkills(classId);
     ch.loadout = [];
     ch.classPoints = 0;
+    ch.progress = {};
     ch.exp = 0;
     ch.classExp = {};
     ch.evolvedClass = null;

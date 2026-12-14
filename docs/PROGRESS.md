@@ -78,6 +78,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 4 | Damage Str/Mag/Def/Res, stat musuh | [x] | `core/foes.ts` (`foeStats`), angka di `balance.foes`; `Unit.str/mag/def/res` kini dipakai damage, serangan skill Apothecary/Android/Mech (dan wujudnya) `magic`. `Unit.spd/dex/lck/level` musuh sudah terisi, belum dipakai (Task 5). Batas giliran bot sim 40 → 60: pertarungan lebih lama karena Def (Str 2 lawan Def 4 = 1 damage; cek lagi di Task 11). Sim: greedy 37%, macet 3, random 0%. Belum dicoba di browser. |
 | 5 | Peluang kena, critical, serang dua kali | [x] | `core/odds.ts`, angka di `balance.hit`. `CombatMods.seed` diisi `run.startCombat`; tanpa seed selalu kena tanpa crit, jadi `previewAct`/`threats()` tidak melempar. `Combat.odds()` belum tampil di UI (Task 6; `hit` berupa persen desimal, perlu dibulatkan saat ditampilkan). Bot sim memakai `odds`. Sim: greedy 77% (naik dari 37%, musuh sekarang bisa meleset; cek di Task 11), macet 3, random 0%. Belum dicoba di browser. |
 | 6 | Forecast dan lembar unit | [x] | Forecast menulis `Hit · Crit · Dmg (×2)` dan `if it hits` di baris sasaran; jendela info dan lembar karakter (tab Gear) menampilkan Str..Mov; ancaman diberi `if every hit lands`. Tambahan di `core`: note `Critical!` dari `attempt`, `critChance` dibatasi 100, `Odds.crit` null bila aksi tidak bisa crit; korban serang dua kali digabung di tooltip. Dicek di 1440x810 dan 1024x768; `Miss`/`Critical!` di papan tidak sempat terlihat (hanya tes). |
+| 7 | Rank class dan ganti class | [x] | `Character.progress` menyimpan skill, loadout, dan poin class yang ditinggalkan (`progressOf` membuang id tak dikenal; `tidyProgress` di `save.ts` membersihkannya saat muat, tanpa menolak save). Poin class kini 2 per rank (`balance.classPointsPerRank`), bukan per kemenangan; `forms` disimpan untuk semua class, Party Power memakai `peakRank`. Sim: greedy 70% (dari 77%). Camp dicek di browser (Civilian → Butcher → muat ulang → Civilian). |
 
 ## Keputusan desain
 
@@ -90,6 +91,8 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 
 ## Asumsi dan pertanyaan terbuka
 
+- Task 7: di Party Power, poin "bukan Civilian" juga dihitung bila karakter Civilian punya wujud dari class lain, supaya pindah ke Civilian tidak menurunkan angkanya. `evolvedClass` (hanya Folk Hero) tidak lagi dihapus saat ganti class. Poin yang sudah didapat per kemenangan di run lama tetap ada.
+- Tes harta di `run.test.ts` ("a treasure gives coins…") memakai seed acak dan gagal bila jalannya memberi Merchant's Ledger (20 ≠ 15); sudah begitu sebelum Task 7, belum diperbaiki.
 - Task 5: lempar yang meleset membuat barrel pecah tanpa ledakan; bucket tetap membanjiri petak (bisa memadamkan api sasaran). Lemparan ke sekutu tidak pernah dilempar. Tembakan yang dipantulkan tidak melempar dan tidak dobel. `high_ground_hit` hanya tercatat bila kena.
 - Task 4: aksi dasar `attack` (bukan skill class) selalu fisik; tembakan yang dipantulkan tidak dikurangi Def/Res pelemparnya; pemulihan sumur tidak ditambah Mag.
 - Task 3: rata-rata level rekrut dihitung dari anggota aktif yang belum gugur, dibulatkan ke bawah sebelum dikurangi 1.

@@ -105,11 +105,13 @@ describe('start of a run', () => {
     roster[0].evolvedClass = 'butcher';
     roster[1].gear.tool = 'cleaver';
     roster[1].classPoints = 3;
+    roster[1].progress = { butcher: { learned: [], classPoints: 4 } };
     const run = startRun(roster);
     expect(run.roster.map((c) => c.classId)).toEqual(roster.map((c) => defaultClassFor(c.sprite)));
     expect(run.roster[0].evolvedClass).toBeNull();
     expect(run.roster[1].gear).toEqual({});
     expect(run.roster[1].classPoints).toBe(0);
+    expect(run.roster[1].progress).toEqual({});
   });
   test('who fell comes back in the next run', () => {
     const roster = starterRoster();
@@ -133,14 +135,14 @@ describe('combats', () => {
     expect(run.combat!.order().filter((u) => u.side === 'party')).toHaveLength(1);
     expect(run.combat!.move(run.roster[0].id, run.combat!.moveTargets(run.roster[0].id)[0]).ok).toBe(true);
   });
-  test('winners get a class point and a win; the fallen get neither', () => {
+  test('winners get class EXP and a win; the fallen get no win', () => {
     const roster = starterRoster();
     const run = startRun(roster);
     enterFight(run);
     kill(run, [roster[1].id]);
     killEnemies(run);
     run.finishCombat('won');
-    expect(roster[0].classPoints).toBe(balance.classPointsPerWin);
+    expect(roster[0].classPoints).toBe(0); // the first rank up is at 30 class EXP
     expect(run.wins[roster[0].id]).toBe(1);
     expect(roster[1].classPoints).toBe(0);
     expect(run.wins[roster[1].id] ?? 0).toBe(0);

@@ -15,6 +15,9 @@ import type { Result, Side, StatKey, StatMods, Stats, Unit, UnitChange } from '.
 export type Attr = 'tubuh' | 'tenaga' | 'kelincahan' | 'akal' | 'nyali' | 'bakat';
 export type GearSlot = 'tool' | 'clothes' | 'charm';
 
+/** What a character has in a class it has left; read it through `progressOf` in classes.ts. */
+export type ClassProgress = { learned: string[]; loadout?: string[]; classPoints: number };
+
 export type Character = {
   id: string;
   name: string;
@@ -35,6 +38,8 @@ export type Character = {
   /** Learned skills taken into fights, oldest first; read it through `loadout` in classes.ts. */
   loadout?: string[];
   classPoints: number;
+  /** The classes left this run, by class id. `learned`, `loadout` and `classPoints` above are the current one. */
+  progress?: Record<string, ClassProgress>;
   /** Totals earned this run, missing on older saves; read them through `levelOf` and `classRank` in progress.ts. */
   exp?: number;
   classExp?: Record<string, number>;

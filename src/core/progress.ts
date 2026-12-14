@@ -36,5 +36,7 @@ export function awardFight(ch: Character, enemyLevel: number, fought: { takedown
   const earned = fought ? k.fight + k.use * Math.min(k.useCap, fought.skillUses) : k.bench;
   const classGain = Math.floor((earned * (100 + universalClassExp(ch))) / 100);
   gainExp(ch, charGain(base, levelOf(ch), enemyLevel));
+  const rank = classRank(ch);
   ch.classExp = { ...classTotals(ch), [ch.classId]: total(classTotals(ch)[ch.classId]) + classGain };
+  ch.classPoints += balance.classPointsPerRank * (classRank(ch) - rank);
 }
