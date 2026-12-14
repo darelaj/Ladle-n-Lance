@@ -92,7 +92,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 2 | Danger dan odds musuh | [ ] | |
 | 3 | Empat peran | [ ] | |
 | 4 | Tipe musuh dan jepit | [ ] | |
-| 5 | Jarak awal 7–9 langkah | [ ] | |
+| 5 | Jarak awal 7–9 langkah | [x] | `balance.spawnGap` dicek di `playable()`; kolom spawn pindah ke tengah (party `x0-1..x0`, musuh `x0+7..x0+8`). Tempo sim greedy sebelum → sesudah: kontak pertama giliran 2,17 → 1,72; 6,73 → 6,09 giliran/pertarungan; giliran unit tanpa aksi 41,1% → 33,1%; menang 16% → 19%, macet 0. `deployRange` 2 masih membolehkan party ditaruh lebih dekat dari jarak itu. |
 | 6 | Tujuan A: Leader, Survive, bala bantuan | [ ] | |
 | 7 | Tujuan B: Escape, Rescue | [ ] | |
 | 8 | Classic dan Casual | [ ] | |

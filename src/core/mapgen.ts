@@ -1,3 +1,4 @@
+import { balance } from '../data/balance';
 import type { Theme } from '../data/themes';
 import { parseMap } from './grid';
 import type { Pos } from './grid';
@@ -24,17 +25,17 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): Gene
   const height = Array.from({ length: size }, () => Array<number>(size).fill(0));
   const cells = (xs: number[], from: number, to: number) => xs.flatMap((x) => Array.from({ length: to - from + 1 }, (_, i) => ({ x, y: from + i })));
 
-  // Party on the left, enemies on the right. The boss arena has a dais with the boss on its top step.
+  // Party on the left, enemies on the right, a set walk apart. The boss arena has a dais with the boss on its top step.
   const mid = Math.floor(size / 2);
-  const left = cells([0, 1], mid - 3, mid + 2);
+  const x0 = Math.floor((size - 8) / 2);
+  const left = cells([x0 - 1, x0], mid - 3, mid + 2);
   for (let i = 0; i < 4; i++) {
     const p = take(left);
     glyph[p.y][p.x] = 'P';
   }
   const top = mid - 3;
-  if (boss) for (let y = top; y <= top + 5; y++) [height[y][size - 2], height[y][size - 1]] = [1, 2];
-  const right = cells([size - 2, size - 1], boss ? top + 1 : mid - 4, boss ? top + 5 : mid + 3);
-  const foes = boss ? [{ x: size - 1, y: top }] : [];
+  const right = cells([x0 + 7, x0 + 8], boss ? top + 1 : mid - 4, boss ? top + 5 : mid + 3);
+  const foes = boss ? [{ x: x0 + 8, y: top }] : [];
   while (foes.length < 5) foes.push(take(right));
   foes.forEach((p) => (glyph[p.y][p.x] = 'E'));
 
@@ -180,6 +181,9 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): Gene
     }
   }
 
+  // The dais is laid last so no building raises it further.
+  if (boss) for (let y = top; y <= top + 5; y++) [height[y][x0 + 7], height[y][x0 + 8]] = [1, 2];
+
   // Ground features go on low, empty tiles and grow in cohesive, connected clusters.
   const free = cells(Array.from({ length: size }, (_, x) => x), 0, size - 1).filter((p) => glyph[p.y][p.x] === '.' && height[p.y][p.x] === 0);
   const share = (v: number) => Math.round(v * size * size);
@@ -223,7 +227,7 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): Gene
   return { rows: glyph.map((r) => r.join('')), heights: height.map((r) => r.join('')), props };
 }
 
-/** Enemies can get to the party and every open tile can be walked to and back from. */
+/** Enemies can get to the party in a set number of steps and every open tile can be walked to and back from. */
 function playable(m: GeneratedMap): boolean {
   let grid;
   try {
@@ -234,5 +238,10 @@ function playable(m: GeneratedMap): boolean {
   const props = m.props.map((p) => ({ x: p.x, y: p.y }));
   const start = grid.spawns.party[0];
   const open = grid.tiles.flat().filter((t) => t.kind !== 'void' && t.kind !== 'wall').length - props.length;
-  return grid.reachable(start, open, props).length === open - 1 && grid.distancesTo(start, props).size === open;
+  if (grid.reachable(start, open, props).length !== open - 1 || grid.distancesTo(start, props).size !== open) return false;
+  const walk = Math.min(...grid.spawns.party.flatMap((p) => {
+    const d = grid.distancesTo(p, props);
+    return grid.spawns.enemy.map((e) => d.get(`${e.x},${e.y}`) ?? Infinity);
+  }));
+  return walk >= balance.spawnGap.min && walk <= balance.spawnGap.max;
 }

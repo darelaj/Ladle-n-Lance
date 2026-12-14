@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { balance } from '../data/balance';
 import { THEMES } from '../data/themes';
 import { parseMap } from './grid';
 import type { Grid, TileKind } from './grid';
@@ -12,6 +13,17 @@ const build = (id: Id, size: 12 | 14 | 16, seed: number, boss = false) => {
   return { m, g: parseMap(m.rows, undefined, m.heights) };
 };
 const count = (g: Grid, kind: TileKind) => g.tiles.flat().filter((t) => t.kind === kind).length;
+/** Walk from the enemy spawn to the party spawn that are closest to each other, around props. */
+const spawnWalk = (g: Grid, props: { x: number; y: number }[]) =>
+  Math.min(...g.spawns.party.flatMap((p) => {
+    const d = g.distancesTo(p, props);
+    return g.spawns.enemy.map((e) => d.get(`${e.x},${e.y}`) ?? Infinity);
+  }));
+const expectGap = (g: Grid, props: { x: number; y: number }[]) => {
+  const walk = spawnWalk(g, props);
+  expect(walk).toBeGreaterThanOrEqual(balance.spawnGap.min);
+  expect(walk).toBeLessThanOrEqual(balance.spawnGap.max);
+};
 const hasCliff = (g: Grid) =>
   g.tiles.some((row, y) =>
     row.some((t, x) => [g.tiles[y][x + 1], g.tiles[y + 1]?.[x]].some((n) => n && n.kind !== 'void' && t.kind !== 'void' && Math.abs(n.height - t.height) >= 2)),
@@ -34,6 +46,7 @@ describe('generateMap', () => {
         const taken = [...g.spawns.party, ...g.spawns.enemy, ...props];
         expect(new Set(taken.map((p) => `${p.x},${p.y}`)).size).toBe(taken.length);
         expect(props.every((p) => g.passable(p))).toBe(true);
+        expectGap(g, props);
       }
     }
   });
@@ -54,10 +67,16 @@ describe('generateMap', () => {
     expect(sum('magical_forest' as Id, (g) => count(g, 'slick'))).toBeGreaterThan(2 * sum('alley', (g) => count(g, 'slick')));
   });
 
-  test('the boss arena puts the first enemy spawn on a dais', () => {
-    for (let seed = 1; seed <= 50; seed++) {
-      const { g } = build('docks', 16, seed, true);
-      expect(g.heightAt(g.spawns.enemy[0])).toBe(2);
+  test('the boss arena puts the first enemy spawn on a dais, the usual walk away', () => {
+    for (const id of Object.keys(THEMES) as Id[]) {
+      for (const size of SIZES) {
+        for (let seed = 1; seed <= 50; seed++) {
+          const { m, g } = build(id, size, seed, true);
+          expect(g.heightAt(g.spawns.enemy[0])).toBe(2);
+          expect(m.rows.join('')).toContain('#'); // not the flat fallback
+          expectGap(g, m.props);
+        }
+      }
     }
   });
 
