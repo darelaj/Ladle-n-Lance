@@ -7,6 +7,7 @@ import { THEMES } from '../data/themes';
 import { newCharacter } from './character';
 import { defaultClassFor } from './classes';
 import { startRun } from './run';
+import { loadRun } from './save';
 import type { Run } from './run';
 
 const kill = (run: Run, ids: string[]) => run.combat!.units.filter((u) => ids.includes(u.id)).forEach((u) => (u.hp = 0));
@@ -177,7 +178,7 @@ describe('combats', () => {
 });
 
 describe('whole run', () => {
-  test('combats, a recruit, camps, then the boss; winning all 4 areas wins the run', () => {
+  test('combats, a recruit, camps, then the boss; winning all 3 areas wins the run', () => {
     const run = startRun(starterRoster());
     const kinds: string[] = [];
     let guard = 0;
@@ -191,8 +192,8 @@ describe('whole run', () => {
     expect(kinds.at(-1)).toBe('boss');
     expect(kinds).toContain('recruit');
     expect(run.roster.length).toBeGreaterThanOrEqual(4);
-    expect(kinds.filter((k) => k === 'combat').length).toBe(12);
-    expect(kinds.filter((k) => k === 'boss').length).toBe(4);
+    expect(kinds.filter((k) => k === 'combat').length).toBe(9);
+    expect(kinds.filter((k) => k === 'boss').length).toBe(3);
     expect(ENCOUNTERS[run.nodes.at(-1)!.encounter!].size).toBe(16);
   });
   test('cannot fight at camp or skip an unfinished combat', () => {
@@ -362,10 +363,10 @@ describe('coins, shop and treasure', () => {
 });
 
 describe('multi-area run', () => {
-  test('beating Areas 1-3 bosses advances through all 4 areas with distinct random themes and keeps bag gear', () => {
+  test('beating Areas 1-2 bosses advances through all 3 areas with distinct random themes and keeps bag gear', () => {
     const run = startRun(starterRoster(), 7);
     expect(run.area).toBe(0);
-    expect(run.totalAreas).toBe(4);
+    expect(run.totalAreas).toBe(3);
     const seenThemes = new Set([run.theme]);
     const area1Gear = run.bag()[0];
     expect(area1Gear).toBeDefined();
@@ -387,19 +388,22 @@ describe('multi-area run', () => {
     expect(run.bag()).toContain(area1Gear);
     seenThemes.add(run.theme);
 
-    // Beat Area 3 boss -> Area 4
-    while (run.area === 2 && run.status() === 'ongoing' && guard++ < 120) step(run);
-    expect(run.status()).toBe('ongoing');
-    expect(run.area).toBe(3);
-    expect(run.current().kind).toBe('camp');
-    expect(run.bag()).toContain(area1Gear);
-    seenThemes.add(run.theme);
-    expect(seenThemes.size).toBe(4);
-    expect(new Set(Array.from({ length: 20 }, (_, s) => startRun(starterRoster(), s + 1).themes[3])).size).toBeGreaterThan(1);
+    expect(seenThemes.size).toBe(3);
+    expect(new Set(Array.from({ length: 20 }, (_, s) => startRun(starterRoster(), s + 1).themes[2])).size).toBeGreaterThan(1);
 
-    // Beat Area 4 boss -> run won
+    // Beat Area 3 boss -> run won
     while (run.status() === 'ongoing' && guard++ < 160) step(run);
     expect(run.status()).toBe('won');
+  });
+
+  test('a run saved in the fourth area loads and can finish', () => {
+    const run = startRun(starterRoster(), 7);
+    const snap = { ...run.snapshot()!, area: 3, index: 0, path: [0], ways: [] };
+    const loaded = loadRun(JSON.stringify(snap), run.roster);
+    expect(loaded).not.toBeNull();
+    let guard = 0;
+    while (loaded!.status() === 'ongoing' && guard++ < 200) step(loaded!);
+    expect(loaded!.status()).toBe('won');
   });
 
   test('routes vary across seeds, are deterministic for the same seed, and form a valid DAG with 3 fights + 1 boss', () => {

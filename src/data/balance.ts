@@ -41,6 +41,8 @@ export const balance = {
    * Threat runs from 0 to 20: party power (points per standing member and relic, divided) plus the journey.
    * Each tier starts at `from`; `extra` more foes join, and an ordinary fight holds an elite this often.
    */
+  /** Areas in one run. Maps are still generated for 4 areas (routegen.ts), so older saves in area 4 load. */
+  run: { areas: 3 },
   threat: {
     max: 20,
     powerMax: 8,

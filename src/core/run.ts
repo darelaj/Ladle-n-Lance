@@ -90,7 +90,10 @@ const ENEMY_SPAWNS = 5;
 
 export class Run {
   area = 0;
-  readonly totalAreas = TOTAL_AREAS;
+  /** Areas in this run; a save already in a later area keeps its own count. */
+  get totalAreas(): number {
+    return Math.max(balance.run.areas, this.area + 1);
+  }
   private readonly areas: RunNode[][];
   nodes: RunNode[];
   index = 0;
@@ -208,7 +211,7 @@ export class Run {
   private advance(): void {
     const next = this.current().next ?? [];
     if (next.length === 0) {
-      if (this.area + 1 < this.areas.length) {
+      if (this.area + 1 < balance.run.areas) {
         this.area += 1;
         this.nodes = this.areas[this.area];
         this.path = [];
@@ -783,7 +786,7 @@ export class Run {
     if (this.current().elite) this.risk += balance.threat.eliteRisk;
     this.peakThreat = Math.max(this.peakThreat, threat);
     this.coins += this.coinBonus(balance.coins[this.current().encounter!] ?? 0);
-    if (wasBoss && this.area + 1 < this.areas.length) {
+    if (wasBoss && this.area + 1 < balance.run.areas) {
       const pool = Object.keys(RELICS).filter((id) => !this.relics.includes(id));
       const rng = makeRng(this.seed * 89 + this.area * 307 + this.relics.length);
       const picked: string[] = [];

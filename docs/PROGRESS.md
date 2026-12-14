@@ -68,6 +68,12 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 1.7 | Judul dan peta | [x] | `TitleScene` punya tiga tampilan: judul (Continue/New run, kru, tombol Loadout dan Growth, Delete save), Loadout, dan Growth (kartu karakter, resep, Class Unlock Guide, pohon universal). Peta: pilihan jalan berupa kartu (`wayCard` di `tree.ts`); `Run.foesAt(i)` dan `Run.rewardAt(i)` dipakai kartu, tooltip rute, dan panel Fight, jadi hadiah kini ikut pengali relic. Dicek di 1440x810, 1024, 820, 375. Belum dicek di browser (sisa catatan 1.6): tombol Continue di camp, belajar skill dari simpul pohon, camp di bawah 1024 px. |
 
 
+## Overhaul class (rencana: `superpowers/plans/2026-12-14-overhaul-class.md`)
+
+| Task | Isi | Selesai | Catatan |
+| --- | --- | --- | --- |
+| 1 | Run tiga area | [x] | `balance.run.areas` = 3; `Run.totalAreas` = `max(areas, area + 1)`, jadi save di area 4 lama tetap termuat dan selesai. `TOTAL_AREAS` di routegen tetap 4 supaya peta seed lama sama. Tes multi-area dan "winning all" ditulis ulang; tes baru untuk save di area 4. Bot greedy menang 33%. |
+
 ## Keputusan desain
 
 - [ ] 14 Desember 2026 — [Keputusan overhaul](superpowers/specs/2026-12-14-keputusan-overhaul.md): 3 area, peluang kena tanpa niat musuh, Classic/Casual, class dikerjakan sebelum map dan combat. **Baca ini sebelum dokumen overhaul.**
