@@ -248,7 +248,7 @@ A sprite sheet of solid obstacle structures for the isometric pier board shown i
 
 ## Benda dan penanda gaya piksel → `props.jpg`, `landmarks.jpg`
 
-Pilihan pemilik (15 Desember): tong, ember, dan tembok bergaya piksel seukuran karakter (1 piksel gambar per satuan papan), bukan lukisan halus. `props.jpg` dibuat lewat Antigravity (tong, ember, 4 tembok tanpa alas papan); `art/docks.py` mengecilkannya ke ukuran piksel karakter. `landmarks.jpg` (4 penanda tanpa alas) belum ada; sementara itu penanda dipotong dari `walls.jpg`.
+Pilihan pemilik (15 Desember): tong, ember, dan tembok bergaya piksel seukuran karakter (1 piksel gambar per satuan papan), bukan lukisan halus. `props.jpg` dibuat lewat Antigravity (tong, ember, 4 tembok tanpa alas papan); `art/docks.py` mengecilkannya ke ukuran piksel karakter. `landmarks.jpg` (4 penanda tanpa alas) dibuat lewat Gemini web dengan contoh papan gaya B dan strip penanda lama ditempel sebagai acuan.
 
 ## Lantai → `floor.jpg`
 

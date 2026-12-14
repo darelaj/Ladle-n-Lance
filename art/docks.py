@@ -10,8 +10,9 @@ PROPS = [None, None, "boat", "ship", "mooring", "net", "lantern", "basket", "ban
 # cells of props.jpg (4 x 2): the two throwables, then the ordinary walls, with their widths in board units
 THROWABLES = {"prop_barrel": (0, 27), "prop_bucket": (1, 22)}
 WALLS = {"wall_crates": (4, 52), "wall_stones": (5, 50), "wall_barrels": (6, 54), "wall_nets": (7, 52)}
-# cells of landmarks.jpg (4 x 1): one per core in data/cores.ts
+# landmarks.jpg holds one per core in data/cores.ts, side by side, parted at these columns
 LANDMARKS = ["fish_bridge", "tide_market", "crane_quay", "lighthouse_steps"]
+LANDMARK_GAPS = (655, 1375, 2180)
 
 
 def keyed(image):
@@ -93,11 +94,8 @@ def cut():
     for name, (n, width) in {**THROWABLES, **WALLS}.items():
         x, y = 336 * (n % 4), 378 * (n // 4)
         pixel(keyed(props.crop((x, y, x + 336, y + 378))), width).save(OUT / f"{name}.png")
-    # their own sheet (no plank slab) once it exists, else the bottom row of the first walls sheet
-    own = SOURCE / "landmarks.jpg"
-    landmarks = Image.open(own if own.exists() else SOURCE / "walls.jpg").convert("RGB")
-    step, top = landmarks.width // 4, 0 if own.exists() else 320
-    for n, name in enumerate(LANDMARKS):
-        cell = keyed(landmarks.crop((step * n, top, step * (n + 1), landmarks.height)))
-        pixel(cell, 54, 32).save(OUT / f"wall_{name}.png")
+    # no plank slab under them; the four stand unevenly spaced, so cut in the gaps between
+    landmarks = Image.open(SOURCE / "landmarks.jpg").convert("RGB")
+    for name, left, right in zip(LANDMARKS, (0,) + LANDMARK_GAPS, LANDMARK_GAPS + (landmarks.width,)):
+        pixel(keyed(landmarks.crop((left, 0, right, landmarks.height))), 54, 32).save(OUT / f"wall_{name}.png")
     sea(surround).save(OUT / "sea.png")
