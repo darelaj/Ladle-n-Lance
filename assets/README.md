@@ -4,6 +4,7 @@ Semua gambar (dan nanti suara) yang dipakai game disimpan di sini. Game memuatny
 
 | Path | Isi | Asal |
 | --- | --- | --- |
+| `source/docks/*.jpg` | Lembar sekeliling, tembok dan penanda, serta lantai Flooded Docks (belum dipakai game; prompt di `docs/ART.md`) | Gemini lewat Antigravity, atas permintaan pemilik |
 | `source/bob/gemini-sheet.webp` | Lembar 8 arah Bob, acuan gaya untuk prompt (tidak dipakai game) | Gemini web, dibuat pemilik |
 | `source/sally/gemini-sheet.webp` | Lembar Sally lama (tidak dipakai lagi) | Gemini web, dibuat pemilik |
 | `source/<nama>/gemini-sheet*.webp` | Lembar 8 arah sumber sprite sekarang (`-v2` untuk sally dan bob) | Gemini web, dibuat pemilik |

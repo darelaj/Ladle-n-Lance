@@ -228,62 +228,35 @@ A busy market kitchen. Floor: warm cream square floor tiles, base colour around 
 
 # Seni: peta Flooded Docks (Task 10)
 
-Tiga lembar. Satu lembar per percakapan Gemini. Lembar 1 dan 2 dipotong oleh skrip yang ditulis di Task 10; lembar 3 memakai `art/terrain.py` yang sudah ada.
+Arah pemilik (14 Desember): ikuti kekayaan dan suasana `docs/concept/hud-arah.png`; template hanya acuan sudut, jangan kaku. Lembar dibuat 14 Desember lewat Antigravity (`agy -p`, gambar acuan diberikan sebagai path) dan disimpan di `assets/source/docks/`. **Belum dipotong dan belum dipakai game.**
 
-Lampiran, urutannya penting: **1)** `assets/source/terrain/template.png` (sudut dan ukuran pixel), **2)** `assets/source/terrain/docks.webp` (bahan dan warna dermaga), **3)** `assets/source/bob/gemini-sheet.webp` (gaya pixel), **4)** `docs/concept/hud-arah.png` (suasana saja).
+## Sekeliling → `surround.jpg`
 
-## Lembar 1: sekeliling → `assets/source/docks/surround.webp`
-
-```text
-Make a sprite sheet of scenery that surrounds an isometric pixel-art tactics board: a flooded old harbour at night.
-
-Image 1 is an ANGLE and PIXEL SIZE reference: use the same 2:1 isometric angle and pixel size. Image 2 is the MATERIAL reference: weathered brown planks and mossy timber pilings. Image 3 is a STYLE reference for outline and shading; do not draw the character. Image 4 is for mood only; do not copy it.
-
-Layout: one wide 16:9 image, flat magenta (#FF00FF) background, 4 columns x 3 rows, one item per cell, wide gaps, nothing touching.
-Row 1: (1) flat isometric diamond of deep dark sea, very dark teal, two faint ripples, (2) the same diamond with different ripples, (3) a moored wooden rowing boat, (4) the stern of a large old sailing ship with one lit window.
-Row 2: (5) a tall mooring post with rope, (6) two posts joined by a hanging fishing net, (7) a post with a warm lit lantern, (8) a small warehouse front standing on stilts.
-Row 3: (9) a low broken piling barely above the water, (10) a floating buoy, (11) a few floating planks, (12) a seagull standing on a short post.
-
-Style: Final Fantasy Tactics-like isometric pixel art, crisp square pixels, flat colours with one or two shades, no anti-aliasing, no gradients, no blur. Light from the upper left. Dim, cool colours so the game board stays the brightest thing on screen; only the lantern and window are warm.
-
-Rules: the sea diamonds must be clearly darker than a walkable floor and have no rim, so they read as a deep drop and fit side by side. No characters, no text, no ground shadow, no grid lines.
-```
-
-## Lembar 2: tembok dan 4 penanda → `assets/source/docks/walls.webp`
+Acuan: `concept/hud-arah.png`.
 
 ```text
-Make a sprite sheet of solid obstacle blocks for an isometric pixel-art tactics game set in a flooded harbour.
-
-Image 1 is an ANGLE and FOOTPRINT reference: every item stands on exactly the same diamond footprint as one of these blocks, same 2:1 angle, same width. Image 2 is the MATERIAL reference. Image 3 is a STYLE reference for outline and shading; do not draw the character. Image 4 is for mood only; do not copy it.
-
-Layout: one image, flat magenta (#FF00FF) background, 4 columns x 2 rows, one item per cell, wide gaps, all items in a row share the same bottom baseline.
-Row 1, ordinary walls, each about as tall as the template block: (1) a plank storage shed with a tarred roof, (2) a mossy stone pier block with an iron bollard on top, (3) stacked wooden crates of fish under a net, (4) a small fisher's shack with a shingle roof.
-Row 2, landmarks, up to twice as tall as row 1, each with a clearly different silhouette: (5) a wooden signal tower with a lantern (Fish Bridge), (6) a market stall with a striped awning and hanging fish (Tide Market), (7) a wooden cargo crane with rope and a hanging basket (Crane Quay), (8) a small stone lighthouse with a glowing lamp (Lighthouse Steps).
-
-Style: Final Fantasy Tactics-like isometric pixel art, crisp square pixels, flat colours with one or two shades, no anti-aliasing, no gradients, no blur. Light from the upper left: left face medium, right face darkest.
-
-Rules: nothing sticks out past the footprint diamond at the bottom. No characters, no text, no ground shadow, no grid lines.
+A sprite sheet of scenery props for the flooded harbour shown in the reference image: match its mood, richness, pixel-art detail, night-time teal water and warm lantern light. 16:9, flat magenta (#FF00FF) background, 4 columns x 3 rows, one separate item per cell, wide gaps, nothing touching. Isometric 2:1 view like the reference. Items: two diamond tiles of deep dark rippled sea; a moored wooden rowing boat; the stern of a large old ship with a lit window; a tall mooring post with rope and chain; two posts with a hanging fishing net; a lantern post; a hanging cargo basket on a pole arm; a torn harbour banner with a fish emblem; a low broken piling; floating planks and a buoy; a seagull on a post. No characters, no interface, no text, no grid lines.
 ```
 
-## Lembar 3: 8 hiasan lantai rata → `assets/source/terrain/docks-detail.webp`
+## Tembok dan penanda → `walls.jpg`
 
-Lampiran: `template.png` dan `docks.webp` saja.
+Acuan: `concept/hud-arah.png`.
 
 ```text
-Make another isometric terrain tile sheet that matches the attached base sheet exactly in pixel size, colours, lighting and floor material.
-
-Image 1 is the GEOMETRY TEMPLATE: paint over its 8 blocks, same position, size and angle, flat magenta (#FF00FF) background. Image 2 is the base sheet of this theme: same walls and same plank floor, but do not repeat its tiles.
-
-All 8 are floor tiles with one small FLAT detail painted on the planks: (1) a coil of thin rope lying flat, (2) a rusty drain grate, (3) a patch of green moss, (4) a flat repair plank nailed across, (5) a few fish scales and small shells, (6) a faded painted cargo mark, (7) a long crack, (8) a piece of torn net lying flat.
-
-Rules: every detail is completely flat, like a painting on the floor; nothing stands up, sticks out or hangs over the sides; calm and low in contrast; none may look like water, slippery or dirty; tiles must look good side by side in any order; no text, no props, no characters.
+A sprite sheet of solid obstacle structures for the isometric pier board shown in the reference image: match its stone blocks, heavy timber, pixel-art detail and warm lantern light. 16:9, flat magenta (#FF00FF) background, 4 columns x 2 rows, one separate item per cell, wide gaps, nothing touching. Each stands on an isometric 2:1 diamond footprint of the same width. Row 1, about one tile tall: a stack of grey stone blocks; crates heaped with silver fish; a cluster of barrels with rope; a small plank fisher shack. Row 2, landmarks up to twice as tall with distinct silhouettes: a wooden signal tower with a lantern; a fish market stall with a striped awning; a wooden cargo crane with a hanging basket; a small stone lighthouse with a glowing lamp. No characters, no interface, no text, no grid lines.
 ```
 
-Sesudah lembar 3 disimpan: `python art/terrain.py docks`.
+## Lantai → `floor.jpg`
 
-## Periksa sebelum disimpan
+Acuan: `hud-arah.png`, `terrain/docks.webp`, `terrain/template.png`.
 
-- Latar magenta rata, tidak ada benda yang saling menempel.
-- Sudut dan besar pixel sama dengan template.
-- Laut gelap tidak terlihat seperti lantai basah.
-- Empat penanda bisa dibedakan saat gambar diperkecil.
+```text
+An isometric pixel-art floor tile sheet: 8 blocks on flat magenta (#FF00FF), arranged and angled like template.png (4 columns x 2 rows), with the richness, colours and warm night lighting of concept.png, side walls of heavy timber like docks.webp. Only the top faces differ, all completely flat: weathered brown planks; planks in another direction; worn pale stone slabs; stone slabs with cracks; planks with a flat coil of rope; planks with an iron drain grate; mossy stone; planks with a few fish scales and shells. Calm and low in contrast so characters stay readable. No props standing up, no characters, no text.
+```
+
+## Catatan untuk skrip potong
+
+- Latar magenta; lubang jaring dan cahaya lentera (tepi merah muda) perlu ikut dibersihkan.
+- Sekeliling: dua petak laut masih punya sisi (pakai muka atasnya saja); buritan kapal terpotong sedikit di kanan.
+- Tembok: tiap benda punya alas papan seukuran petak; sejajarkan dari sudut bawah alas.
+- Lantai: susunannya sama dengan `-floor` di `art/terrain.py` (4 polos, 4 berdetail). Balok batu (3, 4, 7) sebaiknya berkelompok, jangan diacak per petak di antara papan.
