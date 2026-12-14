@@ -827,39 +827,40 @@ export class CombatScene extends Phaser.Scene {
         }
       }),
     );
-    c.warnings.forEach((p) => dashedDiamond(g, this.center(p), COLOR.warn));
+    // Highlights lie on their tile: outline and fill share its depth, so a block in front hides both.
+    const mark = (p: Pos) => layer(p, 1);
 
     const sel = this.selected ? c.order().find((u) => u.id === this.selected) : undefined;
     if (!this.stage && (sel || this.deploying)) {
       const tiles = this.deploying ? c.deployZone() : this.mode === 'move' ? c.moveTargets(sel!.id) : c.actTargets(sel!.id, this.mode);
       const color = this.deploying ? COLOR.select : this.mode === 'move' ? COLOR.move : COLOR.target;
       tiles.forEach((p) => {
-        layer(p, 1).fillStyle(color, this.deploying ? 0.3 : 0.5).fillPoints(diamond(this.center(p), 4), true);
-        g.lineStyle(1, color, 0.9).strokePoints(diamond(this.center(p), 6), true);
+        mark(p).fillStyle(color, this.deploying ? 0.3 : 0.5).fillPoints(diamond(this.center(p), 4), true)
+          .lineStyle(1, color, 0.9).strokePoints(diamond(this.center(p), 6), true);
       });
-      if (sel) g.lineStyle(3, COLOR.select, 1).strokePoints(diamond(this.center(sel.pos), 4), true);
+      if (sel) mark(sel.pos).lineStyle(3, COLOR.select, 1).strokePoints(diamond(this.center(sel.pos), 4), true);
       // while dragging, outline where the unit would land
       if (this.carry && this.hovered && tiles.some((p) => p.x === this.hovered!.x && p.y === this.hovered!.y)) {
-        g.lineStyle(3, 0xffffff, 1).strokePoints(diamond(this.center(this.hovered), 3), true);
+        mark(this.hovered).lineStyle(3, 0xffffff, 1).strokePoints(diamond(this.center(this.hovered), 3), true);
       }
     }
 
     const preview = this.activePreview();
     if (preview) {
       for (const p of preview.blasts) {
-        layer(p, 1).fillStyle(0xff6a24, 0.45).fillPoints(diamond(this.center(p), 3), true);
-        g.lineStyle(2, 0xffe066, 0.95).strokePoints(diamond(this.center(p), 3), true);
+        mark(p).fillStyle(0xff6a24, 0.45).fillPoints(diamond(this.center(p), 3), true)
+          .lineStyle(2, 0xffe066, 0.95).strokePoints(diamond(this.center(p), 3), true);
       }
       for (const p of preview.splashes) {
-        layer(p, 1).fillStyle(0x5bc0ff, 0.38).fillPoints(diamond(this.center(p), 3), true);
-        g.lineStyle(2, 0xb5e6ff, 0.9).strokePoints(diamond(this.center(p), 3), true);
+        mark(p).fillStyle(0x5bc0ff, 0.38).fillPoints(diamond(this.center(p), 3), true)
+          .lineStyle(2, 0xb5e6ff, 0.9).strokePoints(diamond(this.center(p), 3), true);
       }
       for (const h of preview.hits) {
         const fromPt = this.center(h.from);
         if (h.movedTo) {
           const toPt = this.center(h.movedTo);
           arrow(g, fromPt.x, fromPt.y - 6, toPt.x, toPt.y - 6, 0xffc857);
-          g.lineStyle(2, 0xffc857, 0.95).strokePoints(diamond(toPt, 4), true);
+          mark(h.movedTo).lineStyle(2, 0xffc857, 0.95).strokePoints(diamond(toPt, 4), true);
         }
         const parts: string[] = [];
         if (h.voidFall) parts.push('VOID!');
@@ -887,10 +888,12 @@ export class CombatScene extends Phaser.Scene {
     const enemy = !this.stage && this.mode === 'move' && this.hovered ? c.at(this.hovered) : undefined;
     if (enemy?.side === 'enemy') {
       c.reachOf(enemy.id).forEach((p) => {
-        layer(p, 1).fillStyle(COLOR.intent, 0.2).fillPoints(diamond(this.center(p), 3), true);
-        g.lineStyle(1, COLOR.intent, 0.8).strokePoints(diamond(this.center(p), 3), true);
+        mark(p).fillStyle(COLOR.intent, 0.2).fillPoints(diamond(this.center(p), 3), true)
+          .lineStyle(1, COLOR.intent, 0.8).strokePoints(diamond(this.center(p), 3), true);
       });
     }
+    // last, so the dashes lie over any fill on the same tile
+    c.warnings.forEach((p) => dashedDiamond(mark(p), this.center(p), COLOR.warn));
 
     const occupied = this.occupied();
     // while playing back, draw everyone as they were up to this point
