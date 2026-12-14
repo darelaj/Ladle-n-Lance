@@ -252,7 +252,7 @@ Pilihan pemilik (15 Desember): tong, ember, dan tembok bergaya piksel seukuran k
 
 ## Lantai → `floor.jpg`
 
-Versi 15 Desember: dibuat lewat Antigravity dengan potongan lantai `hud-arah.png` sebagai acuan utama (batu 2x2, papan lebar, tiang dan tali di sisi). Petak air hanya permukaan, tanpa sisi kayu, tiang, atau garis tepi: ia bagian dari laut. Tiang penahan dipotong dari tiang pada lembar lantai (`pile.png`). Petak licin tidak memakai genangan lukisan (pemilik menilainya tidak nyambung): `art/docks.py` membuatnya dari papan polos yang dibuat dingin dan mengilap. Prompt di bawah adalah prompt lembar 14 Desember.
+Versi 15 Desember: dibuat lewat Antigravity dengan potongan lantai `hud-arah.png` sebagai acuan utama (batu 2x2, papan lebar, tiang dan tali di sisi). Petak air hanya permukaan, tanpa sisi kayu, tiang, atau garis tepi, dan digambar satu tingkat di bawah lantai (`sinkWater`), setinggi laut: ia bagian dari laut. Tiang penahan dipotong dari tiang pada lembar lantai (`pile.png`). Petak licin tidak memakai genangan lukisan (pemilik menilainya tidak nyambung): `art/docks.py` membuatnya dari papan polos yang dibuat dingin dan mengilap. Prompt di bawah adalah prompt lembar 14 Desember.
 
 Dibuat ulang 14 Desember (pemilik menolak lembar pertama: petaknya tidak setara dengan sekelilingnya). Acuan: `walls.jpg`, `surround.jpg`, `hud-arah.png`, `terrain/template.png`. Balok 3-4 batu, 5-7 papan berdetail, 8 petak licin. Air di papan dipotong dari muka laut `surround.jpg`.
 

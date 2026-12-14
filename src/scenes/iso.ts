@@ -1,5 +1,6 @@
 // Screen math for the isometric board. No Phaser here, so it can be tested.
-import type { Grid, Pos, TileKind } from '../core/grid';
+import { Grid } from '../core/grid';
+import type { Pos, TileKind } from '../core/grid';
 
 export type Point = { x: number; y: number };
 export const ISO = { tileW: 64, tileH: 32, step: 14, base: 10 };
@@ -11,6 +12,10 @@ export const isoCenter = (p: Pos, height: number, origin: Point): Point => ({
   x: origin.x + (p.x - p.y) * HW,
   y: origin.y + (p.x + p.y) * HH - height * ISO.step,
 });
+
+/** The map as drawn where water lies below the deck: every water tile one level down. Rules keep the real map. */
+export const sinkWater = (grid: Grid) =>
+  new Grid(grid.tiles.map((row) => row.map((t) => (t.kind === 'water' ? { ...t, height: t.height - 1 } : t))), grid.spawns);
 
 /** Draw order: tiles nearer the viewer are on top. Layers: 0 block, 1 highlight, 2 unit or prop. */
 export const depthOf = (p: Pos, layer: number) => (p.x + p.y) * 10 + layer;

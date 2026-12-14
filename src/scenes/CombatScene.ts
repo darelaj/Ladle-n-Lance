@@ -7,7 +7,7 @@ import { balance } from '../data/balance';
 import { SKILLS } from '../data/classes';
 import { THEMES } from '../data/themes';
 import { button, el, meter, mount, panel } from './dom';
-import { blockFrame, depthOf, facingOf, hpBarWidth, isCovered, isoBounds, openZoom, isoCenter, isoOrigin, pickTile, structureHides } from './iso';
+import { blockFrame, depthOf, facingOf, hpBarWidth, isCovered, isoBounds, openZoom, isoCenter, isoOrigin, pickTile, sinkWater, structureHides } from './iso';
 import type { Facing, Point, Standing } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawShadow, drawUnit } from './isoDraw';
 import { arrow, className, COLOR, RANK_LABEL } from './ui';
@@ -84,7 +84,11 @@ export class CombatScene extends Phaser.Scene {
     super('combat');
   }
 
-  private center = (p: Pos) => isoCenter(p, this.combat.grid.heightAt(p), this.origin);
+  /** The map as it is drawn: at the docks, water sits down at sea level. */
+  private get ground() {
+    return session.run.theme === 'docks' ? sinkWater(this.combat.grid) : this.combat.grid;
+  }
+  private center = (p: Pos) => isoCenter(p, this.ground.heightAt(p), this.origin);
   private actionName = (mode: string) => BASE.find(([m]) => m === mode)?.[1] ?? SKILLS[mode]?.name ?? mode;
   /** Input waits while something is moving on the board. */
   private get busy() {
@@ -172,7 +176,7 @@ export class CombatScene extends Phaser.Scene {
 
   /** The largest whole-number zoom that shows the whole map (smaller than 1 only on tiny windows). */
   private fitZoom() {
-    const map = isoBounds(this.combat.grid);
+    const map = isoBounds(this.ground);
     const fit = Math.min(this.scale.width / (map.right - map.left), this.scale.height / (map.bottom - map.top));
     return fit < 1 ? fit : Math.min(MAX_ZOOM, Math.floor(fit));
   }
@@ -615,13 +619,13 @@ export class CombatScene extends Phaser.Scene {
 
   private tileAt(pointer: Phaser.Input.Pointer): Pos | null {
     const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    return pickTile(this.combat.grid, world, this.origin, this.occupied());
+    return pickTile(this.ground, world, this.origin, this.occupied());
   }
 
   /** The tile under the pointer, looking past the figures standing in front of it. */
   private groundAt(pointer: Phaser.Input.Pointer): Pos | null {
     const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    return pickTile(this.combat.grid, world, this.origin, []);
+    return pickTile(this.ground, world, this.origin, []);
   }
 
   private dragUnit(id: string, pointer: Phaser.Input.Pointer) {
@@ -901,7 +905,7 @@ export class CombatScene extends Phaser.Scene {
     const units = (this.stage ? c.units.map((u) => ({ ...u, ...this.stage!.get(u.id)! })) : c.units).filter((u) => u.hp > 0 || u.downed);
     // see through a tall structure that stands in front of someone
     structures.forEach(({ p, image }) => {
-      if (structureHides(c.grid, p, image.displayHeight - 20, units.map((u) => u.pos), this.origin)) image.setAlpha(0.45);
+      if (structureHides(this.ground, p, image.displayHeight - 20, units.map((u) => u.pos), this.origin)) image.setAlpha(0.45);
     });
     units.forEach((u) => {
       const at = this.center(u.pos);
@@ -909,7 +913,7 @@ export class CombatScene extends Phaser.Scene {
       const done = !!u.downed || (u.side === 'party' && u.moved && u.acted) || (this.carry !== null && u.id === this.selected);
       const color = u.side === 'party' ? COLOR.party : COLOR.enemy;
       if (u.id === this.walking) return;
-      const covered = isCovered(c.grid, u.pos, this.origin, occupied);
+      const covered = isCovered(this.ground, u.pos, this.origin, occupied);
       const who = artOf(u);
       const art = hasSprite(this, who);
       if (art) {

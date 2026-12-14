@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseMap } from '../core/grid';
-import { blockFrame, structureHides, facingOf, isCovered, isoCenter, isoOrigin, pickTile, hpBarWidth, openZoom } from './iso';
+import { blockFrame, structureHides, facingOf, isCovered, isoCenter, isoOrigin, pickTile, hpBarWidth, openZoom, sinkWater } from './iso';
 
 const o = { x: 0, y: 0 };
 const g = (rows: string[], h?: string[]) => parseMap(rows, { min: 1, max: 11 }, h);
@@ -35,6 +35,16 @@ describe('isometric projection', () => {
   test('a hidden unit can still be clicked through the block in front', () => {
     const wall = g(['..', '..'], ['00', '03']);
     expect(pickTile(wall, { x: 0, y: -10 }, o, [{ x: 0, y: 0 }])).toEqual({ x: 0, y: 0 });
+  });
+  test('sunken water is drawn and picked one level down, leaving the real map alone', () => {
+    const real = g(['.~', '..']);
+    const drawn = sinkWater(real);
+    expect(drawn.heightAt({ x: 1, y: 0 })).toBe(-1);
+    expect(drawn.heightAt({ x: 0, y: 0 })).toBe(0);
+    expect(real.heightAt({ x: 1, y: 0 })).toBe(0);
+    // the strip its top has left is no longer it
+    expect(pickTile(real, { x: 32, y: 5 }, o)).toEqual({ x: 1, y: 0 });
+    expect(pickTile(drawn, { x: 32, y: 5 }, o)).not.toEqual({ x: 1, y: 0 });
   });
   test('void tiles cannot be picked', () => {
     expect(pickTile(g(['#.', '..']), { x: 0, y: 0 }, o)).toBeNull();
