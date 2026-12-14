@@ -20,9 +20,15 @@
 - Di luar cakupan: serangan balik, Break, Ikatan, skill baru, ciri khas class, seni musuh baru, suasana baru, `TileKind` baru.
 - Setelah mencoba di browser, pulihkan save pemilik (salin `localStorage` dulu, pulihkan, cocokkan).
 
-## Acuan tampilan (Task 2, 3, 4, 6, 7)
+## Acuan tampilan (Task 2, 3, 4, 6, 7, 10, 12)
 
-[Draf HUD superdesign](https://p.superdesign.dev/draft/53f49590-2673-4767-8f42-970eac9a6895) ([kanvas](https://superdesign.dev/teams/ba7aeb3b-f5e6-4f2c-99b7-b76a08cd4f2d/projects/0aea1a12-7764-4173-bef5-c08c384852c1)). Belum disetujui pemilik. Disusun di atas tangkapan papan asli. **Pakai untuk letak dan bentuk:** tujuan di panel giliran (bilah hitungan, peringatan bala bantuan), lencana peran di atas HP, petak `Danger` merah bergaris tepi, forecast dua sisi dengan tag dan sebabnya, pratinjau dorong. **Abaikan:** posisi unit dan angka contoh. Aturan selalu dari spec.
+**Arah yang disukai pemilik (14 Desember), detailnya masih akan disesuaikan:** [HUD di Fish Bridge](../../concept/hud-arah.png). Yang diambil: HUD lega di tepi layar, potret party bulat, tombol aksi berikon hanya untuk yang bisa dipakai, forecast ringkas di dekat sasaran, suasana dermaga (acuan lembar Gemini untuk Task 10). Pemilik juga menyukai **konsep petanya**: papan dermaga mengambang di laut, jembatan di tengah, petak tinggi, peti ikan dan lentera.
+
+**Jangan ditiru:** panah dorong terbalik, bar HP party merah, angka HP, tag tanpa angka +3/+2/-2, bentuk ikon peran. Aturan selalu dari spec.
+
+**Sprite Brute:** pemilik mau Brute menjadi [goblin hijau bercelemek dengan golok](../../concept/brute-goblin-hijau.png) ([gambar asal](../../concept/hud-dapur.png)). Sprite dibuat nanti dengan gaya yang sama dengan karakter lain (64px, 4 arah). Gambar ini hanya acuan, bukan aset.
+
+Letak rinci tiap elemen lama: [draf HUD superdesign](https://p.superdesign.dev/draft/53f49590-2673-4767-8f42-970eac9a6895).
 
 ## Keputusan yang perlu dicek pemilik
 
@@ -225,3 +231,10 @@ Isi: `Fish Bridge`, `Tide Market`, `Crane Quay`, boss `Lighthouse Steps` (contoh
 - [ ] Setel angka di `balance.ts`/`enemies.ts` sampai lolos. Bila satu target tidak bisa dicapai tanpa mengubah aturan, berhenti dan laporkan angkanya ke pemilik; jangan longgarkan assert diam-diam.
 - [ ] Sisa: komentar `throwProp` disamakan dengan kode; forecast Help menampilkan HP; teks skill di pohon class ikut Str/Mag; News tidak menyebut mastery dua kali.
 - [ ] Dokumen: hapus "niat musuh terlihat" di `spec.md`, perbarui `repo_map.md` (`ai.ts`, `cores.ts`). `npx vitest run src/core/sim.test.ts src/core/balance.test.ts src/core/ai.test.ts src/core/goals.test.ts`, build, commit.
+
+---
+
+## Task 12: HUD lega dan sprite Brute (menunggu rincian pemilik)
+
+Jangan dikerjakan sebelum pemilik menyepakati penyesuaiannya. Cakupan: tata letak HUD sesuai **Acuan tampilan**; skill yang tidak bisa dipakai tidak memakan tempat (alasannya tetap bisa dibaca saat disorot); sprite Brute baru. Berkas, tes, dan kriteria selesai ditulis setelah rinciannya disepakati.
+

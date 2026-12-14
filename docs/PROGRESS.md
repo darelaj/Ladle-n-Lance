@@ -99,6 +99,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 9 | Inti Flooded Docks (logika) | [ ] | |
 | 10 | Tampilan Docks (menunggu gambar pemilik) | [ ] | |
 | 11 | Bot, keseimbangan, sisa lama | [ ] | |
+| 12 | HUD lega dan sprite Brute goblin | [ ] | Menunggu penyesuaian dari pemilik; acuan di `concept/`. |
 
 ## Keputusan desain
 
