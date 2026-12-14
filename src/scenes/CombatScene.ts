@@ -1015,7 +1015,6 @@ export class CombatScene extends Phaser.Scene {
     if (!preview) return this.show('forecast', null);
     const c = this.combat;
     const odds = c.odds(this.selected!, this.mode, this.hovered!);
-    const aimed = c.at(this.hovered!)?.id;
     // rounding must not promise or rule out a hit that is not certain
     const percent = (n: number) => (n <= 0 || n >= 100 ? n : Math.min(99, Math.max(1, Math.round(n))));
     const chances = odds && [
@@ -1035,13 +1034,14 @@ export class CombatScene extends Phaser.Scene {
       return el('div', { class: h.side === 'party' && harmed ? 'hit ally' : 'hit' },
         el('span', {}, this.unitName(u)),
         el('strong', {}, `HP ${u.hp} → ${Math.max(0, u.hp + h.hpDelta)}`),
-        odds && h.id === aimed ? el('span', { class: 'if' }, 'if it hits') : null,
         notes.size ? el('span', { class: 'extras' }, [...notes].join(', ')) : null);
     });
     // the preview leaves downed units out, so Help has no row of its own
     const downed = this.mode === 'help' ? c.downedAt(this.hovered!) : undefined;
     this.show('forecast', panel('forecast', this.actionName(this.mode),
       chances ? el('p', { class: 'odds' }, chances) : null,
+      // everything below, collisions and blasts included, waits on that one roll
+      odds ? el('p', { class: 'if' }, 'If it hits:') : null,
       ...rows,
       downed ? el('p', {}, `${this.unitName(downed)} gets back up`) : null,
       preview.blasts.length ? el('p', { class: 'note' }, 'Barrel explodes') : null,

@@ -384,7 +384,7 @@
   .forecast .hit { @apply flex flex-wrap justify-between gap-x-3; }
   .forecast .hit.ally { @apply text-[#ffab9c]; }
   .forecast .odds { @apply mb-1 font-bold text-brass-bright; }
-  .forecast .if { @apply w-full text-right text-xs text-muted; }
+  .forecast .if { @apply text-xs text-muted; }
   .forecast .extras { @apply w-full text-brass-bright; }
   .forecast .hit.ally .extras { @apply text-[#ffab9c]; }
   .result { @apply inset-0 flex items-center justify-center bg-[#0c0806]/75 pointer-events-auto; }
