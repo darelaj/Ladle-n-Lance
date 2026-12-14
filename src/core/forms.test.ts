@@ -24,8 +24,10 @@ const ready = (classId: string, over: Partial<Character> = {}) => {
   BASE[classId].forEach((id) => expect(learnSkill(ch, id).ok).toBe(true));
   return ch;
 };
+// EXP that reaches a level (100 to a level)
+const at = (level: number) => (level - 1) * balance.exp.step;
 const patissier = () => {
-  const ch = ready('baker', { skillUses: { warm_loaf: 12 } });
+  const ch = ready('baker', { skillUses: { warm_loaf: 12 }, exp: at(4) });
   expect(evolveInto(ch, 'grand_patissier').ok).toBe(true);
   return ch;
 };
@@ -64,27 +66,28 @@ describe('the catalogue', () => {
 });
 
 describe('from class to Advanced', () => {
-  test('two ways on, each with its own habit, the class ultimate and points', () => {
-    const ch = ready('baker');
+  test('two ways on, each with its own habit, at level 4, costing no points', () => {
+    const ch = ready('baker', { exp: at(4) });
     expect(nextForms(ch).map((f) => f.id)).toEqual(['grand_patissier', 'oven_guard']);
     expect(evolveInto(ch, 'grand_patissier').ok).toBe(false); // habit
     ch.skillUses = { warm_loaf: 7, sourdough: 5, dough_shove: 50 };
-    ch.classPoints = balance.evolve.advanced - 1;
-    expect(evolveInto(ch, 'grand_patissier').ok).toBe(false); // points
-    ch.classPoints = balance.evolve.advanced;
+    ch.exp = at(4) - 1;
+    expect(evolveInto(ch, 'grand_patissier')).toEqual({ ok: false, error: 'missing: Reach level 4' });
+    ch.exp = at(4);
+    const points = ch.classPoints;
     expect(evolveInto(ch, 'oven_guard').ok).toBe(false); // the other habit
     expect(evolveInto(ch, 'feastmaster').ok).toBe(false); // not yet
     expect(evolveInto(ch, 'grand_patissier').ok).toBe(true);
-    expect(ch.classPoints).toBe(0);
+    expect(ch.classPoints).toBe(points);
     expect(displayClassName(ch)).toBe('Grand Patissier');
     expect(nextForms(ch).map((f) => f.id)).toEqual(['feastmaster']);
   });
-  test('needs the ultimate', () => {
-    const ch = newCharacter('c', 'C', { classId: 'baker', classPoints: 9, skillUses: { warm_loaf: 20 } });
-    expect(evolveInto(ch, 'grand_patissier').ok).toBe(false);
+  test('needs no ultimate and no points', () => {
+    const ch = newCharacter('c', 'C', { classId: 'baker', exp: at(4), skillUses: { warm_loaf: 20 } });
+    expect(evolveInto(ch, 'grand_patissier').ok).toBe(true);
   });
   test('the core changes, the old tree stays open and a new one opens', () => {
-    const ch = ready('baker', { skillUses: { warm_loaf: 12 } });
+    const ch = ready('baker', { skillUses: { warm_loaf: 12 }, exp: at(4) });
     expect(skillState(ch, 'honey_cake')).toBe('locked');
     const before = effectiveStats(ch);
     evolveInto(ch, 'grand_patissier');
@@ -101,11 +104,10 @@ describe('from class to Advanced', () => {
     expect(learnSkill(ch, 'midnight_feast').ok).toBe(false); // the next form's
     expect(toUnit(ch, { x: 0, y: 0 }).aid).toBe(0.3);
   });
-  test('a short path costs more and counts double', () => {
-    const ch = ready('juggernaut', { skillUses: { titan_slam: 15 } });
-    ch.classPoints = balance.evolve.short - 1;
+  test('a short path waits for level 7 and counts double', () => {
+    const ch = ready('juggernaut', { skillUses: { titan_slam: 15 }, exp: at(7) - 1 });
     expect(evolveInto(ch, 'dreadnought').ok).toBe(false);
-    ch.classPoints += 1;
+    ch.exp = at(7);
     expect(evolveInto(ch, 'dreadnought').ok).toBe(true);
     expect(nextForms(ch)).toEqual([]);
     expect(formRank(ch)).toBe(2);
@@ -120,33 +122,49 @@ describe('from class to Advanced', () => {
     expect(displayClassName(ch)).toBe('Grand Patissier');
   });
   test('taking a form keeps the forms of other classes', () => {
-    const ch = ready('juggernaut', { skillUses: { titan_slam: 15 }, forms: ['grand_patissier'] });
+    const ch = ready('juggernaut', { skillUses: { titan_slam: 15 }, forms: ['grand_patissier'], exp: at(7) });
     expect(evolveInto(ch, 'dreadnought').ok).toBe(true);
     expect(ch.forms).toEqual(['grand_patissier', 'dreadnought']);
   });
 });
 
 describe('Master and Legendary', () => {
-  test('want the form mastered, a recipe, a feat this run and points', () => {
+  test('want the level, the form mastered, a recipe and a feat this run', () => {
     const ch = patissier();
     const elite = [featId('elite', FORMS.grand_patissier)];
     ['honey_cake', 'royal_banquet'].forEach((id) => learnSkill(ch, id));
-    expect(evolveInto(ch, 'feastmaster', elite).ok).toBe(false);
     ch.masteredForms = ['grand_patissier'];
-    expect(evolveInto(ch, 'feastmaster', elite).ok).toBe(false);
     ch.recipes = ['feastmaster'];
-    expect(evolveInto(ch, 'feastmaster').ok).toBe(false);
-    expect(formNeeds(ch, FORMS.feastmaster, elite).every((n) => n.met)).toBe(true);
+    ch.exp = at(7) - 1;
+    expect(evolveInto(ch, 'feastmaster', elite).ok).toBe(false); // level
+    ch.exp = at(7);
+    ch.masteredForms = [];
+    expect(evolveInto(ch, 'feastmaster', elite).ok).toBe(false); // not mastered
+    ch.masteredForms = ['grand_patissier'];
+    ch.recipes = [];
+    expect(evolveInto(ch, 'feastmaster', elite).ok).toBe(false); // no recipe
+    ch.recipes = ['feastmaster'];
+    expect(evolveInto(ch, 'feastmaster').ok).toBe(false); // no win
+    expect(formNeeds(ch, FORMS.feastmaster, elite).map((n) => n.text)).toEqual([
+      'Reach level 7', 'Master Grand Patissier (0 wins)', 'Own the recipe (title screen)', 'This run, as Grand Patissier: win an Elite fight',
+    ]);
     expect(evolveInto(ch, 'feastmaster', elite).ok).toBe(true);
     expect(loadout(ch).core).toEqual(['fresh_loaf']); // keeps the newest core
     learnSkill(ch, 'midnight_feast');
     ch.masteredForms.push('feastmaster');
     ch.recipes.push('the_long_table');
-    const boss = [featId('boss', FORMS.feastmaster)];
-    expect(evolveInto(ch, 'the_long_table', boss).ok).toBe(false); // 100 heals
+    const high = [featId('high', FORMS.feastmaster)];
+    ch.exp = at(10) - 1;
     ch.skillUses.warm_loaf = 100;
-    expect(evolveInto(ch, 'the_long_table', elite).ok).toBe(false); // not a boss
-    expect(evolveInto(ch, 'the_long_table', boss).ok).toBe(true);
+    expect(evolveInto(ch, 'the_long_table', high).ok).toBe(false); // level
+    ch.exp = at(10);
+    ch.skillUses.warm_loaf = 12;
+    expect(evolveInto(ch, 'the_long_table', high).ok).toBe(false); // 100 heals
+    ch.skillUses.warm_loaf = 100;
+    expect(evolveInto(ch, 'the_long_table', [featId('elite', FORMS.feastmaster)]).ok).toBe(false); // not at High Threat
+    expect(evolveInto(ch, 'the_long_table', ['boss:feastmaster']).ok).toBe(false); // the old feat counts for nothing
+    expect(formNeeds(ch, FORMS.the_long_table, high).at(-1)).toEqual({ text: 'This run, as Feastmaster: win an Elite fight at High Threat or more', met: true });
+    expect(evolveInto(ch, 'the_long_table', high).ok).toBe(true);
     expect(formRank(ch)).toBe(3);
     expect(ch.forms).toEqual(['grand_patissier', 'feastmaster', 'the_long_table']);
     expect(toUnit(ch, { x: 0, y: 0 })).toMatchObject({ rule: 'feast', frail: 1 });
@@ -182,6 +200,7 @@ describe('during a run', () => {
     ch.discovered.push('baker');
     changeClass(ch, 'baker');
     ch.classPoints = 40;
+    ch.exp = at(4);
     ch.skillUses.warm_loaf = 12;
     [...BASE.baker].forEach((id) => learnSkill(ch, id));
     return { meta, run, ch };
@@ -215,11 +234,9 @@ describe('during a run', () => {
     changeClass(ch, 'civilian');
     expect(run.threat().power).toBe(power);
   });
-  test('an Elite win counts only with the finisher learned, and is kept in the saved run', () => {
+  test('an Elite win as a form is kept in the saved run, finisher or not', () => {
     const { meta, run, ch } = inRun();
     run.evolve(ch.id, 'grand_patissier');
-    learnSkill(ch, 'honey_cake');
-    learnSkill(ch, 'royal_banquet');
     winAs(run, () => { run.current().elite = true; });
     expect(run.feats[ch.id]).toEqual(['elite:grand_patissier']);
     expect(run.feats[run.roster[1].id]).toBeUndefined();
@@ -228,16 +245,23 @@ describe('during a run', () => {
     const read = readRunSave(meta.roster, { getItem: (k) => store[k] ?? null, setItem: () => {} });
     expect(read?.feats).toEqual(run.feats);
   });
-  test('an ordinary win, or one without the finisher, does not', () => {
-    const a = inRun();
-    a.run.evolve(a.ch.id, 'grand_patissier');
-    winAs(a.run, () => { a.run.current().elite = true; });
-    expect(a.run.feats).toEqual({});
-    const b = inRun();
-    b.run.evolve(b.ch.id, 'grand_patissier');
-    ['honey_cake', 'royal_banquet'].forEach((id) => learnSkill(b.ch, id));
-    winAs(b.run, () => {});
-    expect(b.run.feats).toEqual({});
+  test('at High Threat it also counts for a Legendary form', () => {
+    const { run, ch } = inRun();
+    run.evolve(ch.id, 'grand_patissier');
+    winAs(run, () => { run.current().elite = true; run.risk = 8; });
+    expect(run.feats[ch.id]).toEqual(['elite:grand_patissier', 'high:grand_patissier']);
+  });
+  test('an ordinary win does not', () => {
+    const { run, ch } = inRun();
+    run.evolve(ch.id, 'grand_patissier');
+    winAs(run, () => {});
+    expect(run.feats).toEqual({});
+  });
+  test('a saved run with an old boss feat still loads', () => {
+    const { meta, run, ch } = inRun();
+    run.feats = { [ch.id]: ['boss:grand_patissier'] };
+    const store = { [RUN_SAVE_KEY]: JSON.stringify(run.snapshot()) } as Record<string, string>;
+    expect(readRunSave(meta.roster, { getItem: (k) => store[k] ?? null, setItem: () => {} })?.feats).toEqual(run.feats);
   });
 });
 

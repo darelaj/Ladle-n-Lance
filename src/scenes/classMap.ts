@@ -2,7 +2,9 @@
 import type { Character } from '../core/character';
 import { unlockProgress } from '../core/classes';
 import type { ClassDef } from '../core/classes';
-import { formChain, formsOfClass, habitDone, nextForms } from '../core/forms';
+import { formChain, formLevel, formsOfClass, habitDone, nextForms } from '../core/forms';
+import { levelOf } from '../core/progress';
+import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 import { FORMS } from '../data/forms';
 import type { FormDef } from '../data/forms';
@@ -19,7 +21,7 @@ const node = (name: string, state: State, extra: string, tip: string, notes: { t
     ...notes.map((n) => el('small', { class: n.met ? 'met' : '' }, n.text)));
 
 function formNode(ch: Character, f: FormDef, state: State, extra: string) {
-  const reqs: { text: string; met: boolean }[] = [];
+  const reqs = [{ text: `Lv ${formLevel(f)}`, met: levelOf(ch) >= formLevel(f) }];
   if (f.habit) {
     const done = Math.min(habitDone(ch, f.habit), f.habit.count);
     reqs.push({ text: `Habit ${done}/${f.habit.count}`, met: done >= f.habit.count });
@@ -37,17 +39,21 @@ function formNode(ch: Character, f: FormDef, state: State, extra: string) {
 function path(ch: Character, cls: ClassDef): HTMLElement {
   const mine = ch.classId === cls.id;
   if (cls.evolution) {
-    const state: State = !mine ? 'later' : ch.evolvedClass === cls.id ? 'taken' : 'next';
+    const state: State = ch.evolvedClass === cls.id ? 'taken' : mine ? 'next' : 'later';
+    const level = balance.promotion.level.advanced;
+    const met = levelOf(ch) >= level;
     return el('span', { class: 'promo' },
       el('span', { class: 'fork one' }),
-      node(cls.evolution.name, state, 'wide', `${cls.evolution.name}: the only evolution.`));
+      node(cls.evolution.name, state, 'wide', `${cls.evolution.name}: the only evolution.`,
+        [state === 'taken' ? { text: 'Taken', met: true } : { text: `${met ? '✓' : '○'} Lv ${level}`, met }]));
   }
   const forms = formsOfClass(cls.id);
-  const taken = mine ? formChain(ch).map((f) => f.id) : [];
+  // forms taken in a class that was left are still taken
+  const taken = formChain({ ...ch, classId: cls.id }).map((f) => f.id);
   const next = mine ? nextForms(ch).map((f) => f.id) : [];
   const now = taken.at(-1);
   const reachable = (f: FormDef): boolean => !now || f.from.some((id) => id === now || reachable(FORMS[id]));
-  const state = (f: FormDef): State => (taken.includes(f.id) ? 'taken' : next.includes(f.id) ? 'next' : mine && !reachable(f) ? 'closed' : 'later');
+  const state = (f: FormDef): State => (taken.includes(f.id) ? 'taken' : next.includes(f.id) ? 'next' : !reachable(f) ? 'closed' : 'later');
 
   const first = forms.filter((f) => !f.from.length);
   const second = first.map((a) => forms.find((f) => f.tier === 'master' && f.from.includes(a.id))).filter((f) => !!f);

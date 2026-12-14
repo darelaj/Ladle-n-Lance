@@ -3,7 +3,7 @@ import { balance } from '../data/balance';
 import { FORMS } from '../data/forms';
 import type { Character, ClassProgress } from './character';
 import { currentForm, formChain, formsOfClass } from './forms';
-import { classRank } from './progress';
+import { classRank, levelOf } from './progress';
 import type { Effect } from './skillfx';
 import { fail, OK } from './types';
 import type { Result, StatKey, StatMods } from './types';
@@ -223,9 +223,8 @@ export function canEvolve(ch: Character): Result {
   const cls = CLASSES[ch.classId];
   if (!cls?.evolution) return fail('no evolution for this class');
   if (ch.evolvedClass === ch.classId) return fail('already evolved');
-  const ult = cls.skills.find((s) => s.ultimate);
-  if (!ult || !ch.learned.includes(ult.id)) return fail('learn the ultimate skill first');
-  if (ch.classPoints < balance.evolveCost) return fail(`needs ${balance.evolveCost} class points`);
+  const need = balance.promotion.level.advanced;
+  if (levelOf(ch) < need) return fail(`reach level ${need}`);
   return OK;
 }
 
@@ -233,7 +232,6 @@ export function evolveClass(ch: Character): Result {
   const check = canEvolve(ch);
   if (!check.ok) return check;
   const evo = CLASSES[ch.classId].evolution!;
-  ch.classPoints -= balance.evolveCost;
   ch.evolvedClass = ch.classId;
   if (!ch.learned.includes(evo.skill.id)) takeUp(ch, evo.skill.id);
   return OK;

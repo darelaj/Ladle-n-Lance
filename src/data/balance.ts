@@ -43,9 +43,11 @@ export const balance = {
   growth: { base: 20, perAttr: 10, guardBase: 10, guardPerAttr: 5, hpPerAttr: 10 },
   /** Class EXP from a won fight. `ranks` is where ranks 1 to 5 begin; every `step` after that is one more. */
   classExp: { fight: 20, use: 5, useCap: 6, bench: 10, ranks: [0, 30, 70, 120, 170] as readonly number[], step: 60 },
-  evolveCost: 2,
-  /** Class points for each tier of evolved form; `short` is a path that ends at its first form. */
-  evolve: { advanced: 2, short: 4, master: 4, legendary: 6 },
+  /**
+   * The character level each tier of evolved form asks for; `short` is a path that ends at its first form, and Folk
+   * Hero counts as `advanced`. An Elite win from `legendaryThreatTier` on counts toward a Legendary form.
+   */
+  promotion: { level: { advanced: 4, short: 7, master: 7, legendary: 10 }, legendaryThreatTier: 2 },
   /** Elite Crests for the recipe of a form, paid once per character. */
   recipe: { master: 1, legendary: 3 },
   /** Coins for winning each encounter. */

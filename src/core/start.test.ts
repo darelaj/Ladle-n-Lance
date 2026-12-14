@@ -5,6 +5,7 @@ import { FORMS } from '../data/forms';
 import { GEAR } from '../data/gear';
 import { defaultClassFor, displayClassName } from './classes';
 import { formChain } from './forms';
+import { levelOf } from './progress';
 import { newMeta } from './meta';
 import type { Meta } from './meta';
 import { restoreRun, startRun } from './run';
@@ -62,6 +63,7 @@ describe('starting evolved', () => {
     expect(a.classId).toBe('baker');
     expect(formChain(a).map((f) => f.id)).toEqual(['grand_patissier', 'feastmaster']);
     expect(displayClassName(a)).toBe('Feastmaster');
+    expect(levelOf(a)).toBe(1); // a loadout needs no level
     expect(a.learned).toEqual(['warm_loaf']);
     expect(a.classPoints).toBe(0);
     expect(a.discovered).toContain('baker');

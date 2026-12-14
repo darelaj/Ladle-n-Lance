@@ -267,25 +267,17 @@ describe('default classes & evolution', () => {
     expect(j.learned).toEqual(['titan_slam']);
   });
 
-  test('evolving requires ultimate + evolveCost points, boosts stats & adds apex skill, and resets on class change', () => {
-    const ch = newCharacter('a1', 'Sally');
+  test('Folk Hero needs only level 4, costs no points, boosts stats and adds the apex skill', () => {
+    const ch = newCharacter('a1', 'Sally', { exp: 3 * balance.exp.step - 1 });
     expect(displayClassName(ch)).toBe('Civilian');
-    expect(canEvolve(ch).ok).toBe(false);
-
-    pts(ch, 4 + balance.evolveCost);
-    ['grit', 'kick', 'roundhouse', 'mob_rage'].forEach((id) => expect(learnSkill(ch, id).ok).toBe(true));
-
-    // remove points below cost to test guard
-    const savedPts = ch.classPoints;
-    ch.classPoints = balance.evolveCost - 1;
-    expect(canEvolve(ch).ok).toBe(false);
+    expect(canEvolve(ch)).toEqual({ ok: false, error: 'reach level 4' });
     expect(evolveClass(ch).ok).toBe(false);
 
-    ch.classPoints = savedPts;
+    ch.exp = 3 * balance.exp.step;
     const beforeHp = effectiveStats(ch).maxHp;
     expect(canEvolve(ch).ok).toBe(true);
     expect(evolveClass(ch).ok).toBe(true);
-    expect(ch.classPoints).toBe(savedPts - balance.evolveCost);
+    expect(ch.classPoints).toBe(0);
     expect(ch.evolvedClass).toBe('civilian');
     expect(displayClassName(ch)).toBe(CLASSES.civilian.evolution!.name);
     expect(ch.learned).toContain(CLASSES.civilian.evolution!.skill.id);

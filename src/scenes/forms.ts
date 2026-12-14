@@ -1,7 +1,7 @@
 // Evolved forms: the panel at camp, and the recipes on the title screen.
 import type { Character } from '../core/character';
 import { canEvolve, evolveClass, loadout, skillState } from '../core/classes';
-import { currentForm, formChain, formCost, formNeeds, formsOfClass, nextForms, recipePrice } from '../core/forms';
+import { currentForm, formChain, formLevel, formNeeds, nextForms, recipePrice } from '../core/forms';
 import type { Result, StatMods } from '../core/types';
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
@@ -51,22 +51,25 @@ export function evolutionPanel(ch: Character, classId: string, feats: string[], 
   const old = CLASSES[classId].evolution;
   const mine = classId === ch.classId;
   if (old) {
-    const done = mine && ch.evolvedClass === classId;
+    const done = ch.evolvedClass === classId;
+    const level = balance.promotion.level.advanced;
     return [box(
-      head(`Evolution: ${old.name}`, done ? 'Evolved' : `${balance.evolveCost} pts`),
+      head(`Evolution: ${old.name}`, done ? 'Evolved' : `Lv ${level}`),
       el('p', { class: 'muted mt-0.5' }, `Grants skill ${old.skill.name} · ${modText(old.mods)}`),
       !mine || done ? null : canEvolve(ch).ok
-        ? button(`Evolve into ${old.name} (${balance.evolveCost} pts)`, () => act.evolveOld(evolveClass(ch)), { class: 'primary mt-1.5' })
-        : el('p', { class: 'muted mt-1' }, `Requirement: Learn Ultimate + ${balance.evolveCost} class points.`))];
+        ? button(`Evolve into ${old.name}`, () => act.evolveOld(evolveClass(ch)), { class: 'primary mt-1.5' })
+        : el('p', { class: 'muted mt-1' }, `Requirement: Reach level ${level}.`))];
   }
-  const taken = mine ? formChain(ch) : [];
-  const next = mine ? nextForms(ch) : formsOfClass(classId).filter((f) => !f.from.length);
+  // a class left behind keeps its forms, so show them as taken there too
+  const there = { ...ch, classId };
+  const taken = formChain(there);
+  const next = nextForms(there);
   return [
     ...taken.map((f) => box(head(f.name, TIER[f.tier]), el('p', { class: 'muted mt-0.5' }, formText(f)))),
     ...next.map((f) => {
       const needs = formNeeds(ch, f, feats);
       return box(
-        head(`${currentForm(ch) && mine ? 'Next form' : 'Evolution'}: ${f.name}`, `${TIER[f.tier]}${f.short ? ', final' : ''} · ${formCost(f)} pts`),
+        head(`${currentForm(ch) && mine ? 'Next form' : 'Evolution'}: ${f.name}`, `${TIER[f.tier]}${f.short ? ', final' : ''} · Lv ${formLevel(f)}`),
         el('p', { class: 'muted mt-0.5' }, formText(f)),
         mine
           ? el('ul', { class: 'mt-1' }, ...needs.map((n) => el('li', { class: n.met ? 'text-herb' : 'muted' }, `${n.met ? '✓' : '○'} ${n.text}`)))

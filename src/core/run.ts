@@ -18,7 +18,7 @@ import type { Character } from './character';
 import { universalPartySlam } from './universal';
 import { changeClass, chosenMastery, defaultClassFor, fillMastery, masteryPool, recordEvent, recordSkillUse, startSkills, toggleMastery, toggleSkill } from './classes';
 import { createCombat } from './combat';
-import { currentForm, evolveInto, featId, finisherOf, peakRank } from './forms';
+import { currentForm, evolveInto, featId, peakRank } from './forms';
 import type { Combat } from './combat';
 import { parseMap } from './grid';
 import { awardFight, gainExp, levelOf } from './progress';
@@ -148,7 +148,7 @@ export class Run {
   eventId: string | null = null;
   combat: Combat | null = null;
   /** What the fight was like when it began, for paying it out: losses in it may lower the Threat. */
-  private fight = { threat: 0, curio: false, elite: false };
+  private fight = { threat: 0, tier: 0, curio: false, elite: false };
   /** Set once `endRun` has paid out this run. */
   settled = false;
   private lost = false;
@@ -734,7 +734,7 @@ export class Run {
     const opts = this.statOpts();
     const foes = this.foes();
     const threat = this.threat();
-    this.fight = { threat: threat.total, curio: threat.tier >= balance.threat.minibossTier, elite: foes.some((f) => f.rank) };
+    this.fight = { threat: threat.total, tier: threat.tier, curio: threat.tier >= balance.threat.minibossTier, elite: foes.some((f) => f.rank) };
     const units: Unit[] = [
       ...party.map((ch, i): Unit => {
         const injuries = this.injuries[ch.id] ?? [];
@@ -807,13 +807,12 @@ export class Run {
       fillMastery(ch, pool);
     }
     const wasBoss = this.current().kind === 'boss';
-    const { threat, curio, elite } = this.fight;
+    const { threat, tier, curio, elite } = this.fight;
     for (const ch of this.roster.filter((x) => this.lastWinners.includes(x.id))) {
       const form = currentForm(ch);
-      const finisher = finisherOf(ch);
-      if (!form || !finisher || !ch.learned.includes(finisher.id)) continue;
-      const earned = [...(elite ? [featId('elite', form)] : []), ...(wasBoss && curio ? [featId('boss', form)] : [])];
-      if (earned.length) this.feats[ch.id] = [...new Set([...(this.feats[ch.id] ?? []), ...earned])];
+      if (!form || !elite) continue;
+      const earned = [featId('elite', form), ...(tier >= balance.promotion.legendaryThreatTier ? [featId('high', form)] : [])];
+      this.feats[ch.id] = [...new Set([...(this.feats[ch.id] ?? []), ...earned])];
     }
     this.renown += wasBoss ? balance.renown.boss : elite ? balance.renown.elite : balance.renown.win;
     const gain = (id: string) => { this.materials[id] = (this.materials[id] ?? 0) + 1; };
