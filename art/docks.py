@@ -82,6 +82,12 @@ def night(found):
         found["water"].append(block)
 
 
+def quay(masonry):
+    """The alley's grey brick wall in the warm stone of the deck slabs."""
+    r, g, b = masonry.split()
+    return Image.merge("RGB", (r.point(lambda v: min(255, round(v * 0.98))), g.point(lambda v: min(255, round(v * 0.9))), b.point(lambda v: round(v * 0.8))))
+
+
 def cut():
     OUT.mkdir(parents=True, exist_ok=True)
     surround = Image.open(SOURCE / "surround.jpg").convert("RGB")

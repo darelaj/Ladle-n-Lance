@@ -101,7 +101,8 @@ if theme == "docks":
     # Task 10: the pier sheet gives the floors, the slick tile and the walls under all blocks;
     # water comes from the sea art (art/docks.py), dirty and the well from the old base
     old = [None if k in ("floor", "detail", "water", "slick") else k for k in MIXED]
-    new = ["stone", "stone", "floor", "floor", "stone", "detail", "detail", "slick"]
+    # block 5, a grate set in stone, stays out: a detail lands alone among the planks
+    new = ["stone", "stone", "floor", "floor", "stone", None, "detail", "slick"]
     sheets = [(Path("assets/source/docks/floor.jpg"), new), (base, old)]
 for path, kinds in sheets:
     sheet = Image.open(path).convert("RGB")
@@ -115,10 +116,12 @@ if night:
 
 # one wall for the whole theme: put each top face on the base's first block
 wall = found["floor"][0]
+# except the docks' stone slabs, which stand on masonry (the alley's, warmed to match)
+quay = docks.quay(block(Image.open(SOURCE / "alley.webp").convert("RGB"), 0)) if night else None
 blocks = []
 for kind in KINDS:
     for painted in found[kind]:
-        b = wall.copy()
+        b = (quay if quay and kind == "stone" else wall).copy()
         for x in range(W):
             for y in range(top_edge(x), TOP - top_edge(x)):
                 b.putpixel((x, y), painted.getpixel((x, y)))
