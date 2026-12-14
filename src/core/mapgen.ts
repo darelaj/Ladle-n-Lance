@@ -1,47 +1,87 @@
 import { balance } from '../data/balance';
+import type { Core } from '../data/cores';
 import type { Theme } from '../data/themes';
 import { parseMap } from './grid';
 import type { Pos } from './grid';
 
-export type GeneratedMap = { rows: string[]; heights: string[]; props: { kind: 'bucket' | 'barrel'; x: number; y: number }[] };
+export type GeneratedMap = {
+  rows: string[];
+  heights: string[];
+  props: { kind: 'bucket' | 'barrel'; x: number; y: number }[];
+  /** Where the core's landmark and tide tiles ended up. */
+  landmark?: Pos;
+  tide?: Pos[];
+};
 type Size = 12 | 14 | 16;
 
 const DIRS: Pos[] = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
 const ATTEMPTS = 60;
+/** Share of all tiles raised, a little over the 15% of walkable ones every theme should average. */
+const HIGH_GROUND = 0.17;
 
-/** A map for one fight. Every walkable tile is connected; if random tries all fail, the ground is left flat. */
-export function generateMap(theme: Theme, size: Size, rng: () => number, boss = false): GeneratedMap {
+/** A map for one fight. Every walkable tile is connected; if random tries all fail, the ground around the core is left flat. */
+export function generateMap(theme: Theme, size: Size, rng: () => number, boss = false, core?: Core): GeneratedMap {
   for (let i = 0; i < ATTEMPTS; i++) {
-    const m = draft(theme, size, rng, boss);
+    const m = draft(theme, size, rng, boss, core);
     if (playable(m)) return m;
   }
-  return draft({ ...theme, voids: 0, water: 0, slick: 0, dirty: 0, hills: 0, barrels: 0, buckets: 0, wellChance: 0 }, size, rng, boss);
+  return draft({ ...theme, voids: 0, water: 0, slick: 0, dirty: 0, hills: 0, barrels: 0, buckets: 0, wellChance: 0 }, size, rng, boss, core);
 }
 
-function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): GeneratedMap {
+function draft(theme: Theme, size: Size, rng: () => number, boss: boolean, core?: Core): GeneratedMap {
   const int = (n: number) => Math.floor(rng() * n);
   const take = <T>(list: T[]): T => list.splice(int(list.length), 1)[0];
   const glyph = Array.from({ length: size }, () => Array<string>(size).fill('.'));
   const height = Array.from({ length: size }, () => Array<number>(size).fill(0));
   const cells = (xs: number[], from: number, to: number) => xs.flatMap((x) => Array.from({ length: to - from + 1 }, (_, i) => ({ x, y: from + i })));
 
+  // The core sits in the middle, shifted about on the bigger maps and maybe flipped top to bottom.
+  let mid = Math.floor(size / 2);
+  let x0 = Math.floor((size - 8) / 2);
+  let y0 = x0;
+  let flip = false;
+  if (core) {
+    flip = rng() < 0.5;
+    if (size > 12) {
+      x0 = 1 + int(size - 9);
+      y0 = int(size - 7);
+    }
+    mid = y0 + 4;
+  }
+  const kept = (p: Pos) => !!core && p.x >= x0 && p.x < x0 + 8 && p.y >= y0 && p.y < y0 + 8;
+  const place = (p: Pos): Pos => ({ x: x0 + p.x, y: y0 + (flip ? 7 - p.y : p.y) });
+  const coreProps = core?.props.map((p) => ({ kind: p.kind, ...place(p) })) ?? [];
+  core?.rows.forEach((row, y) =>
+    [...row].forEach((ch, x) => {
+      const p = place({ x, y });
+      glyph[p.y][p.x] = ch;
+      height[p.y][p.x] = Number(core.heights[y][x]);
+    }),
+  );
+  const open = (p: Pos) => glyph[p.y][p.x] === '.' && !coreProps.some((c) => c.x === p.x && c.y === p.y);
+
   // Party on the left, enemies on the right, a set walk apart. The boss arena has a dais with the boss on its top step.
-  const mid = Math.floor(size / 2);
-  const x0 = Math.floor((size - 8) / 2);
-  const left = cells([x0 - 1, x0], mid - 3, mid + 2);
+  const left = cells([x0 - 1, x0], mid - 3, mid + 2).filter(open);
   for (let i = 0; i < 4; i++) {
     const p = take(left);
     glyph[p.y][p.x] = 'P';
   }
   const top = mid - 3;
-  const right = cells([x0 + 7, x0 + 8], boss ? top + 1 : mid - 4, boss ? top + 5 : mid + 3);
+  const right = cells([x0 + 7, x0 + 8], boss ? top + 1 : mid - 4, boss ? top + 5 : mid + 3).filter(open);
   const foes = boss ? [{ x: x0 + 8, y: top }] : [];
   while (foes.length < 5) foes.push(take(right));
   foes.forEach((p) => (glyph[p.y][p.x] = 'E'));
 
   const middle = (p: Pos) => p.x >= 2 && p.x <= size - 3 && p.y >= 0 && p.y < size;
   const raise = (p: Pos, h: number) => {
-    if (middle(p)) height[p.y][p.x] = Math.max(height[p.y][p.x], Math.min(3, h));
+    if (middle(p) && !kept(p)) height[p.y][p.x] = Math.max(height[p.y][p.x], Math.min(3, h));
+  };
+  /** A wall tile, where nothing else is yet. */
+  const pillar = (x: number, y: number) => {
+    if (glyph[y]?.[x] === '.' && !kept({ x, y })) {
+      glyph[y][x] = 'B';
+      height[y][x] = 3;
+    }
   };
 
   /** Place a cohesive raised building/cliff plateau with a guaranteed stepped staircase on one side. */
@@ -115,10 +155,7 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): Gene
       placeStructure(2 + int(Math.max(1, span - catW + 1)), size - 3, catW, 2, 2, { x: 0, y: -1 });
       const coverX = 3 + int(Math.max(1, span - 3));
       const coverY = mid - 1 + int(2);
-      if (glyph[coverY]?.[coverX] === '.') {
-        glyph[coverY][coverX] = 'B';
-        height[coverY][coverX] = 3;
-      }
+      pillar(coverX, coverY);
     } else if (theme.layout === 'forest') {
       // Forest ridges along upper and lower flanks with ancient tree trunks as cover.
       const ridgeW = 3 + int(Math.max(2, Math.floor(span / 2) - 1));
@@ -129,10 +166,7 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): Gene
       for (let i = 0; i < 2; i++) {
         const tx = 3 + int(Math.max(1, span - 2));
         const ty = mid - 2 + int(5);
-        if (glyph[ty]?.[tx] === '.') {
-          glyph[ty][tx] = 'B';
-          height[ty][tx] = 3;
-        }
+        pillar(tx, ty);
       }
     } else if (theme.layout === 'magical_forest') {
       // Central arcane shrine plateau flanked by elevated crystal ledges.
@@ -171,13 +205,14 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): Gene
       const bx = 2 + int(Math.max(1, span - bw + 1));
       const by = i === 0 ? 0 : size - bd;
       for (let y = by; y < by + bd; y++) {
-        for (let x = bx; x < bx + bw; x++) {
-          if (glyph[y][x] === '.') {
-            glyph[y][x] = 'B';
-            height[y][x] = 3;
-          }
-        }
+        for (let x = bx; x < bx + bw; x++) pillar(x, y);
       }
+    }
+
+    // Bigger maps need more high ground than the set pieces give: add small decks until there is enough.
+    const high = () => height.flat().filter((h, i) => h > 0 && glyph[Math.floor(i / size)][i % size] !== 'B').length;
+    for (let i = 0; i < 40 && high() < HIGH_GROUND * size * size; i++) {
+      placeStructure(2 + int(span - 1), int(size - 1), 2 + int(2), 2 + int(2), 1 + int(2));
     }
   }
 
@@ -185,7 +220,7 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): Gene
   if (boss) for (let y = top; y <= top + 5; y++) [height[y][x0 + 7], height[y][x0 + 8]] = [1, 2];
 
   // Ground features go on low, empty tiles and grow in cohesive, connected clusters.
-  const free = cells(Array.from({ length: size }, (_, x) => x), 0, size - 1).filter((p) => glyph[p.y][p.x] === '.' && height[p.y][p.x] === 0);
+  const free = cells(Array.from({ length: size }, (_, x) => x), 0, size - 1).filter((p) => glyph[p.y][p.x] === '.' && height[p.y][p.x] === 0 && !kept(p));
   const share = (v: number) => Math.round(v * size * size);
 
   const growCluster = (ch: string, total: number, seeds = 2, stickiness = 0.92) => {
@@ -224,7 +259,13 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean): Gene
     if (!floor.length) break;
     props.push({ kind, ...take(floor) });
   }
-  return { rows: glyph.map((r) => r.join('')), heights: height.map((r) => r.join('')), props };
+  return {
+    rows: glyph.map((r) => r.join('')),
+    heights: height.map((r) => r.join('')),
+    props: [...coreProps, ...props],
+    landmark: core && place(core.landmark),
+    tide: core?.tide?.map(place),
+  };
 }
 
 /** Enemies can get to the party in a set number of steps and every open tile can be walked to and back from. */

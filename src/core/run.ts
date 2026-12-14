@@ -1,6 +1,8 @@
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 import { FORMS } from '../data/forms';
+import { pickCore } from '../data/cores';
+import type { Core } from '../data/cores';
 import { ENCOUNTERS } from '../data/encounters';
 import { ENEMIES } from '../data/enemies';
 import { foeStats } from './foes';
@@ -718,6 +720,18 @@ export class Run {
   }
 
   /** Builds the fight for the current node from the living members of the active party. */
+  /** The hand-made place of the fight at this node, if its theme has any. */
+  private core(): Core | undefined {
+    const kind = this.current().kind;
+    if (kind !== 'combat' && kind !== 'boss') return undefined;
+    const fought = this.path.slice(0, -1).filter((i) => this.nodes[i].kind === 'combat').length;
+    return pickCore(this.theme, this.seed, this.area, fought, kind === 'boss');
+  }
+
+  placeName(): string | null {
+    return this.core()?.name ?? null;
+  }
+
   startCombat(): Result {
     if (this.status() !== 'ongoing') return fail('the run is over');
     if (this.ways.length) return fail('choose a way first');
@@ -726,7 +740,7 @@ export class Run {
     if (this.combat) return fail('a fight is already going');
     const enc = ENCOUNTERS[node.encounter!];
     const rng = makeRng(this.seed * 31 + this.area * 100 + this.index);
-    const map = generateMap(THEMES[this.theme], enc.size, rng, enc.boss);
+    const map = generateMap(THEMES[this.theme], enc.size, rng, enc.boss, this.core());
     const grid = parseMap(map.rows, undefined, map.heights);
     const party = this.activeIds.filter((id) => !this.fallen.has(id)).map((id) => this.roster.find((c) => c.id === id)!);
     if (party.length === 0) return fail('nobody in the party can fight');
@@ -755,9 +769,9 @@ export class Run {
     };
     this.combat = createCombat(grid, units, props, { ...combatMods, seed: this.seed * 97 + this.area * 1009 + this.index * 13 + 3 });
     if (enc.tideIn) {
-      // Two free floor tiles, as close to the middle column as chance allows.
+      // The place's own low tiles, else two free floor tiles as close to the middle column as chance allows.
       const mid = Math.floor(enc.size / 2);
-      const tiles = grid.tiles
+      const tiles = map.tide?.filter((p) => this.combat!.isFree(p)) ?? grid.tiles
         .flatMap((row, y) => row.map((t, x) => ({ x, y, kind: t.kind, order: Math.abs(x - mid) + rng() * 1.5 })))
         .filter((t) => t.kind === 'floor' && this.combat!.isFree(t))
         .sort((a, b) => a.order - b.order)

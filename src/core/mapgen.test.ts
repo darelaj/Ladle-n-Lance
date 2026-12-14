@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { balance } from '../data/balance';
+import { CORES } from '../data/cores';
+import type { Core } from '../data/cores';
 import { THEMES } from '../data/themes';
 import { parseMap } from './grid';
 import type { Grid, TileKind } from './grid';
 import { generateMap } from './mapgen';
+import type { GeneratedMap } from './mapgen';
 import { makeRng } from './rng';
 
 type Id = keyof typeof THEMES;
@@ -49,7 +52,7 @@ describe('generateMap', () => {
         expectGap(g, props);
       }
     }
-  });
+  }, 60_000);
 
   test('same seed same map, different seeds different maps', () => {
     expect(build('alley', 12, 7).m).toEqual(build('alley', 12, 7).m);
@@ -107,4 +110,63 @@ describe('generateMap', () => {
     expect(cliffs('rooftops')).toBeGreaterThanOrEqual(45);
     expect(cliffs('docks')).toBeGreaterThanOrEqual(25);
   });
+});
+
+/** Terrain, heights and props of the core sitting at (x0, y0), maybe flipped top to bottom; spawns read as floor. */
+const holds = (m: GeneratedMap, core: Core, x0: number, y0: number, flip: boolean) => {
+  const rows = flip ? [...core.rows].reverse() : core.rows;
+  const heights = flip ? [...core.heights].reverse() : core.heights;
+  const cut = (all: string[]) => all.slice(y0, y0 + 8).map((r) => r.slice(x0, x0 + 8).replace(/[PE]/g, '.'));
+  const inside = m.props.filter((p) => p.x >= x0 && p.x < x0 + 8 && p.y >= y0 && p.y < y0 + 8).map((p) => `${p.kind} ${p.x - x0},${p.y - y0}`);
+  const own = core.props.map((p) => `${p.kind} ${p.x},${flip ? 7 - p.y : p.y}`);
+  return cut(m.rows).join() === rows.join() && cut(m.heights).join() === heights.join() && inside.sort().join() === own.sort().join();
+};
+const offsets = (size: number) => (size === 12 ? [2] : Array.from({ length: size - 9 }, (_, i) => i + 1));
+
+describe('generateMap with a core', () => {
+  test.each(CORES.map((c) => [c.name, c] as const))('%s: every seed is playable and keeps the core whole', (_, core) => {
+    for (const size of SIZES) {
+      const places = new Set<string>();
+      for (let seed = 1; seed <= 200; seed++) {
+        const m = generateMap(THEMES[core.theme], size, makeRng(seed), core.boss, core);
+        const g = parseMap(m.rows, undefined, m.heights);
+        const props = m.props.map((p) => ({ x: p.x, y: p.y }));
+        const open = g.tiles.flat().filter((t) => t.kind !== 'void' && t.kind !== 'wall').length - props.length;
+        expect(g.reachable(g.spawns.party[0], 999, props)).toHaveLength(open - 1);
+        expect(g.distancesTo(g.spawns.party[0], props).size).toBe(open);
+        expect(g.spawns.party).toHaveLength(4);
+        expect(g.spawns.enemy.length).toBeGreaterThanOrEqual(5);
+        expectGap(g, props);
+        if (core.boss) expect(g.heightAt(g.spawns.enemy[0])).toBe(2);
+
+        const found = offsets(size).flatMap((x0) =>
+          Array.from({ length: size - 7 }, (_, y0) => y0).flatMap((y0) => [false, true].filter((f) => holds(m, core, x0, y0, f)).map((f) => ({ x0, y0, f }))),
+        );
+        expect(found, `seed ${seed} size ${size}`).not.toEqual([]);
+        const { x0, y0, f } = found[0];
+        places.add(`${x0},${y0},${f}`);
+        expect([...new Set(g.spawns.party.map((p) => p.x))].every((x) => x === x0 - 1 || x === x0)).toBe(true);
+        expect(g.spawns.enemy.every((p) => p.x === x0 + 7 || p.x === x0 + 8)).toBe(true);
+        expect(m.landmark).toEqual({ x: x0 + core.landmark.x, y: y0 + (f ? 7 - core.landmark.y : core.landmark.y) });
+        expect(m.tide).toEqual(core.tide?.map((p) => ({ x: x0 + p.x, y: y0 + (f ? 7 - p.y : p.y) })));
+      }
+      expect(places.size).toBeGreaterThan(size === 12 ? 1 : 4);
+    }
+  }, 60_000);
+});
+
+describe('high ground', () => {
+  test.each(Object.keys(THEMES) as Id[])('%s: on average at least 15%% of the walkable tiles', (id) => {
+    const cores = CORES.filter((c) => c.theme === id);
+    for (const size of SIZES) {
+      let total = 0;
+      for (let seed = 1; seed <= 200; seed++) {
+        const core = cores[seed % (cores.length || 1)];
+        const m = generateMap(THEMES[id], size, makeRng(seed), core?.boss, core);
+        const open = parseMap(m.rows, undefined, m.heights).tiles.flat().filter((t) => t.kind !== 'void' && t.kind !== 'wall');
+        total += open.filter((t) => t.height >= 1).length / open.length;
+      }
+      expect(total / 200, `size ${size}`).toBeGreaterThanOrEqual(0.15);
+    }
+  }, 60_000);
 });

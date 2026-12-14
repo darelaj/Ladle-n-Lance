@@ -96,7 +96,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 6 | Tujuan A: Leader, Survive, bala bantuan | [ ] | |
 | 7 | Tujuan B: Escape, Rescue | [ ] | |
 | 8 | Classic dan Casual | [ ] | |
-| 9 | Inti Flooded Docks (logika) | [ ] | |
+| 9 | Inti Flooded Docks (logika) | [x] | `data/cores.ts` (Fish Bridge, Tide Market, Crane Quay, boss Lighthouse Steps; `pickCore`), `generateMap(..., core?)` mengembalikan `landmark` dan `tide` di koordinat peta (untuk Task 10), `Run.placeName()`. Semua suasana kini ditambah dek kecil sampai petak tinggi rata-rata 15%, jadi peta suasana tanpa inti juga berubah. Sim greedy 17%, kontak pertama giliran 1,79. |
 | 10 | Tampilan Docks (menunggu gambar pemilik) | [ ] | |
 | 11 | Bot, keseimbangan, sisa lama | [ ] | |
 | 12 | HUD lega dan sprite Brute goblin | [ ] | Menunggu penyesuaian dari pemilik; acuan di `concept/`. |

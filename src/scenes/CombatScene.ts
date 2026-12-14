@@ -1045,7 +1045,7 @@ export class CombatScene extends Phaser.Scene {
     this.show('turn', panel('turn', this.deploying ? 'Set up' : `Turn ${c.turn}`,
       el('div', { class: 'hero-meta' },
         el('span', { class: 'pill area' }, `Area ${session.run.area + 1}`),
-        el('span', { class: 'muted text-sm' }, THEMES[session.run.theme].name))));
+        el('span', { class: 'muted text-sm' }, [session.run.placeName(), THEMES[session.run.theme].name].filter(Boolean).join(' — ')))));
 
     const partyUnits = c.order().filter((u) => u.side === 'party');
     this.show('party', partyUnits.length
