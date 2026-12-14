@@ -3,6 +3,7 @@ import { GEAR } from '../data/gear';
 import { UNIVERSAL } from '../data/universal';
 import { CLASSES } from '../data/classes';
 import { effectiveStats, equip, newCharacter, toUnit } from './character';
+import { growthChance } from './growth';
 import { spendUniversalPoint } from './universal';
 import { awardClassPoint, learnSkill } from './classes';
 
@@ -12,9 +13,9 @@ const attrs = (o: Partial<ReturnType<typeof newCharacter>['attrs']>) => ({ tubuh
 describe('universal tree', () => {
   test('an upgrade adds a small value, costs a point, and stops at its level cap', () => {
     const ch = withPoints(10);
-    const before = effectiveStats(ch).maxHp;
+    const before = growthChance(ch, 'def');
     expect(spendUniversalPoint(ch, 'body').ok).toBe(true);
-    expect(effectiveStats(ch).maxHp).toBe(before + 2);
+    expect(growthChance(ch, 'def')).toBe(before + 10);
     expect(ch.universalPoints).toBe(9);
     for (let i = 1; i < UNIVERSAL.body.maxLevel; i++) expect(spendUniversalPoint(ch, 'body').ok).toBe(true);
     const spent = ch.universalPoints;
@@ -31,8 +32,7 @@ describe('universal tree', () => {
     const bob = withPoints(1, { attrs: attrs({ tubuh: 4 }) });
     spendUniversalPoint(sally, 'body');
     spendUniversalPoint(bob, 'body');
-    expect(effectiveStats(sally).maxHp).not.toBe(effectiveStats(bob).maxHp);
-    expect(effectiveStats(bob).maxHp).toBeGreaterThan(effectiveStats(sally).maxHp);
+    expect(growthChance(bob, 'def')).toBeGreaterThan(growthChance(sally, 'def'));
   });
   test('every attribute has a node', () => {
     expect(new Set(Object.values(UNIVERSAL).map((n) => n.attr))).toEqual(new Set(['tubuh', 'tenaga', 'kelincahan', 'akal', 'nyali', 'bakat']));

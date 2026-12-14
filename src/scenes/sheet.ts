@@ -12,7 +12,7 @@ import { className } from './ui';
 const ICONS = import.meta.glob('../../assets/gear/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const SLOTS: [GearSlot, string][] = [['tool', 'Tool'], ['clothes', 'Clothes'], ['charm', 'Charm']];
 const BAG_CELLS = 15;
-const MOD_LABEL: Record<string, string> = { maxHp: 'HP', move: 'Move', damage: 'Damage', shove: 'Push', throwBonus: 'Throw', resist: 'Resist', masteryWins: 'Mastery wins' };
+const MOD_LABEL: Record<string, string> = { maxHp: 'HP', move: 'Move', damage: 'Damage', shove: 'Push', throwBonus: 'Throw', resist: 'Status Guard', masteryWins: 'Mastery wins' };
 
 const mods = (m: StatMods = {}) =>
   Object.entries(m).map(([k, v]) => (k === 'reflect' ? 'Reflects' : `${MOD_LABEL[k] ?? k} ${(v as number) > 0 ? '+' : ''}${v}`)).join(', ');
@@ -85,7 +85,7 @@ export function characterSheet(ch: Character, bag: string[], actions: Actions, o
     panel('', `${ch.name}, ${displayClassName(ch)}`,
       rows(Object.entries(ch.attrs).map(([k, v]) => [ATTR_LABEL[k], v])),
       el('hr'),
-      rows([['Health', s.maxHp], ['Move', s.move], ['Damage bonus', s.damage], ['Push bonus', s.shove], ['Throw bonus', s.throwBonus], ['Resist', s.resist]])),
+      rows([['Health', s.maxHp], ['Move', s.move], ['Damage bonus', s.damage], ['Push bonus', s.shove], ['Throw bonus', s.throwBonus], ['Status Guard', s.resist]])),
     panel('', 'Equipment',
       el('div', { class: 'doll' }, picture(portraitUrl(ch.sprite ?? ch.id), 'figure', ch.name), ...slots)),
     panel('', 'Bag', grid, hint),

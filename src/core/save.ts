@@ -11,7 +11,7 @@ import { formsOfClass } from './forms';
 import type { Character } from './character';
 import { restoreRun, RUN_SNAPSHOT_VERSION } from './run';
 import type { Run, RunSnapshot } from './run';
-import { TOTAL_AREAS } from './routegen';
+import { generateAreaRoute, TOTAL_AREAS } from './routegen';
 
 export const SAVE_KEY = 'ladle-n-lance-save';
 export const RUN_SAVE_KEY = 'ladle-n-lance-run';
@@ -172,8 +172,7 @@ function validRunSnapshot(x: unknown, roster: Character[]): x is RunSnapshot {
   if (x.feats !== undefined && (!isObj(x.feats) || !Object.entries(x.feats).every(([id, list]) => inRoster(id) && strings(list, () => true)))) return false;
   for (const n of [x.risk, x.peakThreat]) if (n !== undefined && !isCount(n)) return false;
   // Verify node index and ways fit the generated area route for this seed
-  const probe = restoreRun(roster, { ...(x as RunSnapshot), index: 0, path: [0], ways: [] });
-  const len = probe.nodes.length;
+  const len = generateAreaRoute(x.area, x.seed).length;
   return x.index < len && x.path.every((i) => (i as number) < len) && x.ways.every((i) => (i as number) < len);
 }
 

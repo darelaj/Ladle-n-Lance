@@ -12,6 +12,8 @@ export const CLASSES: Record<string, ClassDef> = {
     unlock: { event: 'start', count: 0 },
     unlockHint: 'Available from the start',
     weakness: 'No real skills',
+    stats: { lck: 1 },
+    growth: { hp: 5, str: 5, mag: 5, dex: 5, spd: 5, lck: 5, def: 5, res: 5 },
     skills: [
       { id: 'strike', name: 'Punch', start: true, effect: { kind: 'attack', dmg: 3 } },
       { id: 'shove', name: 'Shove', start: true, effect: { kind: 'push', dist: 1 } },
@@ -40,6 +42,8 @@ export const CLASSES: Record<string, ClassDef> = {
     unlock: { event: 'attack_beside_water', count: 3 },
     unlockHint: 'Attack an enemy while standing next to water 3 times',
     weakness: 'Weak up close',
+    stats: { dex: 2 },
+    growth: { dex: 20, str: 10 },
     skills: [
       { id: 'hook', name: 'Hook', start: true, effect: { kind: 'pull', dist: 2, range: 4 } },
       { id: 'rod', name: 'Rod', requires: ['hook'], effect: { kind: 'attack', dmg: 2, range: 3 } },
@@ -62,6 +66,8 @@ export const CLASSES: Record<string, ClassDef> = {
     unlock: { event: 'turn_on_dirty', count: 3 },
     unlockHint: 'End your turn on a dirty tile 3 times',
     weakness: 'Low damage',
+    stats: { spd: 1, res: 1 },
+    growth: { spd: 15, res: 15 },
     mods: { damage: -1 },
     skills: [
       { id: 'mop', name: 'Mop', start: true, effect: { kind: 'mop', range: 2 } },
@@ -85,6 +91,8 @@ export const CLASSES: Record<string, ClassDef> = {
     unlock: { event: 'final_blow', count: 3 },
     unlockHint: 'Land the finishing blow on an enemy 3 times',
     weakness: 'Slow mover',
+    stats: { str: 2, spd: -1 },
+    growth: { str: 20, def: 10 },
     mods: { move: -1 },
     skills: [
       { id: 'cleave', name: 'Cleave', start: true, effect: { kind: 'attack', dmg: 3, proneMult: 2 } },
@@ -108,6 +116,8 @@ export const CLASSES: Record<string, ClassDef> = {
     unlock: { event: 'use_well', count: 2 },
     unlockHint: 'Heal at a well 2 times',
     weakness: 'Needs a water source',
+    stats: { def: 1, mag: 1 },
+    growth: { def: 15, dex: 15 },
     skills: [
       { id: 'channel', name: 'Channel', start: true, effect: { kind: 'channel', range: 3 } },
       { id: 'wrench', name: 'Wrench', requires: ['channel'], effect: { kind: 'attack', dmg: 3 } },
@@ -131,6 +141,8 @@ export const CLASSES: Record<string, ClassDef> = {
     unlock: { event: 'end_turn_beside_ally', count: 3 },
     unlockHint: 'End your turn next to an ally 3 times',
     weakness: 'Low damage',
+    stats: { mag: 1, res: 1 },
+    growth: { mag: 20, res: 15 },
     mods: { damage: -1 },
     skills: [
       { id: 'warm_loaf', name: 'Warm Loaf', start: true, effect: { kind: 'heal', amount: 3, range: 2 } },
@@ -154,6 +166,8 @@ export const CLASSES: Record<string, ClassDef> = {
     unlock: { event: 'suffer_status', count: 2 },
     unlockHint: 'Suffer a status effect (poison, burn, or dazed) 2 times',
     weakness: 'Fragile',
+    stats: { mag: 2, dex: 1 },
+    growth: { mag: 20, res: 10 },
     mods: { maxHp: -2 },
     skills: [
       { id: 'bitter_vial', name: 'Bitter Vial', start: true, effect: { kind: 'attack', dmg: 2, range: 3, inflicts: 'poison' } },
@@ -177,6 +191,8 @@ export const CLASSES: Record<string, ClassDef> = {
     unlock: { event: 'throw_prop', count: 2 },
     unlockHint: 'Throw a barrel or bucket 2 times',
     weakness: 'Heavy gear (Move -1)',
+    stats: { def: 2, spd: -1 },
+    growth: { def: 20, str: 10 },
     mods: { move: -1, maxHp: 2 },
     skills: [
       { id: 'forge_bash', name: 'Forge Bash', start: true, effect: { kind: 'push', dist: 2, dmg: 2 } },
@@ -200,6 +216,8 @@ export const CLASSES: Record<string, ClassDef> = {
     unlock: { event: 'high_ground_hit', count: 2 },
     unlockHint: 'Attack an enemy from higher ground 2 times',
     weakness: 'Light build (HP -2)',
+    stats: { spd: 2 },
+    growth: { spd: 25, lck: 10 },
     mods: { maxHp: -2, move: 1 },
     skills: [
       { id: 'dash_strike', name: 'Dash Strike', start: true, effect: { kind: 'attack', dmg: 3 } },
@@ -224,6 +242,8 @@ export const CLASSES: Record<string, ClassDef> = {
     unlockHint: 'Default class for Android crew',
     innateFor: ['android'],
     weakness: 'Relies on tech skills',
+    stats: { dex: 1, mag: 1 },
+    growth: { dex: 15, mag: 15 },
     mods: { resist: 1 },
     skills: [
       { id: 'pulse_jab', name: 'Pulse Jab', start: true, effect: { kind: 'attack', dmg: 3 } },
@@ -248,6 +268,8 @@ export const CLASSES: Record<string, ClassDef> = {
     unlockHint: 'Default class for Mech crew',
     innateFor: ['mech'],
     weakness: 'Short initial reach',
+    stats: { def: 1, spd: -1 },
+    growth: { def: 15, mag: 15 },
     mods: { maxHp: 2 },
     skills: [
       { id: 'pincer_clamp', name: 'Pincer Clamp', start: true, effect: { kind: 'push', dist: 2, dmg: 2 } },
@@ -272,6 +294,8 @@ export const CLASSES: Record<string, ClassDef> = {
     unlockHint: 'Default class for Big Mech Suit crew',
     innateFor: ['big_mech_suit'],
     weakness: 'Colossal weight (Move -1)',
+    stats: { str: 1, def: 2, spd: -1 },
+    growth: { str: 15, def: 15 },
     mods: { maxHp: 4, move: -1, resist: 1, damage: 1 },
     skills: [
       { id: 'titan_slam', name: 'Titan Slam', start: true, effect: { kind: 'push', dist: 2, dmg: 3 } },

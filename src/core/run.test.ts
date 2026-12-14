@@ -6,6 +6,8 @@ import { RECRUITS, starterRoster } from '../data/recruits';
 import { THEMES } from '../data/themes';
 import { newCharacter } from './character';
 import { defaultClassFor } from './classes';
+import { gainsOf } from './growth';
+import { levelOf } from './progress';
 import { restoreRun, startRun } from './run';
 import { loadRun } from './save';
 import type { Run } from './run';
@@ -512,5 +514,69 @@ describe('experience', () => {
     Object.assign(roster[0], { exp: 500, classExp: { butcher: 90 } });
     startRun(roster);
     expect(roster[0]).toMatchObject({ exp: 0, classExp: {} });
+  });
+});
+
+describe('grown stats', () => {
+  test('a new run clears them and seeds the rolls', () => {
+    const roster = starterRoster(4);
+    roster[0].gains = { hp: 9 };
+    const run = startRun(roster, 11);
+    expect(run.roster.map((c) => [c.gains, c.growthSeed])).toEqual(roster.map(() => [{}, 11]));
+  });
+  test('a won fight that passes 100 EXP grows HP', () => {
+    const run = startRun(starterRoster(4), 11);
+    run.roster[0].exp = 90;
+    enterFight(run);
+    killEnemies(run);
+    run.finishCombat('won');
+    expect(gainsOf(run.roster[0]).hp).toBeGreaterThanOrEqual(1);
+  });
+  test('a recruit joins one level under the party average, already grown', () => {
+    const run = startRun(starterRoster(4), 11);
+    walkTo(run, 'recruit');
+    run.activeIds = [run.roster[0].id, run.roster[1].id];
+    run.roster[0].exp = 300;
+    run.roster[1].exp = 400;
+    const seen = run.peekRecruit()!;
+    expect(levelOf(seen)).toBe(3);
+    expect(gainsOf(seen).hp).toBeGreaterThanOrEqual(2);
+    expect(run.resolveRecruit(true)).toEqual(seen);
+  });
+
+  /** A run two fights in, as saved by a version without grown stats. */
+  const oldSave = (exp: number | undefined) => {
+    const run = startRun(starterRoster(4), 11);
+    for (let i = 0; i < 40 && run.enemyLevel() < 4; i++) step(run);
+    const roster = structuredClone(run.roster);
+    for (const ch of roster) {
+      ch.exp = exp;
+      delete ch.gains;
+      delete ch.growthSeed;
+    }
+    return { roster, raw: JSON.stringify(run.snapshot()), level: run.enemyLevel() - 1 };
+  };
+  test('a save without EXP brings everyone to one under the enemies, the same way every time', () => {
+    const { roster, raw, level } = oldSave(undefined);
+    expect(level).toBeGreaterThanOrEqual(3);
+    const a = structuredClone(roster);
+    const b = structuredClone(roster);
+    expect(loadRun(raw, a)).not.toBeNull();
+    expect(loadRun(raw, b)).not.toBeNull();
+    for (const ch of a) {
+      expect(levelOf(ch)).toBe(level);
+      expect(gainsOf(ch).hp).toBeGreaterThanOrEqual(level - 1);
+    }
+    expect(a).toEqual(b);
+    loadRun(raw, a);
+    expect(a).toEqual(b);
+  });
+  test('a save with EXP but no gains keeps its EXP and grows for its levels', () => {
+    const { roster, raw } = oldSave(250);
+    loadRun(raw, roster);
+    for (const ch of roster) {
+      expect(ch.exp).toBe(250);
+      expect(gainsOf(ch).hp).toBeGreaterThanOrEqual(2);
+    }
   });
 });

@@ -10,7 +10,7 @@ import type { FormDef } from '../data/forms';
 import { button, el } from './dom';
 import { describe } from './tree';
 
-const STAT: Partial<Record<keyof StatMods, string>> = { maxHp: 'HP', move: 'Move', damage: 'Damage', shove: 'Push', throwBonus: 'Throw', resist: 'Resist' };
+const STAT: Partial<Record<keyof StatMods, string>> = { maxHp: 'HP', move: 'Move', damage: 'Damage', shove: 'Push', throwBonus: 'Throw', resist: 'Status Guard' };
 const modText = (mods: StatMods) =>
   Object.entries(mods).filter(([, v]) => v).map(([k, v]) => `${STAT[k as keyof StatMods] ?? k} ${Number(v) > 0 ? '+' : ''}${v}`).join(', ');
 

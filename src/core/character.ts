@@ -5,10 +5,12 @@ import { RELICS } from '../data/relics';
 import { TRAITS } from '../data/traits';
 import { activeSkills, defaultClassFor, loadout, startSkills } from './classes';
 import { formChain } from './forms';
+import { gainsOf } from './growth';
 import type { Pos } from './grid';
+import { levelOf } from './progress';
 import { universalMods, universalUnit } from './universal';
 import { fail, OK } from './types';
-import type { Result, Side, StatMods, Stats, Unit, UnitChange } from './types';
+import type { Result, Side, StatKey, StatMods, Stats, Unit, UnitChange } from './types';
 
 export type Attr = 'tubuh' | 'tenaga' | 'kelincahan' | 'akal' | 'nyali' | 'bakat';
 export type GearSlot = 'tool' | 'clothes' | 'charm';
@@ -36,6 +38,9 @@ export type Character = {
   /** Totals earned this run, missing on older saves; read them through `levelOf` and `classRank` in progress.ts. */
   exp?: number;
   classExp?: Record<string, number>;
+  /** Stats grown this run and the seed of their rolls; read `gains` through `gainsOf` in growth.ts. */
+  gains?: Partial<Record<StatKey, number>>;
+  growthSeed?: number;
   skillUses: Record<string, number>;
   /** The legacy skill chosen at camp; it may not suit the current class, so read it through `loadout`. */
   inherited: string | null;
@@ -116,17 +121,26 @@ export function upgradedGearMods(gearId: string, level = 0): StatMods {
 /** Everything that shapes a character in combat: attributes, upgrades, class, gear, and run relics. */
 export function effectiveStats(ch: Character, opts: StatOptions = {}): Stats {
   const a = ch.attrs;
+  const gains = gainsOf(ch);
+  const grown = (key: Exclude<StatKey, 'hp'>, base: number) => base + (CLASSES[ch.classId].stats?.[key] ?? 0) + (gains[key] ?? 0);
   const s: Stats = {
-    maxHp: balance.baseHp + a.tubuh * balance.hpPerTubuh,
+    maxHp: balance.baseHp + a.tubuh * balance.hpPerTubuh + (gains.hp ?? 0),
+    str: grown('str', a.tenaga),
+    mag: grown('mag', a.akal),
+    dex: grown('dex', a.akal),
+    spd: Math.max(0, grown('spd', a.kelincahan)),
+    lck: grown('lck', a.bakat),
+    def: grown('def', Math.floor(a.tubuh / 2)),
+    res: grown('res', Math.floor(a.nyali / 2)),
     move: balance.moveRange + Math.floor(a.kelincahan / 5),
-    damage: Math.floor(a.tenaga / 3),
+    damage: 0,
     shove: Math.floor(a.tenaga / 4),
     throwBonus: Math.floor(a.akal / 3),
     resist: Math.floor(a.nyali / 3),
     masteryWins: balance.masteryWins - Math.floor(a.bakat / 4),
     reflect: false,
   };
-  add(s, universalMods(ch));
+  add(s, universalMods(ch, levelOf(ch)));
   add(s, CLASSES[ch.classId].mods);
   if (ch.evolvedClass === ch.classId) add(s, CLASSES[ch.classId].evolution?.mods);
   for (const f of formChain(ch)) add(s, f.mods);
@@ -160,6 +174,7 @@ export function toUnit(ch: Character, pos: Pos, side: Side = 'party', opts: Stat
   const sum = (key: 'aid' | 'wellBonus' | 'frail') => changes.reduce((n, u) => n + (u[key] ?? 0), 0);
   return {
     id: ch.id, sprite: ch.sprite ?? ch.id, side, pos, hp: s.maxHp, maxHp: s.maxHp, moved: false, acted: false,
+    str: s.str, mag: s.mag, dex: s.dex, spd: s.spd, lck: s.lck, def: s.def, res: s.res,
     skills: activeSkills(ch), tactics: changes.flatMap((u) => u.tactics ?? []), aid: sum('aid'), immune: changes.flatMap((u) => u.immune ?? []), move: s.move, damage: s.damage, shove: s.shove, throwBonus: s.throwBonus,
     resist: s.resist, reflect: s.reflect || changes.some((u) => u.reflect), status: {}, ...trait,
     wellBonus: sum('wellBonus'), frail: sum('frail'), rule: changes.find((u) => u.rule)?.rule,

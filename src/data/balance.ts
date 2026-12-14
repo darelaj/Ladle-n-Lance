@@ -22,6 +22,11 @@ export const balance = {
    * above or below, kept between `minPct` and `maxPct`.
    */
   exp: { step: 100, fight: 80, takedown: 10, takedownCap: 20, bench: 40, catchUpPct: 15, minPct: 50, maxPct: 160 },
+  /**
+   * Percent chance for a stat to rise at a level up: a base plus so much per point of its attribute. Def and Res use
+   * the `guard` pair; HP always rises by 1, and `hpPerAttr` is the chance of a second point.
+   */
+  growth: { base: 20, perAttr: 10, guardBase: 10, guardPerAttr: 5, hpPerAttr: 10 },
   /** Class EXP from a won fight. `ranks` is where ranks 1 to 5 begin; every `step` after that is one more. */
   classExp: { fight: 20, use: 5, useCap: 6, bench: 10, ranks: [0, 30, 70, 120, 170] as readonly number[], step: 60 },
   evolveCost: 2,

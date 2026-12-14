@@ -3,7 +3,7 @@ import { UNIVERSAL } from '../data/universal';
 import type { UniversalNode } from '../data/universal';
 import type { Attr, Character } from './character';
 import { fail, OK } from './types';
-import type { Result, StatMods } from './types';
+import type { Result, StatKey, StatMods } from './types';
 
 const ATTRS: Attr[] = ['tubuh', 'tenaga', 'kelincahan', 'akal', 'nyali', 'bakat'];
 
@@ -48,13 +48,20 @@ export function spendUniversalPoint(ch: Character, nodeId: string): Result {
   return OK;
 }
 
-/** Stat changes from the whole tree, held to the caps. */
-export function universalMods(ch: Character): StatMods {
+/** Percent the tree adds to a growth chance. */
+export const universalGrowth = (ch: Character, key: StatKey): number => taken(ch).reduce((n, t) => n + (t.node.growth?.[key] ?? 0) * t.level, 0);
+
+/** Percent more class EXP from the tree. */
+export const universalClassExp = (ch: Character): number => taken(ch).reduce((n, t) => n + (t.node.classExp ?? 0) * t.level, 0);
+
+/** Stat changes from the whole tree for a character of this level, held to the caps. */
+export function universalMods(ch: Character, charLevel: number): StatMods {
   const sum = { maxHp: 0, move: 0, damage: 0, shove: 0, throwBonus: 0, resist: 0, masteryWins: 0 };
   let reflect = false;
   for (const { node, level } of taken(ch)) {
     reflect ||= !!node.perLevel?.reflect;
-    for (const key of Object.keys(sum) as (keyof typeof sum)[]) sum[key] += (node.perLevel?.[key] ?? 0) * level;
+    const times = node.atLevels ? node.atLevels.slice(0, level).filter((from) => charLevel >= from).length : level;
+    for (const key of Object.keys(sum) as (keyof typeof sum)[]) sum[key] += (node.perLevel?.[key] ?? 0) * times;
   }
   const caps = balance.universal.caps;
   for (const key of Object.keys(sum) as (keyof typeof sum)[]) {

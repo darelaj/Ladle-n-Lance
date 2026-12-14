@@ -5,7 +5,7 @@ import type { Attr, Character } from './character';
 import { currentForm, formChain } from './forms';
 import type { Effect } from './skillfx';
 import { fail, OK } from './types';
-import type { Result, StatMods } from './types';
+import type { Result, StatKey, StatMods } from './types';
 import { universalLegacy } from './universal';
 
 export type SkillDef = {
@@ -45,6 +45,10 @@ export type ClassDef = {
   weakness: string;
   /** The weakness as numbers, when it has any. */
   mods?: StatMods;
+  /** Added to the character's stats while in the class. */
+  stats?: Partial<Record<StatKey, number>>;
+  /** Percent added to the growth chances at a level up in the class. */
+  growth?: Partial<Record<StatKey, number>>;
   /** The single evolution of a class that has no forms in data/forms.ts yet. */
   evolution?: EvolutionDef;
 };

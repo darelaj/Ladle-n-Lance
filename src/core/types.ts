@@ -24,6 +24,13 @@ export type Unit = {
   skills?: string[];
   /** Per-unit overrides from Stats (see toUnit); absent means the balance defaults. */
   move?: number;
+  str?: number;
+  mag?: number;
+  dex?: number;
+  spd?: number;
+  lck?: number;
+  def?: number;
+  res?: number;
   damage?: number;
   shove?: number;
   throwBonus?: number;
@@ -65,8 +72,14 @@ export type Unit = {
   avoidsWater?: boolean;
 };
 
-/** Numbers derived from a character (attributes, universal tree, class, gear). */
-export type Stats = {
+/** The stats that grow at a level up, in the order they are rolled. */
+export const STAT_KEYS = ['hp', 'str', 'mag', 'dex', 'spd', 'lck', 'def', 'res'] as const;
+export type StatKey = (typeof STAT_KEYS)[number];
+/** The combat stats beside HP. */
+type Fighting = Record<Exclude<StatKey, 'hp'>, number>;
+
+/** Numbers derived from a character (attributes, growth, universal tree, class, gear). */
+export type Stats = Fighting & {
   maxHp: number;
   move: number;
   /** Added to the damage of attacks and shoves. */

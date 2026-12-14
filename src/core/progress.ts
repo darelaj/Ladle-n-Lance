@@ -1,8 +1,9 @@
 import { balance } from '../data/balance';
 import type { Character } from './character';
+import { levelUp, total } from './growth';
+import type { StatKey } from './types';
+import { universalClassExp } from './universal';
 
-/** A saved total; anything that is not a positive number counts as none. */
-const total = (n: unknown): number => (typeof n === 'number' && n > 0 && Number.isFinite(n) ? n : 0);
 const classTotals = (ch: Character): Record<string, number> => (typeof ch.classExp === 'object' && ch.classExp ? ch.classExp : {});
 
 export const levelOf = (ch: Character): number => 1 + Math.floor(total(ch.exp) / balance.exp.step);
@@ -20,12 +21,20 @@ export function charGain(base: number, level: number, enemyLevel: number): numbe
   return Math.floor((base * pct) / 100);
 }
 
+/** Adds character EXP and rolls the growth of every level it passes; returns what rose at each. */
+export function gainExp(ch: Character, amount: number): StatKey[][] {
+  const before = levelOf(ch);
+  ch.exp = total(ch.exp) + amount;
+  return Array.from({ length: levelOf(ch) - before }, (_, i) => levelUp(ch, before + 1 + i));
+}
+
 /** What a won fight teaches someone who is still standing; `fought` is null for those who stayed back. */
 export function awardFight(ch: Character, enemyLevel: number, fought: { takedowns: number; skillUses: number } | null): void {
   const c = balance.exp;
   const k = balance.classExp;
   const base = fought ? c.fight + Math.min(c.takedownCap, c.takedown * fought.takedowns) : c.bench;
-  const classGain = fought ? k.fight + k.use * Math.min(k.useCap, fought.skillUses) : k.bench;
-  ch.exp = total(ch.exp) + charGain(base, levelOf(ch), enemyLevel);
+  const earned = fought ? k.fight + k.use * Math.min(k.useCap, fought.skillUses) : k.bench;
+  const classGain = Math.floor((earned * (100 + universalClassExp(ch))) / 100);
+  gainExp(ch, charGain(base, levelOf(ch), enemyLevel));
   ch.classExp = { ...classTotals(ch), [ch.classId]: total(classTotals(ch)[ch.classId]) + classGain };
 }

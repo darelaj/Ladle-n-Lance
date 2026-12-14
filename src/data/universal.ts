@@ -1,9 +1,9 @@
 import type { Attr } from '../core/character';
 import type { SkillTag } from '../core/classes';
-import type { StatMods, UnitChange } from '../core/types';
+import type { StatKey, StatMods, UnitChange } from '../core/types';
 
 /** English labels for the attribute ids kept in the save. */
-export const ATTR_LABEL: Record<string, string> = { tubuh: 'Body', tenaga: 'Strength', kelincahan: 'Agility', akal: 'Wit', nyali: 'Nerve', bakat: 'Talent' };
+export const ATTR_LABEL: Record<string, string> = { tubuh: 'Body', tenaga: 'Strength', kelincahan: 'Agility', akal: 'Wit', nyali: 'Nerve', bakat: 'Luck' };
 
 export type UniversalNode = {
   id: string;
@@ -13,6 +13,12 @@ export type UniversalNode = {
   /** What one level does, in words. */
   text: string;
   perLevel?: StatMods;
+  /** Percent added to growth chances, per level of the node. */
+  growth?: Partial<Record<StatKey, number>>;
+  /** The character level each level of the node waits for before its `perLevel` counts. */
+  atLevels?: number[];
+  /** Percent more class EXP from every fight. */
+  classExp?: number;
   /** Changes to how the character fights. */
   unit?: UnitChange;
   /** Extra wall slam damage for the whole party. */
@@ -39,12 +45,12 @@ const SIGNATURE = { keystone: true, signature: true, maxLevel: 1, requires: ['ag
 export const UNIVERSAL: Record<string, UniversalNode> = Object.fromEntries(
   ([
     // one spoke per attribute, small numbers
-    { id: 'body', name: 'Tough Body', attr: 'tubuh', maxLevel: 3, text: 'HP +2.', perLevel: { maxHp: 2 } },
-    { id: 'force', name: 'Pushing Power', attr: 'tenaga', maxLevel: 2, text: 'Damage +1.', perLevel: { damage: 1 } },
-    { id: 'agility', name: 'Light Feet', attr: 'kelincahan', maxLevel: 1, text: 'Move +1.', perLevel: { move: 1 } },
-    { id: 'wit', name: 'Sharp Eyes', attr: 'akal', maxLevel: 2, text: 'Throw one tile further.', perLevel: { throwBonus: 1 } },
-    { id: 'nerve', name: 'Nerves of Steel', attr: 'nyali', maxLevel: 2, text: 'Resist +1.', perLevel: { resist: 1 } },
-    { id: 'talent', name: 'Quick Study', attr: 'bakat', maxLevel: 1, text: 'Master a class one win sooner.', perLevel: { masteryWins: -1 } },
+    { id: 'body', name: 'Tough Body', attr: 'tubuh', maxLevel: 3, text: 'HP and Def growth +10%.', growth: { hp: 10, def: 10 } },
+    { id: 'force', name: 'Pushing Power', attr: 'tenaga', maxLevel: 2, text: 'Str growth +10%.', growth: { str: 10 } },
+    { id: 'agility', name: 'Light Feet', attr: 'kelincahan', maxLevel: 1, text: 'Spd growth +10%. Move +1 from level 5.', growth: { spd: 10 }, perLevel: { move: 1 }, atLevels: [5] },
+    { id: 'wit', name: 'Sharp Eyes', attr: 'akal', maxLevel: 2, text: 'Dex and Mag growth +10%. Throw one tile further from level 4.', growth: { dex: 10, mag: 10 }, perLevel: { throwBonus: 1 }, atLevels: [4, 4] },
+    { id: 'nerve', name: 'Nerves of Steel', attr: 'nyali', maxLevel: 2, text: 'Res growth +10%. Status Guard +1 from level 4.', growth: { res: 10 }, perLevel: { resist: 1 }, atLevels: [4, 4] },
+    { id: 'talent', name: 'Quick Study', attr: 'bakat', maxLevel: 1, text: 'Class EXP +15%.', classExp: 15 },
     // between two spokes, reached from either
     { id: 'big_appetite', name: 'Big Appetite', attr: 'tubuh', maxLevel: 1, text: 'Wells heal 2 more.', unit: { wellBonus: 2 }, requires: ['body', 'force'], spot: { angle: -60, r: 0.31 } },
     { id: 'wrecking_crew', name: 'Wrecking Crew', attr: 'tenaga', maxLevel: 1, text: 'Whole party: wall slams hurt 1 more.', partySlam: 1, requires: ['force', 'agility'], spot: { angle: 0, r: 0.27 } },

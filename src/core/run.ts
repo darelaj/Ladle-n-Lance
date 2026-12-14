@@ -20,7 +20,7 @@ import { createCombat } from './combat';
 import { currentForm, evolveInto, featId, finisherOf, formRank } from './forms';
 import type { Combat } from './combat';
 import { parseMap } from './grid';
-import { awardFight } from './progress';
+import { awardFight, gainExp, levelOf } from './progress';
 import { generateMap } from './mapgen';
 import { makeRng } from './rng';
 import { FIGHTS_PER_AREA, generateAreaRoute, TOTAL_AREAS } from './routegen';
@@ -680,7 +680,30 @@ export class Run {
   /** Preview the randomized recruit waiting at this node, or null if not at a recruit node. */
   peekRecruit(): Character | null {
     if (!this.at('recruit')) return null;
-    return generateRecruit(this.roster, this.seed * 53 + this.area * 1009 + this.index * 19 + this.roster.length);
+    const recruit = generateRecruit(this.roster, this.seed * 53 + this.area * 1009 + this.index * 19 + this.roster.length);
+    const party = this.roster.filter((c) => this.activeIds.includes(c.id) && !this.fallen.has(c.id));
+    const average = Math.floor(party.reduce((n, c) => n + levelOf(c), 0) / (party.length || 1));
+    this.growTo(recruit, Math.max(1, average - 1));
+    return recruit;
+  }
+
+  /** Starts a character at this level, rolling the growth of each one on the way. */
+  private growTo(ch: Character, level: number): void {
+    ch.growthSeed = this.seed;
+    ch.exp = 0;
+    ch.gains = {};
+    gainExp(ch, (level - 1) * balance.exp.step);
+  }
+
+  /** Saves from before levels or grown stats: gives the roster whichever it lacks, the same way every time. */
+  catchUp(): void {
+    for (const ch of this.roster) {
+      if (typeof ch.gains === 'object' && ch.gains) continue;
+      const exp = ch.exp;
+      const known = typeof exp === 'number' && exp >= 0;
+      this.growTo(ch, known ? levelOf(ch) : Math.max(1, this.enemyLevel() - 1));
+      if (known) ch.exp = exp;
+    }
   }
 
   /** Accept or decline the recruit. Returns the new member, or null if declined. */
@@ -900,6 +923,7 @@ export class Run {
 export function restoreRun(roster: Character[], snap: RunSnapshot): Run {
   const run = new Run(roster, snap.seed);
   run.applySnapshot(snap);
+  run.catchUp();
   return run;
 }
 
@@ -924,6 +948,10 @@ export function startRun(roster: Character[], seed?: number, plan?: StartPlan & 
     if (!ch.discovered.includes(classId)) ch.discovered.push(classId);
   }
   const run = new Run(roster, seed);
+  for (const ch of roster) {
+    ch.gains = {};
+    ch.growthSeed = run.seed;
+  }
   if (plan) run.pack(plan);
   return run;
 }

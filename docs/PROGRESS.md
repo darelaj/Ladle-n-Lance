@@ -74,6 +74,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | --- | --- | --- | --- |
 | 1 | Run tiga area | [x] | `balance.run.areas` = 3; `Run.totalAreas` = `max(areas, area + 1)`, jadi save di area 4 lama tetap termuat dan selesai. `TOTAL_AREAS` di routegen tetap 4 supaya peta seed lama sama. Tes multi-area dan "winning all" ditulis ulang; tes baru untuk save di area 4. Bot greedy menang 33%. |
 | 2 | EXP karakter dan EXP class | [x] | `core/progress.ts`: `levelOf`, `classRank`, `charGain`, `awardFight` (dipanggil `finishCombat` saat menang). `Character.exp`/`classExp` opsional, nilai rusak dianggap kosong. `Run.enemyLevel()`; event baru `takedown`. Belum tampil di UI. Task 3: run tersimpan setelah task ini sudah punya `exp` tetapi belum punya `gains`. |
+| 3 | Stat dan tumbuh acak | [x] | `core/growth.ts`: `gainsOf`, `growthChance`, `levelUp` (seed + id + level; HP tercantum sekali walau naik 2); `gainExp` di `progress.ts`. `Stats`/`Unit` punya str..res tetapi **belum dipakai damage**: sampai Task 4 damage party tanpa bonus Strength. Save lama disusul `Run.catchUp` (lewat `restoreRun`); pemeriksa save tidak lagi memanggil `restoreRun`. Bot greedy menang 43%. |
 
 ## Keputusan desain
 
@@ -86,6 +87,8 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 
 ## Asumsi dan pertanyaan terbuka
 
+- Task 3: rata-rata level rekrut dihitung dari anggota aktif yang belum gugur, dibulatkan ke bawah sebelum dikurangi 1.
+- Task 3: `gains` baru dikosongkan saat run berikutnya dimulai, jadi layar judul di antara run masih menampilkan HP hasil tumbuh run terakhir.
 - Overhaul class Task 2: kejar level juga berlaku untuk EXP cadangan (40). Gugur = 0, termasuk yang gugur di pertarungan sebelumnya.
 - Task 2: tes dan implementasi ditulis bersamaan, langkah "FAIL dulu" dilewati.
 - Void: unit yang didorong atau ditarik ke petak kosong, termasuk melewati tepi peta, langsung mati. Berlaku untuk semua unit (party juga), boss tidak kebal.

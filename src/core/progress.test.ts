@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { newCharacter } from './character';
 import { newMeta } from './meta';
-import { charGain, classRank, levelOf } from './progress';
+import { awardFight, charGain, classRank, levelOf } from './progress';
 import { load } from './save';
 
 const ch = (over: object = {}) => newCharacter('a', 'A', over);
@@ -30,4 +30,11 @@ test('character EXP catches up with the enemy level, within limits', () => {
   expect(charGain(80, 2, 4)).toBe(104);
   expect(charGain(80, 6, 1)).toBe(40);
   expect(charGain(80, 1, 8)).toBe(128);
+});
+
+test('Quick Study adds to class EXP', () => {
+  const plain = ch();
+  const quick = ch({ universal: { talent: 1 } });
+  for (const c of [plain, quick]) awardFight(c, 1, { takedowns: 0, skillUses: 0 });
+  expect([plain.classExp!.civilian, quick.classExp!.civilian]).toEqual([20, 23]);
 });

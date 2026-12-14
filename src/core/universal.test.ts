@@ -66,9 +66,10 @@ describe('limits', () => {
     const plain = Object.keys(UNIVERSAL).filter((id) => !UNIVERSAL[id].keystone);
     const all = rich({ universal: { ...Object.fromEntries(plain.map((id) => [id, 99])), gone: 5 } });
     const caps = balance.universal.caps;
-    expect(effectiveStats(all)).toMatchObject({
-      maxHp: bare.maxHp + caps.maxHp, move: bare.move + caps.move, damage: bare.damage + caps.damage, masteryWins: bare.masteryWins - caps.masteryWins,
-    });
+    // the spokes now add growth, not flat numbers, and Move waits for level 5
+    expect(effectiveStats(all)).toMatchObject({ maxHp: bare.maxHp, move: bare.move, damage: bare.damage, throwBonus: bare.throwBonus, resist: bare.resist });
+    expect(effectiveStats({ ...all, exp: 400 }).move).toBe(bare.move + caps.move);
+    expect(effectiveStats({ ...all, exp: 400 }).throwBonus).toBe(bare.throwBonus + caps.throwBonus);
   });
   test('gear and relics may go past them, up to what the map can bear', () => {
     const ch = rich({ attrs: { ...flat, kelincahan: 40, bakat: 40 } });
