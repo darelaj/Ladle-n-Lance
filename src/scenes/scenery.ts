@@ -68,7 +68,7 @@ export function drawDocks(scene: Phaser.Scene, grid: Grid, origin: Point) {
   scene.tweens.add({ targets: sea, tilePositionX: 256, tilePositionY: 128, duration: 24000, repeat: -1 });
 
   const holes = scene.add.graphics().setDepth(DEPTH.hole);
-  const posts = scene.add.graphics().setDepth(DEPTH.post);
+  const ripples = scene.add.graphics().setDepth(DEPTH.post + 1);
   const solid = (x: number, y: number) => !!grid.tiles[y]?.[x] && grid.tiles[y][x].kind !== 'void';
   grid.tiles.forEach((row, y) =>
     row.forEach((t, x) => {
@@ -80,11 +80,13 @@ export function drawDocks(scene: Phaser.Scene, grid: Grid, origin: Point) {
           [[0, -16], [32, 0], [0, 16], [-32, 0]].map(([dx, dy]) => new Phaser.Math.Vector2(c.x + dx, low + dy)), true);
         return;
       }
-      // piles under the two near edges, so the pier stands clear of the sea
+      // timber piles under the two near edges, with the deck's shadow on the water behind them
       const pile = (px: number, py: number) => {
-        posts.fillStyle(0x2a1d14, 1).fillRect(px - 3, py - 2, 6, 18);
-        posts.fillStyle(0x9fc4cf, 0.5).fillRect(px - 5, py + 15, 10, 2);
+        holes.fillStyle(0x03070b, 0.35).fillEllipse(px, py + 14, 44, 18);
+        scene.add.image(px, py - 6, smooth(scene, 'pile')).setOrigin(0.5, 0).setScale(0.25).setDepth(DEPTH.post);
+        ripples.lineStyle(1, 0x9fc4cf, 0.25).strokeEllipse(px, py + 17, 14, 5);
       };
+      if (t.kind === 'water') return; // open sea: nothing is built under it
       if (!solid(x, y + 1)) pile(c.x - 16, low + 8);
       if (!solid(x + 1, y)) pile(c.x + 16, low + 8);
     }),
@@ -96,7 +98,7 @@ export function drawDocks(scene: Phaser.Scene, grid: Grid, origin: Point) {
   const things: [string, number, number, number][] = [
     ['ship', 2, -4.5, 0.75], ['lantern', -1.2, 1, 0.45], ['lantern', 1, -1.2, 0.45], ['banner', -1.6, h * 0.45, 0.45],
     ['net', -2, h * 0.75, 0.45], ['mooring', -1.3, h - 1, 0.4], ['basket', w * 0.7, -1.8, 0.5], ['lantern', w, -1.4, 0.45],
-    ['boat', w * 0.45, h + 2, 0.6], ['piling', w + 1.8, h * 0.3, 0.4], ['gull', w + 1.5, h * 0.75, 0.45], ['planks', w * 0.85, h + 2.2, 0.4],
+    ['boat', w * 0.45, h + 3.3, 0.6], ['piling', w + 1.8, h * 0.3, 0.4], ['gull', w + 1.5, h * 0.75, 0.45], ['planks', w * 0.85, h + 2.2, 0.4],
   ];
   for (const [name, x, y, scale] of things) {
     const at = isoCenter({ x, y }, 0, origin);

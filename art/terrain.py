@@ -125,6 +125,8 @@ for kind in KINDS:
         blocks.append(b)
 
 total = len(blocks)
+# at the docks water is the sea itself: a bare surface, no timber under it and no seam around it
+open_water = [night is not None and kind == "water" for kind in KINDS for _ in found[kind]]
 assert total <= 48, f"{total} variants make the atlas taller than 4096"
 frames = total * LEVELS
 atlas = Image.new("RGBA", (W * ACROSS, H * ((frames + ACROSS - 1) // ACROSS)))
@@ -135,10 +137,12 @@ for h in range(LEVELS):
         ox, oy = W * (frame % ACROSS), H * (frame // ACROSS)
         for x in range(W):
             t, b = top_edge(x), TOP - 1 - top_edge(x)
-            for y in range(t, b + depth + 1):
+            for y in range(t, (b if open_water[n] else b + depth) + 1):
                 r, g, bl = blocks[n].getpixel((x, y))
                 f = 1.0
-                if y < t + 2 or b - 2 < y <= b:
+                if open_water[n]:
+                    pass
+                elif y < t + 2 or b - 2 < y <= b:
                     f = 0.65  # a thin dark outline, as painted, so neighbouring tiles read as separate
                     if night:  # the night deck wants only a faint seam, one row deep
                         f = 0.62 if y < t + 2 or y >= b - 1 else 1.0

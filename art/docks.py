@@ -98,4 +98,7 @@ def cut():
     landmarks = Image.open(SOURCE / "landmarks.jpg").convert("RGB")
     for name, left, right in zip(LANDMARKS, (0,) + LANDMARK_GAPS, LANDMARK_GAPS + (landmarks.width,)):
         pixel(keyed(landmarks.crop((left, 0, right, landmarks.height))), 54, 32).save(OUT / f"wall_{name}.png")
+    # the plain length of a painted pier post, below its rope: one pile under the deck
+    post = keyed(Image.open(SOURCE / "floor.jpg").convert("RGB").crop((147, 256, 189, 360)))
+    post.resize((40, 99), Image.LANCZOS).save(OUT / "pile.png")
     sea(surround).save(OUT / "sea.png")
