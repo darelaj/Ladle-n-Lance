@@ -75,6 +75,8 @@ def block(sheet, n):
                     break
             px = px or [(40, 40, 44)]  # a corner the painting fell short of
             out.putpixel((x, y), tuple(sum(c[i] for c in px) // len(px) for i in range(3)))
+    # gaps between the pier legs show the background: nothing painted here is purple
+    out.putdata([(28, 20, 16) if min(r, b) - g > 18 else (r, g, b) for r, g, b in out.get_flattened_data()])
     # the outermost pixels still carry magenta, so repeat the ones just inside (the rim is lit later anyway)
     for x in range(W):
         t, bottom = top_edge(x), H - 1 - top_edge(x)
@@ -99,7 +101,7 @@ if theme == "docks":
     # Task 10: the pier sheet gives the floors, the slick tile and the walls under all blocks;
     # water comes from the sea art (art/docks.py), dirty and the well from the old base
     old = [None if k in ("floor", "detail", "water", "slick") else k for k in MIXED]
-    new = ["floor", "floor", "stone", "stone", "detail", "detail", "detail", "slick"]
+    new = ["stone", "stone", "floor", "floor", "stone", "detail", "detail", "slick"]
     sheets = [(Path("assets/source/docks/floor.jpg"), new), (base, old)]
 for path, kinds in sheets:
     sheet = Image.open(path).convert("RGB")
@@ -139,7 +141,7 @@ for h in range(LEVELS):
                 if y < t + 2 or b - 2 < y <= b:
                     f = 0.65  # a thin dark outline, as painted, so neighbouring tiles read as separate
                     if night:  # the night deck wants only a faint seam, one row deep
-                        f = 0.82 if y < t + 1 or y == b else 1.0
+                        f = 0.62 if y < t + 2 or y >= b - 1 else 1.0
                 elif y > b and (y - b) % STEP < S and 0 < (y - b) // STEP <= h:
                     f = 0.6  # one line per level, so heights can be counted
                 atlas.putpixel((ox + x, oy + y), (min(255, int(r * f)), min(255, int(g * f)), min(255, int(bl * f)), 255))

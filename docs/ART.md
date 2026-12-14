@@ -246,7 +246,13 @@ Acuan: `concept/hud-arah.png`.
 A sprite sheet of solid obstacle structures for the isometric pier board shown in the reference image: match its stone blocks, heavy timber, pixel-art detail and warm lantern light. 16:9, flat magenta (#FF00FF) background, 4 columns x 2 rows, one separate item per cell, wide gaps, nothing touching. Each stands on an isometric 2:1 diamond footprint of the same width. Row 1, about one tile tall: a stack of grey stone blocks; crates heaped with silver fish; a cluster of barrels with rope; a small plank fisher shack. Row 2, landmarks up to twice as tall with distinct silhouettes: a wooden signal tower with a lantern; a fish market stall with a striped awning; a wooden cargo crane with a hanging basket; a small stone lighthouse with a glowing lamp. No characters, no interface, no text, no grid lines.
 ```
 
+## Benda dan penanda gaya piksel → `props.jpg`, `landmarks.jpg`
+
+Pilihan pemilik (15 Desember): tong, ember, dan tembok bergaya piksel seukuran karakter (1 piksel gambar per satuan papan), bukan lukisan halus. `props.jpg` dibuat lewat Antigravity (tong, ember, 4 tembok tanpa alas papan); `art/docks.py` mengecilkannya ke ukuran piksel karakter. `landmarks.jpg` (4 penanda tanpa alas) belum ada; sementara itu penanda dipotong dari `walls.jpg`.
+
 ## Lantai → `floor.jpg`
+
+Versi 15 Desember: dibuat lewat Antigravity dengan potongan lantai `hud-arah.png` sebagai acuan utama (batu 2x2, papan lebar, tiang dan tali di sisi). Petak licin tidak memakai genangan lukisan (pemilik menilainya tidak nyambung): `art/docks.py` membuatnya dari papan polos yang dibuat dingin dan mengilap. Prompt di bawah adalah prompt lembar 14 Desember.
 
 Dibuat ulang 14 Desember (pemilik menolak lembar pertama: petaknya tidak setara dengan sekelilingnya). Acuan: `walls.jpg`, `surround.jpg`, `hud-arah.png`, `terrain/template.png`. Balok 3-4 batu, 5-7 papan berdetail, 8 petak licin. Air di papan dipotong dari muka laut `surround.jpg`.
 

@@ -17,7 +17,7 @@ import { playMusic, playSfx } from './audio';
 import { hasSprite, loadSprites, playWalk, portraitUrl, standingSprite, walkingSprite } from './sprites';
 import { picture } from './sheet';
 import { blockCounts, blockImage, loadTiles, propImage } from './tiles';
-import { drawDocks, loadScenery, structureImage } from './scenery';
+import { docksPropImage, drawDocks, loadScenery, structureImage } from './scenery';
 
 const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well'], ['help', 'Help']];
 /** Above every tile: highlight outlines, arrows and labels stay readable behind tall blocks. */
@@ -881,7 +881,8 @@ export class CombatScene extends Phaser.Scene {
 
     c.props.forEach((p) => {
       drawShadow(layer(p.pos, 2), this.center(p.pos));
-      this.dynamic.push(propImage(this, p.kind, this.center(p.pos)).setDepth(depthOf(p.pos, 2)));
+      const image = theme === 'docks' ? docksPropImage : propImage;
+      this.dynamic.push(image(this, p.kind, this.center(p.pos)).setDepth(depthOf(p.pos, 2)));
     });
 
     // how far the hovered enemy can strike, unless an action is being aimed

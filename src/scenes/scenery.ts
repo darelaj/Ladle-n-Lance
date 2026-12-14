@@ -5,9 +5,9 @@ import { ISO, isoCenter, placeHash } from './iso';
 import type { Point } from './iso';
 
 const FILES = import.meta.glob('../../assets/scenery/docks/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const WALLS = ['stones', 'crates', 'barrels', 'shack'];
+const WALLS = ['stones', 'crates', 'barrels', 'nets'];
 /** Below every block: the sea, the holes in the pier, its posts, and what floats around it. */
-const DEPTH = { sea: -1000, hole: -900, post: -800, prop: -500 };
+const DEPTH = { sea: -1000, hole: -900, post: -800, prop: -500, light: 999 };
 
 const key = (name: string) => `scenery:${name}`;
 
@@ -33,8 +33,28 @@ function smooth(scene: Phaser.Scene, name: string) {
 export function structureImage(scene: Phaser.Scene, p: Pos, at: Point, landmark: { id: string; pos: Pos } | null) {
   const own = landmark && landmark.pos.x === p.x && landmark.pos.y === p.y;
   const name = `wall_${own ? landmark.id : WALLS[placeHash(p) % WALLS.length]}`;
-  // the art is one tile wide at four pixels per unit, standing on the bottom corner of its plank base
-  return scene.add.image(at.x, at.y + ISO.tileH / 2 + 4, smooth(scene, name)).setOrigin(0.5, 1).setScale(0.25);
+  // pixel art on the characters' grid (one art pixel per unit), standing near the bottom corner of its tile
+  return scene.add.image(at.x, at.y + 14, key(name)).setOrigin(0.5, 1);
+}
+
+/** A barrel or bucket of the docks, standing on the tile centred at `at`. */
+export const docksPropImage = (scene: Phaser.Scene, kind: 'bucket' | 'barrel', at: Point) =>
+  scene.add.image(at.x, at.y + 9, key(`prop_${kind}`)).setOrigin(0.5, 1);
+
+/** Warm pools where the back lanterns reach the deck. */
+function lanternLight(scene: Phaser.Scene, at: Point) {
+  const name = key('glow');
+  if (!scene.textures.exists(name)) {
+    const canvas = scene.textures.createCanvas(name, 128, 128)!;
+    const fade = canvas.context.createRadialGradient(64, 64, 0, 64, 64, 64);
+    fade.addColorStop(0, 'rgba(255, 170, 80, 0.3)');
+    fade.addColorStop(1, 'rgba(255, 170, 80, 0)');
+    canvas.context.fillStyle = fade;
+    canvas.context.fillRect(0, 0, 128, 128);
+    canvas.refresh();
+  }
+  // over the blocks and whoever stands there, under highlights' labels
+  scene.add.image(at.x, at.y, name).setDisplaySize(220, 110).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.light);
 }
 
 /**
@@ -69,6 +89,8 @@ export function drawDocks(scene: Phaser.Scene, grid: Grid, origin: Point) {
       if (!solid(x + 1, y)) pile(c.x + 16, low + 8);
     }),
   );
+
+  for (const p of [{ x: 1, y: h * 0.3 }, { x: w * 0.7, y: 1 }]) lanternLight(scene, isoCenter(p, 0, origin));
 
   // [art, tile x, tile y, scale]
   const things: [string, number, number, number][] = [
