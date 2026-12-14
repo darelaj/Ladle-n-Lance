@@ -16,11 +16,11 @@ export const isoCenter = (p: Pos, height: number, origin: Point): Point => ({
 export const depthOf = (p: Pos, layer: number) => (p.x + p.y) * 10 + layer;
 
 /** How many variants a theme's block atlas holds, in column order. `detail` is floor with something on it. */
-export type BlockCounts = { floor: number; detail: number; water: number; slick: number; dirty: number; well: number };
-const COLUMNS = ['floor', 'detail', 'water', 'slick', 'dirty', 'well'] as const;
+export type BlockCounts = { floor: number; detail: number; water: number; slick: number; dirty: number; well: number; stone?: number };
+const COLUMNS = ['floor', 'detail', 'water', 'slick', 'dirty', 'well', 'stone'] as const;
 
 /** A well scattered number for a place, always the same. */
-function placeHash({ x, y }: Pos) {
+export function placeHash({ x, y }: Pos) {
   let h = Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return (h ^ (h >>> 16)) >>> 0;
@@ -32,10 +32,12 @@ export function blockFrame(kind: TileKind, p: Pos, height: number, counts: Block
   const h = placeHash(p);
   // about one floor in eight carries a detail; wall borrows floor's side walls
   const base = kind === 'wall' ? 'floor' : kind;
-  const group = base === 'floor' && counts.detail && h % 8 === 0 ? 'detail' : base;
-  const first = COLUMNS.slice(0, COLUMNS.indexOf(group)).reduce((n, k) => n + counts[k], 0);
-  const total = COLUMNS.reduce((n, k) => n + counts[k], 0);
-  return Math.min(height, 3) * total + first + ((h >>> 3) % counts[group]);
+  // stone slabs lie in patches, never one stray slab among the planks
+  const stone = base === 'floor' && counts.stone && placeHash({ x: Math.floor(p.x / 3), y: Math.floor(p.y / 3) }) % 3 === 0;
+  const group = stone ? 'stone' : base === 'floor' && counts.detail && h % 8 === 0 ? 'detail' : base;
+  const first = COLUMNS.slice(0, COLUMNS.indexOf(group)).reduce((n, k) => n + (counts[k] ?? 0), 0);
+  const total = COLUMNS.reduce((n, k) => n + (counts[k] ?? 0), 0);
+  return Math.min(height, 3) * total + first + ((h >>> 3) % counts[group]!);
 }
 
 /** The box the map covers, heights included, when drawn from origin (0, 0). */
@@ -123,6 +125,16 @@ export function isCovered(grid: Grid, p: Pos, origin: Point, occupied: Standing[
     }),
   );
   return covered.length >= 3;
+}
+
+/** Whether a structure reaching `up` above the tile `on` is drawn over someone standing behind it. */
+export function structureHides(grid: Grid, on: Pos, up: number, units: Pos[], origin: Point): boolean {
+  const c = isoCenter(on, grid.heightAt(on), origin);
+  return units.some((u) => {
+    if (u.x + u.y >= on.x + on.y) return false;
+    const at = isoCenter(u, grid.heightAt(u), origin);
+    return Math.abs(at.x - c.x) < HW && at.y > c.y - up && at.y - FIGURE.tallUp < c.y;
+  });
 }
 
 /** Filled part of an HP bar `width` units long; at least 1 while any HP is left. */

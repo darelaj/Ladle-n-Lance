@@ -22,7 +22,7 @@ import { changeClass, chosenMastery, defaultClassFor, fillMastery, masteryPool, 
 import { createCombat } from './combat';
 import { currentForm, evolveInto, featId, peakRank } from './forms';
 import type { Combat } from './combat';
-import { parseMap } from './grid';
+import { parseMap, type Pos } from './grid';
 import { awardFight, gainExp, levelOf } from './progress';
 import { generateMap } from './mapgen';
 import { makeRng } from './rng';
@@ -149,6 +149,8 @@ export class Run {
   gearLevels: Record<string, number> = {};
   eventId: string | null = null;
   combat: Combat | null = null;
+  /** The signature structure of the current fight's place, for the scene. Rebuilt with the map, never saved. */
+  landmark: { id: string; pos: Pos } | null = null;
   /** What the fight was like when it began, for paying it out: losses in it may lower the Threat. */
   private fight = { threat: 0, tier: 0, curio: false, elite: false };
   /** Set once `endRun` has paid out this run. */
@@ -740,7 +742,9 @@ export class Run {
     if (this.combat) return fail('a fight is already going');
     const enc = ENCOUNTERS[node.encounter!];
     const rng = makeRng(this.seed * 31 + this.area * 100 + this.index);
-    const map = generateMap(THEMES[this.theme], enc.size, rng, enc.boss, this.core());
+    const core = this.core();
+    const map = generateMap(THEMES[this.theme], enc.size, rng, enc.boss, core);
+    this.landmark = core && map.landmark ? { id: core.id, pos: map.landmark } : null;
     const grid = parseMap(map.rows, undefined, map.heights);
     const party = this.activeIds.filter((id) => !this.fallen.has(id)).map((id) => this.roster.find((c) => c.id === id)!);
     if (party.length === 0) return fail('nobody in the party can fight');

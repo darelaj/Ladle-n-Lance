@@ -97,7 +97,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 7 | Tujuan B: Escape, Rescue | [ ] | |
 | 8 | Classic dan Casual | [ ] | |
 | 9 | Inti Flooded Docks (logika) | [x] | `data/cores.ts` (Fish Bridge, Tide Market, Crane Quay, boss Lighthouse Steps; `pickCore`), `generateMap(..., core?)` mengembalikan `landmark` dan `tide` di koordinat peta (untuk Task 10), `Run.placeName()`. Semua suasana kini ditambah dek kecil sampai petak tinggi rata-rata 15%, jadi peta suasana tanpa inti juga berubah. Sim greedy 17%, kontak pertama giliran 1,79. |
-| 10 | Tampilan Docks (menunggu gambar pemilik) | [ ] | |
+| 10 | Tampilan Docks (menunggu gambar pemilik) | [x] | `python art/terrain.py docks` memotong lantai baru ke atlas (+ `art/docks.py` → `assets/scenery/docks/`); `scenes/scenery.ts` menggambar laut, tiang, benda terapung, tembok dan penanda (`Run.landmark`). Asumsi: lempeng batu dikelompokkan per petak 3x3 (`blockFrame`, variasi `stone`). Lantai atlas docks kini hanya dari `source/docks/floor.jpg`; `docks-floor*.webp` tidak dipakai lagi. Dicek di Edge headless 1440x810 dan 1024x768. |
 | 11 | Bot, keseimbangan, sisa lama | [ ] | |
 | 12 | HUD lega dan sprite Brute goblin | [ ] | Menunggu penyesuaian dari pemilik; acuan di `concept/`. |
 

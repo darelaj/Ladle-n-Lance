@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseMap } from '../core/grid';
-import { blockFrame, facingOf, isCovered, isoCenter, isoOrigin, pickTile, hpBarWidth, openZoom } from './iso';
+import { blockFrame, structureHides, facingOf, isCovered, isoCenter, isoOrigin, pickTile, hpBarWidth, openZoom } from './iso';
 
 const o = { x: 0, y: 0 };
 const g = (rows: string[], h?: string[]) => parseMap(rows, { min: 1, max: 11 }, h);
@@ -126,3 +126,29 @@ describe('openZoom', () => {
   });
 });
 
+
+describe('docks floor', () => {
+  const counts = { floor: 2, detail: 3, water: 1, slick: 1, dirty: 1, well: 1, stone: 3 };
+  const stone = (x: number, y: number) => blockFrame('floor', { x, y }, 0, counts)! >= 9;
+
+  test('stone slabs come in 3x3 patches among the planks', () => {
+    const patches = Array.from({ length: 36 }, (_, i) => ({ x: (i % 6) * 3, y: Math.floor(i / 6) * 3 }));
+    for (const p of patches) {
+      const inside = [0, 1, 2].flatMap((dx) => [0, 1, 2].map((dy) => stone(p.x + dx, p.y + dy)));
+      expect(new Set(inside).size).toBe(1);
+    }
+    expect(new Set(patches.map((p) => stone(p.x, p.y))).size).toBe(2);
+  });
+});
+
+describe('tall structures', () => {
+  const grid = g(['.....', '.....', '.....', '.....', '.....']);
+  const tower = { x: 2, y: 2 };
+
+  test('cover only units standing behind them', () => {
+    expect(structureHides(grid, tower, 80, [{ x: 1, y: 1 }], o)).toBe(true);
+    expect(structureHides(grid, tower, 80, [{ x: 3, y: 3 }], o)).toBe(false);
+    expect(structureHides(grid, tower, 80, [{ x: 3, y: 0 }], o)).toBe(false);
+    expect(structureHides(grid, tower, 20, [{ x: 0, y: 0 }], o)).toBe(false);
+  });
+});

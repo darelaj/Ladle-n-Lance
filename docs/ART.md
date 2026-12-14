@@ -228,7 +228,7 @@ A busy market kitchen. Floor: warm cream square floor tiles, base colour around 
 
 # Seni: peta Flooded Docks (Task 10)
 
-Arah pemilik (14 Desember): ikuti kekayaan dan suasana `docs/concept/hud-arah.png`; template hanya acuan sudut, jangan kaku. Lembar dibuat 14 Desember lewat Antigravity (`agy -p`, gambar acuan diberikan sebagai path) dan disimpan di `assets/source/docks/`. **Belum dipotong dan belum dipakai game.**
+Arah pemilik (14 Desember): ikuti kekayaan dan suasana `docs/concept/hud-arah.png`; template hanya acuan sudut, jangan kaku. Lembar dibuat 14 Desember lewat Antigravity (`agy -p`, gambar acuan diberikan sebagai path) dan disimpan di `assets/source/docks/`. Dipotong oleh `python art/terrain.py docks` (lantai) dan `art/docks.py` (sisanya).
 
 ## Sekeliling → `surround.jpg`
 

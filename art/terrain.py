@@ -27,7 +27,7 @@ STEP, BASE, LEVELS = 14 * S, 10 * S, 4  # as ISO in src/scenes/iso.ts
 TOP = 32 * S                    # height of the top face
 W, H = 64 * S, TOP + 3 * STEP + BASE
 ACROSS = 16                     # frames per atlas row
-KINDS = ["floor", "detail", "water", "slick", "dirty", "well"]
+KINDS = ["floor", "detail", "water", "slick", "dirty", "well", "stone"]
 MIXED = ["floor", "floor", "floor", "detail", "water", "slick", "dirty", "well"]
 FLOORS = ["floor"] * 4 + ["detail"] * 4
 SOURCE = Path("assets/source/terrain")
@@ -90,13 +90,19 @@ def block(sheet, n):
 
 found = {kind: [] for kind in KINDS}
 others = sorted(q for q in SOURCE.glob(f"{theme}-*") if q.suffix in (".webp", ".png"))
-for path in [base, *others]:
-    kinds = layout(path)
+sheets = [(path, layout(path)) for path in [base, *others]]
+if theme == "docks":
+    # Task 10: the new pier sheet replaces every floor (and so the walls under all blocks);
+    # the old base still supplies water, slick, dirty and the well
+    old = [None if k in ("floor", "detail") else k for k in MIXED]
+    new = ["floor", "floor", "stone", "stone", "detail", "detail", "stone", "detail"]
+    sheets = [(Path("assets/source/docks/floor.jpg"), new), (base, old)]
+for path, kinds in sheets:
     sheet = Image.open(path).convert("RGB")
     if sheet.size != (1344, 756):
         sys.exit(f"{path.name} is {sheet.size}, the template is 1344x756")
     for n, kind in enumerate(kinds):
-        if n not in SKIP.get(path.stem, ()):
+        if kind and n not in SKIP.get(path.stem, ()):
             found[kind].append(block(sheet, n))
 
 # one wall for the whole theme: put each top face on the base's first block
@@ -133,3 +139,6 @@ atlas.save(f"assets/tiles/{theme}.png")
 counts = {kind: len(found[kind]) for kind in KINDS}
 Path(f"assets/tiles/{theme}.json").write_text(json.dumps(counts) + "\n")
 print(theme, counts)
+if theme == "docks":
+    import docks
+    docks.cut()

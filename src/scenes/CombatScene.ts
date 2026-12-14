@@ -7,7 +7,7 @@ import { balance } from '../data/balance';
 import { SKILLS } from '../data/classes';
 import { THEMES } from '../data/themes';
 import { button, el, meter, mount, panel } from './dom';
-import { blockFrame, depthOf, facingOf, hpBarWidth, isCovered, isoBounds, openZoom, isoCenter, isoOrigin, pickTile } from './iso';
+import { blockFrame, depthOf, facingOf, hpBarWidth, isCovered, isoBounds, openZoom, isoCenter, isoOrigin, pickTile, structureHides } from './iso';
 import type { Facing, Point, Standing } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawShadow, drawUnit } from './isoDraw';
 import { arrow, className, COLOR, RANK_LABEL } from './ui';
@@ -17,6 +17,7 @@ import { playMusic, playSfx } from './audio';
 import { hasSprite, loadSprites, playWalk, portraitUrl, standingSprite, walkingSprite } from './sprites';
 import { picture } from './sheet';
 import { blockCounts, blockImage, loadTiles, propImage } from './tiles';
+import { drawDocks, loadScenery, structureImage } from './scenery';
 
 const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well'], ['help', 'Help']];
 /** Above every tile: highlight outlines, arrows and labels stay readable behind tall blocks. */
@@ -109,6 +110,7 @@ export class CombatScene extends Phaser.Scene {
     };
     loadSprites(this);
     loadTiles(this, session.run.theme);
+    loadScenery(this, session.run.theme);
   }
 
   create() {
@@ -145,6 +147,7 @@ export class CombatScene extends Phaser.Scene {
     this.unlockTimer = undefined;
     this.endTurnArmed = false;
     this.gfx = this.add.graphics().setDepth(TOP);
+    if (run.theme === 'docks') drawDocks(this, this.combat.grid, this.origin);
 
     const hud = mount(this, 'hud');
     const names: Part[] = ['turn', 'party', 'zoom', 'info', 'log', 'unlock', 'unit', 'actions', 'forecast', 'toast', 'bar', 'result'];
@@ -807,6 +810,7 @@ export class CombatScene extends Phaser.Scene {
       this.dynamic.push(t.setOrigin(0.5).setDepth(TOP + 1));
     };
 
+    const structures: { p: Pos; image: Phaser.GameObjects.Image }[] = [];
     c.grid.tiles.forEach((row, y) =>
       row.forEach((t, x) => {
         if (t.kind === 'void') return;
@@ -814,7 +818,11 @@ export class CombatScene extends Phaser.Scene {
         const at = this.center(p);
         if (counts) this.dynamic.push(blockImage(this, theme, blockFrame(t.kind, p, t.height, counts)!, at).setDepth(depthOf(p, 0)));
         else drawBlock(layer(p, 0), at, t.kind, t.kind === 'floor' ? floor : COLOR[t.kind], t.height);
-        if (t.kind === 'wall' && this.textures.exists('prop:roof')) {
+        if (t.kind === 'wall' && theme === 'docks') {
+          const image = structureImage(this, p, at, session.run.landmark).setDepth(depthOf(p, 2));
+          this.dynamic.push(image);
+          structures.push({ p, image });
+        } else if (t.kind === 'wall' && this.textures.exists('prop:roof')) {
           this.dynamic.push(this.add.image(at.x, at.y + 16, 'prop:roof').setOrigin(0.5, 1).setDepth(depthOf(p, 2)));
         }
       }),
@@ -887,6 +895,10 @@ export class CombatScene extends Phaser.Scene {
     const occupied = this.occupied();
     // while playing back, draw everyone as they were up to this point
     const units = (this.stage ? c.units.map((u) => ({ ...u, ...this.stage!.get(u.id)! })) : c.units).filter((u) => u.hp > 0 || u.downed);
+    // see through a tall structure that stands in front of someone
+    structures.forEach(({ p, image }) => {
+      if (structureHides(c.grid, p, image.displayHeight - 20, units.map((u) => u.pos), this.origin)) image.setAlpha(0.45);
+    });
     units.forEach((u) => {
       const at = this.center(u.pos);
       // spent units fade, and so does the spot a dragged unit is leaving

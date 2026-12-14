@@ -4,7 +4,7 @@ Semua gambar (dan nanti suara) yang dipakai game disimpan di sini. Game memuatny
 
 | Path | Isi | Asal |
 | --- | --- | --- |
-| `source/docks/*.jpg` | Lembar sekeliling, tembok dan penanda, serta lantai Flooded Docks (belum dipakai game; prompt di `docs/ART.md`) | Gemini lewat Antigravity, atas permintaan pemilik |
+| `source/docks/*.jpg` | Lembar sekeliling, tembok dan penanda, serta lantai Flooded Docks (prompt di `docs/ART.md`) | Gemini lewat Antigravity, atas permintaan pemilik |
 | `source/bob/gemini-sheet.webp` | Lembar 8 arah Bob, acuan gaya untuk prompt (tidak dipakai game) | Gemini web, dibuat pemilik |
 | `source/sally/gemini-sheet.webp` | Lembar Sally lama (tidak dipakai lagi) | Gemini web, dibuat pemilik |
 | `source/<nama>/gemini-sheet*.webp` | Lembar 8 arah sumber sprite sekarang (`-v2` untuk sally dan bob) | Gemini web, dibuat pemilik |
@@ -13,6 +13,7 @@ Semua gambar (dan nanti suara) yang dipakai game disimpan di sini. Game memuatny
 | `sprites/{bob,daisy,jack,rita,tom,mia}/walk/*.png` | Jalan 6 frame (strip 480x80), tenggara dan timur laut | PixelLab dari rotasi masing-masing: bob `ede3c382-e019-490b-a120-0200074efef8`, daisy `b6517aff-6960-4f01-b571-278251c77675`, jack `71340f98-ff4f-496c-9355-ad685e0734c2`, rita `5f97ec07-a8fc-4fdd-9f0f-3fe95798c8b2`, tom `e9658ebe-b566-4b82-895e-af99ddf1940f`, mia `937993a8-aad5-4a63-a7e1-420fa4fec871`. Template `walking-6-frames`, kecuali bob/daisy/jack tenggara dan jack/rita/mia timur laut (mode `v3`). Dirapikan: mia tenggara frame 4 = frame 3; coretan putih mia timur laut dihapus; bob tenggara memakai 3 frame bersih bolak-balik |
 | `source/terrain/<suasana>*.webp` | Lembar 8 balok per suasana: dasar dan variasi | Gemini web, dibuat pemilik, di atas template |
 | `tiles/<suasana>.png`, `.json` | Atlas balok 256x336 (2× ukuran papan, 16 frame per baris; semua variasi × tinggi 0-3) dan jumlah variasi tiap jenis | `python art/terrain.py <suasana>` dari lembar di atas |
+| `scenery/docks/*.png` | Laut berulang, benda sekeliling, tembok dan 4 penanda Flooded Docks; `tiles/docks.png` memakai lantai dari lembar yang sama | `python art/terrain.py docks` dari `source/docks/` |
 | `props/barrel.png`, `props/bucket.png` | Benda lempar 32x32, dibuat dengan PixelLab (pixen) |
 | `gear/<id>.png` | Ikon gear 16x16, digambar `art/icons.py` |
 | `source/terrain/template.png` | Cetakan bentuk 8 balok untuk dilampirkan ke Gemini (lihat `docs/ART.md`) | Digambar skrip Pillow |

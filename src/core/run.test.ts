@@ -59,6 +59,19 @@ describe('random maps', () => {
     expect(themes.size).toBe(Object.keys(THEMES).length);
     expect(themes.has('foundry')).toBe(true);
   });
+  test('a docks fight tells the scene where its landmark stands', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const { run } = firstFight(seed);
+      if (run.theme !== 'docks') {
+        expect(run.landmark).toBeNull();
+        continue;
+      }
+      const { id, pos } = run.landmark!;
+      expect(run.placeName()).not.toBeNull();
+      expect(id).toBeTruthy();
+      expect(run.combat!.grid.tiles[pos.y][pos.x].kind).toBe('wall');
+    }
+  });
   test('a tide floods two walkable tiles that nobody starts on', () => {
     for (let seed = 1; seed <= 50; seed++) {
       const run = startRun(starterRoster(), seed);
