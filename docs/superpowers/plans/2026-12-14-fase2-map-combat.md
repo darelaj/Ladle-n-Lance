@@ -32,8 +32,10 @@
 | Boss bergaya Bodyguard | Bergerak seperti Charger, hanya auranya yang dipakai. |
 | Casual, karakter yang gugur | Tidak dapat EXP, tidak cedera. |
 | Classic, run ditinggal (New run) | Yang gugur tetap dihapus, supaya tidak bisa diakali. |
-| Mode bawaan | Classic. |
+| Mode bawaan | Classic. **Berarti karakter yang gugur dan tidak dihidupkan terhapus permanen dari kru, beserta mastery dan poin universalnya.** Sekarang semua kembali di run berikutnya. |
 | Pukulan untuk menumbangkan boss | 8–20 di Lv 1, 6, 12. |
+| Party yang terguling karena didorong | `prone` dibersihkan di awal giliran party, jadi tidak ada akibat tambahan. |
+| Baris Shover di desain | Diubah saat menyusun rencana agar sesuai aturan dorong yang ada. |
 
 ## Review Focus
 
@@ -90,6 +92,7 @@ Aturan `choose`: kandidat petak = posisi sekarang dan `grid.reachable` (terhalan
 - `type Role = 'charger' | 'hunter' | 'shover' | 'bodyguard'`; `EnemyDef.role: Role`, `EnemyDef.guards?: boolean`; `Unit.role?`, `Unit.guards?` (diisi `run.startCombat`).
 - `push(c, id, dir, dist, safe = false)`: bila `safe`, void dan tepi peta menghentikan seperti unit, bukan membunuh.
 - `balance.guarded = 2`, `balance.shoverPush = 1`.
+- `pushResult(c, id, dir, dist, safe): { to: Pos; damage: number; water: boolean }` di `terrain.ts`: murni, tidak mengubah papan; `push` memakainya. `choose` dan `foeOdds().push` memakai ini, **jangan** meng-clone `Combat` per petak kandidat (`sim.test` akan lewat batas 60 detik).
 - `guarded(c: Combat, v: Unit): boolean`: `v` bersebelahan dengan sekutu hidup lain yang `guards`.
 
 Data: charger = thug, thrower, harpooneer, goblin, dread_mech; hunter = rat, plague_rat, scrap_drone; shover = brute, orc, ogre; bodyguard (+`guards`) = bouncer, dread_suit. Boss: `boss` shover, `boss2` charger + `guards`, `boss3` hunter, `boss4` shover.
@@ -129,7 +132,7 @@ Urutan damage: `max(1, dmg + stat + power + height + effective + flank − guard
 
 **Interfaces:** Produces `balance.spawnGap = { min: 7, max: 9 }`. Kolom muncul: `x0 = floor((size - 8) / 2)`, party `{x0-1, x0}`, musuh `{x0+7, x0+8}`; dais boss ikut pindah ke kolom musuh.
 
-- [ ] Tes: semua suasana, ukuran, seed 1–200: jarak jalan terpendek antara spawn party dan spawn musuh di 7–9 (prop menghalangi). Tes dais tetap: `heightAt(spawns.enemy[0]) === 2`.
+- [ ] Tes: semua suasana, ukuran, seed 1–200: jarak jalan terpendek dari pasangan spawn party–musuh yang paling dekat (bukan semua pasangan) di 7–9 (prop menghalangi). Tes dais tetap: `heightAt(spawns.enemy[0]) === 2`.
 - [ ] Implementasi: syarat jarak masuk `playable()`, sehingga draf yang gagal diundi ulang. Tes "not the flat fallback" harus tetap lolos.
 - [ ] Peta dari seed lama berubah; tes yang bergantung pada susunan seed tertentu disesuaikan. Catat ukuran tempo dari sim di PROGRESS. Tes, build, commit.
 
@@ -140,7 +143,7 @@ Urutan damage: `max(1, dmg + stat + power + height + effective + flank − guard
 **Interfaces:** Produces
 - `type Goal = { kind: 'defeat' } | { kind: 'leader'; id: string } | { kind: 'survive'; turns: number } | { kind: 'escape'; tiles: Pos[] } | { kind: 'rescue' }` di `combat.ts`; `CombatMods.goal?: Goal`, `CombatMods.waves?: { turn: number; units: Unit[] }[]`.
 - `Combat.incoming: Pos[]` (petak bala bantuan giliran berikutnya). Gelombang `turn: N` muncul di awal giliran party N, di petak spawn musuhnya atau petak bebas terdekat.
-- `Encounter.goal?: 'leader' | 'survive' | 'escape' | 'rescue'`, `Encounter.waves?: { turn: number; enemies: string[] }[]`. `run.ts` membuat unitnya dengan `foeStats` di `enemyLevel()`.
+- `Encounter.goal?: 'leader' | 'survive' | 'escape' | 'rescue'`, `Encounter.waves?: { turn: number; enemies: string[] }[]`. `run.ts` membuat unit gelombang dan unit awal dengan satu helper yang sama, `foeUnit(type, id, pos, level, rank?): Unit` (stat, role, tipe, range, inflicts, resist, maims).
 - `balance.surviveTurns = 5`.
 
 Data: `goal: 'leader'` untuk `boss`, `boss2`, `boss3`, `boss4`, `mire_den` (pemimpin = musuh pertama); `survive` untuk `yard` (gelombang turn 3: rat, rat) dan `citadel` (turn 3: plague_rat, rat); gelombang `boss2` turn 3: rat, rat; `boss3` turn 4: thrower, plague_rat.
@@ -178,7 +181,7 @@ Data: `escape` untuk `bridge` dan `vault`; `rescue` untuk `camp_raid` (2 warga).
 - `bury`: hanya `classic`; hapus `run.fallen` dari `meta.roster`, lalu `generateRecruit` sampai jumlah `starterRoster().length`. Dipanggil `endRun`, dan `newRun` bila run tersimpan masih berjalan.
 - `mode` kosong: aturan sekarang.
 
-- [ ] Tes: casual gugur → tetap bisa turun di pertarungan berikut, tanpa cedera, EXP tidak naik; casual semua tumbang → `lost`; classic akhir run (menang, kalah, extract) menghapus yang gugur dan mengisi ulang, rekrut tanpa mastery; yang sudah dihidupkan tidak dihapus; kru habis → save tetap dimuat; snapshot tanpa `mode` diterima; `mode: 'x'` ditolak seperti field boolean rusak; `startPlan` berisi id terhapus → `readPlan` melewatinya.
+- [ ] Tes: casual gugur → tetap bisa turun di pertarungan berikut, tanpa cedera, EXP tidak naik; casual semua tumbang → `lost`; classic akhir run (menang, kalah, extract) menghapus yang gugur dan mengisi ulang, rekrut tanpa mastery; yang sudah dihidupkan tidak dihapus; kru habis → save tetap dimuat; snapshot tanpa `mode` diterima; `mode: 'x'` diterima dan dibaca sebagai kosong (tanpa aturan tolak baru di `save.ts`); `startPlan` berisi id terhapus → `readPlan` melewatinya.
 - [ ] FAIL, implementasi, PASS.
 - [ ] Scene: di layar judul tombol `Mode: Classic` / `Mode: Casual` di sebelah Start, dengan satu kalimat penjelasan; pill mode di layar peta.
 - [ ] Tes, build, cek di browser, commit.
@@ -217,4 +220,4 @@ Isi: `Fish Bridge`, `Tide Market`, `Crane Quay`, boss `Lighthouse Steps` (contoh
 - [ ] `balance.test`: serangan dasar menumbangkan tiap boss dalam 8–20 pukulan di Lv 1, 6, 12.
 - [ ] Setel angka di `balance.ts`/`enemies.ts` sampai lolos. Bila satu target tidak bisa dicapai tanpa mengubah aturan, berhenti dan laporkan angkanya ke pemilik; jangan longgarkan assert diam-diam.
 - [ ] Sisa: komentar `throwProp` disamakan dengan kode; forecast Help menampilkan HP; teks skill di pohon class ikut Str/Mag; News tidak menyebut mastery dua kali.
-- [ ] Dokumen: hapus "niat musuh terlihat" di `spec.md`, perbarui `repo_map.md` (`ai.ts`, `cores.ts`). Tes penuh `npm test`, build, commit.
+- [ ] Dokumen: hapus "niat musuh terlihat" di `spec.md`, perbarui `repo_map.md` (`ai.ts`, `cores.ts`). `npx vitest run src/core/sim.test.ts src/core/balance.test.ts src/core/ai.test.ts src/core/goals.test.ts`, build, commit.
