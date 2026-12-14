@@ -614,6 +614,7 @@ describe('hit, crit and double attack', () => {
     const c = duel({ dex: 300 }, {}, 1);
     c.act('a', 'attack', { x: 1, y: 0 });
     expect(lost(c)).toBe(6);
+    expect(c.takeFx().some((f) => f.type === 'note' && f.id === 'e' && f.text === 'Critical!')).toBe(true);
   });
   test('a missed pull or push does not move', () => {
     const pulled = duel({}, { spd: 99 }, 1, 3);
@@ -676,7 +677,7 @@ describe('hit, crit and double attack', () => {
     const c = duel({ spd: 3 }, {}, 1);
     expect(c.odds('a', 'attack', { x: 1, y: 0 })).toEqual({ hit: 92.2, crit: 5, damage: 3, double: true });
     expect(c.odds('a', 'mob_rage', { x: 1, y: 0 })).toMatchObject({ hit: 82.3, crit: 15 });
-    expect(c.odds('a', 'push', { x: 1, y: 0 })).toEqual({ hit: 95.65, crit: 0, damage: 0, double: false });
+    expect(c.odds('a', 'push', { x: 1, y: 0 })).toEqual({ hit: 95.65, crit: null, damage: 0, double: false });
     expect(c.odds('a', 'attack', { x: 2, y: 0 })).toBeNull();
   });
 });

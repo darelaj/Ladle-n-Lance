@@ -85,7 +85,7 @@ export function characterSheet(ch: Character, bag: string[], actions: Actions, o
     panel('', `${ch.name}, ${displayClassName(ch)}`,
       rows(Object.entries(ch.attrs).map(([k, v]) => [ATTR_LABEL[k], v])),
       el('hr'),
-      rows([['Health', s.maxHp], ['Move', s.move], ['Damage bonus', s.damage], ['Push bonus', s.shove], ['Throw bonus', s.throwBonus], ['Status Guard', s.resist]])),
+      rows([['HP', s.maxHp], ['Str', s.str], ['Mag', s.mag], ['Dex', s.dex], ['Spd', s.spd], ['Lck', s.lck], ['Def', s.def], ['Res', s.res], ['Mov', s.move], ['Damage bonus', s.damage], ['Push bonus', s.shove], ['Throw bonus', s.throwBonus], ['Status Guard', s.resist]])),
     panel('', 'Equipment',
       el('div', { class: 'doll' }, picture(portraitUrl(ch.sprite ?? ch.id), 'figure', ch.name), ...slots)),
     panel('', 'Bag', grid, hint),

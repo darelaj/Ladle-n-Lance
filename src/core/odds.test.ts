@@ -16,6 +16,7 @@ describe('odds', () => {
   test('crit is the base plus half Dex less Lck, never below 0', () => {
     expect(critChance(balance.hit.crit, u({ dex: 4 }), u({ lck: 2 }))).toBe(5);
     expect(critChance(0, u(), u({ lck: 5 }))).toBe(0);
+    expect(critChance(balance.hit.crit, u({ dex: 300 }), u())).toBe(100);
   });
   test('the shown chance is what two averaged rolls really give', () => {
     expect(trueHit(0)).toBe(0);

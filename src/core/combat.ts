@@ -46,8 +46,8 @@ export type ActPreview = {
 /** Without a `seed` every action lands and nothing crits. */
 export type CombatMods = { wallSlamBonus?: number; koHeal?: number; seed?: number };
 
-/** `hit` and `crit` are true percents; `damage` is one hit that lands without a crit. */
-export type Odds = { hit: number; crit: number; damage: number; double: boolean };
+/** `hit` and `crit` are true percents, `crit` null when this action cannot; `damage` is one hit that lands without a crit. */
+export type Odds = { hit: number; crit: number | null; damage: number; double: boolean };
 
 export class Combat {
   /** All units, including defeated ones (hp 0) so results can be read afterwards. */
@@ -111,7 +111,9 @@ export class Combat {
       this.show({ type: 'note', id: d.id, pos: { ...d.pos }, text: 'Miss' });
       return 'miss';
     }
-    return critBase !== undefined && die() < critChance(critBase, a, d) ? 'crit' : 'hit';
+    if (critBase === undefined || die() >= critChance(critBase, a, d)) return 'hit';
+    this.show({ type: 'note', id: d.id, pos: { ...d.pos }, text: 'Critical!' });
+    return 'crit';
   }
 
   /** The numbers to show before acting on a foe; null when the action is not allowed or never rolls. */
@@ -124,7 +126,7 @@ export class Combat {
     if (!n) return null;
     return {
       hit: Math.round(trueHit(hitChance(n.accuracy, u, v!)) * 10000) / 100,
-      crit: n.critBase === undefined ? 0 : critChance(n.critBase, u, v!),
+      crit: n.critBase === undefined ? null : critChance(n.critBase, u, v!),
       damage: n.damage,
       double: e!.kind === 'attack' && doubles(u, v!),
     };

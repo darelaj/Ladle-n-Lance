@@ -7,7 +7,7 @@ const clamp = (n: number) => Math.min(100, Math.max(0, n));
 export const hitChance = (accuracy: number, a: Unit, d: Unit): number =>
   clamp(accuracy + 2 * (a.dex ?? 0) + Math.floor((a.lck ?? 0) / 2) - (2 * (d.spd ?? 0) + (d.lck ?? 0)));
 
-export const critChance = (base: number, a: Unit, d: Unit): number => Math.max(0, base + Math.floor((a.dex ?? 0) / 2) - (d.lck ?? 0));
+export const critChance = (base: number, a: Unit, d: Unit): number => clamp(base + Math.floor((a.dex ?? 0) / 2) - (d.lck ?? 0));
 
 export const doubles = (a: Unit, d: Unit): boolean => (a.spd ?? 0) - (d.spd ?? 0) >= balance.hit.double;
 

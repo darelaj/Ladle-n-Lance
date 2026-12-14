@@ -3,6 +3,7 @@ import { displayClassName, liveUnlockUpdates } from '../core/classes';
 import type { ActPreview, Combat, Threat } from '../core/combat';
 import type { Pos } from '../core/grid';
 import type { Fx, StatusId, Unit } from '../core/types';
+import { balance } from '../data/balance';
 import { SKILLS } from '../data/classes';
 import { THEMES } from '../data/themes';
 import { button, el, meter, mount, panel } from './dom';
@@ -567,6 +568,8 @@ export class CombatScene extends Phaser.Scene {
       const who = unit ? this.unitName(unit) : '';
       let col = '#ffe08a';
       if (f.text === 'Knocked down') { playSfx('slip'); col = '#ffd43b'; this.burst(at, 0xffd43b, 6, 16); }
+      else if (f.text === 'Miss') col = '#ced4da';
+      else if (f.text === 'Critical!') { col = '#ffd43b'; this.cameras.main.shake(100, 0.004, true); this.burst(at, 0xffd43b, 8, 20); }
       else if (f.text === 'Reflected') { playSfx('reflect'); col = '#a5d8ff'; this.burst(at, 0xa5d8ff, 6, 16); }
       else if (f.text === 'Steam!') { playSfx('steam'); col = '#e9ecef'; this.burst(at, 0xe9ecef, 8, 20); }
       else if (f.text === 'Slam!') { col = '#ffd43b'; this.cameras.main.shake(100, 0.004, true); this.burst(at, 0xd8a373, 8, 20); }
@@ -982,20 +985,27 @@ export class CombatScene extends Phaser.Scene {
         ground));
     }
     const intent = c.intents.find((i) => i.unitId === u.id);
-    const hits = this.threats.filter((t) => t.unitId === u.id).map((t) => `${this.unitName(c.units.find((x) => x.id === t.victimId)!)} (-${t.amount})`);
+    // one entry per victim: an enemy that doubles strikes the same one twice
+    const dealt = new Map<string, number>();
+    for (const t of this.threats) if (t.unitId === u.id) dealt.set(t.victimId, (dealt.get(t.victimId) ?? 0) + t.amount);
+    const hits = [...dealt].map(([id, amount]) => `${this.unitName(c.units.find((x) => x.id === id)!)} (-${amount})`);
     const incoming = this.threats.filter((t) => t.victimId === u.id).reduce((sum, t) => sum + t.amount, 0);
     this.show('info', panel('info', this.unitName(u),
       el('p', {}, `HP ${u.hp} of ${u.maxHp}`),
       meter(u.hp, u.maxHp, u.side),
+      el('dl', { class: 'stats compact' }, ...[
+        ['Str', u.str], ['Mag', u.mag], ['Dex', u.dex], ['Spd', u.spd], ['Lck', u.lck], ['Def', u.def], ['Res', u.res],
+        ['Mov', u.move ?? (u.side === 'party' ? balance.moveRange : balance.enemyMoveRange)],
+      ].flatMap(([k, v]) => [el('dt', {}, String(k)), el('dd', {}, String(v ?? 0))])),
       u.wet || u.prone || statuses(u).length
         ? el('p', { class: 'note' }, [u.wet && 'Wet', u.prone && 'Knocked down', ...statuses(u).map((id) => `${STATUS[id].name} (${u.status![id]})`)].filter(Boolean).join(', '))
         : null,
       u.maims ? el('p', { class: 'muted' }, 'Whoever it fells is left injured.') : null,
       u.range ? el('p', { class: 'muted' }, `Throws up to ${u.range} tiles in a straight line.`) : null,
       u.inflicts ? el('p', { class: 'muted' }, `Its hit leaves you ${STATUS[u.inflicts].name.toLowerCase()}.`) : null,
-      intent ? (hits.length ? el('p', { class: 'error' }, `Will hit ${hits.join(', ')}`) : el('p', {}, 'Cannot reach anyone this turn')) : null,
+      intent ? (hits.length ? el('p', { class: 'error' }, `Will hit ${hits.join(', ')} if every hit lands`) : el('p', {}, 'Cannot reach anyone this turn')) : null,
       intent && this.mode === 'move' ? el('p', { class: 'muted' }, 'Red tiles: how far it can strike.') : null,
-      incoming ? el('p', { class: 'error' }, `Will take ${incoming} damage`) : null,
+      incoming ? el('p', { class: 'error' }, `Will take ${incoming} damage if every hit lands`) : null,
       ground));
   }
 
@@ -1004,6 +1014,15 @@ export class CombatScene extends Phaser.Scene {
     const preview = this.activePreview();
     if (!preview) return this.show('forecast', null);
     const c = this.combat;
+    const odds = c.odds(this.selected!, this.mode, this.hovered!);
+    const aimed = c.at(this.hovered!)?.id;
+    // rounding must not promise or rule out a hit that is not certain
+    const percent = (n: number) => (n <= 0 || n >= 100 ? n : Math.min(99, Math.max(1, Math.round(n))));
+    const chances = odds && [
+      `Hit ${percent(odds.hit)}%`,
+      odds.crit === null ? '' : `Crit ${odds.crit}%`,
+      odds.damage ? `Dmg ${odds.damage}${odds.double ? ' ×2' : ''}` : '',
+    ].filter(Boolean).join(' · ');
     const rows = preview.hits.map((h) => {
       const u = c.units.find((x) => x.id === h.id)!;
       const harmed = h.hpDelta < 0 || h.killed || h.voidFall || h.addedStatuses.length > 0 || h.notes.includes('Knocked down');
@@ -1016,11 +1035,13 @@ export class CombatScene extends Phaser.Scene {
       return el('div', { class: h.side === 'party' && harmed ? 'hit ally' : 'hit' },
         el('span', {}, this.unitName(u)),
         el('strong', {}, `HP ${u.hp} → ${Math.max(0, u.hp + h.hpDelta)}`),
+        odds && h.id === aimed ? el('span', { class: 'if' }, 'if it hits') : null,
         notes.size ? el('span', { class: 'extras' }, [...notes].join(', ')) : null);
     });
     // the preview leaves downed units out, so Help has no row of its own
     const downed = this.mode === 'help' ? c.downedAt(this.hovered!) : undefined;
     this.show('forecast', panel('forecast', this.actionName(this.mode),
+      chances ? el('p', { class: 'odds' }, chances) : null,
       ...rows,
       downed ? el('p', {}, `${this.unitName(downed)} gets back up`) : null,
       preview.blasts.length ? el('p', { class: 'note' }, 'Barrel explodes') : null,
