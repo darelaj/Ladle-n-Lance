@@ -174,7 +174,7 @@ export function toUnit(ch: Character, pos: Pos, side: Side = 'party', opts: Stat
   const sum = (key: 'aid' | 'wellBonus' | 'frail') => changes.reduce((n, u) => n + (u[key] ?? 0), 0);
   return {
     id: ch.id, sprite: ch.sprite ?? ch.id, side, pos, hp: s.maxHp, maxHp: s.maxHp, moved: false, acted: false,
-    str: s.str, mag: s.mag, dex: s.dex, spd: s.spd, lck: s.lck, def: s.def, res: s.res,
+    level: levelOf(ch), str: s.str, mag: s.mag, dex: s.dex, spd: s.spd, lck: s.lck, def: s.def, res: s.res,
     skills: activeSkills(ch), tactics: changes.flatMap((u) => u.tactics ?? []), aid: sum('aid'), immune: changes.flatMap((u) => u.immune ?? []), move: s.move, damage: s.damage, shove: s.shove, throwBonus: s.throwBonus,
     resist: s.resist, reflect: s.reflect || changes.some((u) => u.reflect), status: {}, ...trait,
     wellBonus: sum('wellBonus'), frail: sum('frail'), rule: changes.find((u) => u.rule)?.rule,

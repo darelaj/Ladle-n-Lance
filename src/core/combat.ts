@@ -11,6 +11,8 @@ import type { CombatEvent, Fx, Intent, Result, Side, StatusId, Unit } from './ty
 
 const dist = (a: Pos, b: Pos) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 const same = (a: Pos, b: Pos) => a.x === b.x && a.y === b.y;
+/** What an enemy's own attack starts from, before height, frailty and the victim's guard. */
+const foePower = (e: Unit) => e.str ?? balance.attackDamage + (e.damage ?? 0);
 const STATUS_NAME: Record<StatusId, string> = { poison: 'Poisoned', burn: 'On fire', dazed: 'Dazed' };
 /** Is `a` lexicographically smaller than `b`? */
 const better = (a: number[], b: number[]) => {
@@ -470,7 +472,8 @@ export class Combat {
   }
 
   private strike(e: Unit, victim: Unit) {
-    const dmg = balance.attackDamage + (e.damage ?? 0) + (victim.frail ?? 0) + heightMod(this, e.pos, victim.pos);
+    const guard = (e.magic ? victim.res : victim.def) ?? 0;
+    const dmg = foePower(e) + (victim.frail ?? 0) + heightMod(this, e.pos, victim.pos) - guard;
     this.damage(victim, Math.max(1, dmg));
     if (e.maims && victim.side === 'party' && victim.hp <= 0) this.emit(victim.id, 'maimed');
     if (e.inflicts && victim.side === 'party') this.afflict(victim, e.inflicts);
@@ -495,7 +498,7 @@ export class Combat {
     if (!hit.reflect) return this.strike(e, hit);
     this.show({ type: 'note', id: hit.id, pos: { ...hit.pos }, text: 'Reflected' });
     this.show({ type: 'shot', from: { ...hit.pos }, to: { ...e.pos } });
-    this.damage(e, Math.max(1, balance.attackDamage + (e.damage ?? 0)));
+    this.damage(e, Math.max(1, foePower(e)));
   }
 }
 

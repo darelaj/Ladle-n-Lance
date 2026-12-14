@@ -25,7 +25,8 @@ function checkBoard(c: Combat): string | null {
 }
 
 function playCombat(c: Combat, policy: Policy, r: () => number): string | null {
-  for (let turn = 0; turn < 40 && c.outcome() === 'ongoing'; turn++) {
+  // Def makes a weak lone survivor chip away for a long time, so a fight gets this many turns before it counts as stuck.
+  for (let turn = 0; turn < 60 && c.outcome() === 'ongoing'; turn++) {
     for (const u of c.order().filter((x) => x.side === 'party')) {
       const enemies = c.order().filter((x) => x.side === 'enemy');
       if (!enemies.length) break;

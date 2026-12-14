@@ -313,6 +313,14 @@ export const CLASSES: Record<string, ClassDef> = {
   },
 };
 
+// Attacks of the tech classes and their forms are magic, whoever carries them. The objects are marked in place
+// because SKILLS has to hold the very same ones.
+const MAGIC_CLASSES = ['apothecary', 'android', 'mech'];
+for (const s of [
+  ...MAGIC_CLASSES.flatMap((id) => CLASSES[id].skills),
+  ...Object.values(FORMS).filter((f) => MAGIC_CLASSES.includes(f.base)).flatMap((f) => [...(f.core ? [f.core] : []), ...f.skills]),
+]) if (s.effect.kind === 'attack') s.effect.magic = true;
+
 export const SKILLS: Record<string, SkillDef> = Object.fromEntries(
   [
     ...Object.values(CLASSES).flatMap((c) => [...c.skills, ...(c.evolution ? [c.evolution.skill] : [])]),

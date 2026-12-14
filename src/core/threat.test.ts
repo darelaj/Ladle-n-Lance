@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { balance } from '../data/balance';
 import { ENCOUNTERS } from '../data/encounters';
 import { ENEMIES } from '../data/enemies';
+import { foeStats } from './foes';
 import { EVENTS } from '../data/events';
 import { RELICS } from '../data/relics';
 import { endRun, newMeta } from './meta';
@@ -104,7 +105,7 @@ describe('who shows up', () => {
     const elite = run.combat!.units.find((u) => u.rank)!;
     const kind = run.foes().find((f) => f.rank)!.type;
     expect(elite.maxHp).toBeGreaterThan(ENEMIES[kind].hp);
-    expect(elite.damage).toBeGreaterThan(ENEMIES[kind].damage);
+    expect(elite.str).toBeGreaterThan(foeStats(ENEMIES[kind], run.enemyLevel()).str);
   });
   test('elites turn up more often, then as minibosses that maim, as threat rises', () => {
     const count = (risk: number) => {

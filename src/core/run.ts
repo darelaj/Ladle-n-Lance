@@ -3,6 +3,7 @@ import { CLASSES } from '../data/classes';
 import { FORMS } from '../data/forms';
 import { ENCOUNTERS } from '../data/encounters';
 import { ENEMIES } from '../data/enemies';
+import { foeStats } from './foes';
 import { EVENTS } from '../data/events';
 import type { EventDef } from '../data/events';
 import { generateRecruit } from '../data/recruits';
@@ -742,9 +743,9 @@ export class Run {
       }),
       ...foes.map(({ type, rank }, i): Unit => {
         const d = ENEMIES[type];
-        const boost = rank ? balance.threat.ranks[rank] : { hp: 1, damage: 0 };
-        const hp = Math.round(d.hp * boost.hp);
-        return { id: `${type}${i + 1}`, side: 'enemy', rank, pos: { ...grid.spawns.enemy[i] }, hp, maxHp: hp, moved: false, acted: false, move: d.move, damage: d.damage + boost.damage, range: d.range, inflicts: d.inflicts, resist: d.resist, maims: d.maims || (!!rank && threat.tier >= balance.threat.maimTier) };
+        const level = this.enemyLevel();
+        const stats = foeStats(d, level, rank);
+        return { id: `${type}${i + 1}`, side: 'enemy', rank, level, ...stats, pos: { ...grid.spawns.enemy[i] }, maxHp: stats.hp, moved: false, acted: false, move: d.move, range: d.range, inflicts: d.inflicts, resist: d.resist, maims: d.maims || (!!rank && threat.tier >= balance.threat.maimTier) };
       }),
     ];
     const props = map.props.map((p, i) => ({ id: `prop${i}`, kind: p.kind, pos: { x: p.x, y: p.y } }));

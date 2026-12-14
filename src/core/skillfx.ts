@@ -7,7 +7,7 @@ import type { Condition, StatusId, Unit, UnitChange } from './types';
 
 /** What a skill (or base action) does. Skills are data: a kind plus numbers. */
 export type Effect =
-  | { kind: 'attack'; dmg: number; range?: number; proneMult?: number; inflicts?: StatusId }
+  | { kind: 'attack'; dmg: number; range?: number; proneMult?: number; inflicts?: StatusId; /** Adds Mag against Res rather than Str against Def. */ magic?: boolean }
   | { kind: 'heal'; amount: number; range: number; cleanse?: boolean }
   | { kind: 'push'; dist: number; dmg?: number }
   | { kind: 'pull'; dist: number; range: number }
@@ -100,7 +100,9 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
       if (victim) {
         if (near(c, u.pos).some((p) => kindAt(c, p) === 'water')) c.emit(u.id, 'attack_beside_water');
         if (heightMod(c, u.pos, victim.pos) > 0) c.emit(u.id, 'high_ground_hit');
-        c.damage(victim, Math.max(1, e.dmg + power(c, u) + heightMod(c, u.pos, victim.pos)) * (victim.prone && e.proneMult ? e.proneMult : 1));
+        const stat = (e.magic ? u.mag : u.str) ?? 0;
+        const guard = (e.magic ? victim.res : victim.def) ?? 0;
+        c.damage(victim, Math.max(1, e.dmg + stat + power(c, u) + heightMod(c, u.pos, victim.pos) - guard) * (victim.prone && e.proneMult ? e.proneMult : 1));
         if (e.inflicts && victim.hp > 0) c.afflict(victim, e.inflicts);
         if (victim.hp === 0) c.emit(u.id, 'final_blow');
       }
@@ -110,7 +112,7 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
     case 'heal': {
       const around = u.rule === 'feast' ? near(c, target).map((p) => c.at(p)).filter((x) => x?.side === u.side) : [];
       for (const v of [victim!, ...around] as Unit[]) {
-        const gain = Math.min(v.maxHp - v.hp, e.amount);
+        const gain = Math.min(v.maxHp - v.hp, e.amount + Math.floor((u.mag ?? 0) / balance.healPerMag));
         v.hp += gain;
         if (gain > 0) c.show({ type: 'note', id: v.id, pos: { ...v.pos }, text: `+${gain} HP` });
         if (e.cleanse && v.status && Object.keys(v.status).length) {

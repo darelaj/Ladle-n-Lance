@@ -539,3 +539,52 @@ describe('takedowns', () => {
     expect(takedowns(c)).toHaveLength(0);
   });
 });
+
+describe('Str, Mag, Def, Res', () => {
+  const rows = ['.....'];
+  const hero = (over: Partial<Unit> = {}): Unit => ({ ...u('a', 'party', 0, 0), ...over });
+  const foe = (over: Partial<Unit> = {}): Unit => ({ ...u('e', 'enemy', 1, 0, 40), ...over });
+  const lost = (a: Unit, e: Unit, action = 'attack') => {
+    const c = createCombat(grid(rows), [a, e]);
+    expect(c.act('a', action, { x: 1, y: 0 }).ok).toBe(true);
+    return e.hp - hp(c, 'e');
+  };
+
+  test('an attack adds Str and loses Def, never below 1', () => {
+    expect(lost(hero({ str: 4 }), foe({ def: 2 }))).toBe(balance.attackDamage + 4 - 2);
+    expect(lost(hero({ str: 4 }), foe({ def: 99 }))).toBe(1);
+  });
+  test('a tech class skill uses Mag against Res, whoever carries it', () => {
+    const butcher = hero({ skills: ['arc_bolt'], str: 9, mag: 4 });
+    expect(lost(butcher, foe({ def: 99, res: 2 }), 'arc_bolt')).toBe(3 + 4 - 2);
+  });
+  test('shoves, walls and poison ignore Str, Def and Res', () => {
+    const shoved = (e: Unit) => {
+      const c = createCombat(grid(['..B..']), [hero({ str: 9, mag: 9 }), e]);
+      c.act('a', 'push', { x: 1, y: 0 });
+      return e.hp - hp(c, 'e');
+    };
+    const soft = shoved(foe());
+    expect(soft).toBeGreaterThan(0);
+    expect(shoved(foe({ def: 99, res: 99 }))).toBe(soft);
+
+    const c = createCombat(grid(rows), [hero(), foe({ def: 99, res: 99, status: { poison: 2 }, prone: true })]);
+    c.endPartyTurn();
+    expect(hp(c, 'e')).toBe(40 - balance.status.poison.damage);
+  });
+  test('healing adds a third of Mag', () => {
+    const c = createCombat(grid(rows), [hero({ skills: ['warm_loaf'], mag: 6 }), { ...u('b', 'party', 1, 0, 20), hp: 5 }, u('e', 'enemy', 4, 0)]);
+    c.act('a', 'warm_loaf', { x: 1, y: 0 });
+    expect(hp(c, 'b')).toBe(5 + 3 + 2);
+  });
+  test('an enemy hits with its own strength, less the matching guard', () => {
+    const taken = (e: Partial<Unit>) => {
+      const c = createCombat(grid(rows), [{ ...u('a', 'party', 0, 0, 30), def: 2, res: 5 }, foe(e)]);
+      c.endPartyTurn();
+      return 30 - hp(c, 'a');
+    };
+    expect(taken({ str: 9 })).toBe(7);
+    expect(taken({ str: 9, magic: true })).toBe(4);
+    expect(taken({ str: 1 })).toBe(1);
+  });
+});

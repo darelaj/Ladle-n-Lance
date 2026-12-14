@@ -32,6 +32,10 @@ export type Unit = {
   def?: number;
   res?: number;
   damage?: number;
+  /** Enemies: attacks with magic, so Res guards against them instead of Def. */
+  magic?: boolean;
+  /** Enemies: the level of the fight; party: the character's level. */
+  level?: number;
   shove?: number;
   throwBonus?: number;
   /** Turns left of each bad status. */

@@ -1,6 +1,6 @@
 import type { StatusId } from '../core/types';
 
-// Enemy kinds. `damage` is added to balance.attackDamage; `range` means it throws in a straight line.
+// Enemy kinds. `damage` is added to balance.attackDamage (see core/foes.ts); `range` means it throws in a straight line.
 export type EnemyDef = { id: string; hp: number; move: number; damage: number; range?: number; inflicts?: StatusId; resist?: number; /** Whoever it fells is left with an injury. */ maims?: boolean };
 
 export const ENEMIES: Record<string, EnemyDef> = {
