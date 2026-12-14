@@ -2,8 +2,10 @@ import { balance } from '../data/balance';
 import { Grid } from './grid';
 import type { Pos } from './grid';
 import type { Prop } from './objects';
+import { critChance, doubles, hitChance, trueHit } from './odds';
+import { makeRng } from './rng';
 import { SKILLS } from '../data/classes';
-import { BASE_EFFECTS, checkEffect, heightMod, runEffect } from './skillfx';
+import { BASE_EFFECTS, checkEffect, heightMod, rollNumbers, runEffect } from './skillfx';
 import type { Effect } from './skillfx';
 import { floodTile, igniteAt } from './terrain';
 import { fail, OK } from './types';
@@ -41,7 +43,11 @@ export type ActPreview = {
   splashes: Pos[];
 };
 
-export type CombatMods = { wallSlamBonus?: number; koHeal?: number };
+/** Without a `seed` every action lands and nothing crits. */
+export type CombatMods = { wallSlamBonus?: number; koHeal?: number; seed?: number };
+
+/** `hit` and `crit` are true percents; `damage` is one hit that lands without a crit. */
+export type Odds = { hit: number; crit: number; damage: number; double: boolean };
 
 export class Combat {
   /** All units, including defeated ones (hp 0) so results can be read afterwards. */
@@ -56,6 +62,7 @@ export class Combat {
   /** The enemy now taking its step, so damage it causes in any way is put down to it. */
   private attacker: string | null = null;
   private struck: Threat[] = [];
+  private readonly rng?: () => number;
   /** Where each unit moved from, while that move can still be taken back. */
   private readonly undoable = new Map<string, { from: Pos; acted: boolean }>();
 
@@ -69,6 +76,7 @@ export class Combat {
       seen.push(o.pos);
     }
     this.plan = this.makePlan();
+    if (mods.seed !== undefined) this.rng = makeRng(mods.seed);
   }
 
   /** Living units in turn order. */
@@ -92,6 +100,34 @@ export class Combat {
 
   show(f: Fx) {
     this.fx.push(f);
+  }
+
+  /** One try by `a` on `d`: two dice for the hit, then one for a crit when it can have one. A miss is shown. */
+  attempt(a: Unit, d: Unit, accuracy: number, critBase?: number): 'miss' | 'hit' | 'crit' {
+    const rng = this.rng;
+    if (!rng) return 'hit';
+    const die = () => Math.floor(rng() * 100);
+    if (die() + die() >= 2 * hitChance(accuracy, a, d)) {
+      this.show({ type: 'note', id: d.id, pos: { ...d.pos }, text: 'Miss' });
+      return 'miss';
+    }
+    return critBase !== undefined && die() < critChance(critBase, a, d) ? 'crit' : 'hit';
+  }
+
+  /** The numbers to show before acting on a foe; null when the action is not allowed or never rolls. */
+  odds(unitId: string, action: string, target: Pos): Odds | null {
+    const u = this.partyUnit(unitId);
+    if (typeof u === 'string' || u.acted || this.checkAct(u, action, target)) return null;
+    const v = this.at(target);
+    const e = this.effectFor(u, action);
+    const n = e && v && v.side !== u.side ? rollNumbers(this, u, e, v) : null;
+    if (!n) return null;
+    return {
+      hit: Math.round(trueHit(hitChance(n.accuracy, u, v!)) * 10000) / 100,
+      crit: n.critBase === undefined ? 0 : critChance(n.critBase, u, v!),
+      damage: n.damage,
+      double: e!.kind === 'attack' && doubles(u, v!),
+    };
   }
 
   /** Put a status on a unit, shortened by its resist. */
@@ -323,7 +359,7 @@ export class Combat {
    * may have a living unit on the tile where another fell, which the constructor rejects.
    */
   private clone(): Combat {
-    const sim = new Combat(new Grid(structuredClone(this.grid.tiles), structuredClone(this.grid.spawns)), [], [], this.mods);
+    const sim = new Combat(new Grid(structuredClone(this.grid.tiles), structuredClone(this.grid.spawns)), [], [], { ...this.mods, seed: undefined });
     sim.units.push(...structuredClone(this.units));
     sim.props.push(...structuredClone(this.props));
     sim.tides.push(...structuredClone(this.tides));
@@ -472,12 +508,17 @@ export class Combat {
   }
 
   private strike(e: Unit, victim: Unit) {
-    const guard = (e.magic ? victim.res : victim.def) ?? 0;
-    const dmg = foePower(e) + (victim.frail ?? 0) + heightMod(this, e.pos, victim.pos) - guard;
-    this.damage(victim, Math.max(1, dmg));
-    if (e.maims && victim.side === 'party' && victim.hp <= 0) this.emit(victim.id, 'maimed');
-    if (e.inflicts && victim.side === 'party') this.afflict(victim, e.inflicts);
-    if (e.inflicts === 'burn') igniteAt(this, victim.pos);
+    const swings = doubles(e, victim) ? 2 : 1;
+    for (let i = 0; i < swings && victim.hp > 0 && e.hp > 0; i++) {
+      const res = this.attempt(e, victim, balance.hit.enemy, 0);
+      if (res === 'miss') continue;
+      const guard = (e.magic ? victim.res : victim.def) ?? 0;
+      const dmg = foePower(e) + (victim.frail ?? 0) + heightMod(this, e.pos, victim.pos) - guard;
+      this.damage(victim, Math.max(1, dmg) * (res === 'crit' ? balance.hit.critMult : 1));
+      if (e.maims && victim.side === 'party' && victim.hp <= 0) this.emit(victim.id, 'maimed');
+      if (e.inflicts && victim.side === 'party') this.afflict(victim, e.inflicts);
+      if (e.inflicts === 'burn') igniteAt(this, victim.pos);
+    }
   }
 
   /** The first prop or unit on the way takes it; a reflecting unit sends it back. */

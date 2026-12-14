@@ -588,3 +588,95 @@ describe('Str, Mag, Def, Res', () => {
     expect(taken({ str: 1 })).toBe(1);
   });
 });
+
+describe('hit, crit and double attack', () => {
+  type C = ReturnType<typeof createCombat>;
+  const hero = (stats: Partial<Unit> = {}): Unit => ({ ...u('a', 'party', 0, 0), skills: ['strike', 'mob_rage'], ...stats });
+  const foe = (stats: Partial<Unit> = {}, x = 1): Unit => ({ ...u('e', 'enemy', x, 0, 100), ...stats });
+  const duel = (a: Partial<Unit> = {}, e: Partial<Unit> = {}, seed?: number, x = 1, props: Prop[] = []) =>
+    createCombat(grid(['........']), [hero(a), foe(e, x)], props, { seed });
+  const lost = (c: C) => 100 - hp(c, 'e');
+  const missed = (c: C) => c.takeFx().some((f) => f.type === 'note' && f.text === 'Miss');
+
+  test('without a seed everything lands and nothing crits', () => {
+    const c = duel({ dex: 300 }, { spd: 99 });
+    c.act('a', 'attack', { x: 1, y: 0 });
+    expect(lost(c)).toBe(3);
+  });
+  test('a miss does no damage or status, shows Miss, and still counts the skill as used', () => {
+    const c = duel({}, { spd: 99 }, 0);
+    expect(c.act('a', 'strike', { x: 1, y: 0 }).ok).toBe(true);
+    expect(lost(c)).toBe(0);
+    expect(missed(c)).toBe(true);
+    expect(c.events.map((e) => e.event)).toContain('skill_used');
+  });
+  test('a crit doubles the damage', () => {
+    const c = duel({ dex: 300 }, {}, 1);
+    c.act('a', 'attack', { x: 1, y: 0 });
+    expect(lost(c)).toBe(6);
+  });
+  test('a missed pull or push does not move', () => {
+    const pulled = duel({}, { spd: 99 }, 1, 3);
+    pulled.act('a', 'pull', { x: 3, y: 0 });
+    expect(at(pulled, 'e')).toEqual({ x: 3, y: 0 });
+    const pushed = duel({ rule: 'stun' }, { spd: 99 }, 1);
+    pushed.act('a', 'push', { x: 1, y: 0 });
+    expect(at(pushed, 'e')).toEqual({ x: 1, y: 0 });
+    expect(pushed.units[1].status).toBeUndefined();
+  });
+  test('a missed throw still breaks the barrel but leaves the target unhurt', () => {
+    const c = duel({}, { spd: 99, status: { burn: 2 } }, 1, 3, [{ id: 'bar', kind: 'barrel', pos: { x: 1, y: 0 } }]);
+    expect(c.act('a', 'throw', { x: 3, y: 0 }).ok).toBe(true);
+    expect(c.props).toHaveLength(0);
+    expect(lost(c)).toBe(0);
+    expect(missed(c)).toBe(true);
+  });
+  test('a fire attack on a barrel tile never rolls', () => {
+    const c = createCombat(grid(['....']), [{ ...hero(), skills: ['oil_flask'] }, foe({}, 3)], [{ id: 'bar', kind: 'barrel', pos: { x: 1, y: 0 } }], { seed: 1 });
+    c.act('a', 'oil_flask', { x: 1, y: 0 });
+    expect(c.props).toHaveLength(0);
+  });
+  test('Spd 3 ahead strikes twice, 2 ahead once, and enemies do the same', () => {
+    const twice = duel({ spd: 3 });
+    twice.act('a', 'attack', { x: 1, y: 0 });
+    expect(lost(twice)).toBe(6);
+    const once = duel({ spd: 2 });
+    once.act('a', 'attack', { x: 1, y: 0 });
+    expect(lost(once)).toBe(3);
+    const c = duel({ hp: 30, maxHp: 30 }, { spd: 3 });
+    expect(c.threats().map((t) => t.amount)).toEqual([3, 3]);
+  });
+  test('an enemy can miss', () => {
+    const c = duel({ spd: 99 }, {}, 1);
+    c.endPartyTurn();
+    expect(hp(c, 'a')).toBe(10);
+    expect(missed(c)).toBe(true);
+  });
+  test('the same seed and actions give the same result, and looking at odds does not shift the rolls', () => {
+    const play = (seed: number, look: boolean) => {
+      // about half of these land
+      const c = duel({ hp: 90, maxHp: 90 }, { spd: 18 }, seed);
+      for (let i = 0; i < 6; i++) {
+        if (look) {
+          c.previewAct('a', 'attack', { x: 1, y: 0 });
+          c.odds('a', 'attack', { x: 1, y: 0 });
+          c.threats();
+        }
+        c.act('a', 'attack', { x: 1, y: 0 });
+        c.endPartyTurn();
+      }
+      return c.units;
+    };
+    expect(play(7, false)).toEqual(play(7, false));
+    expect(play(7, true)).toEqual(play(7, false));
+    const totals = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((s) => play(s, false)[1].hp));
+    expect(totals.size).toBeGreaterThan(1);
+  });
+  test('odds reports honest percents, damage and doubling', () => {
+    const c = duel({ spd: 3 }, {}, 1);
+    expect(c.odds('a', 'attack', { x: 1, y: 0 })).toEqual({ hit: 92.2, crit: 5, damage: 3, double: true });
+    expect(c.odds('a', 'mob_rage', { x: 1, y: 0 })).toMatchObject({ hit: 82.3, crit: 15 });
+    expect(c.odds('a', 'push', { x: 1, y: 0 })).toEqual({ hit: 95.65, crit: 0, damage: 0, double: false });
+    expect(c.odds('a', 'attack', { x: 2, y: 0 })).toBeNull();
+  });
+});

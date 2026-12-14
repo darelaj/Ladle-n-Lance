@@ -580,3 +580,13 @@ describe('grown stats', () => {
     }
   });
 });
+
+test('a fight rolls from a seed that a reload gives back', () => {
+  const seedOfFirstFight = () => {
+    const run = startRun(starterRoster(5), 5);
+    enterFight(run);
+    return run.combat!.mods.seed;
+  };
+  expect(seedOfFirstFight()).toBeTypeOf('number');
+  expect(seedOfFirstFight()).toBe(seedOfFirstFight());
+});

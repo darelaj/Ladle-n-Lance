@@ -38,11 +38,20 @@ function playCombat(c: Combat, policy: Policy, r: () => number): string | null {
         const score = (p: Pos) => (dist(p, near.pos) === 1 ? 0 : 1000) + (aimed(p) ? 100 : 0) + (path.get(`${p.x},${p.y}`) ?? 99);
         const best = [u.pos, ...c.moveTargets(u.id)].sort((a, b) => score(a) - score(b))[0];
         if (best !== u.pos) c.move(u.id, best);
-        const acts = ['attack', ...(u.skills ?? [])].filter((a) => c.actTargets(u.id, a).length);
-        for (const a of acts) {
-          const t = c.actTargets(u.id, a).find((p) => enemies.some((e) => e.pos.x === p.x && e.pos.y === p.y));
-          if (t && c.act(u.id, a, t).ok) break;
+        // Like a player reading the odds: finish someone off if possible, else the most damage to expect.
+        let pick: { a: string; t: Pos; kill: number; worth: number } | undefined;
+        for (const a of ['attack', ...(u.skills ?? [])]) {
+          for (const t of c.actTargets(u.id, a)) {
+            const e = enemies.find((x) => x.hp > 0 && x.pos.x === t.x && x.pos.y === t.y);
+            if (!e) continue;
+            const o = c.odds(u.id, a, t);
+            const damage = o ? o.damage * (o.double ? 2 : 1) : 0;
+            const kill = o && damage >= e.hp ? 1 : 0;
+            const worth = o ? (kill ? o.hit : damage * o.hit) : 0;
+            if (!pick || kill > pick.kill || (kill === pick.kill && worth > pick.worth)) pick = { a, t, kill, worth };
+          }
         }
+        if (pick) c.act(u.id, pick.a, pick.t);
       } else {
         const moves = c.moveTargets(u.id);
         if (moves.length && r() < 0.8) c.move(u.id, moves[Math.floor(r() * moves.length)]);

@@ -2,6 +2,7 @@ import { balance } from '../data/balance';
 import type { Combat } from './combat';
 import type { Pos } from './grid';
 import { throwProp } from './objects';
+import { doubles } from './odds';
 import { floodTile, igniteAt, pull, push } from './terrain';
 import type { Condition, StatusId, Unit, UnitChange } from './types';
 
@@ -92,21 +93,54 @@ export function checkEffect(c: Combat, u: Unit, e: Effect, target: Pos): string 
   }
 }
 
+/**
+ * Accuracy, crit base (attacks only) and damage of this action against the foe `v`; null when it never rolls.
+ * Shared by the action itself and the odds shown before it.
+ */
+export function rollNumbers(c: Combat, u: Unit, e: Effect, v: Unit): { accuracy: number; critBase?: number; damage: number } | null {
+  const h = balance.hit;
+  switch (e.kind) {
+    case 'attack': {
+      const heavy = e.dmg >= h.heavyDmg;
+      const stat = (e.magic ? u.mag : u.str) ?? 0;
+      const guard = (e.magic ? v.res : v.def) ?? 0;
+      const damage = Math.max(1, e.dmg + stat + power(c, u) + heightMod(c, u.pos, v.pos) - guard) * (v.prone && e.proneMult ? e.proneMult : 1);
+      return { accuracy: heavy ? h.heavy : h.attack, critBase: h.crit + (heavy ? h.heavyCrit : 0), damage };
+    }
+    case 'push':
+      return { accuracy: h.shove, damage: e.dmg ? e.dmg + power(c, u) : 0 };
+    case 'pull':
+      return { accuracy: h.shove, damage: 0 };
+    case 'throw':
+      return { accuracy: h.throw, damage: adjacentProp(c, u.pos)?.kind === 'barrel' ? balance.barrelDamage : 0 };
+    default:
+      return null;
+  }
+}
+
 /** Runs the effect. Call only after `checkEffect` returned null. */
 export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
   const victim = c.at(target);
   switch (e.kind) {
     case 'attack': {
-      if (victim) {
-        if (near(c, u.pos).some((p) => kindAt(c, p) === 'water')) c.emit(u.id, 'attack_beside_water');
-        if (heightMod(c, u.pos, victim.pos) > 0) c.emit(u.id, 'high_ground_hit');
-        const stat = (e.magic ? u.mag : u.str) ?? 0;
-        const guard = (e.magic ? victim.res : victim.def) ?? 0;
-        c.damage(victim, Math.max(1, e.dmg + stat + power(c, u) + heightMod(c, u.pos, victim.pos) - guard) * (victim.prone && e.proneMult ? e.proneMult : 1));
+      if (!victim) {
+        if (e.inflicts === 'burn') igniteAt(c, target);
+        return;
+      }
+      if (near(c, u.pos).some((p) => kindAt(c, p) === 'water')) c.emit(u.id, 'attack_beside_water');
+      const swings = doubles(u, victim) ? 2 : 1;
+      let landed = false;
+      for (let i = 0; i < swings && victim.hp > 0 && u.hp > 0; i++) {
+        const n = rollNumbers(c, u, e, victim)!;
+        const res = c.attempt(u, victim, n.accuracy, n.critBase);
+        if (res === 'miss') continue;
+        if (!landed && heightMod(c, u.pos, victim.pos) > 0) c.emit(u.id, 'high_ground_hit');
+        landed = true;
+        c.damage(victim, n.damage * (res === 'crit' ? balance.hit.critMult : 1));
         if (e.inflicts && victim.hp > 0) c.afflict(victim, e.inflicts);
         if (victim.hp === 0) c.emit(u.id, 'final_blow');
+        if (e.inflicts === 'burn') igniteAt(c, target);
       }
-      if (e.inflicts === 'burn') igniteAt(c, target);
       return;
     }
     case 'heal': {
@@ -122,18 +156,23 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
       }
       return;
     }
-    case 'push':
+    case 'push': {
+      const n = rollNumbers(c, u, e, victim!)!;
+      if (c.attempt(u, victim!, n.accuracy) === 'miss') return;
       if (push(c, victim!.id, { x: target.x - u.pos.x, y: target.y - u.pos.y }, e.dist + (u.shove ?? 0)) && u.rule === 'stun') c.afflict(victim!, 'dazed');
-      if (e.dmg) c.damage(victim!, e.dmg + power(c, u));
+      if (n.damage) c.damage(victim!, n.damage);
       return;
+    }
     case 'pull':
+      if (c.attempt(u, victim!, balance.hit.shove) === 'miss') return;
       pull(c, victim!.id, u.pos, e.dist + (u.shove ?? 0));
       if (u.rule === 'flood' && victim!.hp > 0 && kindAt(c, victim!.pos) !== 'well') floodTile(c, victim!.pos);
       return;
     case 'throw': {
       const prop = adjacentProp(c, u.pos)!;
       c.show({ type: 'shot', from: { ...prop.pos }, to: { ...target } });
-      throwProp(c, prop.id, target);
+      const spared = !!victim && victim.side !== u.side && c.attempt(u, victim, balance.hit.throw) === 'miss';
+      throwProp(c, prop.id, target, spared);
       c.emit(u.id, 'throw_prop');
       return;
     }

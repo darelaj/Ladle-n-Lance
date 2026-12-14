@@ -753,7 +753,7 @@ export class Run {
       wallSlamBonus: this.relics.reduce((sum, id) => sum + (RELICS[id]?.wallSlamBonus ?? 0), 0) + party.reduce((sum, ch) => sum + universalPartySlam(ch), 0),
       koHeal: this.relics.reduce((sum, id) => sum + (RELICS[id]?.koHeal ?? 0), 0),
     };
-    this.combat = createCombat(grid, units, props, combatMods);
+    this.combat = createCombat(grid, units, props, { ...combatMods, seed: this.seed * 97 + this.area * 1009 + this.index * 13 + 3 });
     if (enc.tideIn) {
       // Two free floor tiles, as close to the middle column as chance allows.
       const mid = Math.floor(enc.size / 2);

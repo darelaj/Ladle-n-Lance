@@ -6,7 +6,7 @@ import { balance } from '../data/balance';
 export type Prop = { id: string; kind: 'bucket' | 'barrel'; pos: Pos };
 
 /** A bucket floods the target tile; a barrel hurts whoever stands there (or explodes if thrown onto fire/slick). */
-export function throwProp(c: Combat, propId: string, target: Pos): void {
+export function throwProp(c: Combat, propId: string, target: Pos, spared = false): void {
   const i = c.props.findIndex((p) => p.id === propId);
   if (i < 0 || !c.grid.passable(target)) return;
   const [prop] = c.props.splice(i, 1);
@@ -14,6 +14,7 @@ export function throwProp(c: Combat, propId: string, target: Pos): void {
     floodTile(c, target);
     return;
   }
+  if (spared) return; // a miss: the barrel breaks and hurts nobody
   const victim = c.at(target);
   if (victim?.status?.burn) {
     explodeBarrel(c, target);

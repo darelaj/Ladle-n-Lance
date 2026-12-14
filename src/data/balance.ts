@@ -15,6 +15,11 @@ export const balance = {
   foes: { hpPct: 4, str: 1, strPct: 55, def: 2, defPct: 35, res: 1, resPct: 30, resistBonus: 1, spdPct: 25, fastSpdPct: 50, fastMove: 4, dex: 3, dexPct: 40, lck: 2, lckPct: 30 },
   /** A heal gains the healer's Mag divided by this. */
   healPerMag: 3,
+  /**
+   * Accuracy by action and the enemy's own. Skills of `heavyDmg` power or more use `heavy` and add `heavyCrit`.
+   * `crit` is the party's base (enemies start at 0); Spd ahead by `double` attacks twice.
+   */
+  hit: { attack: 80, heavy: 70, shove: 85, throw: 80, enemy: 75, heavyDmg: 6, crit: 5, heavyCrit: 10, critMult: 2, double: 3 },
   barrelDamage: 4,
   igniteDamage: 3,
   pushDist: 2,
