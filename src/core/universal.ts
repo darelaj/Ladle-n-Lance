@@ -84,10 +84,10 @@ export function universalUnit(ch: Character) {
   };
 }
 
-/** What the tree adds to the legacy skills that fit the character. */
-export const universalLegacy = (ch: Character) => ({
-  tags: taken(ch).flatMap((t) => t.node.legacy?.tag ?? []),
-  ease: taken(ch).reduce((n, t) => n + (t.node.legacy?.ease ?? 0), 0),
-});
+/** The tags whose classes give mastery skills one rank earlier. */
+export const universalEarly = (ch: Character) => taken(ch).flatMap((t) => t.node.early ?? []);
+
+/** Mastery slots the tree adds. */
+export const universalSlots = (ch: Character): number => taken(ch).reduce((n, t) => n + (t.node.slots ?? 0) * t.level, 0);
 
 export const universalPartySlam = (ch: Character): number => taken(ch).reduce((n, t) => n + (t.node.partySlam ?? 0), 0);

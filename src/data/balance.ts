@@ -27,8 +27,8 @@ export const balance = {
   pullRange: 4,
   throwRange: 4,
   wellHeal: 2,
-  /** How much of its attribute a legacy skill asks for. */
-  legacyAttr: 3,
+  /** The class rank that opens each mastery skill, and how many can be carried at once. */
+  mastery: { activeRank: 3, passiveRank: 5, slots: 3 },
   /** Class tree points for each class rank reached. */
   classPointsPerRank: 2,
   /**

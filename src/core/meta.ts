@@ -3,6 +3,7 @@ import { FORMS } from '../data/forms';
 import { starterRoster } from '../data/recruits';
 import type { Character } from './character';
 import { effectiveStats } from './character';
+import { fillMastery, masteryPool } from './classes';
 import { currentForm, recipePrice } from './forms';
 import type { Run } from './run';
 import type { StartPlan } from './start';
@@ -44,7 +45,9 @@ export function recordCombatWin(_meta: Meta, ch: Character): string[] {
   }
   ch.classWins[id] = (ch.classWins[id] ?? 0) + 1;
   if (ch.mastered.includes(id) || ch.classWins[id] < effectiveStats(ch).masteryWins) return [];
+  const pool = masteryPool(ch);
   ch.mastered.push(id);
+  fillMastery(ch, pool);
   ch.universalPoints += 1;
   return [id];
 }

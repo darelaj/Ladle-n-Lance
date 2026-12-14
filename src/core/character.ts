@@ -47,8 +47,10 @@ export type Character = {
   gains?: Partial<Record<StatKey, number>>;
   growthSeed?: number;
   skillUses: Record<string, number>;
-  /** The legacy skill chosen at camp; it may not suit the current class, so read it through `loadout`. */
+  /** The one inherited skill of older saves, read as the first mastery choice until a choice is stored. */
   inherited: string | null;
+  /** Mastery skills chosen at camp; some may not work now, so read them through `loadout`. */
+  mastery?: string[];
   /** Class id when evolved to its apex form (null/undefined otherwise). */
   evolvedClass?: string | null;
   /** Evolved forms taken this run, first to last; read them through `formChain` in forms.ts. */
@@ -123,6 +125,14 @@ export function upgradedGearMods(gearId: string, level = 0): StatMods {
   return out;
 }
 
+/** The equipped passives: every one of the class, and those carried from mastery. */
+function passiveEffects(ch: Character) {
+  const { passives, mastery } = loadout(ch);
+  type Passive = Extract<(typeof SKILLS)[string]['effect'], { kind: 'passive' }>;
+  const of = (ids: string[]) => ids.map((id) => SKILLS[id].effect).filter((e): e is Passive => e.kind === 'passive');
+  return { own: of(passives), carried: of(mastery) };
+}
+
 /** Everything that shapes a character in combat: attributes, upgrades, class, gear, and run relics. */
 export function effectiveStats(ch: Character, opts: StatOptions = {}): Stats {
   const a = ch.attrs;
@@ -150,10 +160,12 @@ export function effectiveStats(ch: Character, opts: StatOptions = {}): Stats {
   if (ch.evolvedClass === ch.classId) add(s, CLASSES[ch.classId].evolution?.mods);
   for (const f of formChain(ch)) add(s, f.mods);
   add(s, TRAITS[ch.trait]?.mods);
-  for (const id of loadout(ch).passives) {
-    const eff = SKILLS[id].effect;
-    if (eff.kind === 'passive' && !('when' in eff)) add(s, { maxHp: eff.hp, move: eff.move, damage: eff.dmg });
-  }
+  const { own, carried } = passiveEffects(ch);
+  const flat = (e: (typeof own)[number]) => ('when' in e ? {} : { maxHp: e.hp, move: e.move, damage: e.dmg });
+  for (const e of own) add(s, flat(e));
+  // flat bonuses from mastery slots do not stack: the largest of each counts
+  const best = (key: 'maxHp' | 'move' | 'damage') => Math.max(0, ...carried.map((e) => flat(e)[key] ?? 0));
+  add(s, { maxHp: best('maxHp'), move: best('move'), damage: best('damage') });
   for (const id of Object.values(ch.gear)) {
     const g = GEAR[id];
     add(s, upgradedGearMods(id, opts.gearLevels?.[id] ?? 0));
@@ -170,11 +182,9 @@ export function effectiveStats(ch: Character, opts: StatOptions = {}): Stats {
 export function toUnit(ch: Character, pos: Pos, side: Side = 'party', opts: StatOptions = {}): Unit {
   const s = effectiveStats(ch, opts);
   const trait = TRAITS[ch.trait]?.unit;
-  const passives = loadout(ch).passives.map((id): UnitChange => {
-    const eff = SKILLS[id].effect;
-    if (eff.kind !== 'passive') return {};
-    return 'when' in eff ? { tactics: [{ when: eff.when, dmg: eff.dmg }] } : (eff.unit ?? {});
-  });
+  const { own, carried } = passiveEffects(ch);
+  const passives = own.concat(carried).map((eff): UnitChange =>
+    'when' in eff ? { tactics: [{ when: eff.when, dmg: eff.dmg }] } : (eff.unit ?? {}));
   const changes: UnitChange[] = [...passives, ...formChain(ch).map((f) => f.unit ?? {}), universalUnit(ch), trait ?? {}];
   const sum = (key: 'aid' | 'wellBonus' | 'frail') => changes.reduce((n, u) => n + (u[key] ?? 0), 0);
   return {

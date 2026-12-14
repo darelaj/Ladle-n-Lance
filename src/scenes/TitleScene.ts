@@ -17,7 +17,7 @@ import { picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { startPanel } from './start';
 import { universalTreeView } from './tree';
-import { className, legacyLine } from './ui';
+import { className, masteryLine } from './ui';
 import { describeHaul, newRun, resetSave, saveNow, session } from './session';
 
 type View = 'title' | 'loadout' | 'growth';
@@ -171,7 +171,7 @@ export class TitleScene extends Phaser.Scene {
                     el('strong', { class: 'text-brass-bright' }, `${className(c.id)} -> ${c.evolution?.name ?? formsOfClass(c.id).filter((f) => !f.from.length).map((f) => f.name).join(' or ')}`),
                     badge),
                   el('p', { class: 'muted mt-0.5' }, `${c.role} · ${c.unlockHint}`),
-                  el('p', { class: 'muted' }, legacyLine(c)));
+                  el('p', { class: 'muted' }, masteryLine(c)));
               })))),
         panel('', `Universal points: ${ch.universalPoints}`,
           ...universalTreeView(ch, (nodeId) => this.act(() => spendUniversalPoint(ch, nodeId))()),

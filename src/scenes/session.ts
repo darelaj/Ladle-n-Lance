@@ -49,7 +49,7 @@ export function finishCombat(outcome: 'won' | 'lost') {
     for (const i of was) if (!now.includes(i)) session.notes.push(`${nameOf(id)} rested and got over: ${INJURIES[i].name}`);
   }
   if (outcome === 'won') {
-    for (const m of recordWinners(session.meta, run)) session.notes.push(`${nameOf(m.charId)} mastered ${m.classId}! (+1 universal point; legacy skill: ${SKILLS[CLASSES[m.classId].legacy.skill].name})`);
+    for (const m of recordWinners(session.meta, run)) session.notes.push(`${nameOf(m.charId)} mastered ${m.classId}! (+1 universal point; mastery skills: ${SKILLS[CLASSES[m.classId].mastery.active].name}, ${SKILLS[CLASSES[m.classId].mastery.passive].name})`);
   }
   if (run.status() !== 'ongoing') payOut();
   saveNow();

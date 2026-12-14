@@ -1,12 +1,13 @@
 import { CLASSES, SKILLS } from '../data/classes';
 import { balance } from '../data/balance';
-import { ATTR_LABEL } from '../data/universal';
-import type { Attr, Character, ClassProgress } from './character';
+import { FORMS } from '../data/forms';
+import type { Character, ClassProgress } from './character';
 import { currentForm, formChain, formsOfClass } from './forms';
+import { classRank } from './progress';
 import type { Effect } from './skillfx';
 import { fail, OK } from './types';
 import type { Result, StatKey, StatMods } from './types';
-import { universalLegacy } from './universal';
+import { universalEarly, universalSlots } from './universal';
 
 export type SkillDef = {
   id: string;
@@ -26,15 +27,15 @@ export type SkillDef = {
 };
 export type EvolutionDef = { name: string; mods: StatMods; skill: SkillDef };
 
-/** What a class is about; a legacy skill only fits classes with its tag. */
+/** What a class is about; some universal nodes bring the mastery skills of a tag forward. */
 export type SkillTag = 'melee' | 'reach' | 'control' | 'terrain' | 'support' | 'heavy';
 
 export type ClassDef = {
   id: string;
   role: string;
   tags: SkillTag[];
-  /** The one skill a character who has mastered the class can take into other classes, and what it asks of them. */
-  legacy: { skill: string; tag: SkillTag; attr: Attr };
+  /** The action and the passive a character can carry into other classes once it has mastered them. */
+  mastery: { active: string; passive: string };
   unlock: { event: string; count: number };
   unlockHint: string;
   /** Can treat one injury at each camp. */
@@ -114,10 +115,10 @@ const isPassive = (id: string) => SKILLS[id].effect.kind === 'passive';
 
 /**
  * What the character takes into a fight: the class core always, then up to the slots for other skills and for passives,
- * and the inherited skill while it suits the class.
+ * and the mastery skills that are not from the class itself.
  * Entries that are not learned are skipped; without a stored choice the newest skills are taken.
  */
-export function loadout(ch: Character): { core: string[]; flex: string[]; passives: string[]; inherited: string[] } {
+export function loadout(ch: Character): { core: string[]; flex: string[]; passives: string[]; mastery: string[] } {
   const start = startSkills(ch.classId);
   // an evolved form puts its own skill in the place of the class core
   const evolved = formChain(ch).filter((f) => f.core).at(-1)?.core;
@@ -127,7 +128,8 @@ export function loadout(ch: Character): { core: string[]; flex: string[]; passiv
     core,
     flex: ids.filter((id) => !isPassive(id)).slice(-balance.slots.flex),
     passives: ids.filter(isPassive).slice(-balance.slots.passives),
-    inherited: ch.inherited && legacyNeeds(ch, ch.inherited).every((n) => n.met) ? [ch.inherited] : [],
+    // one from the class being worn keeps its slot but does nothing
+    mastery: chosenMastery(ch).slice(0, masterySlots(ch)).filter((id) => masteryHome(id) !== ch.classId),
   };
 }
 
@@ -206,10 +208,7 @@ export function progressOf(ch: Character, classId: string): ClassProgress {
   };
 }
 
-/**
- * Keeps the skills and points of the class being left and brings back those of the new one. Forms stay, and the
- * inherited skill stays too, though it sleeps in a class it does not suit.
- */
+/** Keeps the skills and points of the class being left and brings back those of the new one. Forms and mastery choices stay. */
 export function changeClass(ch: Character, classId: string): void {
   if (!CLASSES[classId]) throw new Error(`unknown class ${classId}`);
   if (!ch.discovered.includes(classId)) throw new Error(`class ${classId} is not discovered`);
@@ -250,31 +249,61 @@ export function recordSkillUse(ch: Character, skillId: string): void {
   ch.skillUses[skillId] = (ch.skillUses[skillId] ?? 0) + 1;
 }
 
-/** Everything a legacy skill asks of the character in its current class, met or not. Only its own attributes count, never gear. */
-export function legacyNeeds(ch: Character, skillId: string): { text: string; met: boolean }[] {
-  const from = Object.values(CLASSES).find((c) => c.legacy.skill === skillId);
-  if (!from) return [{ text: 'Not a legacy skill', met: false }];
-  const { tag, attr } = from.legacy;
-  const { tags, ease } = universalLegacy(ch);
-  const min = balance.legacyAttr - ease;
-  const title = (id: string) => id[0].toUpperCase() + id.slice(1);
-  return [
-    { text: `Master ${title(from.id)}`, met: ch.mastered.includes(from.id) },
-    { text: `Another ${title(tag)} class`, met: ch.classId !== from.id && [...CLASSES[ch.classId].tags, ...tags].includes(tag) },
-    { text: `${ATTR_LABEL[attr]} ${min}`, met: ch.attrs[attr] >= min },
-  ];
+/** The class a mastery skill comes from; in that class it sleeps, since its own tree sells it. */
+export function masteryHome(skillId: string): string | undefined {
+  return Object.values(CLASSES).find((c) => c.mastery.active === skillId || c.mastery.passive === skillId)?.id
+    ?? Object.values(FORMS).find((f) => f.skills.some((s) => s.id === skillId))?.base;
 }
 
-/** Puts a legacy skill in the inherited slot, in place of the one there. */
-export function inheritSkill(ch: Character, skillId: string): Result {
-  const missing = legacyNeeds(ch, skillId).find((n) => !n.met);
-  if (missing) return fail(`missing: ${missing.text}`);
-  ch.inherited = skillId;
+/** Every mastery skill the character may carry: from class ranks, classes mastered across runs, and form passives. */
+export function masteryPool(ch: Character): string[] {
+  const early = universalEarly(ch);
+  return Object.values(CLASSES).flatMap((c) => {
+    const rank = classRank(ch, c.id) + (c.tags.some((t) => early.includes(t)) ? 1 : 0);
+    const whole = ch.mastered.includes(c.id);
+    const { learned } = c.id === ch.classId ? ch : progressOf(ch, c.id);
+    const promoted = formsOfClass(c.id).filter((f) => f.tier !== 'legendary').flatMap((f) => f.skills)
+      .filter((s) => s.side && s.effect.kind === 'passive' && learned.includes(s.id)).map((s) => s.id);
+    return [
+      ...(whole || rank >= balance.mastery.activeRank ? [c.mastery.active] : []),
+      ...(whole || rank >= balance.mastery.passiveRank ? [c.mastery.passive] : []),
+      ...promoted,
+    ];
+  });
+}
+
+export const masterySlots = (ch: Character): number => balance.mastery.slots + universalSlots(ch);
+
+/** What was chosen and is still mastered, oldest first; older saves have only `inherited`. */
+export function chosenMastery(ch: Character): string[] {
+  const stored: unknown = ch.mastery ?? (ch.inherited ? [ch.inherited] : []);
+  if (!Array.isArray(stored)) return [];
+  const pool = masteryPool(ch);
+  return [...new Set(stored)].filter((id): id is string => pool.includes(id as string));
+}
+
+/** Takes a mastery skill out of its slot, or puts it into a free one. */
+export function toggleMastery(ch: Character, skillId: string): Result {
+  const chosen = chosenMastery(ch);
+  if (chosen.includes(skillId)) {
+    ch.mastery = chosen.filter((id) => id !== skillId);
+    return OK;
+  }
+  if (!masteryPool(ch).includes(skillId)) return fail('not mastered yet');
+  if (chosen.length >= masterySlots(ch)) return fail('no free slot: take something out first');
+  ch.mastery = [...chosen, skillId];
   return OK;
+}
+
+/** Puts skills that have just joined the pool into free slots, pushing nothing out. */
+export function fillMastery(ch: Character, before: string[]): void {
+  const chosen = chosenMastery(ch);
+  const fresh = masteryPool(ch).filter((id) => !before.includes(id) && !chosen.includes(id)).slice(0, Math.max(0, masterySlots(ch) - chosen.length));
+  if (fresh.length) ch.mastery = [...chosen, ...fresh];
 }
 
 /** Skill ids a unit of this character can use in combat (passives excluded). */
 export function activeSkills(ch: Character): string[] {
-  const { core, flex, inherited } = loadout(ch);
-  return [...new Set([...core, ...flex, ...inherited])];
+  const { core, flex, mastery } = loadout(ch);
+  return [...new Set([...core, ...flex, ...mastery.filter((id) => !isPassive(id))])];
 }

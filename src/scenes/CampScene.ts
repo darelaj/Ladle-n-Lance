@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { describeTrait } from '../data/traits';
-import { displayClassName, learnSkill, legacyNeeds, loadout, startSkills, unlockProgress } from '../core/classes';
+import { chosenMastery, displayClassName, learnSkill, loadout, masteryHome, masteryPool, masterySlots, startSkills, unlockProgress } from '../core/classes';
 import { balance } from '../data/balance';
 import { CLASSES, SKILLS } from '../data/classes';
 import { INJURIES } from '../data/injuries';
@@ -13,7 +13,7 @@ import { classTreeView, describe } from './tree';
 import { infirmary, woundBadges } from './infirmary';
 import { characterSheet, picture } from './sheet';
 import { portraitUrl } from './sprites';
-import { className, legacyLine } from './ui';
+import { className, masteryLine } from './ui';
 import { saveNow, session } from './session';
 
 const TABS = ['Party', 'Gear', 'Class', 'Skills'] as const;
@@ -52,7 +52,7 @@ export class CampScene extends Phaser.Scene {
     const err = (r: { ok: boolean } & { error?: string }) => (r.ok ? '' : (r.error ?? ''));
     const ch = run.roster.find((c) => c.id === this.selected)!;
     const skillName = (id: string) => SKILLS[id]?.name ?? id;
-    const { core, flex, passives, inherited } = loadout(ch);
+    const { core, flex, passives } = loadout(ch);
     const isPassive = (id: string) => SKILLS[id].effect.kind === 'passive';
     const optional = ch.learned.filter((id) => !core.includes(id) && !startSkills(ch.classId).includes(id));
     const slotRow = (title: string, used: string[], slots: number, ids: string[]) => el('div', { class: 'row' },
@@ -63,19 +63,24 @@ export class CampScene extends Phaser.Scene {
             title: `${describe(SKILLS[id].effect)} ${used.includes(id) ? 'Click to take it out.' : 'Click to equip it.'}`,
           }))
         : [el('span', { class: 'muted text-sm' }, 'none learned yet')]));
-    const legacyRow = () => {
-      const ids = ch.mastered.filter((id) => CLASSES[id] && id !== ch.classId).map((id) => CLASSES[id].legacy.skill);
-      const missing = (id: string) => legacyNeeds(ch, id).filter((n) => !n.met).map((n) => n.text).join(', ');
+    const masteryRow = () => {
+      const chosen = chosenMastery(ch);
+      const slots = masterySlots(ch);
+      // why a skill does nothing now, if it does not
+      const idle = (id: string) => masteryHome(id) === ch.classId ? 'sleeps here' : chosen.indexOf(id) >= slots ? 'no slot' : '';
+      const ids = masteryPool(ch);
       return el('div', { class: 'row' },
-        el('span', { class: 'text-sm font-bold' }, `Inherited ${inherited.length}/1:`),
+        el('span', { class: 'text-sm font-bold' }, `Mastery ${Math.min(chosen.length, slots)}/${slots}:`),
         ...ids.map((id) => {
-          const lacks = missing(id);
-          return button(lacks ? `${skillName(id)} (needs ${lacks})` : skillName(id), act(() => err(run.inheritSkill(ch.id, id))), {
-            class: inherited.includes(id) ? 'active' : lacks ? 'opacity-75' : '',
-            title: `${describe(SKILLS[id].effect)} ${inherited.includes(id) ? 'In use.' : lacks ? `Needs ${lacks}.` : 'Click to use it.'}`,
+          const used = chosen.includes(id);
+          const why = idle(id);
+          const note = why === 'sleeps here' ? `It works in any class but ${className(ch.classId)}. ` : why ? 'No free slot for it. ' : '';
+          return button(why ? `${skillName(id)} (${why})` : skillName(id), act(() => err(run.toggleMastery(ch.id, id))), {
+            class: `${used ? 'active' : ''}${why ? ' opacity-75' : ''}`.trim(),
+            title: `${describe(SKILLS[id].effect)} ${note}${used ? 'Click to take it out.' : 'Click to equip it.'}`,
           });
         }),
-        ids.length ? null : el('span', { class: 'muted text-sm' }, 'master another class to open its legacy skill'));
+        ids.length ? null : el('span', { class: 'muted text-sm' }, `reach Rank ${balance.mastery.activeRank} in a class to open its mastery skill`));
     };
     const active = run.activeIds.filter((i) => !run.fallen.has(i)).length;
     const learn = (id: string) => act(() => err(learnSkill(ch, id)))();
@@ -111,7 +116,7 @@ export class CampScene extends Phaser.Scene {
         panel('text-sm', mine ? displayClassName(ch) : className(this.view),
           el('p', { class: 'text-brass-bright font-bold' }, def.role),
           el('p', { class: 'muted' }, `Weakness: ${def.weakness}. Tags: ${def.tags.map(className).join(', ')}.`),
-          el('p', { class: 'muted' }, legacyLine(def)),
+          el('p', { class: 'muted' }, masteryLine(def)),
           !prog.unlocked
             ? el('div', { class: 'mt-2' },
                 el('div', { class: 'row spread' },
@@ -145,7 +150,7 @@ export class CampScene extends Phaser.Scene {
                 ...core.map((id) => el('span', { class: 'badge', title: describe(SKILLS[id].effect) }, skillName(id)))),
               slotRow('Skills', flex, balance.slots.flex, optional.filter((id) => !isPassive(id))),
               slotRow('Passives', passives, balance.slots.passives, optional.filter(isPassive)),
-              legacyRow())),
+              masteryRow())),
           forms.length ? panel('text-sm', 'Form skills', ...forms) : null),
       ];
     };

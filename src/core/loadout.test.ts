@@ -23,11 +23,10 @@ describe('slots', () => {
     expect(activeSkills(ch)).toEqual(['hook', 'longcast', 'trawl', 'big_catch']);
     expect(toUnit(ch, { x: 0, y: 0 }).skills).toEqual(['hook', 'longcast', 'trawl', 'big_catch']);
   });
-  test('an inherited skill has its own slot', () => {
+  test('a mastery skill has its own slot', () => {
     const ch = fisher('rod', 'longcast', 'trawl');
-    const { skill, attr } = CLASSES.plumber.legacy;
-    Object.assign(ch, { mastered: ['plumber'], inherited: skill, attrs: { ...ch.attrs, [attr]: 3 } });
-    expect(activeSkills(ch)).toEqual(['hook', 'rod', 'longcast', 'trawl', skill]);
+    Object.assign(ch, { mastered: ['plumber'], mastery: ['burst_pipe'] });
+    expect(activeSkills(ch)).toEqual(['hook', 'rod', 'longcast', 'trawl', 'burst_pipe']);
   });
   test('two passives count, not three; class traits always do', () => {
     const ch = newCharacter('c', 'C', { classPoints: 20 });

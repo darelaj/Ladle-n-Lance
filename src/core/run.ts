@@ -16,7 +16,7 @@ import { equip, toUnit } from './character';
 import type { GearSlot, StatOptions } from './character';
 import type { Character } from './character';
 import { universalPartySlam } from './universal';
-import { changeClass, defaultClassFor, inheritSkill, recordEvent, recordSkillUse, startSkills, toggleSkill } from './classes';
+import { changeClass, chosenMastery, defaultClassFor, fillMastery, masteryPool, recordEvent, recordSkillUse, startSkills, toggleMastery, toggleSkill } from './classes';
 import { createCombat } from './combat';
 import { currentForm, evolveInto, featId, finisherOf, peakRank } from './forms';
 import type { Combat } from './combat';
@@ -363,11 +363,11 @@ export class Run {
     return toggleSkill(ch, skillId);
   }
 
-  inheritSkill(charId: string, skillId: string): Result {
+  toggleMastery(charId: string, skillId: string): Result {
     const ch = this.roster.find((c) => c.id === charId);
     if (!this.atCamp()) return fail('skills are changed at camp');
     if (!ch) return fail('unknown member');
-    return inheritSkill(ch, skillId);
+    return toggleMastery(ch, skillId);
   }
 
   /** Gear found so far (camps reached, shops and treasures) that nobody is wearing. */
@@ -802,7 +802,9 @@ export class Run {
       if (this.fallen.has(ch.id)) continue;
       const own = c.events.filter((e) => e.unitId === ch.id);
       const count = (event: string) => own.filter((e) => e.event === event).length;
+      const pool = masteryPool(ch);
       awardFight(ch, enemyLevel, this.lastWinners.includes(ch.id) ? { takedowns: count('takedown'), skillUses: count('skill_used') } : null);
+      fillMastery(ch, pool);
     }
     const wasBoss = this.current().kind === 'boss';
     const { threat, curio, elite } = this.fight;
@@ -947,6 +949,9 @@ export function startRun(roster: Character[], seed?: number, plan?: StartPlan & 
     ch.forms = form ? formPath(ch, form.id) : [];
     ch.gear = {};
     if (!ch.discovered.includes(classId)) ch.discovered.push(classId);
+    // only what can still be carried is remembered; the old slot is folded into the choice
+    ch.mastery = chosenMastery(ch);
+    ch.inherited = null;
   }
   const run = new Run(roster, seed);
   for (const ch of roster) {

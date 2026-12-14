@@ -23,8 +23,10 @@ export type UniversalNode = {
   unit?: UnitChange;
   /** Extra wall slam damage for the whole party. */
   partySlam?: number;
-  /** Opens more legacy skills: a tag every class of the character counts as having, or this much less of the attribute asked for. */
-  legacy?: { tag?: SkillTag; ease?: number };
+  /** Classes with this tag give their mastery skills one rank earlier. */
+  early?: SkillTag;
+  /** Extra mastery slots. */
+  slots?: number;
   /** Any one of these must be taken first; without it the node starts a spoke at the hub. */
   requires?: string[];
   /** Only one keystone can be held at a time. */
@@ -58,10 +60,10 @@ export const UNIVERSAL: Record<string, UniversalNode> = Object.fromEntries(
     { id: 'shoulder', name: 'Shoulder to Shoulder', attr: 'nyali', maxLevel: 1, text: 'Damage +1 while next to an ally.', unit: { tactics: [{ when: 'beside_ally', dmg: 1 }] }, requires: ['wit', 'nerve'], spot: { angle: 120, r: 0.31 } },
     { id: 'first_aid', name: 'First Aid', attr: 'bakat', maxLevel: 1, text: 'Allies helped up get 30% more of their HP.', unit: { aid: 0.3 }, requires: ['nerve', 'talent'], spot: { angle: 180, r: 0.27 } },
     { id: 'fire_eater', name: 'Fire Eater', attr: 'tubuh', maxLevel: 1, text: 'Cannot be set on fire.', unit: { immune: ['burn'] }, requires: ['talent', 'body'], spot: { angle: 240, r: 0.31 } },
-    // more legacy skills fit
-    { id: 'strong_back', name: 'Strong Back', attr: 'tenaga', maxLevel: 1, text: 'Counts as a Heavy class for legacy skills.', legacy: { tag: 'heavy' }, requires: ['force'], spot: { angle: -17, r: 0.45 } },
-    { id: 'long_arms', name: 'Long Arms', attr: 'akal', maxLevel: 1, text: 'Counts as a Reach class for legacy skills.', legacy: { tag: 'reach' }, requires: ['wit'], spot: { angle: 74, r: 0.42 } },
-    { id: 'open_mind', name: 'Open Mind', attr: 'bakat', maxLevel: 1, text: 'Legacy skills ask for 1 less of their attribute.', legacy: { ease: 1 }, requires: ['talent'], spot: { angle: 210, r: 0.39 } },
+    // mastery skills, sooner or more of them
+    { id: 'strong_back', name: 'Strong Back', attr: 'tenaga', maxLevel: 1, text: 'Heavy classes give their mastery skills one rank earlier.', early: 'heavy', requires: ['force'], spot: { angle: -17, r: 0.45 } },
+    { id: 'long_arms', name: 'Long Arms', attr: 'akal', maxLevel: 1, text: 'Reach classes give their mastery skills one rank earlier.', early: 'reach', requires: ['wit'], spot: { angle: 74, r: 0.42 } },
+    { id: 'open_mind', name: 'Open Mind', attr: 'bakat', maxLevel: 1, text: 'One more mastery slot.', slots: 1, requires: ['talent'], spot: { angle: 210, r: 0.39 } },
     // hidden at first
     { id: 'iron_liver', name: 'Iron Liver', attr: 'nyali', maxLevel: 1, text: 'Cannot be poisoned.', unit: { immune: ['poison'] }, requires: ['nerve', 'shoulder'], reveal: { event: 'suffer_status', count: 10 }, clue: 'Suffer a bad status 10 times.', spot: { angle: 135, r: CORNER } },
     { id: 'demolition', name: 'Demolition', attr: 'tenaga', maxLevel: 1, text: 'Whole party: wall slams hurt 1 more.', partySlam: 1, requires: ['wrecking_crew'], reveal: { mastered: 'smith' }, clue: 'Master Smith.', spot: { angle: 0, r: 0.43 } },
