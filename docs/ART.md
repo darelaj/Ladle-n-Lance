@@ -274,7 +274,7 @@ Make another isometric terrain tile sheet that matches the attached base sheet e
 
 Image 1 is the GEOMETRY TEMPLATE: paint over its 8 blocks, same position, size and angle, flat magenta (#FF00FF) background. Image 2 is the base sheet of this theme: same walls and same plank floor, but do not repeat its tiles.
 
-All 8 are floor tiles with one small FLAT detail painted on the planks: (1) a coil of thin rope lying flat, (2) a rusty drain grate, (3) a patch of green moss, (4) a flat repair plank nailed across, (5) a few fish scales and small shells, (6) a faded painted arrow-free cargo mark, (7) a long crack, (8) a piece of torn net lying flat.
+All 8 are floor tiles with one small FLAT detail painted on the planks: (1) a coil of thin rope lying flat, (2) a rusty drain grate, (3) a patch of green moss, (4) a flat repair plank nailed across, (5) a few fish scales and small shells, (6) a faded painted cargo mark, (7) a long crack, (8) a piece of torn net lying flat.
 
 Rules: every detail is completely flat, like a painting on the floor; nothing stands up, sticks out or hangs over the sides; calm and low in contrast; none may look like water, slippery or dirty; tiles must look good side by side in any order; no text, no props, no characters.
 ```
