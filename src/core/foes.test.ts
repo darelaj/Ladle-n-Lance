@@ -4,20 +4,20 @@ import { foeStats } from './foes';
 
 describe('foeStats', () => {
   test('a level 1 thug', () => {
-    expect(foeStats(ENEMIES.thug, 1)).toEqual({ hp: 16, str: 5, def: 2, res: 1, spd: 2, dex: 2, lck: 2, magic: false });
+    expect(foeStats(ENEMIES.thug, 1)).toEqual({ hp: 15, str: 5, def: 2, res: 1, spd: 2, dex: 2, lck: 2, magic: false });
   });
   test('stats grow with level', () => {
-    expect(foeStats(ENEMIES.thug, 12)).toMatchObject({ hp: 23, str: 11, def: 5, spd: 4, dex: 6, lck: 5 });
+    expect(foeStats(ENEMIES.thug, 12)).toMatchObject({ hp: 22, str: 11, def: 5, spd: 4, dex: 6, lck: 5 });
   });
   test('fast foes gain speed quicker', () => {
     expect(foeStats(ENEMIES.rat, 1).spd).toBe(4);
     expect(foeStats(ENEMIES.rat, 5).spd).toBe(6);
   });
-  test('a resist foe is a little harder to hurt', () => {
-    expect(foeStats(ENEMIES.bouncer, 1)).toMatchObject({ spd: 0, def: 3, res: 2 });
+  test('resist adds no Def or Res for now', () => {
+    expect(foeStats(ENEMIES.bouncer, 1)).toMatchObject({ spd: 0, def: 2, res: 1 });
   });
   test('ranks multiply HP and add to strength', () => {
-    expect(foeStats(ENEMIES.thug, 1, 'miniboss')).toMatchObject({ hp: 26, str: 7 });
+    expect(foeStats(ENEMIES.thug, 1, 'miniboss')).toMatchObject({ hp: 24, str: 7 });
   });
   test('ranged burners and poisoners use magic, the rest do not', () => {
     expect(foeStats(ENEMIES.thrower, 1).magic).toBe(true);

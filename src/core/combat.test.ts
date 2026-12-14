@@ -484,6 +484,7 @@ describe('whyNot', () => {
   test('the Help preview shows the HP the ally gets up with', () => {
     const c = createCombat(grid(['....']), [u('a', 'party', 0, 0), u('b', 'party', 1, 0), u('e', 'enemy', 3, 0)]);
     c.damage(c.units[1], 99);
+    expect(c.units[1].hp).toBe(0);
     const [hit] = c.previewAct('a', 'help', { x: 1, y: 0 })!.hits;
     expect(hit).toMatchObject({ id: 'b', killed: false });
     expect(hit.hpDelta).toBeGreaterThan(0);

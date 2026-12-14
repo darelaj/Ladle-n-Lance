@@ -245,8 +245,8 @@ describe('baker and apothecary', () => {
   });
 
   test('Area 4 Iron Foundry has boss4 (Artillery Overlord), scrap_drone, and Foundry gear', () => {
-    expect(ENEMIES.boss4).toMatchObject({ hp: 72, move: 2, range: 6, inflicts: 'burn', resist: 1 });
-    expect(ENEMIES.scrap_drone).toMatchObject({ hp: 13, move: 4, range: 3, inflicts: 'dazed' });
+    expect(ENEMIES.boss4).toMatchObject({ hp: 60, move: 2, range: 6, inflicts: 'burn', resist: 1 });
+    expect(ENEMIES.scrap_drone).toMatchObject({ hp: 12, move: 4, range: 3, inflicts: 'dazed' });
     expect((THEMES as Record<string, { layout: string }>).foundry?.layout).toBe('foundry');
     expect(GEAR.slag_shield?.fits).toBe('juggernaut');
     expect(GEAR.tesla_coil?.fits).toBe('android');
@@ -261,8 +261,8 @@ describe('baker and apothecary', () => {
 
   test('goblin, orc, ogre enemies and forest, magical_forest, swamp themes exist in data and encounters', () => {
     expect(ENEMIES.goblin).toMatchObject({ hp: 10, move: 4, range: 3, inflicts: 'poison' });
-    expect(ENEMIES.orc).toMatchObject({ hp: 21, move: 3, damage: 4 });
-    expect(ENEMIES.ogre).toMatchObject({ hp: 38, move: 2, damage: 6, inflicts: 'dazed', resist: 1 });
+    expect(ENEMIES.orc).toMatchObject({ hp: 20, move: 3, damage: 4 });
+    expect(ENEMIES.ogre).toMatchObject({ hp: 36, move: 2, damage: 6, inflicts: 'dazed', resist: 1 });
 
     const themes = THEMES as Record<string, { layout: string }>;
     expect(themes.forest?.layout).toBe('forest');

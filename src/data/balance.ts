@@ -11,10 +11,10 @@ export const balance = {
   attackDamage: 3,
   /**
    * Enemy stats by level: a base plus `...Pct` percent of a point for each level above 1. Strength starts at
-   * attackDamage + the kind's damage + `str`; kinds with `resist` get `resistBonus` more Def and Res; kinds that
+   * attackDamage + the kind's damage + `str`; kinds with `resist` get `resistBonus` more Def and Res (0 for now, so `resist` only shortens statuses); kinds that
    * move `fastMove` or more gain Spd at `fastSpdPct`.
    */
-  foes: { hpPct: 4, str: -1, strPct: 55, def: 2, defPct: 35, res: 1, resPct: 30, resistBonus: 1, spdPct: 25, fastSpdPct: 50, fastMove: 4, dex: 2, dexPct: 40, lck: 2, lckPct: 30 },
+  foes: { hpPct: 4, str: -1, strPct: 55, def: 2, defPct: 35, res: 1, resPct: 30, resistBonus: 0, spdPct: 25, fastSpdPct: 50, fastMove: 4, dex: 2, dexPct: 40, lck: 2, lckPct: 30 },
   /** A heal gains the healer's Mag divided by this. */
   healPerMag: 3,
   /**

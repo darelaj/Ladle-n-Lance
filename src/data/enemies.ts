@@ -17,8 +17,8 @@ export const ENEMIES: Record<string, EnemyDef> = {
   goblin: { id: 'goblin', hp: 10, move: 4, damage: 0, range: 3, inflicts: 'poison' },
   orc: { id: 'orc', hp: 20, move: 3, damage: 4 },
   ogre: { id: 'ogre', hp: 36, move: 2, damage: 6, inflicts: 'dazed', resist: 1, maims: true },
-  boss: { id: 'boss', hp: 60, move: 3, damage: 4 },
-  boss2: { id: 'boss2', hp: 60, move: 3, damage: 4, inflicts: 'dazed' },
-  boss3: { id: 'boss3', hp: 60, move: 3, damage: 3, range: 3, inflicts: 'burn' },
-  boss4: { id: 'boss4', hp: 60, move: 2, damage: 4, range: 6, inflicts: 'burn' },
+  boss: { id: 'boss', hp: 60, move: 3, damage: 4, resist: 1 },
+  boss2: { id: 'boss2', hp: 60, move: 3, damage: 4, inflicts: 'dazed', resist: 1 },
+  boss3: { id: 'boss3', hp: 60, move: 3, damage: 3, range: 3, inflicts: 'burn', resist: 1 },
+  boss4: { id: 'boss4', hp: 60, move: 2, damage: 4, range: 6, inflicts: 'burn', resist: 1 },
 };
