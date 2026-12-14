@@ -14,7 +14,8 @@ export const blockCounts = (theme: string): BlockCounts | undefined => COUNTS[`.
 
 /** Atlas frames are four times the board's 64x84 units (the size they were painted at); the top face is 32 units tall at the top. */
 const DENSITY = 4;
-const CENTRE = 16 / 84;
+/** The docks' frames are taller: they keep the whole painted pier under each block. */
+const tall = (theme: string) => (theme === 'docks' ? 126 : 84);
 
 const key = (theme: string) => `tiles:${theme}`;
 
@@ -25,7 +26,7 @@ const nameOf = (path: string) => path.split('/').pop()!.replace('.png', '');
 export function loadTiles(scene: Phaser.Scene, theme: string) {
   // only this fight's atlas: each is up to 3 MB
   for (const [path, url] of Object.entries(FILES)) {
-    if (nameOf(path) === theme) scene.load.spritesheet(key(theme), url, { frameWidth: 64 * DENSITY, frameHeight: 84 * DENSITY });
+    if (nameOf(path) === theme) scene.load.spritesheet(key(theme), url, { frameWidth: 64 * DENSITY, frameHeight: tall(theme) * DENSITY });
   }
   for (const [path, url] of Object.entries(PROPS)) scene.load.image(`prop:${nameOf(path)}`, url);
 }
@@ -40,7 +41,7 @@ export function blockImage(scene: Phaser.Scene, theme: string, frame: number, at
     texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
     smoothed.add(texture);
   }
-  return scene.add.image(at.x, at.y, key(theme), frame).setOrigin(0.5, CENTRE).setScale(1 / DENSITY);
+  return scene.add.image(at.x, at.y, key(theme), frame).setOrigin(0.5, 16 / tall(theme)).setScale(1 / DENSITY);
 }
 
 /** A barrel or bucket standing on the tile centred at `at`. */

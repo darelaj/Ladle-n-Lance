@@ -7,7 +7,7 @@ import type { Point } from './iso';
 const FILES = import.meta.glob('../../assets/scenery/docks/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const WALLS = ['stones', 'crates', 'barrels', 'nets'];
 /** Below every block: the sea, the holes in the pier, its posts, and what floats around it. */
-const DEPTH = { sea: -1000, hole: -900, post: -800, prop: -500, light: 999 };
+const DEPTH = { sea: -1000, hole: -900, prop: -500, light: 999 };
 
 const key = (name: string) => `scenery:${name}`;
 
@@ -68,7 +68,6 @@ export function drawDocks(scene: Phaser.Scene, grid: Grid, origin: Point) {
   scene.tweens.add({ targets: sea, tilePositionX: 256, tilePositionY: 128, duration: 24000, repeat: -1 });
 
   const holes = scene.add.graphics().setDepth(DEPTH.hole);
-  const ripples = scene.add.graphics().setDepth(DEPTH.post + 1);
   const solid = (x: number, y: number) => !!grid.tiles[y]?.[x] && grid.tiles[y][x].kind !== 'void';
   grid.tiles.forEach((row, y) =>
     row.forEach((t, x) => {
@@ -80,15 +79,11 @@ export function drawDocks(scene: Phaser.Scene, grid: Grid, origin: Point) {
           [[0, -16], [32, 0], [0, 16], [-32, 0]].map(([dx, dy]) => new Phaser.Math.Vector2(c.x + dx, low + dy)), true);
         return;
       }
-      // timber piles under the two near edges, with the deck's shadow on the water behind them
-      const pile = (px: number, py: number) => {
-        holes.fillStyle(0x03070b, 0.35).fillEllipse(px, py + 14, 44, 18);
-        scene.add.image(px, py - 6, smooth(scene, 'pile')).setOrigin(0.5, 0).setScale(0.25).setDepth(DEPTH.post);
-        ripples.lineStyle(1, 0x9fc4cf, 0.25).strokeEllipse(px, py + 17, 14, 5);
-      };
       if (t.kind === 'water') return; // open sea: nothing is built under it
-      if (!solid(x, y + 1)) pile(c.x - 16, low + 8);
-      if (!solid(x + 1, y)) pile(c.x + 16, low + 8);
+      // the pier's shadow on the water, under the legs painted on the two near edges
+      for (const [dx, near] of [[-16, solid(x, y + 1)], [16, solid(x + 1, y)]] as const) {
+        if (!near) holes.fillStyle(0x03070b, 0.35).fillEllipse(c.x + dx, low + 50, 46, 18);
+      }
     }),
   );
 

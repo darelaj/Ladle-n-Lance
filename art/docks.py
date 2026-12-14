@@ -82,12 +82,6 @@ def night(found):
         found["water"].append(block)
 
 
-def quay(masonry):
-    """The alley's grey brick wall in the warm stone of the deck slabs."""
-    r, g, b = masonry.split()
-    return Image.merge("RGB", (r.point(lambda v: min(255, round(v * 0.98))), g.point(lambda v: min(255, round(v * 0.9))), b.point(lambda v: round(v * 0.8))))
-
-
 def cut():
     OUT.mkdir(parents=True, exist_ok=True)
     surround = Image.open(SOURCE / "surround.jpg").convert("RGB")
@@ -104,7 +98,4 @@ def cut():
     landmarks = Image.open(SOURCE / "landmarks.jpg").convert("RGB")
     for name, left, right in zip(LANDMARKS, (0,) + LANDMARK_GAPS, LANDMARK_GAPS + (landmarks.width,)):
         pixel(keyed(landmarks.crop((left, 0, right, landmarks.height))), 54, 32).save(OUT / f"wall_{name}.png")
-    # the plain length of a painted pier post, below its rope: one pile under the deck
-    post = keyed(Image.open(SOURCE / "floor.jpg").convert("RGB").crop((147, 256, 189, 360)))
-    post.resize((40, 99), Image.LANCZOS).save(OUT / "pile.png")
     sea(surround).save(OUT / "sea.png")

@@ -27,6 +27,7 @@ STEP, BASE, LEVELS = 14 * S, 10 * S, 4  # as ISO in src/scenes/iso.ts
 TOP = 32 * S                    # height of the top face
 W, H = 64 * S, TOP + 3 * STEP + BASE
 ACROSS = 16                     # frames per atlas row
+SKIRT = 52 * S                  # the docks show each block's whole painted pier: lip, rope, posts and legs
 KINDS = ["floor", "detail", "water", "slick", "dirty", "well", "stone"]
 MIXED = ["floor", "floor", "floor", "detail", "water", "slick", "dirty", "well"]
 FLOORS = ["floor"] * 4 + ["detail"] * 4
@@ -35,6 +36,8 @@ SOURCE = Path("assets/source/terrain")
 SKIP = {"rooftops-detail": {1}}  # a skylight that reads as a hole in the floor
 
 theme = sys.argv[1]
+if theme == "docks":
+    H = TOP + 3 * STEP + SKIRT  # as TALL in src/scenes/tiles.ts
 base = SOURCE / f"{theme}.webp"
 if not base.exists():
     sys.exit(f"No base sheet for '{theme}': save it as {base.as_posix()}")
@@ -63,6 +66,7 @@ def is_key(p):
 
 def block(sheet, n):
     """One painted block, full height."""
+    H = TOP + 3 * STEP + BASE  # what is painted
     x0, y0 = 168 + 336 * (n % 4) - W * K // 2, 24 + 372 * (n // 4)
     out = Image.new("RGB", (W, H))
     for x in range(W):
@@ -75,8 +79,11 @@ def block(sheet, n):
                     break
             px = px or [(40, 40, 44)]  # a corner the painting fell short of
             out.putpixel((x, y), tuple(sum(c[i] for c in px) // len(px) for i in range(3)))
-    # gaps between the pier legs show the background: nothing painted here is purple
-    out.putdata([(28, 20, 16) if min(r, b) - g > 18 else (r, g, b) for r, g, b in out.get_flattened_data()])
+    if theme == "docks":
+        # nothing painted here is purple; below the deck, the background shows between the legs
+        out.putdata([(28, 20, 16) if min(r, b) - g > 18 else (r, g, b) for r, g, b in out.get_flattened_data()])
+        out.info["holes"] = {(x, y) for x in range(W) for y in range(TOP - top_edge(x) + 8, H - top_edge(x))
+                             if is_key(sheet.getpixel((x0 + x * K, y0 + y * K)))}
     # the outermost pixels still carry magenta, so repeat the ones just inside (the rim is lit later anyway)
     for x in range(W):
         t, bottom = top_edge(x), H - 1 - top_edge(x)
@@ -116,12 +123,11 @@ if night:
 
 # one wall for the whole theme: put each top face on the base's first block
 wall = found["floor"][0]
-# except the docks' stone slabs, which stand on masonry (the alley's, warmed to match)
-quay = docks.quay(block(Image.open(SOURCE / "alley.webp").convert("RGB"), 0)) if night else None
 blocks = []
 for kind in KINDS:
     for painted in found[kind]:
-        b = (quay if quay and kind == "stone" else wall).copy()
+        # the docks' own decks keep the pier painted under them: stone on a stone lip, planks on timber
+        b = (painted if night and kind in ("floor", "detail", "stone") else wall).copy()
         for x in range(W):
             for y in range(top_edge(x), TOP - top_edge(x)):
                 b.putpixel((x, y), painted.getpixel((x, y)))
@@ -135,13 +141,19 @@ frames = total * LEVELS
 atlas = Image.new("RGBA", (W * ACROSS, H * ((frames + ACROSS - 1) // ACROSS)))
 for h in range(LEVELS):
     for n in range(total):
-        depth = h * STEP + BASE
+        depth = h * STEP + (SKIRT if night else BASE)
         frame = h * total + n
         ox, oy = W * (frame % ACROSS), H * (frame // ACROSS)
         for x in range(W):
             t, b = top_edge(x), TOP - 1 - top_edge(x)
             for y in range(t, (b if open_water[n] else b + depth) + 1):
-                r, g, bl = blocks[n].getpixel((x, y))
+                src = y
+                if night and y - b > 32:  # a raised deck repeats one band of its timber
+                    d = y - b
+                    src = b + (32 + (d - 32) % STEP if d < 32 + h * STEP else d - h * STEP)
+                if (x, src) in blocks[n].info.get("holes", ()):
+                    continue
+                r, g, bl = blocks[n].getpixel((x, src))
                 f = 1.0
                 if open_water[n]:
                     pass
