@@ -217,7 +217,7 @@ Isi: `Fish Bridge`, `Tide Market`, `Crane Quay`, boss `Lighthouse Steps` (contoh
 
 **Files:** Modify `docs/ART.md`, `art/terrain.py`, `assets/`, `scenes/CombatScene.ts`, `scenes/iso.ts`.
 
-- [ ] Tulis prompt Gemini untuk tiga lembar Docks (sekeliling; tembok dan 4 penanda; sekitar 8 hiasan lantai rata) di `docs/ART.md`. Minta pemilik membuat lembarnya. **Berhenti di sini sampai lembarnya ada.**
+- [x] Tulis prompt Gemini untuk tiga lembar Docks (sekeliling; tembok dan 4 penanda; sekitar 8 hiasan lantai rata) di `docs/ART.md`. Minta pemilik membuat lembarnya. **Berhenti di sini sampai lembarnya ada.**
 - [ ] Potong lembar dengan skrip, catat asal di `assets/README.md`.
 - [ ] Gambar menurut [desain peta](../specs/2026-12-13-map-design.md) §4: sekeliling terbaca sebagai tempat jatuh; hiasan tinggi hanya di sisi belakang (x=0, y=0); kamera tetap membingkai papan; hanya hiasan rata di dalam petak; tidak menutupi unit.
 - [ ] Cek di browser 1440x810 dan 1024x768, ambil screenshot untuk pemilik. Build, commit.
