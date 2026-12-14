@@ -43,6 +43,13 @@ describe.each(LEVELS)('level %i', (level) => {
       expect(hits).toBeLessThanOrEqual(max);
     });
 
+    test.each(['boss', 'boss2', 'boss3', 'boss4'])('basic attacks to take down %s', (type) => {
+      const foe = foeAt(type, level);
+      const hits = foe.hp / strike(partyAt(make(), level), foe).damage;
+      expect(hits).toBeGreaterThanOrEqual(8);
+      expect(hits).toBeLessThanOrEqual(20);
+    });
+
     test.each([['thug', 1.5, 4], ['brute', 1, 3]] as const)('%s hits to fell them', (type, min, max) => {
       const u = partyAt(make(), level);
       const hits = u.hp / (foeAt(type, level).str! - u.def!);

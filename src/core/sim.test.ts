@@ -26,7 +26,7 @@ function checkBoard(c: Combat): string | null {
 }
 
 /** Pace of one fight: the turn HP first dropped (0 if never), turns it ran, and unit turns that ended without an action. */
-type Pace = { contact: number; turns: number; unitTurns: number; idle: number };
+type Pace = { contact: number; turns: number; unitTurns: number; idle: number; opening: number };
 
 function playCombat(c: Combat, policy: Policy, r: () => number, pace: Pace): string | null {
   const full = new Map(c.units.map((u) => [u.id, u.hp]));
@@ -82,6 +82,7 @@ function playCombat(c: Combat, policy: Policy, r: () => number, pace: Pace): str
       }
       pace.unitTurns++;
       if (!acted) pace.idle++;
+      if (!acted && turn === 0) pace.opening++;
       touch();
       const bad = checkBoard(c);
       if (bad) return bad;
@@ -151,7 +152,7 @@ export function playRun(seed: number, policy: Policy = 'random') {
     } else {
       run.startCombat();
       const c = run.combat!;
-      const pace = { contact: 0, turns: 0, unitTurns: 0, idle: 0 };
+      const pace = { contact: 0, turns: 0, unitTurns: 0, idle: 0, opening: 0 };
       paces.push(pace);
       error = playCombat(c, policy, r, pace);
       const out = c.outcome();
@@ -189,11 +190,16 @@ describe('simulated runs', { timeout: 60_000 }, () => {
     const paces = results.flatMap((r) => r.paces);
     const sum = (f: (p: (typeof paces)[number]) => number, list = paces) => list.reduce((n, p) => n + f(p), 0);
     const met = paces.filter((p) => p.contact);
-    console.log(`pace over ${paces.length} greedy fights: first contact turn ${(sum((p) => p.contact, met) / met.length).toFixed(2)}, turns per fight ${(sum((p) => p.turns) / paces.length).toFixed(2)}, unit turns without an action ${(100 * sum((p) => p.idle) / sum((p) => p.unitTurns)).toFixed(1)}%`);
+    console.log(`pace over ${paces.length} greedy fights: first contact turn ${(sum((p) => p.contact, met) / met.length).toFixed(2)}, turns per fight ${(sum((p) => p.turns) / paces.length).toFixed(2)}, unit turns without an action ${(100 * sum((p) => p.idle) / sum((p) => p.unitTurns)).toFixed(1)}% (turn 1 alone ${(100 * sum((p) => p.opening) / sum((p) => p.unitTurns)).toFixed(1)}%)`);
+    expect(sum((p) => p.contact, met) / met.length).toBeLessThanOrEqual(2);
+    expect(sum((p) => p.turns) / paces.length).toBeGreaterThanOrEqual(5);
+    expect(sum((p) => p.turns) / paces.length).toBeLessThanOrEqual(6);
     expect(stalls).toBeLessThanOrEqual(5);
     expect(won.length).toBeGreaterThan(5);
     expect(won.length).toBeLessThan(95);
   });
+  // Turn 1 alone is about 18% with a 7-9 step spawn gap, so enemy numbers cannot reach this; 35% today.
+  test.todo('unit turns without an action stay under 15% (needs enemy roles and types, plan Tasks 3-4)');
   test('the bot grows', () => {
     const all = greedy().filter((r) => r.maxLevel >= 8 && r.changed && r.mastery && r.formed);
     expect(all.length).toBeGreaterThan(0);

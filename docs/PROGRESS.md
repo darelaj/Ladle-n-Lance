@@ -98,7 +98,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 8 | Classic dan Casual | [ ] | |
 | 9 | Inti Flooded Docks (logika) | [x] | `data/cores.ts` (Fish Bridge, Tide Market, Crane Quay, boss Lighthouse Steps; `pickCore`), `generateMap(..., core?)` mengembalikan `landmark` dan `tide` di koordinat peta (untuk Task 10), `Run.placeName()`. Semua suasana kini ditambah dek kecil sampai petak tinggi rata-rata 15%, jadi peta suasana tanpa inti juga berubah. Sim greedy 17%, kontak pertama giliran 1,79. |
 | 10 | Tampilan Docks (menunggu gambar pemilik) | [x] | `python art/terrain.py docks` memotong lantai baru ke atlas (+ `art/docks.py` → `assets/scenery/docks/`); `scenes/scenery.ts` menggambar laut, tiang, benda terapung, tembok dan penanda (`Run.landmark`). Asumsi: lempeng batu dikelompokkan per petak 3x3 (`blockFrame`, variasi `stone`). Lantai atlas docks kini hanya dari `source/docks/floor.jpg`; `docks-floor*.webp` tidak dipakai lagi. Dicek di Edge headless 1440x810 dan 1024x768. |
-| 11 | Bot, keseimbangan, sisa lama | [ ] | |
+| 11 | Bot, keseimbangan, sisa lama | [ ] | **Sebagian.** Dikerjakan: assert sim (kontak ≤ 2, 5–6 giliran, macet ≤ 5, menang 5–95%); `balance.test` boss 8–20 pukulan (HP semua boss 60, `resist` boss dihapus); HP musuh biasa sekitar -5% (rat, thrower, goblin tetap); sisa lama (komentar `throwProp`, forecast Help menampilkan HP, teks skill pohon class ikut Str/Mag, News tidak menyebut mastery dua kali). Sim: menang 21%, kontak 1,75, 5,84 giliran, macet 0. **Belum:** giliran unit tanpa aksi < 15% (kini 35,3%; giliran pertama saja 18,2%, jadi tidak bisa dicapai lewat angka musuh; `test.todo` di `sim.test`); cek lagi setelah Task 3–4. `goals.test.ts` menunggu Task 6. |
 | 12 | HUD lega dan sprite Brute goblin | [ ] | Menunggu penyesuaian dari pemilik; acuan di `concept/`. |
 
 ## Keputusan desain
@@ -113,7 +113,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 
 ## Asumsi dan pertanyaan terbuka
 
-- Task 11, temuan yang belum diperbaiki: (a) teks skill di pohon class masih angka dasar (`scenes/tree.ts`, tanpa Str/Mag); (b) class yang baru dikuasai menyebut skill mastery-nya dua kali di News (`scenes/session.ts` dan `growthNote`); (c) boss area 1 ber-Def 4, jadi serangan dasar berkekuatan 3 dengan Str 2 hanya 1 damage, perlu diputuskan pemilik apakah boss ikut aturan keseimbangan; (d) batas giliran bot sim 60 boleh kembali ke 40 (hasil sim sama).
+- Task 11 overhaul class, sisa: batas giliran bot sim 60 boleh kembali ke 40 (hasil sim sama). Teks skill di luar pohon class (camp, wujud) masih angka dasar.
 - Task 8: skill mastery dari class yang sedang dipakai tetap menempati slot (hanya tidur), dan baris Mastery menampilkan semua skill yang sudah diraih. Batas "tidak menumpuk" hanya berlaku antar slot mastery; passive class yang sedang dipakai tetap menambah seperti biasa. Skill dari class yang baru dikuasai lintas run (di akhir pertarungan) juga mengisi slot kosong.
 - Task 7: di Party Power, poin "bukan Civilian" juga dihitung bila karakter Civilian punya wujud dari class lain, supaya pindah ke Civilian tidak menurunkan angkanya. `evolvedClass` (hanya Folk Hero) tidak lagi dihapus saat ganti class. Poin yang sudah didapat per kemenangan di run lama tetap ada.
 - Tes harta di `run.test.ts` ("a treasure gives coins…") memakai seed acak dan gagal bila jalannya memberi Merchant's Ledger (20 ≠ 15); sudah begitu sebelum Task 7, belum diperbaiki.

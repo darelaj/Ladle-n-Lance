@@ -990,6 +990,7 @@ export class CombatScene extends Phaser.Scene {
       const harmed = h.hpDelta < 0 || h.killed || h.voidFall || h.addedStatuses.length > 0 || h.notes.includes('Knocked down');
       const notes = new Set([
         h.voidFall ? 'Falls into the void' : h.killed ? 'KO' : h.movedTo ? 'Moved' : '',
+        u.hp <= 0 ? 'Gets back up' : '',
         ...h.notes.filter((n) => n !== 'Void!'),
         ...h.addedStatuses.map((id) => STATUS[id].name),
       ]);
@@ -999,16 +1000,13 @@ export class CombatScene extends Phaser.Scene {
         el('strong', {}, `HP ${u.hp} → ${Math.max(0, u.hp + h.hpDelta)}`),
         notes.size ? el('span', { class: 'extras' }, [...notes].join(', ')) : null);
     });
-    // the preview leaves downed units out, so Help has no row of its own
-    const downed = this.mode === 'help' ? c.downedAt(this.hovered!) : undefined;
     this.show('forecast', panel('forecast', this.actionName(this.mode),
       chances ? el('p', { class: 'odds' }, chances) : null,
       // everything below, collisions and blasts included, waits on that one roll
       odds ? el('p', { class: 'if' }, 'If it hits:') : null,
       ...rows,
-      downed ? el('p', {}, `${this.unitName(downed)} gets back up`) : null,
       preview.blasts.length ? el('p', { class: 'note' }, 'Barrel explodes') : null,
-      rows.length || downed ? null : el('p', { class: 'muted' }, 'No unit is hurt or moved.')));
+      rows.length ? null : el('p', { class: 'muted' }, 'No unit is hurt or moved.')));
   }
 
   /** Every action of the selected unit, always in the same place; one with nothing to be used on says why. */

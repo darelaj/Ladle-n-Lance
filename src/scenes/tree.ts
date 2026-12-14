@@ -2,9 +2,10 @@
 import { loadout, skillState } from '../core/classes';
 import type { SkillState } from '../core/classes';
 import { isRevealed, universalLevel, universalState, universalTree } from '../core/universal';
+import { toUnit } from '../core/character';
 import type { Character } from '../core/character';
 import type { Effect } from '../core/skillfx';
-import type { Condition, UnitChange } from '../core/types';
+import type { Condition, Unit, UnitChange } from '../core/types';
 import type { Foe, Run, RunNode } from '../core/run';
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
@@ -66,10 +67,11 @@ const unitText = (u: UnitChange = {}) => [
   u.reflect && 'sends thrown things back',
 ];
 
-export function describe(e: Effect): string {
+/** `by`: who would use it, so attacks and heals count their Str or Mag. */
+export function describe(e: Effect, by?: Unit): string {
   switch (e.kind) {
-    case 'attack': return `Hit for ${e.dmg}${e.range ? ` from up to ${e.range} tiles` : ''}${e.proneMult ? `, x${e.proneMult} on knocked down enemies` : ''}${e.inflicts ? `, inflicts ${e.inflicts}` : ''}.`;
-    case 'heal': return `Heal ${e.amount} HP${e.cleanse ? ' and cleanse statuses' : ''} within ${e.range} tiles.`;
+    case 'attack': return `Hit for ${e.dmg + ((e.magic ? by?.mag : by?.str) ?? 0)}${e.range ? ` from up to ${e.range} tiles` : ''}${e.proneMult ? `, x${e.proneMult} on knocked down enemies` : ''}${e.inflicts ? `, inflicts ${e.inflicts}` : ''}.`;
+    case 'heal': return `Heal ${e.amount + Math.floor((by?.mag ?? 0) / balance.healPerMag)} HP${e.cleanse ? ' and cleanse statuses' : ''} within ${e.range} tiles.`;
     case 'push': return `Push ${e.dist} ${e.dist > 1 ? 'tiles' : 'tile'}${e.dmg ? ` and deal ${e.dmg}` : ''}.`;
     case 'pull': return `Pull ${e.dist} tiles, from up to ${e.range} away.`;
     case 'throw': return 'Throw the barrel or bucket next to you.';
@@ -136,6 +138,7 @@ export function classTreeView(ch: Character, classId: string, learn: (skillId: s
   const skills = CLASSES[classId].skills;
   const color = CLASS_COLOR[classId] ?? CLASS_COLOR.civilian;
   const equipped = Object.values(loadout(ch)).flat();
+  const unit = toUnit(ch, { x: 0, y: 0 });
   const spots = Object.fromEntries(skills.map((s) => {
     const unlocked = ch.discovered.includes(classId);
     const idle = classId === ch.classId && ch.learned.includes(s.id) && !equipped.includes(s.id);
@@ -147,7 +150,7 @@ export function classTreeView(ch: Character, classId: string, learn: (skillId: s
         : `Unlock first: ${CLASSES[classId].unlockHint}.`;
     return [s.id, {
       state, color, icon: KIND_ICON[s.effect.kind], label: s.name, big: s.ultimate,
-      tip: `${s.name}${s.ultimate ? ' (ultimate)' : ''}: ${describe(s.effect)} ${note}${idle ? ' Not equipped.' : ''}`,
+      tip: `${s.name}${s.ultimate ? ' (ultimate)' : ''}: ${describe(s.effect, unit)} ${note}${idle ? ' Not equipped.' : ''}`,
       onClick: state === 'ready' ? () => learn(s.id) : undefined,
     }];
   }));

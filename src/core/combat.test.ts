@@ -481,6 +481,13 @@ describe('whyNot', () => {
     c.move('a', { x: 2, y: 0 });
     expect(c.whyNot('a', 'help')).toBeNull();
   });
+  test('the Help preview shows the HP the ally gets up with', () => {
+    const c = createCombat(grid(['....']), [u('a', 'party', 0, 0), u('b', 'party', 1, 0), u('e', 'enemy', 3, 0)]);
+    c.damage(c.units[1], 99);
+    const [hit] = c.previewAct('a', 'help', { x: 1, y: 0 })!.hits;
+    expect(hit).toMatchObject({ id: 'b', killed: false });
+    expect(hit.hpDelta).toBeGreaterThan(0);
+  });
   test('a spent or dazed unit, and one that is not the party’s', () => {
     const c = fight();
     c.act('a', 'attack', { x: 1, y: 0 });

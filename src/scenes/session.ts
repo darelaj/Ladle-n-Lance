@@ -6,7 +6,6 @@ import { startRun } from '../core/run';
 import { growthNote, snapshotOf } from '../core/growth';
 import type { Snapshot } from '../core/growth';
 import { readPlan } from '../core/start';
-import { CLASSES, SKILLS } from '../data/classes';
 import type { Run } from '../core/run';
 import { clearRunSave, readRunSave, readSave, writeRunSave, writeSave } from '../core/save';
 
@@ -57,7 +56,7 @@ export function finishCombat(outcome: 'won' | 'lost') {
     for (const i of was) if (!now.includes(i)) session.notes.push(`${nameOf(id)} rested and got over: ${INJURIES[i].name}`);
   }
   if (outcome === 'won') {
-    for (const m of recordWinners(session.meta, run)) session.notes.push(`${nameOf(m.charId)} mastered ${m.classId}! (+1 universal point; mastery skills: ${SKILLS[CLASSES[m.classId].mastery.active].name}, ${SKILLS[CLASSES[m.classId].mastery.passive].name})`);
+    for (const m of recordWinners(session.meta, run)) session.notes.push(`${nameOf(m.charId)} mastered ${m.classId}! (+1 universal point)`);
   }
   // after the masteries, so what they open is told too
   for (const c of run.roster) {

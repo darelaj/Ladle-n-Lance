@@ -283,8 +283,8 @@ export class Combat {
     const splashes = dedup(fx.filter((f): f is Extract<Fx, { type: 'splash' }> => f.type === 'splash').map((f) => f.pos));
     const hits: UnitPreview[] = [];
     for (const before of this.units) {
-      if (before.hp <= 0) continue;
       const after = sim.units.find((u) => u.id === before.id)!;
+      if (before.hp <= 0 && after.hp <= 0) continue; // down and staying down
       const hpDelta = after.hp - before.hp;
       const moved = after.pos.x !== before.pos.x || after.pos.y !== before.pos.y;
       const notes = fx.filter((f): f is Extract<Fx, { type: 'note' }> => f.type === 'note' && f.id === before.id).map((f) => f.text);
