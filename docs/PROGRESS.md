@@ -84,8 +84,25 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | 10 | Layar level up dan catatan pertumbuhan | [x] | `snapshotOf`/`growthNote` di `core/growth.ts`, `classRankProgress` di `progress.ts`. `session.levelUps` (tidak disimpan, hilang bila dimuat ulang; catatan News juga) ditampilkan `MapScene` sebelum peta. Catatan juga ditulis saat hanya rank atau mastery yang berubah. `Lv` musuh ada di panel Fight peta dan jendela info combat. Dicek di 1440x810 dan 1024x768. |
 | 11 | Bot, keseimbangan, dokumen | [x] | `core/balance.test.ts` menjaga pukulan, peluang kena, dan serang dua kali di Lv 1/6/12; "pukulan" dihitung sebagai rasio HP / damage (bukan dibulatkan ke atas), lawannya thug dan brute, boss tidak termasuk. Satu angka disetel: `foes.dex` 3 → 2 (thug kena Butcher Lv 1 tadinya 90,5%). Bot camp kini mengisi slot mastery; tes `the bot grows`. Sim: greedy 74%, random 0%, macet 0, level rata-rata akhir run yang menang 11,3 (target 11–13). Dicek di browser pane dengan run buatan berformat lama (penyimpanan pane kosong, save pemilik tidak ada di situ): naik level, ganti class, pasang mastery, muat ulang. |
 
+## Fase 2 (rencana: `superpowers/plans/2026-12-14-fase2-map-combat.md`)
+
+| Task | Isi | Selesai | Catatan |
+| --- | --- | --- | --- |
+| 1 | Musuh memilih saat gilirannya | [ ] | |
+| 2 | Danger dan odds musuh | [ ] | |
+| 3 | Empat peran | [ ] | |
+| 4 | Tipe musuh dan jepit | [ ] | |
+| 5 | Jarak awal 7–9 langkah | [ ] | |
+| 6 | Tujuan A: Leader, Survive, bala bantuan | [ ] | |
+| 7 | Tujuan B: Escape, Rescue | [ ] | |
+| 8 | Classic dan Casual | [ ] | |
+| 9 | Inti Flooded Docks (logika) | [ ] | |
+| 10 | Tampilan Docks (menunggu gambar pemilik) | [ ] | |
+| 11 | Bot, keseimbangan, sisa lama | [ ] | |
+
 ## Keputusan desain
 
+- [ ] 14 Desember 2026 — [Desain Fase 2: map dan combat](superpowers/specs/2026-12-14-fase2-map-combat-design.md). Disetujui. Mulai dari Task 1, satu sesi per task.
 - [ ] 14 Desember 2026 — [Keputusan overhaul](superpowers/specs/2026-12-14-keputusan-overhaul.md): 3 area, peluang kena tanpa niat musuh, Classic/Casual, class dikerjakan sebelum map dan combat. **Baca ini sebelum dokumen overhaul.**
 - [x] 14 Desember 2026 — [Desain peta: inti buatan tangan per suasana](superpowers/specs/2026-12-13-map-design.md) (Fase 2.7). Disetujui.
 - [ ] 13 Desember 2026 — [Desain class: EXP, promosi, ganti class, skill mastery](superpowers/specs/2026-12-13-class-mastery-design.md) (Fase 3, dimajukan). Disetujui 14 Desember (promosi lewat level karakter). [Desain stat, level, dan EXP](superpowers/specs/2026-12-14-stat-dan-level-design.md) disetujui (tanpa serangan balik). [Rencana pengerjaan](superpowers/plans/2026-12-14-overhaul-class.md) sudah disusun ulang dan disetujui pemilik 14 Desember; mulai dari Task 1, satu sesi per task.

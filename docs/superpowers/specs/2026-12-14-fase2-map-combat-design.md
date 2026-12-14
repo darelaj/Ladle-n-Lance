@@ -1,6 +1,6 @@
 # Desain Fase 2: map dan combat
 
-14 Desember 2026 · **Menunggu persetujuan pemilik.** Belum ada kode yang diubah. Menggantikan tabel Fase 2 di [overhaul](2026-12-13-riset-dan-rencana-overhaul.md). Berlaku bersama [keputusan overhaul](2026-12-14-keputusan-overhaul.md) dan [desain peta](2026-12-13-map-design.md).
+14 Desember 2026 · **Disetujui pemilik 14 Desember.** Belum ada kode yang diubah. Menggantikan tabel Fase 2 di [overhaul](2026-12-13-riset-dan-rencana-overhaul.md). Berlaku bersama [keputusan overhaul](2026-12-14-keputusan-overhaul.md) dan [desain peta](2026-12-13-map-design.md).
 
 Bertanda **(usulan)** berarti belum pernah diputuskan pemilik; angkanya nilai awal di `balance.ts`.
 
@@ -50,7 +50,7 @@ Pemilik memilih (14 Desember): tiap peran memaksa pemain menjawab dengan cara be
 | --- | --- | --- | --- |
 | Charger | Aturan pilihan di atas; bila tidak ada yang terjangkau, mendekati yang terdekat. | Duel biasa. | thug, thrower, harpooneer, goblin, dread_mech |
 | Hunter | Selalu menuju party dengan HP paling sedikit, lewat jalan memutar bila perlu. Tidak bisa menembus unit. Bila mangsanya belum terjangkau, ia memukul siapa pun yang terjangkau dari petak akhirnya. | Hadang jalannya dengan badan. | rat, plague_rat, scrap_drone |
-| Shover | Serangan yang kena juga mendorong 1 petak, dengan aturan dorong yang sudah ada. Memilih petak serang yang membenturkan ke dinding atau unit, atau menjatuhkan ke air atau api. Tidak pernah mendorong ke jurang: di tepi jurang unit tetap di tempat. | Jaga tempat berdiri. | brute, orc, ogre |
+| Shover | Serangan yang kena juga mendorong 1 petak, dengan aturan dorong yang sudah ada. Memilih petak serang yang membenturkan ke dinding, menjatuhkan dari ketinggian, atau mendorong ke air (benturan ke unit tidak berefek dalam aturan dorong sekarang, dan tidak ada petak api). Tidak pernah mendorong ke jurang: di tepi jurang unit tetap di tempat. | Jaga tempat berdiri. | brute, orc, ogre |
 | Bodyguard | Kawan yang bersebelahan menerima damage serangan 2 lebih kecil (tidak menumpuk, tidak untuk dirinya sendiri, tidak untuk medan). Bergerak ke sebelah pemimpin, atau kawan ber-HP paling sedikit, dan menyerang hanya bila tetap bersebelahan. Tanpa kawan menjadi Charger. | Dorong ia menjauh, atau habisi dulu. | bouncer, dread_suit |
 
 - Boss adalah Charger ditambah satu peran: boss area 1 Shover, area 2 Bodyguard, area 3 Hunter, area 4 Shover.
