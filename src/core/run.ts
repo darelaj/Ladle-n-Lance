@@ -52,6 +52,9 @@ export type RunNode = {
 /** An enemy about to be fought: its kind, and whether it is tougher than usual. */
 export type Foe = { type: string; rank?: Unit['rank'] };
 
+/** Chosen when a run starts: Classic keeps the fallen out for good, Casual brings them back after each fight. */
+export type RunMode = 'classic' | 'casual';
+
 export type RunSnapshot = {
   version: number;
   seed: number;
@@ -86,6 +89,7 @@ export type RunSnapshot = {
   risk?: number;
   peakThreat?: number;
   feats?: Record<string, string[]>;
+  mode?: RunMode;
 };
 
 export const RUN_SNAPSHOT_VERSION = 1;
@@ -141,6 +145,8 @@ export class Run {
   activeIds: string[];
   /** Down for the rest of this run; back in the next one. */
   fallen = new Set<string>();
+  /** Undefined for runs from before the choice: they keep the rules as they were. */
+  mode?: RunMode;
   /** Combats won while standing, per character (the fallen do not count). */
   wins: Record<string, number> = {};
   lastWinners: string[] = [];
@@ -802,12 +808,17 @@ export class Run {
     if (!c) throw new Error('no fight to finish');
     if (c.outcome() !== outcome) throw new Error(`fight is ${c.outcome()}, not ${outcome}`);
     const members = c.units.filter((u) => u.side === 'party').map((u) => ({ unit: u, ch: this.roster.find((x) => x.id === u.id)! }));
-    for (const { unit } of members) if (unit.hp <= 0 && !(outcome === 'won' && unit.downed)) this.fallen.add(unit.id);
+    const felled = members.filter(({ unit }) => unit.hp <= 0 && !(outcome === 'won' && unit.downed)).map(({ unit }) => unit.id);
+    // Casual: whoever is down after a won fight is back for the next one, with no injury and no EXP.
+    const casualWin = this.mode === 'casual' && outcome === 'won';
+    if (!casualWin) for (const id of felled) this.fallen.add(id);
     for (const e of c.events) {
       const ch = this.roster.find((x) => x.id === e.unitId);
       if (!ch) continue;
       if (e.event === 'skill_used' && e.skillId) recordSkillUse(ch, e.skillId);
-      else if (e.event === 'maimed') this.injure(ch.id);
+      else if (e.event === 'maimed') {
+        if (!casualWin) this.injure(ch.id);
+      }
       else if (e.event === 'takedown') continue; // only counts toward EXP
       else this.discovered.push(...recordEvent(ch, e.event).map((classId) => ({ charId: ch.id, classId })));
     }
@@ -827,7 +838,7 @@ export class Run {
     }
     const enemyLevel = this.enemyLevel();
     for (const ch of this.roster) {
-      if (this.fallen.has(ch.id)) continue;
+      if (this.fallen.has(ch.id) || felled.includes(ch.id)) continue;
       const own = c.events.filter((e) => e.unitId === ch.id);
       const count = (event: string) => own.filter((e) => e.event === event).length;
       const pool = masteryPool(ch);
@@ -904,6 +915,7 @@ export class Run {
       risk: this.risk,
       peakThreat: this.peakThreat,
       feats: structuredClone(this.feats),
+      mode: this.mode,
     };
   }
 
@@ -941,6 +953,7 @@ export class Run {
     this.risk = snap.risk ?? 0;
     this.peakThreat = snap.peakThreat ?? 0;
     this.feats = structuredClone(snap.feats ?? {});
+    this.mode = snap.mode === 'classic' || snap.mode === 'casual' ? snap.mode : undefined;
     this.combat = null;
     this.lost = false;
     this.extracted = false;
@@ -960,7 +973,7 @@ export function restoreRun(roster: Character[], snap: RunSnapshot): Run {
  * Begins a run with the persistent roster (the same Character objects are changed in place).
  * Everyone resets to their usual class with no gear, then gets what `plan` (from `readPlan`) says.
  */
-export function startRun(roster: Character[], seed?: number, plan?: StartPlan & { cost: number }): Run {
+export function startRun(roster: Character[], seed?: number, plan?: StartPlan & { cost: number }, mode?: RunMode): Run {
   for (const ch of roster) {
     const pick = plan?.classes[ch.id];
     const form = pick ? FORMS[pick] : undefined;
@@ -981,6 +994,7 @@ export function startRun(roster: Character[], seed?: number, plan?: StartPlan & 
     ch.inherited = null;
   }
   const run = new Run(roster, seed);
+  run.mode = mode;
   for (const ch of roster) {
     ch.gains = {};
     ch.growthSeed = run.seed;

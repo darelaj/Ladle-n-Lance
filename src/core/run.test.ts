@@ -651,3 +651,50 @@ test('a fight rolls from a seed that a reload gives back', () => {
   expect(seedOfFirstFight()).toBeTypeOf('number');
   expect(seedOfFirstFight()).toBe(seedOfFirstFight());
 });
+
+describe('classic and casual', () => {
+  const started = (mode?: 'classic' | 'casual') => {
+    const roster = starterRoster();
+    const run = startRun(roster, 5, undefined, mode);
+    enterFight(run);
+    return { roster, run, c: run.combat! };
+  };
+  test('casual: who falls in a won fight comes back, with no injury and no EXP', () => {
+    const { roster, run, c } = started('casual');
+    const ch = roster[0];
+    const exp = ch.exp;
+    c.emit(ch.id, 'maimed');
+    c.units.find((u) => u.id === ch.id)!.hp = 0;
+    killEnemies(run);
+    run.finishCombat('won');
+    expect(run.fallen.has(ch.id)).toBe(false);
+    expect(run.injuries[ch.id]).toBeUndefined();
+    expect(ch.exp).toBe(exp);
+    expect(run.wins[ch.id] ?? 0).toBe(0);
+  });
+  test('classic: the same fall leaves the member fallen and maimed', () => {
+    const { roster, run, c } = started('classic');
+    const ch = roster[0];
+    c.emit(ch.id, 'maimed');
+    c.units.find((u) => u.id === ch.id)!.hp = 0;
+    killEnemies(run);
+    run.finishCombat('won');
+    expect(run.fallen.has(ch.id)).toBe(true);
+    expect(run.injuries[ch.id]).toHaveLength(1);
+  });
+  test('casual: a party that all falls still loses the run', () => {
+    const { roster, run } = started('casual');
+    roster.forEach((ch) => run.combat!.units.filter((u) => u.id === ch.id).forEach((u) => (u.hp = 0)));
+    run.finishCombat('lost');
+    expect(run.status()).toBe('lost');
+  });
+  test('the mode is kept in the snapshot, and an unknown one is read as none', () => {
+    const roster = starterRoster();
+    const run = startRun(roster, 5, undefined, 'casual');
+    expect(restoreRun(roster, run.snapshot()!).mode).toBe('casual');
+    const odd = { ...run.snapshot()!, mode: 'x' };
+    const back = loadRun(JSON.stringify(odd), roster);
+    expect(back).not.toBeNull();
+    expect(back!.mode).toBeUndefined();
+  });
+});

@@ -41,6 +41,7 @@ export class MapScene extends Phaser.Scene {
             el('h1', {}, THEMES[run.theme].name),
             el('div', { class: 'hero-meta' },
               el('span', { class: 'pill area' }, `Area ${run.area + 1} / ${run.totalAreas}`),
+              run.mode ? el('span', { class: 'pill', title: 'Chosen at the start of the run.' }, run.mode === 'classic' ? 'Classic' : 'Casual') : null,
               el('span', { class: 'pill coins' }, `${run.coins} coins`),
               el('span', {
                 class: 'pill area',

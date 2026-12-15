@@ -1,11 +1,11 @@
 import { balance } from '../data/balance';
 import { FORMS } from '../data/forms';
-import { starterRoster } from '../data/recruits';
+import { generateRecruit, starterRoster } from '../data/recruits';
 import type { Character } from './character';
 import { effectiveStats } from './character';
 import { fillMastery, masteryPool } from './classes';
 import { currentForm, recipePrice } from './forms';
-import type { Run } from './run';
+import type { Run, RunMode } from './run';
 import type { StartPlan } from './start';
 import { fail, OK } from './types';
 import type { Result } from './types';
@@ -27,6 +27,8 @@ export type Meta = {
   startPlan?: StartPlan;
   /** Start points bought on top of the free ones. */
   startExtra?: number;
+  /** The mode picked last; the next run starts with it. None until the player picks one. */
+  mode?: RunMode;
 };
 
 export const newMeta = (seed?: number): Meta => ({ version: SAVE_VERSION, roster: starterRoster(seed), runs: 0, renown: 0, materials: {}, bestThreat: 0 });
@@ -106,10 +108,28 @@ export function runHaul(run: Run): Pick<Meta, 'renown' | 'materials'> {
   return { renown: run.renown, materials: run.materials };
 }
 
+/**
+ * Classic only: the fallen of a run that is over, or left for a new one, leave the crew for good.
+ * Recruits without mastery take their places, up to the starting size.
+ */
+export function bury(meta: Meta, run: Run): void {
+  if (run.mode !== 'classic' || run.fallen.size === 0) return;
+  const taken = [...meta.roster];
+  const kept = meta.roster.filter((c) => !run.fallen.has(c.id));
+  const size = starterRoster().length;
+  for (let i = 0; kept.length < size; i++) {
+    const recruit = generateRecruit(taken, run.seed * 61 + i);
+    taken.push(recruit);
+    kept.push(recruit);
+  }
+  meta.roster = kept;
+}
+
 /** Pays out a finished run: its haul, and one universal point per three combats won. Safe to call twice. */
 export function endRun(meta: Meta, run: Run): Meta {
   if (run.status() === 'ongoing' || run.settled) return meta;
   run.settled = true;
+  bury(meta, run);
   for (const ch of meta.roster) ch.universalPoints += Math.floor((run.wins[ch.id] ?? 0) / 3);
   const haul = runHaul(run);
   meta.renown += haul.renown;

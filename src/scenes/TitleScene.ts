@@ -22,6 +22,11 @@ import { describeHaul, newRun, resetSave, saveNow, session } from './session';
 
 type View = 'title' | 'loadout' | 'growth';
 
+const MODE_NOTE: Record<string, string> = {
+  classic: 'Classic: revive the fallen or lose them.',
+  casual: 'Casual: they return.',
+};
+
 export class TitleScene extends Phaser.Scene {
   private view: View = 'title';
   private selected = '';
@@ -103,10 +108,18 @@ export class TitleScene extends Phaser.Scene {
               }, { class: 'primary big' })
             : null,
           button(ongoing ? 'New run' : 'Start run', () => {
+            if (!meta.mode) {
+              this.message = 'Choose a mode first.';
+              this.refresh();
+              return;
+            }
             playSfx('turn');
-            newRun();
+            newRun(meta.mode);
             this.scene.start('map');
-          }, { class: ongoing ? '' : 'primary big' }))),
+          }, { class: ongoing ? '' : 'primary big' }),
+          button('Mode: Classic', this.act(() => { meta.mode = 'classic'; }), { class: meta.mode === 'classic' ? 'primary' : '', title: 'Revive the fallen during the run, or lose them for good.' }),
+          button('Mode: Casual', this.act(() => { meta.mode = 'casual'; }), { class: meta.mode === 'casual' ? 'primary' : '', title: 'The fallen return after each fight, unhurt.' }))),
+      el('p', { class: 'muted text-sm' }, MODE_NOTE[meta.mode ?? ''] ?? 'Choose a mode to start. Classic: revive the fallen or lose them. Casual: they return.'),
       this.crew(),
       el('div', { class: 'row' },
         button(plan.cost ? `Loadout (${plan.cost}/${startBudget(meta)} points)` : 'Loadout', () => this.open('loadout'), { class: 'big', title: 'What the next new run starts with.' }),

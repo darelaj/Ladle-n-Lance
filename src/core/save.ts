@@ -124,6 +124,8 @@ export function load(raw: string | null): Meta {
     renameOld(data);
     evolveOld(data);
     tidyPlan(data);
+    // a mode this version does not know reads as none, so the player picks again
+    if (isObj(data) && data.mode !== 'classic' && data.mode !== 'casual') delete data.mode;
     // saves from before these existed
     const full = isObj(data) ? { renown: 0, materials: {}, bestThreat: 0, ...data } : data;
     if (!validMeta(full)) return newMeta();

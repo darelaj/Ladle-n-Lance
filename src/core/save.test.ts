@@ -3,6 +3,7 @@ import { newMeta } from './meta';
 import { CREW_SPRITES, generateRecruit } from '../data/recruits';
 import { load, loadRun, readRunSave, readSave, RUN_SAVE_KEY, serialize, writeRunSave, writeSave } from './save';
 import { startRun } from './run';
+import { readPlan } from './start';
 
 const fresh = () => JSON.parse(JSON.stringify(newMeta()));
 const memory = () => {
@@ -178,5 +179,20 @@ describe('mid-run auto-save', () => {
     writeRunSave(run, store);
     expect(store.getItem(RUN_SAVE_KEY)).toBeNull();
     expect(readRunSave(meta.roster, store)).toBeNull();
+  });
+});
+
+describe('classic and casual in the save', () => {
+  test('a save without a mode loads with none; a known mode is kept; an unknown one is read as none', () => {
+    expect(load(serialize(newMeta())).mode).toBeUndefined();
+    expect(load(JSON.stringify({ ...fresh(), mode: 'casual' })).mode).toBe('casual');
+    expect(load(JSON.stringify({ ...fresh(), mode: 'x' })).mode).toBeUndefined();
+    expect(load(JSON.stringify({ ...fresh(), mode: 'x' })).roster).toHaveLength(newMeta().roster.length);
+  });
+  test('a start plan that names a character who is gone is kept, and reads without them', () => {
+    const meta = { ...fresh(), startPlan: { classes: { ghost: 'butcher' }, gear: [], items: [] } };
+    const loaded = load(JSON.stringify(meta));
+    expect(loaded.roster).toHaveLength(newMeta().roster.length);
+    expect(readPlan(loaded).classes).toEqual({});
   });
 });

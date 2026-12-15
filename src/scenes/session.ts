@@ -1,8 +1,9 @@
 import { INJURIES } from '../data/injuries';
 import { MATERIALS } from '../data/materials';
-import { endRun, newMeta, recordWinners, runHaul } from '../core/meta';
+import { bury, endRun, newMeta, recordWinners, runHaul } from '../core/meta';
 import type { Meta } from '../core/meta';
 import { startRun } from '../core/run';
+import type { RunMode } from '../core/run';
 import { growthNote, snapshotOf } from '../core/growth';
 import type { Snapshot } from '../core/growth';
 import { readPlan } from '../core/start';
@@ -35,9 +36,11 @@ export function saveNow() {
   }
 }
 
-/** Starts a run from the saved roster, with what was planned for it. */
-export function newRun() {
-  session.run = startRun(session.meta.roster, undefined, readPlan(session.meta));
+/** Starts a run from the saved roster, with what was planned for it. Leaving a run in progress for this one buries its fallen in Classic. */
+export function newRun(mode: RunMode) {
+  if (session.hasSavedRun && session.run.status() === 'ongoing') bury(session.meta, session.run);
+  session.meta.mode = mode;
+  session.run = startRun(session.meta.roster, undefined, readPlan(session.meta), mode);
   session.notes = [];
   session.levelUps = [];
   session.hasSavedRun = true;
