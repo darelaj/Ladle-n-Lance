@@ -17,7 +17,7 @@ import { playMusic, playSfx } from './audio';
 import { hasSprite, loadSprites, playWalk, portraitUrl, standingSprite, walkingSprite } from './sprites';
 import { picture } from './sheet';
 import { blockCounts, blockImage, loadTiles, propImage } from './tiles';
-import { docksPropImage, drawDocks, loadScenery, structureImage } from './scenery';
+import { docksPropImage, drawDeckGrounding, drawDocks, loadScenery, structureImage } from './scenery';
 
 const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well'], ['help', 'Help']];
 /** Above every tile: highlight outlines, arrows and labels stay readable behind tall blocks. */
@@ -831,6 +831,7 @@ export class CombatScene extends Phaser.Scene {
         }
       }),
     );
+    if (theme === 'docks') drawDeckGrounding(this, this.ground, this.origin, this.dynamic);
     // Highlights lie on their tile: outline and fill share its depth, so a block in front hides both.
     const mark = (p: Pos) => layer(p, 1);
 

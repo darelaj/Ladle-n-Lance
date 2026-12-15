@@ -14,8 +14,8 @@ export const blockCounts = (theme: string): BlockCounts | undefined => COUNTS[`.
 
 /** Atlas frames are four times the board's 64x84 units (the size they were painted at); the top face is 32 units tall at the top. */
 const DENSITY = 4;
-/** The docks' frames are taller: they keep the whole painted pier under each block. */
-const tall = (theme: string) => (theme === 'docks' ? 126 : 84);
+/** The docks' frames are taller: they keep the pier's side and its shadow under each block. */
+const tall = (theme: string) => (theme === 'docks' ? 112 : 84);
 
 const key = (theme: string) => `tiles:${theme}`;
 

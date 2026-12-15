@@ -27,9 +27,7 @@ STEP, BASE, LEVELS = 14 * S, 10 * S, 4  # as ISO in src/scenes/iso.ts
 TOP = 32 * S                    # height of the top face
 W, H = 64 * S, TOP + 3 * STEP + BASE
 ACROSS = 16                     # frames per atlas row
-LIP = 28                        # docks sides: pixels of painted slab or deck lip below the top face
-POOL = 2                        # a pool wall covers the side from just under the top face, post caps included
-SKIRT = 52 * S                  # the docks show each block's whole painted pier: lip, rope, posts and legs
+SKIRT = 38 * S                  # the docks: lip, painted beams and boards, then the shadow under the pier
 KINDS = ["floor", "detail", "water", "slick", "dirty", "well", "stone"]
 MIXED = ["floor", "floor", "floor", "detail", "water", "slick", "dirty", "well"]
 FLOORS = ["floor"] * 4 + ["detail"] * 4
@@ -110,8 +108,8 @@ if theme == "docks":
     # Task 10: the pier sheet gives the floors, the slick tile and the walls under all blocks;
     # water comes from the sea art (art/docks.py), dirty and the well from the old base
     old = [None if k in ("floor", "detail", "water", "slick") else k for k in MIXED]
-    # block 5, a grate set in stone, stays out: a detail lands alone among the planks
-    new = ["stone", "stone", "floor", "floor", "stone", None, "detail", "slick"]
+    # blocks 5 and 6 (grate in stone, coil of rope) stay out: one painting repeated all over reads as a pattern
+    new = ["stone", "stone", "floor", "floor", "stone", None, None, "slick"]
     sheets = [(Path("assets/source/docks/floor.jpg"), new), (base, old)]
 for path, kinds in sheets:
     sheet = Image.open(path).convert("RGB")
@@ -126,6 +124,7 @@ if night:
 # one wall for the whole theme: put each top face on the base's first block
 wall = found["floor"][0]
 blocks = []
+block_kinds = []
 for kind in KINDS:
     for painted in found[kind]:
         # the docks' own decks keep the pier painted under them: stone on a stone lip, planks on timber
@@ -134,16 +133,37 @@ for kind in KINDS:
             for y in range(top_edge(x), TOP - top_edge(x)):
                 b.putpixel((x, y), painted.getpixel((x, y)))
         blocks.append(b)
+        block_kinds.append(kind)
 
-def one_post(x):
-    """The column of the painting that column x of a docks side shows. Each face is painted with a post at both
-    ends, which pile up in pairs where tiles meet: the one at the block's near corner gives way to a mirror
-    of the planks and rope next to the outer one, so there is one post a tile and the rope swags on to it."""
-    if 86 <= x < W // 2:
-        return 171 - x
-    if W // 2 <= x < 170:
-        return 340 - x
-    return x
+def pier_side(own, plain, is_stone, x, d, h):
+    """The docks' side under column x, d pixels below the top face: (r, g, b, a).
+
+    Stone tiles keep their painted stone slab lip (d <= 32), wooden tiles keep their painted wooden deck
+    fascia (d <= 24), and both sit on the same painted wharf girder beam and recessed vertical boards from
+    floor.jpg (covering interior height steps and canal walls cleanly). Outer open-sea runs are overlaid by
+    the full composed pier-side structure (bays, braces, rope swags, full-thickness posts and open legs) in
+    scenery.ts, so the per-tile skirt stops at h * STEP + 76 and never blocks the open water under the pier."""
+    def bottom(col):
+        return TOP - 1 - top_edge(col)
+    fx = x if x < W // 2 else x - W // 2
+    if is_stone and d <= 32:
+        col = (14 + fx * 106 // 127) if x < W // 2 else (136 + fx * 106 // 127)
+        return (*own.getpixel((col, bottom(col) + d)), 255)
+    u = fx / 64.0 if fx < 64 else (127 - fx) / 64.0
+    col = 154 + round(u * 54)
+    light = 1.12 if x < W // 2 else 0.84
+    if not is_stone and d <= 24:
+        r, g, bl = plain.getpixel((col, bottom(col) + d))
+        return (min(255, round(r * light)), min(255, round(g * light)), min(255, round(bl * light)), 255)
+    lip = 32 if is_stone else 24
+    # Painted upper girder beam + recessed vertical boards from floor.jpg, repeating per STEP for raised decks
+    rel = d - lip - 1
+    src_d = 34 + (rel % STEP)
+    # Soft deck overhang shadow right under the stone or timber lip
+    overhang = 0.62 + 0.38 * (rel / 7.0) if rel < 7 else 1.0
+    r, g, bl = plain.getpixel((col, bottom(col) + src_d))
+    m = light * overhang
+    return (min(255, round(r * m)), min(255, round(g * m)), min(255, round(bl * m)), 255)
 
 
 total = len(blocks)
@@ -154,30 +174,27 @@ frames = total * LEVELS
 atlas = Image.new("RGBA", (W * ACROSS, H * ((frames + ACROSS - 1) // ACROSS)))
 for h in range(LEVELS):
     for n in range(total):
-        depth = h * STEP + (SKIRT if night else BASE)
+        kind_n = block_kinds[n]
+        depth = h * STEP + (76 if night else BASE)
         frame = h * total + n
         ox, oy = W * (frame % ACROSS), H * (frame // ACROSS)
         for x in range(W):
             t, b = top_edge(x), TOP - 1 - top_edge(x)
             for y in range(t, (b if open_water[n] else b + depth) + 1):
-                src = y
-                if night and y - b > 32:  # a raised deck repeats one band of its timber
-                    d = y - b
-                    src = b + (32 + (d - 32) % STEP if d < 32 + h * STEP else d - h * STEP)
-                col = x
-                if night and y > b:  # below the deck: take the depth under column x, found under column col
-                    col = one_post(x)
-                    src += (TOP - 1 - top_edge(col)) - b
-                if (col, src) in blocks[n].info.get("holes", ()):
+                if night and y > b and not open_water[n]:
+                    atlas.putpixel((ox + x, oy + y), pier_side(blocks[n], wall, kind_n == "stone", x, y - b, h))
                     continue
-                r, g, bl = blocks[n].getpixel((col, min(src, TOP + 3 * STEP + BASE - 1 - top_edge(col))))
+                r, g, bl = blocks[n].getpixel((x, y))
                 f = 1.0
                 if open_water[n]:
                     pass
+                elif night:
+                    if y < t + 2:
+                        f = 0.86  # soft hairline grid groove so the deck reads as one continuous surface
+                    elif y == b:
+                        f = 0.90  # gentle front-edge bevel without a heavy box outline
                 elif y < t + 2 or b - 2 < y <= b:
                     f = 0.65  # a thin dark outline, as painted, so neighbouring tiles read as separate
-                    if night:  # the night deck wants only a faint seam, one row deep
-                        f = 0.62 if y < t + 2 or y >= b - 1 else 1.0
                 elif y > b and (y - b) % STEP < S and 0 < (y - b) // STEP <= h:
                     f = 0.6  # one line per level, so heights can be counted
                 atlas.putpixel((ox + x, oy + y), (min(255, int(r * f)), min(255, int(g * f)), min(255, int(bl * f)), 255))
@@ -187,15 +204,3 @@ Path(f"assets/tiles/{theme}.json").write_text(json.dumps(counts) + "\n")
 print(theme, counts)
 if night:
     docks.cut()
-    # pool walls: a run of the planks without a post, laid over the painted side just above sunken water
-    stone = block(Image.open("assets/source/docks/floor.jpg").convert("RGB"), 0)
-    for name, wall_of, first, plain in (("poolwall_l", wall, 0, 43), ("poolwall_r", wall, W // 2, 171),
-                                        ("poolwall_stone_l", stone, 0, 43), ("poolwall_stone_r", stone, W // 2, 171)):
-        strip = Image.new("RGBA", (W // 2, 112))
-        for i in range(W // 2):
-            x, col = first + i, plain + i % 42
-            for d in range(46):
-                px = wall_of.getpixel((col, TOP - 1 - top_edge(col) + POOL + d))
-                # the left face's edge runs down to the right, the right face's up
-                strip.putpixel((i, (i // 2 if first == 0 else 63 - i // 2) + d), (*px, 255))
-        strip.save(docks.OUT / f"{name}.png")
