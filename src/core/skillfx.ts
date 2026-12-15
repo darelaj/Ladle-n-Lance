@@ -1,3 +1,4 @@
+import { WEAK_TO } from '../data/enemies';
 import { balance } from '../data/balance';
 import type { Combat } from './combat';
 import type { Pos } from './grid';
@@ -53,6 +54,16 @@ export function guarded(c: Combat, v: Unit): boolean {
   return v.side === 'enemy' && c.order().some((o) => o !== v && o.side === v.side && !!o.guards && Math.abs(o.pos.x - v.pos.x) + Math.abs(o.pos.y - v.pos.y) === 1);
 }
 
+/** A party attack on an enemy whose kind is weak to one of the attacker's skill tags. */
+const effectiveOn = (u: Unit, v: Unit) => !!v.type && !!u.tags?.includes(WEAK_TO[v.type]);
+
+/** A party unit beside the foe, with another living party unit straight across it. */
+function flanks(c: Combat, u: Unit, v: Unit): boolean {
+  if (u.side !== 'party' || dist(u.pos, v.pos) !== 1) return false;
+  const across = { x: 2 * v.pos.x - u.pos.x, y: 2 * v.pos.y - u.pos.y };
+  return c.order().some((o) => o.side === u.side && o.pos.x === across.x && o.pos.y === across.y);
+}
+
 export const heightMod =(c: Combat, from: Pos, to: Pos) => Math.sign(c.grid.heightAt(from) - c.grid.heightAt(to)) * balance.heightDamage;
 const reach = (c: Combat, from: Pos, to: Pos) => (c.grid.inBounds(to) && c.grid.heightAt(from) > c.grid.heightAt(to) ? balance.highRange : 0);
 
@@ -102,16 +113,19 @@ export function checkEffect(c: Combat, u: Unit, e: Effect, target: Pos): string 
  * Accuracy, crit base (attacks only) and damage of this action against the foe `v`; null when it never rolls.
  * Shared by the action itself and the odds shown before it.
  */
-export function rollNumbers(c: Combat, u: Unit, e: Effect, v: Unit): { accuracy: number; critBase?: number; damage: number } | null {
+export function rollNumbers(c: Combat, u: Unit, e: Effect, v: Unit): { accuracy: number; critBase?: number; damage: number; effective?: boolean; flank?: boolean; guarded?: boolean } | null {
   const h = balance.hit;
   switch (e.kind) {
     case 'attack': {
       const heavy = e.dmg >= h.heavyDmg;
       const stat = (e.magic ? u.mag : u.str) ?? 0;
       const guard = (e.magic ? v.res : v.def) ?? 0;
-      const shield = guarded(c, v) ? balance.guarded : 0;
-      const damage = Math.max(1, e.dmg + stat + power(c, u) + heightMod(c, u.pos, v.pos) - guard - shield) * (v.prone && e.proneMult ? e.proneMult : 1);
-      return { accuracy: heavy ? h.heavy : h.attack, critBase: h.crit + (heavy ? h.heavyCrit : 0), damage };
+      const isGuarded = guarded(c, v);
+      const effective = effectiveOn(u, v);
+      const flank = flanks(c, u, v);
+      const bonus = (effective ? balance.effective : 0) + (flank ? balance.flank : 0);
+      const damage = Math.max(1, e.dmg + stat + power(c, u) + heightMod(c, u.pos, v.pos) + bonus - guard - (isGuarded ? balance.guarded : 0)) * (v.prone && e.proneMult ? e.proneMult : 1);
+      return { accuracy: heavy ? h.heavy : h.attack, critBase: h.crit + (heavy ? h.heavyCrit : 0), damage, effective, flank, guarded: isGuarded };
     }
     case 'push':
       return { accuracy: h.shove, damage: e.dmg ? e.dmg + power(c, u) : 0 };

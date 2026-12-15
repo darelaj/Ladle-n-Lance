@@ -5,6 +5,7 @@ import type { Pos } from '../core/grid';
 import type { Fx, Role, StatusId, Unit } from '../core/types';
 import { balance } from '../data/balance';
 import { SKILLS } from '../data/classes';
+import { WEAK_TO } from '../data/enemies';
 import { THEMES } from '../data/themes';
 import { button, el, meter, mount, panel } from './dom';
 import { blockFrame, depthOf, facingOf, hpBarWidth, isCovered, isoBounds, openZoom, isoCenter, isoOrigin, pickTile, sinkWater, structureHides } from './iso';
@@ -1015,6 +1016,7 @@ export class CombatScene extends Phaser.Scene {
       u.maims ? el('p', { class: 'muted' }, 'Whoever it fells is left injured.') : null,
       u.range ? el('p', { class: 'muted' }, `Throws up to ${u.range} tiles in a straight line.`) : null,
       u.role && u.side === 'enemy' ? el('p', { class: 'muted' }, ROLE_LINE[u.role]) : null,
+      u.type ? el('p', { class: 'muted' }, `${u.type[0].toUpperCase()}${u.type.slice(1)}. Weak to ${WEAK_TO[u.type]}.`) : null,
       u.guards ? el('p', { class: 'muted' }, `Allies beside it take ${balance.guarded} less damage.`) : null,
       u.inflicts ? el('p', { class: 'muted' }, `Its hit leaves you ${STATUS[u.inflicts].name.toLowerCase()}.`) : null,
       u.side === 'enemy' && this.mode === 'move' ? el('p', { class: 'muted' }, 'Red tiles: how far it can strike.') : null,
@@ -1044,6 +1046,8 @@ export class CombatScene extends Phaser.Scene {
       `Hit ${percent(odds.hit)}%`,
       odds.crit === null ? '' : `Crit ${odds.crit}%`,
       odds.damage ? `Dmg ${odds.damage}${odds.double ? ' ×2' : ''}` : '',
+      odds.effective ? 'Effective' : '',
+      odds.flank ? 'Flank' : '',
     ].filter(Boolean).join(' · ');
     const rows = preview.hits.map((h) => {
       const u = c.units.find((x) => x.id === h.id)!;

@@ -83,4 +83,8 @@ describe('effectiveStats', () => {
     const unit = toUnit(ch, { x: 1, y: 2 });
     expect(unit).toMatchObject({ id: 'c', side: 'party', pos: { x: 1, y: 2 }, hp: effectiveStats(ch).maxHp, skills: ['strike', 'shove'] });
   });
+  test('toUnit carries the tags of the class in use', () => {
+    const butcher = newCharacter('b', 'B', { classId: 'butcher' });
+    expect(toUnit(butcher, { x: 0, y: 0 }).tags).toEqual(CLASSES.butcher.tags);
+  });
 });

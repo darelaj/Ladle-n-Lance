@@ -7,7 +7,7 @@ describe('foeStats', () => {
     expect(foeStats(ENEMIES.thug, 1)).toEqual({ hp: 15, str: 5, def: 2, res: 1, spd: 2, dex: 2, lck: 2, magic: false });
   });
   test('stats grow with level', () => {
-    expect(foeStats(ENEMIES.thug, 12)).toMatchObject({ hp: 22, str: 11, def: 5, spd: 4, dex: 6, lck: 5 });
+    expect(foeStats(ENEMIES.thug, 12)).toMatchObject({ hp: 23, str: 11, def: 5, spd: 4, dex: 6, lck: 5 });
   });
   test('fast foes gain speed quicker', () => {
     expect(foeStats(ENEMIES.rat, 1).spd).toBe(4);

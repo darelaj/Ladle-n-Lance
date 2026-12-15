@@ -55,7 +55,7 @@ function playCombat(c: Combat, policy: Policy, r: () => number, pace: Pace): str
               if (!o) continue;
               const damage = o.damage * (o.double ? 2 : 1);
               const kill = damage >= e.hp ? 1 : 0;
-              const worth = (kill ? o.hit : damage * o.hit) - danger(from);
+              const worth = (kill ? o.hit : damage * o.hit) - danger(from) + (o.flank ? 5 : 0);
               if (!pick || kill > pick.kill || (kill === pick.kill && worth > pick.worth)) pick = { from, a, t: e.pos, kill, worth };
             }
           }

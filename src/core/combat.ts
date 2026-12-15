@@ -37,7 +37,7 @@ export type ActPreview = {
 export type CombatMods = { wallSlamBonus?: number; koHeal?: number; seed?: number };
 
 /** `hit` and `crit` are true percents, `crit` null when this action cannot; `damage` is one hit that lands without a crit. */
-export type Odds = { hit: number; crit: number | null; damage: number; double: boolean };
+export type Odds = { hit: number; crit: number | null; damage: number; double: boolean; effective: boolean; flank: boolean; guarded: boolean };
 
 export class Combat {
   /** All units, including defeated ones (hp 0) so results can be read afterwards. */
@@ -109,6 +109,9 @@ export class Combat {
       crit: n.critBase === undefined ? null : critChance(n.critBase, u, v!),
       damage: n.damage,
       double: e!.kind === 'attack' && doubles(u, v!),
+      effective: !!n.effective,
+      flank: !!n.flank,
+      guarded: !!n.guarded,
     };
   }
 

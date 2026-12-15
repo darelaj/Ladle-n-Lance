@@ -1,9 +1,12 @@
+import type { SkillTag } from './classes';
 import type { Pos } from './grid';
 
 export type Side = 'party' | 'enemy';
 export type StatusId = 'poison' | 'burn' | 'dazed';
 /** How an enemy picks its target: Charger takes the best blow, Hunter goes for the weakest, Shover pushes, Bodyguard stays by its allies. */
 export type Role = 'charger' | 'hunter' | 'shover' | 'bodyguard';
+/** What kind of body an enemy has; each kind is weak to one skill tag (see data/enemies.ts). */
+export type EnemyType = 'infantry' | 'armored' | 'beast' | 'ranged';
 /** What must hold for a conditional passive: water next to the unit, an ally next to it, or at most half its HP left. */
 export type Condition = 'beside_water' | 'beside_ally' | 'wounded';
 
@@ -62,6 +65,10 @@ export type Unit = {
   maims?: boolean;
   /** Enemies: how it picks its target. */
   role?: Role;
+  /** Enemies: the kind of body, which decides the skill tag that hits it harder. */
+  type?: EnemyType;
+  /** Party: the skill tags of the class in use; a flank or effective hit needs them (see skillfx.ts). */
+  tags?: SkillTag[];
   /** Enemies: a living ally beside this unit takes balance.guarded less from each attack. */
   guards?: boolean;
   /** Party: injury ids carried into this fight. */

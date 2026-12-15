@@ -656,9 +656,9 @@ describe('hit, crit and double attack', () => {
   });
   test('odds reports honest percents, damage and doubling', () => {
     const c = duel({ spd: 3 }, {}, 1);
-    expect(c.odds('a', 'attack', { x: 1, y: 0 })).toEqual({ hit: 92.2, crit: 5, damage: 3, double: true });
+    expect(c.odds('a', 'attack', { x: 1, y: 0 })).toEqual({ hit: 92.2, crit: 5, damage: 3, double: true, effective: false, flank: false, guarded: false });
     expect(c.odds('a', 'mob_rage', { x: 1, y: 0 })).toMatchObject({ hit: 82.3, crit: 15 });
-    expect(c.odds('a', 'push', { x: 1, y: 0 })).toEqual({ hit: 95.65, crit: null, damage: 0, double: false });
+    expect(c.odds('a', 'push', { x: 1, y: 0 })).toEqual({ hit: 95.65, crit: null, damage: 0, double: false, effective: false, flank: false, guarded: false });
     expect(c.odds('a', 'attack', { x: 2, y: 0 })).toBeNull();
   });
 });
@@ -686,5 +686,88 @@ describe('bodyguards', () => {
     const plain = createCombat(grid(['.....', '.....']), [strong, foe('e', 1, 0)]);
     expect(hitFor(lone, 'g', { x: 1, y: 0 })).toBe(hitFor(createCombat(grid(['.....', '.....']), [strong, foe('g', 1, 0)]), 'g', { x: 1, y: 0 }));
     expect(hitFor(far, 'e', { x: 1, y: 0 })).toBe(hitFor(plain, 'e', { x: 1, y: 0 }));
+  });
+});
+
+describe('effective and flank', () => {
+  const heavy: Unit = { ...u('a', 'party', 0, 0), tags: ['heavy'] };
+  const armored = (id: string, x: number, y: number, extra: Partial<Unit> = {}): Unit => ({ ...u(id, 'enemy', x, y, 100), type: 'armored', ...extra });
+  const guard = (x: number, y: number): Unit => armored('g', x, y, { guards: true });
+  const ally = (x: number, y: number, hp = 10): Unit => ({ ...u('b', 'party', x, y, hp) });
+  const grid3 = () => grid(['.....', '.....', '.....']);
+  const dmg = (units: Unit[], action = 'attack') => createCombat(grid3(), units).odds('a', action, { x: 1, y: 0 })!.damage;
+
+  test('a heavy hit on an armored foe adds balance.effective', () => {
+    expect(dmg([heavy, armored('e', 1, 0)])).toBe(3 + balance.effective);
+  });
+
+  test('a foe weak to another tag gets no effective bonus, and neither does a plain attacker', () => {
+    expect(dmg([heavy, u('e', 'enemy', 1, 0)])).toBe(3);
+    expect(dmg([{ ...heavy, tags: ['melee'] }, armored('e', 1, 0)])).toBe(3);
+    expect(createCombat(grid3(), [{ ...heavy, tags: undefined }, armored('e', 1, 0)]).odds('a', 'attack', { x: 1, y: 0 })!.effective).toBe(false);
+  });
+
+  test('an ally across the foe flanks it and adds balance.flank', () => {
+    expect(dmg([heavy, ally(2, 0), armored('e', 1, 0)])).toBe(3 + balance.effective + balance.flank);
+  });
+
+  test('a bodyguard beside the foe takes balance.guarded off the flanked hit', () => {
+    expect(dmg([heavy, ally(2, 0), armored('e', 1, 0), guard(1, 1)])).toBe(3 + balance.effective + balance.flank - balance.guarded);
+  });
+
+  test('a diagonal ally or a downed ally does not flank', () => {
+    expect(dmg([heavy, ally(2, 1), armored('e', 1, 0)])).toBe(3 + balance.effective);
+    expect(dmg([heavy, ally(2, 0, 0), armored('e', 1, 0)])).toBe(3 + balance.effective);
+  });
+
+  test('an ally one tile too far behind the foe does not flank', () => {
+    expect(dmg([heavy, ally(3, 0), armored('e', 1, 0)])).toBe(3 + balance.effective);
+  });
+
+  test('effective and flank count against Def and never drop a hit below 1', () => {
+    expect(dmg([heavy, ally(2, 0), armored('e', 1, 0, { def: 20 })])).toBe(1);
+  });
+
+  test('foes never flank: an enemy blow is the same with or without an ally behind the victim', () => {
+    const bare = createCombat(grid3(), [ally(1, 0, 100), armored('e', 2, 0)]);
+    const backed = createCombat(grid3(), [ally(1, 0, 100), armored('e', 2, 0), armored('f', 0, 0)]);
+    expect(backed.foeOdds('e', 'b')!.damage).toBe(bare.foeOdds('e', 'b')!.damage);
+  });
+
+  test('push and other non-attack actions get neither bonus', () => {
+    const c = createCombat(grid3(), [heavy, ally(2, 0), armored('e', 1, 0)]);
+    expect(c.odds('a', 'push', { x: 1, y: 0 })).toMatchObject({ damage: 0, effective: false, flank: false });
+  });
+
+  test('odds says which bonuses apply, and the hit that lands loses exactly that much HP', () => {
+    const units = [heavy, ally(2, 0), armored('e', 1, 0)];
+    const forecast = createCombat(grid3(), units).odds('a', 'attack', { x: 1, y: 0 })!;
+    expect(forecast).toMatchObject({ effective: true, flank: true, guarded: false });
+    const c = createCombat(grid3(), units);
+    c.act('a', 'attack', { x: 1, y: 0 });
+    expect(100 - hp(c, 'e')).toBe(forecast.damage);
+  });
+
+  test('a crit doubles the flanked, effective hit; a double attack takes it twice', () => {
+    const units = [heavy, ally(2, 0), armored('e', 1, 0)];
+    for (let seed = 1; seed < 500; seed++) {
+      const c = createCombat(grid3(), units, [], { seed });
+      const forecast = c.odds('a', 'attack', { x: 1, y: 0 })!;
+      c.act('a', 'attack', { x: 1, y: 0 });
+      if (c.takeFx().some((f) => f.type === 'note' && f.text === 'Critical!')) {
+        expect(100 - hp(c, 'e')).toBe(forecast.damage * balance.hit.critMult);
+        return;
+      }
+    }
+    throw new Error('no seed in range crits');
+  });
+
+  test('a unit that is faster by the double margin strikes twice', () => {
+    const units = [{ ...heavy, spd: 3 }, ally(2, 0), armored('e', 1, 0)];
+    const c = createCombat(grid3(), units);
+    const forecast = c.odds('a', 'attack', { x: 1, y: 0 })!;
+    expect(forecast.double).toBe(true);
+    c.act('a', 'attack', { x: 1, y: 0 });
+    expect(100 - hp(c, 'e')).toBe(2 * forecast.damage);
   });
 });
