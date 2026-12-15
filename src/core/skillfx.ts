@@ -34,7 +34,7 @@ const inLine = (a: Pos, b: Pos) => a.x === b.x || a.y === b.y;
 const near = (c: Combat, p: Pos) =>
   [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }].map((d) => ({ x: p.x + d.x, y: p.y + d.y })).filter((q) => c.grid.inBounds(q));
 const kindAt = (c: Combat, p: Pos) => c.grid.tiles[p.y][p.x].kind;
-const adjacentProp = (c: Combat, p: Pos) => c.props.find((o) => dist(o.pos, p) === 1);
+const adjacentProp = (c: Combat, p: Pos) => c.props.find((o) => o.kind !== 'civilian' && dist(o.pos, p) === 1);
 
 function holds(c: Combat, u: Unit, when: Condition): boolean {
   switch (when) {
@@ -90,7 +90,7 @@ export function checkEffect(c: Combat, u: Unit, e: Effect, target: Pos): string 
       return d >= 2 && d <= e.range ? null : 'target out of pull range';
     case 'throw':
       if (!adjacentProp(c, u.pos)) return 'no prop next to the unit';
-      if (!c.grid.passable(target)) return 'cannot throw there';
+      if (!c.grid.passable(target) || c.props.some((o) => o.kind === 'civilian' && dist(o.pos, target) === 0)) return 'cannot throw there';
       return d >= 1 && d <= balance.throwRange + (u.throwBonus ?? 0) + reach(c, u.pos, target) ? null : 'target out of throw range';
     case 'mop':
       if (!c.grid.passable(target) || kindAt(c, target) === 'well') return 'cannot mop there';

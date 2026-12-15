@@ -20,6 +20,8 @@ import type { Character } from './character';
 import { universalPartySlam } from './universal';
 import { changeClass, chosenMastery, defaultClassFor, fillMastery, masteryPool, recordEvent, recordSkillUse, startSkills, toggleMastery, toggleSkill } from './classes';
 import { createCombat } from './combat';
+import type { Prop } from './objects';
+import { civilianTiles, exitTiles } from './goals';
 import { currentForm, evolveInto, featId, peakRank } from './forms';
 import type { Combat, Goal } from './combat';
 import { parseMap, type Pos } from './grid';
@@ -763,9 +765,18 @@ export class Run {
       ...foes.map(({ type, rank }, i): Unit => foeUnit(type, `${type}${i + 1}`, grid.spawns.enemy[i], level, threat.tier, rank)),
     ];
     // the first foe leads: the boss, or the leader of a fight that names one
-    const goal: Goal = enc.goal === 'leader' ? { kind: 'leader', id: `${foes[0].type}1` } : enc.goal === 'survive' ? { kind: 'survive', turns: balance.surviveTurns } : { kind: 'defeat' };
+    const goalRng = makeRng(this.seed * 53 + this.area * 100 + this.index + 17);
+    const civilians = enc.goal === 'rescue' ? civilianTiles(grid, map.props.map((p) => ({ x: p.x, y: p.y })), enc.civilians ?? 0, goalRng) : [];
+    const goal: Goal = enc.goal === 'leader' ? { kind: 'leader', id: `${foes[0].type}1` }
+      : enc.goal === 'survive' ? { kind: 'survive', turns: balance.surviveTurns }
+      : enc.goal === 'escape' ? { kind: 'escape', tiles: exitTiles(grid) }
+      : enc.goal === 'rescue' ? { kind: 'rescue', total: civilians.length }
+      : { kind: 'defeat' };
     const waves = (enc.waves ?? []).map((w) => ({ turn: w.turn, units: w.enemies.map((type, i) => foeUnit(type, `t${w.turn}${type}${i + 1}`, { x: 0, y: 0 }, level, threat.tier)) }));
-    const props = map.props.map((p, i) => ({ id: `prop${i}`, kind: p.kind, pos: { x: p.x, y: p.y } }));
+    const props = [
+      ...map.props.map((p, i) => ({ id: `prop${i}`, kind: p.kind, pos: { x: p.x, y: p.y } })),
+      ...civilians.map((pos, i): Prop => ({ id: `civilian${i + 1}`, kind: 'civilian', pos })),
+    ];
     const combatMods = {
       wallSlamBonus: this.relics.reduce((sum, id) => sum + (RELICS[id]?.wallSlamBonus ?? 0), 0) + party.reduce((sum, ch) => sum + universalPartySlam(ch), 0),
       koHeal: this.relics.reduce((sum, id) => sum + (RELICS[id]?.koHeal ?? 0), 0),

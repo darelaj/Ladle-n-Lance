@@ -1,7 +1,7 @@
 import type { RunNode } from '../core/run';
 
 /** `tideIn`: two tiles flood after that many turns. The map itself is generated per run. */
-export type Encounter = { size: 12 | 14 | 16; enemies: string[]; tideIn?: number; boss?: boolean; goal?: 'leader' | 'survive'; waves?: { turn: number; enemies: string[] }[] };
+export type Encounter = { size: 12 | 14 | 16; enemies: string[]; tideIn?: number; boss?: boolean; goal?: 'leader' | 'survive' | 'escape' | 'rescue'; civilians?: number; waves?: { turn: number; enemies: string[] }[] };
 
 export const ENCOUNTERS: Record<string, Encounter> = {
   // Area 1
@@ -11,12 +11,12 @@ export const ENCOUNTERS: Record<string, Encounter> = {
   dock: { size: 14, enemies: ['brute', 'thrower', 'rat'] },
   gang: { size: 14, enemies: ['brute', 'thug', 'thrower'], tideIn: 3 },
   glade: { size: 12, enemies: ['goblin', 'goblin', 'rat'], tideIn: 3 },
-  camp_raid: { size: 14, enemies: ['orc', 'goblin', 'goblin'], tideIn: 3 },
+  camp_raid: { size: 14, enemies: ['orc', 'goblin', 'goblin', 'goblin'], tideIn: 3, goal: 'rescue', civilians: 2 },
   boss: { size: 16, enemies: ['boss', 'thug', 'rat', 'rat'], tideIn: 4, boss: true, goal: 'leader' },
   // Area 2
   ambush: { size: 12, enemies: ['thug', 'harpooneer', 'plague_rat'], tideIn: 3 },
   sewer: { size: 12, enemies: ['plague_rat', 'plague_rat', 'thrower'], tideIn: 2 },
-  bridge: { size: 14, enemies: ['bouncer', 'harpooneer', 'rat'], tideIn: 3 },
+  bridge: { size: 14, enemies: ['bouncer', 'harpooneer', 'rat'], tideIn: 3, goal: 'escape' },
   warehouse: { size: 14, enemies: ['dread_mech', 'thrower', 'plague_rat'] },
   gauntlet: { size: 14, enemies: ['dread_mech', 'harpooneer', 'thrower'], tideIn: 3 },
   bog: { size: 12, enemies: ['goblin', 'orc', 'plague_rat'], tideIn: 2 },
@@ -26,7 +26,7 @@ export const ENCOUNTERS: Record<string, Encounter> = {
   courtyard: { size: 14, enemies: ['bouncer', 'thug', 'plague_rat', 'rat'] },
   spire: { size: 14, enemies: ['dread_mech', 'harpooneer', 'thrower'], tideIn: 3 },
   citadel: { size: 14, enemies: ['dread_suit', 'bouncer', 'plague_rat'], tideIn: 2, goal: 'survive', waves: [{ turn: 3, enemies: ['plague_rat', 'rat'] }] },
-  vault: { size: 14, enemies: ['dread_suit', 'bouncer', 'harpooneer'] },
+  vault: { size: 14, enemies: ['dread_suit', 'bouncer', 'harpooneer'], goal: 'escape' },
   sanctum: { size: 16, enemies: ['dread_mech', 'bouncer', 'thrower', 'plague_rat'], tideIn: 3 },
   groves: { size: 14, enemies: ['orc', 'orc', 'goblin', 'thrower'] },
   ogre_hold: { size: 16, enemies: ['ogre', 'orc', 'goblin', 'goblin'], tideIn: 3 },

@@ -14,6 +14,8 @@ export const COLOR = {
   enemy: 0xd04a4a,
   bucket: 0x5ab0ff,
   barrel: 0xd18a2e,
+  civilian: 0xf2e6c8,
+  exit: 0x6ff09a,
   move: 0xc77dff,
   target: 0xff9a2e,
   select: 0xffe14d,

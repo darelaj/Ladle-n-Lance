@@ -33,8 +33,12 @@ export type ActPreview = {
   splashes: Pos[];
 };
 
-/** What ends the fight besides losing the party: all enemies down (`defeat`), the leader down, or holding out `turns` party turns. */
-export type Goal = { kind: 'defeat' } | { kind: 'leader'; id: string } | { kind: 'survive'; turns: number };
+/**
+ * What ends the fight besides losing the party: all enemies down (`defeat`), the leader down, holding out `turns` party turns,
+ * every living party member on an exit `tiles` (`escape`), or every civilian helped (`rescue`, `total` at the start).
+ * Clearing every enemy wins under any goal.
+ */
+export type Goal = { kind: 'defeat' } | { kind: 'leader'; id: string } | { kind: 'survive'; turns: number } | { kind: 'escape'; tiles: Pos[] } | { kind: 'rescue'; total: number };
 
 /** Without a `seed` every action lands and nothing crits. `waves` arrive at the start of that party turn. */
 export type CombatMods = { wallSlamBonus?: number; koHeal?: number; seed?: number; goal?: Goal; waves?: { turn: number; units: Unit[] }[] };
@@ -161,6 +165,11 @@ export class Combat {
       return !leader || leader.hp <= 0 || noEnemies;
     }
     if (goal.kind === 'survive') return noEnemies || (this.turn > goal.turns && this.order().some((u) => u.side === 'party'));
+    if (goal.kind === 'escape') {
+      const living = this.order().filter((u) => u.side === 'party');
+      return noEnemies || (living.length > 0 && living.every((u) => goal.tiles.some((t) => same(t, u.pos))));
+    }
+    if (goal.kind === 'rescue') return noEnemies || !this.props.some((o) => o.kind === 'civilian');
     return noEnemies;
   }
 
@@ -233,8 +242,13 @@ export class Combat {
     if (err) return fail(err);
     this.undoable.clear();
     const enemyAliveBefore = this.units.filter((x) => x.side === 'enemy' && x.hp > 0).length;
-    if (action === 'help') this.revive(this.downedAt(target)!, u.aid);
-    else runEffect(this, u, this.effectFor(u, action)!, target);
+    if (action === 'help') {
+      const civ = this.civilianAt(target);
+      if (civ) {
+        this.props.splice(this.props.indexOf(civ), 1);
+        this.show({ type: 'note', id: u.id, pos: { ...target }, text: 'Rescued' });
+      } else this.revive(this.downedAt(target)!, u.aid);
+    } else runEffect(this, u, this.effectFor(u, action)!, target);
     const kills = enemyAliveBefore - this.units.filter((x) => x.side === 'enemy' && x.hp > 0).length;
     if (kills > 0 && this.mods.koHeal && u.hp > 0 && u.hp < u.maxHp) {
       const gain = Math.min(u.maxHp - u.hp, this.mods.koHeal * kills);
@@ -282,7 +296,10 @@ export class Combat {
     if (typeof u === 'string') return u;
     if (u.acted) return u.status?.dazed ? 'dazed' : 'already acted';
     if (this.actTargets(id, action).length) return null;
-    if (action === 'help') return this.units.some((x) => x.downed) ? 'not beside a downed ally' : 'nobody is down';
+    if (action === 'help') {
+      if (this.units.some((x) => x.downed)) return 'not beside a downed ally';
+      return this.props.some((o) => o.kind === 'civilian') ? 'not beside a civilian' : 'nobody is down';
+    }
     // a reason shared by every tile is the real one (no prop, broken arm); mixed ones only mean nothing is in reach
     const reasons = new Set(this.grid.tiles.flatMap((row, y) => row.map((_, x) => this.checkAct(u, action, { x, y }))));
     return reasons.size === 1 ? [...reasons][0] : 'nothing in range';
@@ -480,6 +497,10 @@ export class Combat {
     return this.units.find((u) => u.downed && same(u.pos, p));
   }
 
+  private civilianAt(p: Pos): Prop | undefined {
+    return this.props.find((o) => o.kind === 'civilian' && same(o.pos, p));
+  }
+
   /** Back on their feet, but too shaken to do anything until the next turn. */
   private revive(u: Unit, aid = 0) {
     delete u.downed;
@@ -518,7 +539,7 @@ export class Combat {
   /** Returns why the action is not allowed, or null when it is. */
   private checkAct(u: Unit, action: string, target: Pos): string | null {
     if (action === 'help') {
-      if (!this.downedAt(target)) return 'no downed ally there';
+      if (!this.downedAt(target) && !this.civilianAt(target)) return 'no downed ally there';
       return dist(u.pos, target) === 1 ? null : 'too far';
     }
     if (u.injuries?.includes('arm') && ['push', 'pull', 'throw'].includes(action)) return 'broken arm';

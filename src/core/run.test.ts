@@ -52,6 +52,45 @@ const walkTo = (run: Run, kind: string) => {
   expect(run.current().kind).toBe(kind);
 };
 
+/** Play forward until standing on this named encounter, ready to start it; false when the run never gets there. */
+const walkToEncounter = (run: Run, name: string): boolean => {
+  for (let i = 0; i < 200 && run.status() === 'ongoing' && run.current()?.encounter !== name; i++) {
+    const goal = run.nodes.findIndex((n) => n.encounter === name);
+    step(run, goal < 0 ? undefined : goal);
+  }
+  return run.current()?.encounter === name && run.options().length === 0;
+};
+
+describe('escape and rescue fights', () => {
+  test('the exits and the civilians are placed for every seed that reaches them', () => {
+    let escapes = 0;
+    let rescues = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      for (const name of ['bridge', 'vault', 'camp_raid']) {
+        const run = startRun(starterRoster(), seed);
+        if (!walkToEncounter(run, name)) continue;
+        expect(run.startCombat().ok).toBe(true);
+        const c = run.combat!;
+        const goal = c.goal as { kind: string; tiles?: { x: number; y: number }[]; total?: number };
+        const civilians = c.props.filter((p) => p.kind === 'civilian');
+        if (goal.kind === 'escape') {
+          escapes++;
+          expect(goal.tiles!.length).toBeGreaterThanOrEqual(4);
+          for (const t of goal.tiles!) expect(c.grid.passable(t)).toBe(true);
+        } else {
+          rescues++;
+          expect(goal.kind).toBe('rescue');
+          expect(civilians).toHaveLength(2);
+          expect(goal.total).toBe(2);
+          for (const p of civilians) expect(c.grid.passable(p.pos)).toBe(true);
+        }
+      }
+    }
+    expect(escapes).toBeGreaterThan(0);
+    expect(rescues).toBeGreaterThan(0);
+  }, 60_000);
+});
+
 const firstFight = (seed: number) => {
   const run = startRun(starterRoster(), seed);
   enterFight(run);

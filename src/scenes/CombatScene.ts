@@ -911,6 +911,12 @@ export class CombatScene extends Phaser.Scene {
 
     c.props.forEach((p) => {
       drawShadow(layer(p.pos, 2), this.center(p.pos));
+      if (p.kind === 'civilian') {
+        // placeholder figure until civilian art exists
+        const at = this.center(p.pos);
+        layer(p.pos, 2).fillStyle(COLOR.civilian, 1).fillEllipse(at.x, at.y - 14, 12, 18).lineStyle(2, 0x101216, 1).strokeEllipse(at.x, at.y - 14, 12, 18);
+        return;
+      }
       const image = theme === 'docks' ? docksPropImage : propImage;
       this.dynamic.push(image(this, p.kind, this.center(p.pos)).setDepth(depthOf(p.pos, 2)));
     });
@@ -940,6 +946,8 @@ export class CombatScene extends Phaser.Scene {
     c.warnings.forEach((p) => dashedDiamond(mark(p), this.center(p), COLOR.warn));
     // reinforcements arriving next turn
     c.incoming.forEach((p) => dashedDiamond(mark(p), this.center(p), COLOR.warn));
+    // Escape: the tiles to get everyone onto
+    if (c.goal.kind === 'escape') c.goal.tiles.forEach((p) => dashedDiamond(mark(p), this.center(p), COLOR.exit));
 
     const occupied = this.occupied();
     // while playing back, draw everyone as they were up to this point
@@ -1119,7 +1127,11 @@ export class CombatScene extends Phaser.Scene {
     const sel = this.selected ? c.order().find((u) => u.id === this.selected) : undefined;
     const character = sel && session.run.roster.find((x) => x.id === sel.id);
 
-    const goal = c.goal.kind === 'leader' ? 'Defeat the leader' : c.goal.kind === 'survive' ? `Survive: turn ${Math.min(c.turn, c.goal.turns)} of ${c.goal.turns}` : null;
+    const goal = c.goal.kind === 'leader' ? 'Defeat the leader'
+      : c.goal.kind === 'survive' ? `Survive: turn ${Math.min(c.turn, c.goal.turns)} of ${c.goal.turns}`
+      : c.goal.kind === 'escape' ? 'Escape: everyone to an exit'
+      : c.goal.kind === 'rescue' ? `Rescue: ${c.goal.total - c.props.filter((o) => o.kind === 'civilian').length} of ${c.goal.total}`
+      : null;
     this.show('turn', panel('turn', this.deploying ? 'Set up' : `Turn ${c.turn}`,
       goal ? el('p', { class: 'text-sm' }, goal) : null,
       el('div', { class: 'hero-meta' },

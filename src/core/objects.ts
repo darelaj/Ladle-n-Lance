@@ -3,7 +3,8 @@ import type { Pos } from './grid';
 import { explodeBarrel, floodTile } from './terrain';
 import { balance } from '../data/balance';
 
-export type Prop = { id: string; kind: 'bucket' | 'barrel'; pos: Pos };
+/** A civilian is a prop that blocks like one but cannot be thrown, hit, or moved; `help` from beside it removes it (Rescue). */
+export type Prop = { id: string; kind: 'bucket' | 'barrel' | 'civilian'; pos: Pos };
 
 /** A bucket floods the target tile; a barrel hurts whoever stands there (it explodes instead if they are burning). */
 export function throwProp(c: Combat, propId: string, target: Pos, spared = false): void {

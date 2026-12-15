@@ -63,10 +63,24 @@ function playCombat(c: Combat, policy: Policy, r: () => number, pace: Pace): str
           }
           if (stepped) c.undoMove(u.id);
         }
+        // Rescue: nothing to strike, so help a civilian from any tile it can reach.
+        if (!pick && c.goal.kind === 'rescue') {
+          for (const from of stands) {
+            const civ = c.props.find((o) => o.kind === 'civilian' && dist(o.pos, from) === 1);
+            if (civ) {
+              pick = { from, a: 'help', t: civ.pos, kill: 0, worth: 0 };
+              break;
+            }
+          }
+        }
         let to = pick?.from;
         if (!to) {
+          // Escape and Rescue: walk toward the exits, or the civilians still standing.
+          const targets = c.goal.kind === 'escape' ? c.goal.tiles : c.goal.kind === 'rescue' ? c.props.filter((o) => o.kind === 'civilian').map((o) => o.pos) : [];
+          const left = new Map<string, number>();
+          for (const t of targets) for (const [k, v] of c.grid.distancesTo(t, c.props.map((p) => p.pos))) left.set(k, Math.min(left.get(k) ?? Infinity, v));
           const near = enemies.filter((e) => e.hp > 0).sort((a, b) => dist(u.pos, a.pos) - dist(u.pos, b.pos))[0];
-          const path = c.grid.distancesTo(near.pos, c.props.map((p) => p.pos));
+          const path = targets.length ? left : c.grid.distancesTo(near.pos, c.props.map((p) => p.pos));
           const score = (p: Pos) => 100 * danger(p) + (path.get(`${p.x},${p.y}`) ?? 99);
           to = [...stands].sort((a, b) => score(a) - score(b))[0];
         }

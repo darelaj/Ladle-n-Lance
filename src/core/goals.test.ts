@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { parseMap } from './grid';
 import { createCombat } from './combat';
 import type { Unit } from './types';
+import type { Prop } from './objects';
 import { ENCOUNTERS } from '../data/encounters';
 import { balance } from '../data/balance';
 
@@ -96,6 +97,61 @@ describe('reinforcements', () => {
   });
 });
 
+describe('goal: escape', () => {
+  const exits = [{ x: 9, y: 0 }, { x: 9, y: 1 }, { x: 9, y: 2 }, { x: 8, y: 0 }];
+  const mods = { goal: { kind: 'escape' as const, tiles: exits } };
+  test('the last party member stepping onto an exit wins at once, with no enemy phase', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 8, 2, 999), u('e', 'enemy', 0, 0, 99)], [], mods);
+    expect(c.outcome()).toBe('ongoing');
+    expect(c.move('a', { x: 9, y: 2 }).ok).toBe(true);
+    expect(c.outcome()).toBe('won');
+    expect(c.turn).toBe(1);
+  });
+  test('every living party member has to be on an exit, not just one', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 8, 2, 999), u('b', 'party', 0, 0, 999), u('e', 'enemy', 0, 2, 99)], [], mods);
+    c.move('a', { x: 9, y: 2 });
+    expect(c.outcome()).toBe('ongoing');
+  });
+  test('a downed ally neither blocks the exit nor has to reach it', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 8, 2, 999), u('b', 'party', 0, 0, 999), u('e', 'enemy', 0, 2, 99)], [], mods);
+    const b = c.units.find((x) => x.id === 'b')!;
+    b.hp = 0;
+    b.downed = 2;
+    c.move('a', { x: 9, y: 2 });
+    expect(c.outcome()).toBe('won');
+  });
+  test('clearing every enemy wins too, even off the exits', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, 999), u('e', 'enemy', 9, 2, 1)], [], mods);
+    c.units.find((x) => x.id === 'e')!.hp = 0;
+    expect(c.outcome()).toBe('won');
+  });
+});
+
+describe('goal: rescue', () => {
+  const civ = (id: string, x: number, y: number): Prop => ({ id, kind: 'civilian', pos: { x, y } });
+  test('help from beside each civilian in turn wins; a civilian is never a target', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 4, 0, 999), u('e', 'enemy', 9, 2, 99)], [civ('c1', 5, 0), civ('c2', 3, 0)], { goal: { kind: 'rescue', total: 2 } });
+    expect(c.act('a', 'attack', { x: 5, y: 0 }).ok).toBe(false);
+    expect(c.moveTargets('a').some((p) => p.x === 5 && p.y === 0)).toBe(false);
+    expect(c.act('a', 'help', { x: 9, y: 2 }).ok).toBe(false);
+    expect(c.act('a', 'help', { x: 5, y: 0 }).ok).toBe(true);
+    expect(c.outcome()).toBe('ongoing');
+    c.endPartyTurn();
+    expect(c.act('a', 'help', { x: 3, y: 0 }).ok).toBe(true);
+    expect(c.outcome()).toBe('won');
+  });
+  test('clearing every enemy wins too, with civilians still standing', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, 999), u('e', 'enemy', 9, 2, 1)], [civ('c1', 5, 0)], { goal: { kind: 'rescue', total: 1 } });
+    c.units.find((x) => x.id === 'e')!.hp = 0;
+    expect(c.outcome()).toBe('won');
+  });
+  test('whyNot names the civilian, and a civilian is not something to throw', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, 999), u('e', 'enemy', 9, 2, 99)], [civ('c1', 5, 0)], { goal: { kind: 'rescue', total: 1 } });
+    expect(c.whyNot('a', 'help')).toBe('not beside a civilian');
+    expect(c.actTargets('a', 'throw')).toEqual([]);
+  });
+});
+
 describe('encounters with goals', () => {
   test('the fights that keep the old rules have no goal', () => {
     expect(ENCOUNTERS.alley.goal).toBeUndefined();
@@ -108,5 +164,9 @@ describe('encounters with goals', () => {
     expect(ENCOUNTERS.yard.goal).toBe('survive');
     expect(ENCOUNTERS.citadel.goal).toBe('survive');
     expect(ENCOUNTERS.boss2.waves).toEqual([{ turn: 3, enemies: ['rat', 'rat'] }]);
+    expect(ENCOUNTERS.bridge.goal).toBe('escape');
+    expect(ENCOUNTERS.vault.goal).toBe('escape');
+    expect(ENCOUNTERS.camp_raid.goal).toBe('rescue');
+    expect(ENCOUNTERS.camp_raid.civilians).toBe(2);
   });
 });
