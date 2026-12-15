@@ -55,7 +55,9 @@ function playCombat(c: Combat, policy: Policy, r: () => number, pace: Pace): str
               if (!o) continue;
               const damage = o.damage * (o.double ? 2 : 1);
               const kill = damage >= e.hp ? 1 : 0;
-              const worth = (kill ? o.hit : damage * o.hit) - danger(from) + (o.flank ? 5 : 0);
+              // the leader is worth more than its blow: a fight with a leader ends when it falls
+              const lead = c.goal.kind === 'leader' && e.id === c.goal.id ? 10 : 0;
+              const worth = (kill ? o.hit : damage * o.hit) - danger(from) + (o.flank ? 5 : 0) + lead;
               if (!pick || kill > pick.kill || (kill === pick.kill && worth > pick.worth)) pick = { from, a, t: e.pos, kill, worth };
             }
           }

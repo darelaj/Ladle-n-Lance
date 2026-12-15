@@ -1,5 +1,7 @@
 import { balance } from '../data/balance';
+import { ENEMIES } from '../data/enemies';
 import type { EnemyDef } from '../data/enemies';
+import type { Pos } from './grid';
 import type { Unit } from './types';
 
 /** An enemy's numbers at this level, derived from its kind (see balance.foes). */
@@ -20,4 +22,11 @@ export function foeStats(def: EnemyDef, level: number, rank?: Unit['rank']) {
     lck: grown(f.lck, f.lckPct),
     magic: !!def.range && (def.inflicts === 'burn' || def.inflicts === 'poison'),
   };
+}
+
+/** A foe ready for a fight: its kind at `level`, a rank's boost, and maiming from its kind or from a rank at the maim tier or higher. */
+export function foeUnit(type: string, id: string, pos: Pos, level: number, tier: number, rank?: Unit['rank']): Unit {
+  const d = ENEMIES[type];
+  const stats = foeStats(d, level, rank);
+  return { id, side: 'enemy', rank, level, ...stats, pos: { ...pos }, maxHp: stats.hp, moved: false, acted: false, move: d.move, type: d.type, role: d.role, guards: d.guards, range: d.range, inflicts: d.inflicts, resist: d.resist, maims: d.maims || (!!rank && tier >= balance.threat.maimTier) };
 }

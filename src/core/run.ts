@@ -5,7 +5,7 @@ import { pickCore } from '../data/cores';
 import type { Core } from '../data/cores';
 import { ENCOUNTERS } from '../data/encounters';
 import { ENEMIES } from '../data/enemies';
-import { foeStats } from './foes';
+import { foeUnit } from './foes';
 import { EVENTS } from '../data/events';
 import type { EventDef } from '../data/events';
 import { generateRecruit } from '../data/recruits';
@@ -21,7 +21,7 @@ import { universalPartySlam } from './universal';
 import { changeClass, chosenMastery, defaultClassFor, fillMastery, masteryPool, recordEvent, recordSkillUse, startSkills, toggleMastery, toggleSkill } from './classes';
 import { createCombat } from './combat';
 import { currentForm, evolveInto, featId, peakRank } from './forms';
-import type { Combat } from './combat';
+import type { Combat, Goal } from './combat';
 import { parseMap, type Pos } from './grid';
 import { awardFight, gainExp, levelOf } from './progress';
 import { generateMap } from './mapgen';
@@ -753,25 +753,24 @@ export class Run {
     const foes = this.foes();
     const threat = this.threat();
     this.fight = { threat: threat.total, tier: threat.tier, curio: threat.tier >= balance.threat.minibossTier, elite: foes.some((f) => f.rank) };
+    const level = this.enemyLevel();
     const units: Unit[] = [
       ...party.map((ch, i): Unit => {
         const injuries = this.injuries[ch.id] ?? [];
         const u = { ...toUnit(ch, { ...grid.spawns.party[i] }, 'party', opts), injuries, fragile: this.fragile.has(ch.id) };
         return injuries.includes('head') ? { ...u, acted: true, status: { dazed: 1 } } : u;
       }),
-      ...foes.map(({ type, rank }, i): Unit => {
-        const d = ENEMIES[type];
-        const level = this.enemyLevel();
-        const stats = foeStats(d, level, rank);
-        return { id: `${type}${i + 1}`, side: 'enemy', rank, level, ...stats, pos: { ...grid.spawns.enemy[i] }, maxHp: stats.hp, moved: false, acted: false, move: d.move, type: d.type, role: d.role, guards: d.guards, range: d.range, inflicts: d.inflicts, resist: d.resist, maims: d.maims || (!!rank && threat.tier >= balance.threat.maimTier) };
-      }),
+      ...foes.map(({ type, rank }, i): Unit => foeUnit(type, `${type}${i + 1}`, grid.spawns.enemy[i], level, threat.tier, rank)),
     ];
+    // the first foe leads: the boss, or the leader of a fight that names one
+    const goal: Goal = enc.goal === 'leader' ? { kind: 'leader', id: `${foes[0].type}1` } : enc.goal === 'survive' ? { kind: 'survive', turns: balance.surviveTurns } : { kind: 'defeat' };
+    const waves = (enc.waves ?? []).map((w) => ({ turn: w.turn, units: w.enemies.map((type, i) => foeUnit(type, `t${w.turn}${type}${i + 1}`, { x: 0, y: 0 }, level, threat.tier)) }));
     const props = map.props.map((p, i) => ({ id: `prop${i}`, kind: p.kind, pos: { x: p.x, y: p.y } }));
     const combatMods = {
       wallSlamBonus: this.relics.reduce((sum, id) => sum + (RELICS[id]?.wallSlamBonus ?? 0), 0) + party.reduce((sum, ch) => sum + universalPartySlam(ch), 0),
       koHeal: this.relics.reduce((sum, id) => sum + (RELICS[id]?.koHeal ?? 0), 0),
     };
-    this.combat = createCombat(grid, units, props, { ...combatMods, seed: this.seed * 97 + this.area * 1009 + this.index * 13 + 3 });
+    this.combat = createCombat(grid, units, props, { ...combatMods, goal, waves, seed: this.seed * 97 + this.area * 1009 + this.index * 13 + 3 });
     if (enc.tideIn) {
       // The place's own low tiles, else two free floor tiles as close to the middle column as chance allows.
       const mid = Math.floor(enc.size / 2);

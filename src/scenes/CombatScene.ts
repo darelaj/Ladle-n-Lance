@@ -938,6 +938,8 @@ export class CombatScene extends Phaser.Scene {
     }
     // last, so the dashes lie over any fill on the same tile
     c.warnings.forEach((p) => dashedDiamond(mark(p), this.center(p), COLOR.warn));
+    // reinforcements arriving next turn
+    c.incoming.forEach((p) => dashedDiamond(mark(p), this.center(p), COLOR.warn));
 
     const occupied = this.occupied();
     // while playing back, draw everyone as they were up to this point
@@ -1048,6 +1050,7 @@ export class CombatScene extends Phaser.Scene {
       odds.damage ? `Dmg ${odds.damage}${odds.double ? ' ×2' : ''}` : '',
       odds.effective ? 'Effective' : '',
       odds.flank ? 'Flank' : '',
+      odds.guarded ? 'Guarded' : '',
     ].filter(Boolean).join(' · ');
     const rows = preview.hits.map((h) => {
       const u = c.units.find((x) => x.id === h.id)!;
@@ -1116,7 +1119,9 @@ export class CombatScene extends Phaser.Scene {
     const sel = this.selected ? c.order().find((u) => u.id === this.selected) : undefined;
     const character = sel && session.run.roster.find((x) => x.id === sel.id);
 
+    const goal = c.goal.kind === 'leader' ? 'Defeat the leader' : c.goal.kind === 'survive' ? `Survive: turn ${Math.min(c.turn, c.goal.turns)} of ${c.goal.turns}` : null;
     this.show('turn', panel('turn', this.deploying ? 'Set up' : `Turn ${c.turn}`,
+      goal ? el('p', { class: 'text-sm' }, goal) : null,
       el('div', { class: 'hero-meta' },
         el('span', { class: 'pill area' }, `Area ${session.run.area + 1}`),
         el('span', { class: 'muted text-sm' }, [session.run.placeName(), THEMES[session.run.theme].name].filter(Boolean).join(' — ')))));

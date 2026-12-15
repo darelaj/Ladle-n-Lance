@@ -1,18 +1,18 @@
 import type { RunNode } from '../core/run';
 
 /** `tideIn`: two tiles flood after that many turns. The map itself is generated per run. */
-export type Encounter = { size: 12 | 14 | 16; enemies: string[]; tideIn?: number; boss?: boolean };
+export type Encounter = { size: 12 | 14 | 16; enemies: string[]; tideIn?: number; boss?: boolean; goal?: 'leader' | 'survive'; waves?: { turn: number; enemies: string[] }[] };
 
 export const ENCOUNTERS: Record<string, Encounter> = {
   // Area 1
   alley: { size: 12, enemies: ['thug', 'rat', 'rat'], tideIn: 3 },
   cellar: { size: 12, enemies: ['thug', 'thug', 'rat'] },
-  yard: { size: 14, enemies: ['thug', 'rat', 'rat', 'thrower'], tideIn: 3 },
+  yard: { size: 14, enemies: ['thug', 'rat', 'rat', 'thrower'], tideIn: 3, goal: 'survive', waves: [{ turn: 3, enemies: ['rat', 'rat'] }] },
   dock: { size: 14, enemies: ['brute', 'thrower', 'rat'] },
   gang: { size: 14, enemies: ['brute', 'thug', 'thrower'], tideIn: 3 },
   glade: { size: 12, enemies: ['goblin', 'goblin', 'rat'], tideIn: 3 },
   camp_raid: { size: 14, enemies: ['orc', 'goblin', 'goblin'], tideIn: 3 },
-  boss: { size: 16, enemies: ['boss', 'thug', 'rat', 'rat'], tideIn: 4, boss: true },
+  boss: { size: 16, enemies: ['boss', 'thug', 'rat', 'rat'], tideIn: 4, boss: true, goal: 'leader' },
   // Area 2
   ambush: { size: 12, enemies: ['thug', 'harpooneer', 'plague_rat'], tideIn: 3 },
   sewer: { size: 12, enemies: ['plague_rat', 'plague_rat', 'thrower'], tideIn: 2 },
@@ -20,24 +20,24 @@ export const ENCOUNTERS: Record<string, Encounter> = {
   warehouse: { size: 14, enemies: ['dread_mech', 'thrower', 'plague_rat'] },
   gauntlet: { size: 14, enemies: ['dread_mech', 'harpooneer', 'thrower'], tideIn: 3 },
   bog: { size: 12, enemies: ['goblin', 'orc', 'plague_rat'], tideIn: 2 },
-  mire_den: { size: 14, enemies: ['ogre', 'goblin', 'goblin'], tideIn: 3 },
-  boss2: { size: 16, enemies: ['boss2', 'harpooneer', 'plague_rat'], tideIn: 3, boss: true },
+  mire_den: { size: 14, enemies: ['ogre', 'goblin', 'goblin'], tideIn: 3, goal: 'leader' },
+  boss2: { size: 16, enemies: ['boss2', 'harpooneer', 'plague_rat'], tideIn: 3, boss: true, goal: 'leader', waves: [{ turn: 3, enemies: ['rat', 'rat'] }] },
   // Area 3
   courtyard: { size: 14, enemies: ['bouncer', 'thug', 'plague_rat', 'rat'] },
   spire: { size: 14, enemies: ['dread_mech', 'harpooneer', 'thrower'], tideIn: 3 },
-  citadel: { size: 14, enemies: ['dread_suit', 'bouncer', 'plague_rat'], tideIn: 2 },
+  citadel: { size: 14, enemies: ['dread_suit', 'bouncer', 'plague_rat'], tideIn: 2, goal: 'survive', waves: [{ turn: 3, enemies: ['plague_rat', 'rat'] }] },
   vault: { size: 14, enemies: ['dread_suit', 'bouncer', 'harpooneer'] },
   sanctum: { size: 16, enemies: ['dread_mech', 'bouncer', 'thrower', 'plague_rat'], tideIn: 3 },
   groves: { size: 14, enemies: ['orc', 'orc', 'goblin', 'thrower'] },
   ogre_hold: { size: 16, enemies: ['ogre', 'orc', 'goblin', 'goblin'], tideIn: 3 },
-  boss3: { size: 16, enemies: ['boss3', 'dread_mech', 'thrower', 'plague_rat'], tideIn: 3, boss: true },
+  boss3: { size: 16, enemies: ['boss3', 'dread_mech', 'thrower', 'plague_rat'], tideIn: 3, boss: true, goal: 'leader', waves: [{ turn: 4, enemies: ['thrower', 'plague_rat'] }] },
   // Area 4 — Iron Foundry
   foundry_gate: { size: 14, enemies: ['dread_mech', 'scrap_drone', 'scrap_drone'], tideIn: 3 },
   smelter: { size: 14, enemies: ['dread_mech', 'thrower', 'scrap_drone'] },
   slag_pit: { size: 14, enemies: ['dread_suit', 'scrap_drone', 'thrower'], tideIn: 3 },
   assembly: { size: 14, enemies: ['dread_suit', 'dread_mech', 'scrap_drone'] },
   core_chamber: { size: 16, enemies: ['dread_suit', 'dread_mech', 'scrap_drone', 'thrower'], tideIn: 3 },
-  boss4: { size: 16, enemies: ['boss4', 'dread_mech', 'dread_mech', 'dread_suit'], tideIn: 4, boss: true },
+  boss4: { size: 16, enemies: ['boss4', 'dread_mech', 'dread_mech', 'dread_suit'], tideIn: 4, boss: true, goal: 'leader' },
 };
 
 /**

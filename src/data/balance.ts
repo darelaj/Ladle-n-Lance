@@ -2,6 +2,8 @@
 export const balance = {
   /** How far from a party spawn a unit may be placed before the fight. */
   deployRange: 2,
+  /** Survive: the party holds out this many party turns. */
+  surviveTurns: 5,
   /** Walking steps between the closest party and enemy spawns on a generated map. */
   spawnGap: { min: 7, max: 9 },
   /** A downed party member: party turns left to be helped, and the HP share they get up with. */

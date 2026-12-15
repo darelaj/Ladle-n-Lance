@@ -13,7 +13,14 @@ import { loadRun } from './save';
 import type { Run } from './run';
 
 const kill = (run: Run, ids: string[]) => run.combat!.units.filter((u) => ids.includes(u.id)).forEach((u) => (u.hp = 0));
-const killEnemies = (run: Run) => run.combat!.units.filter((u) => u.side === 'enemy').forEach((u) => (u.hp = 0));
+/** Kills the enemies on the board; reinforcements still to come walk in over the next turns and are killed too. */
+const killEnemies = (run: Run) => {
+  const c = run.combat!;
+  for (let i = 0; i < 6 && c.outcome() === 'ongoing'; i++) {
+    c.units.filter((u) => u.side === 'enemy').forEach((u) => (u.hp = 0));
+    if (c.outcome() === 'ongoing') c.endPartyTurn();
+  }
+};
 /** Leave camp and open the next fight. */
 const enterFight = (run: Run) => {
   while (run.options().length || run.current().kind === 'camp') {

@@ -33,8 +33,11 @@ export type ActPreview = {
   splashes: Pos[];
 };
 
-/** Without a `seed` every action lands and nothing crits. */
-export type CombatMods = { wallSlamBonus?: number; koHeal?: number; seed?: number };
+/** What ends the fight besides losing the party: all enemies down (`defeat`), the leader down, or holding out `turns` party turns. */
+export type Goal = { kind: 'defeat' } | { kind: 'leader'; id: string } | { kind: 'survive'; turns: number };
+
+/** Without a `seed` every action lands and nothing crits. `waves` arrive at the start of that party turn. */
+export type CombatMods = { wallSlamBonus?: number; koHeal?: number; seed?: number; goal?: Goal; waves?: { turn: number; units: Unit[] }[] };
 
 /** `hit` and `crit` are true percents, `crit` null when this action cannot; `damage` is one hit that lands without a crit. */
 export type Odds = { hit: number; crit: number | null; damage: number; double: boolean; effective: boolean; flank: boolean; guarded: boolean };
@@ -51,6 +54,11 @@ export class Combat {
   private readonly rng?: () => number;
   /** Where each unit moved from, while that move can still be taken back. */
   private readonly undoable = new Map<string, { from: Pos; acted: boolean }>();
+  readonly goal: Goal;
+  /** Reinforcements not yet on the board; they join `units` at the start of their turn. */
+  private pending: { turn: number; units: Unit[] }[];
+  /** Tiles where reinforcements arrive next turn, so the party can see them coming. */
+  incoming: Pos[] = [];
 
   constructor(readonly grid: Grid, units: Unit[], props: Prop[] = [], readonly mods: CombatMods = {}) {
     this.units = units.map((u) => ({ ...u, pos: { ...u.pos } }));
@@ -62,6 +70,9 @@ export class Combat {
       seen.push(o.pos);
     }
     if (mods.seed !== undefined) this.rng = makeRng(mods.seed);
+    this.goal = mods.goal ?? { kind: 'defeat' };
+    this.pending = (mods.waves ?? []).map((w) => structuredClone(w));
+    this.refreshIncoming();
   }
 
   /** Living units in turn order. */
@@ -136,9 +147,21 @@ export class Combat {
   }
 
   outcome(): 'ongoing' | 'won' | 'lost' {
-    if (!this.order().some((u) => u.side === 'enemy')) return 'won';
+    if (this.goalMet()) return 'won';
     if (!this.order().some((u) => u.side === 'party')) return 'lost';
     return 'ongoing';
+  }
+
+  /** Clearing every enemy wins under any goal, as long as no reinforcement is still coming. */
+  private goalMet(): boolean {
+    const noEnemies = !this.order().some((u) => u.side === 'enemy') && this.pending.length === 0;
+    const goal = this.goal;
+    if (goal.kind === 'leader') {
+      const leader = this.units.find((u) => u.id === goal.id);
+      return !leader || leader.hp <= 0 || noEnemies;
+    }
+    if (goal.kind === 'survive') return noEnemies || (this.turn > goal.turns && this.order().some((u) => u.side === 'party'));
+    return noEnemies;
   }
 
   /** The party can still be rearranged: nobody has done anything yet. */
@@ -366,6 +389,8 @@ export class Combat {
     sim.props.push(...structuredClone(this.props));
     sim.tides.push(...structuredClone(this.tides));
     sim.turn = this.turn;
+    sim.pending = structuredClone(this.pending);
+    sim.incoming = structuredClone(this.incoming);
     return sim;
   }
 
@@ -395,6 +420,48 @@ export class Combat {
       if (u.side === 'party') delete u.prone;
     });
     this.turn++;
+    this.arrive();
+  }
+
+  /** Reinforcements due this turn join the fight; the tiles for next turn's are marked. */
+  private arrive() {
+    const due = this.pending.filter((w) => w.turn <= this.turn);
+    this.pending = this.pending.filter((w) => w.turn > this.turn);
+    for (const w of due) {
+      for (const unit of w.units) {
+        const at = this.arrivalTile([]);
+        if (at) this.units.push({ ...unit, pos: { ...at } });
+      }
+    }
+    this.refreshIncoming();
+  }
+
+  /** The tiles the reinforcements for next turn will take, as things stand now. */
+  private refreshIncoming() {
+    const taken: Pos[] = [];
+    for (const w of this.pending.filter((x) => x.turn === this.turn + 1)) {
+      for (let i = 0; i < w.units.length; i++) {
+        const at = this.arrivalTile(taken);
+        if (at) taken.push(at);
+      }
+    }
+    this.incoming = taken;
+  }
+
+  /** An enemy spawn still free, else the free tile nearest the first one; `taken` tiles do not count. */
+  private arrivalTile(taken: Pos[]): Pos | null {
+    const free = (p: Pos) => this.isFree(p) && !taken.some((t) => same(t, p));
+    const spawn = this.grid.spawns.enemy.find(free);
+    if (spawn) return spawn;
+    const origin = this.grid.spawns.enemy[0];
+    let best: Pos | null = null;
+    for (let y = 0; y < this.grid.height; y++) {
+      for (let x = 0; x < this.grid.width; x++) {
+        const p = { x, y };
+        if (free(p) && (!best || dist(origin, p) < dist(origin, best))) best = p;
+      }
+    }
+    return best;
   }
 
   private partyUnit(id: string): Unit | string {
