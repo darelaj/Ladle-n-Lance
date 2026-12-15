@@ -82,3 +82,38 @@ describe('enemy choices', () => {
     expect(get(c, 'a').hp).toBe(10);
   });
 });
+
+describe('danger and odds', () => {
+  const a = u('a', 'party', 0, 0);
+  const thrower = (id: string, x: number): Unit => ({ ...u(id, 'enemy', x, 0), range: 3, move: 0 });
+
+  test('danger is every tile an enemy could strike, without duplicates', () => {
+    const c = createCombat(grid(['.......']), [a, { ...u('e1', 'enemy', 4, 0), move: 0 }, { ...u('e2', 'enemy', 6, 0), move: 0 }]);
+    const keys = c.danger().map((p) => `${p.x},${p.y}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).toEqual(expect.arrayContaining(['3,0', '5,0']));
+    expect(keys).not.toContain('0,0');
+  });
+
+  test('foeOdds matches the blow that lands', () => {
+    const c = createCombat(grid(['.......']), [u('a', 'party', 1, 0), u('e', 'enemy', 3, 0)]);
+    const o = c.foeOdds('e', 'a')!;
+    expect(o.push).toBeNull();
+    expect(o.hit).toBeGreaterThan(0);
+    expect(o.hit).toBeLessThanOrEqual(100);
+    const before = c.units.map((x) => x.hp);
+    c.endPartyTurn();
+    const lost = before[0] - get(c, 'a').hp;
+    expect(lost % o.damage).toBe(0); // 0 on a miss, damage per swing otherwise
+    expect(lost).toBeLessThanOrEqual(o.damage * (o.double ? 2 : 1) * 2); // a crit may double each swing
+  });
+
+  test('foeOdds is null out of reach and looking changes nothing', () => {
+    const c = createCombat(grid(['.......']), [u('a', 'party', 0, 0), { ...thrower('e', 6), range: 2 }]);
+    const snap = JSON.stringify(c.units);
+    expect(c.foeOdds('e', 'a')).toBeNull();
+    c.danger();
+    expect(JSON.stringify(c.units)).toBe(snap);
+    expect(c.foeOdds('nobody', 'a')).toBeNull();
+  });
+});

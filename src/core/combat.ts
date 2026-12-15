@@ -1,5 +1,5 @@
 import { balance } from '../data/balance';
-import { choose, foeDamage, foePower } from './ai';
+import { choose, foeDamage, foePower, strikeFrom } from './ai';
 import { Grid } from './grid';
 import type { Pos } from './grid';
 import type { Prop } from './objects';
@@ -326,6 +326,29 @@ export class Combat {
       }
     }
     return [...out.values()];
+  }
+
+  /** Every tile some enemy could strike next turn. */
+  danger(): Pos[] {
+    const out = new Map<string, Pos>();
+    for (const e of this.order()) {
+      if (e.side === 'enemy') for (const p of this.reachOf(e.id)) out.set(`${p.x},${p.y}`, p);
+    }
+    return [...out.values()];
+  }
+
+  /** What the enemy's blow on a party unit would be, or null when it cannot strike it. `push` waits on the roles. */
+  foeOdds(enemyId: string, partyId: string): { hit: number; damage: number; double: boolean; push: Pos | null } | null {
+    const e = this.order().find((u) => u.id === enemyId && u.side === 'enemy');
+    const v = this.order().find((u) => u.id === partyId && u.side === 'party');
+    const stand = e && v && strikeFrom(this, e, v);
+    if (!e || !v || !stand) return null;
+    return {
+      hit: Math.round(trueHit(hitChance(balance.hit.enemy, e, v)) * 10000) / 100,
+      damage: foeDamage(this, e, stand, v),
+      double: doubles(e, v),
+      push: null,
+    };
   }
 
   /**

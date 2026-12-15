@@ -57,6 +57,8 @@ export class CombatScene extends Phaser.Scene {
   private unitSprites = new Map<string, { img: Phaser.GameObjects.Image; phase: number; unit: Unit }>();
   private parts!: Record<Part, HTMLElement>;
   private hovered: Pos | null = null;
+  /** Whether every tile an enemy could strike next turn is tinted. */
+  private danger = false;
   /** Where the pointer went down on the board, whether it has since moved far enough to be a drag, and the unit it can carry. */
   private press: { x: number; y: number; dragged: boolean; unit?: string } | null = null;
   /** The figure following the pointer while a unit is dragged. */
@@ -250,6 +252,7 @@ export class CombatScene extends Phaser.Scene {
     this.show('zoom', el('div', { class: 'zoom' },
       button('Zoom out [-]', () => this.zoom(-1)),
       button('Zoom in [+]', () => this.zoom(1)),
+      button('Danger [D]', () => this.toggleDanger(), { class: this.danger ? 'active' : '' }),
       button('Log [L]', () => this.toggleLog(), { class: this.logOpen ? 'active' : '' }),
       button(`Speed ${this.speed}x`, () => this.toggleSpeed(), { class: this.speed > 1 ? 'active' : '' })));
   }
@@ -265,6 +268,13 @@ export class CombatScene extends Phaser.Scene {
     localStorage.setItem(SPEED_KEY, String(this.speed));
     this.applySpeed();
     this.renderZoom();
+  }
+
+  private toggleDanger() {
+    playSfx('click');
+    this.danger = !this.danger;
+    this.renderZoom();
+    this.renderBoard();
   }
 
   private toggleLog() {
@@ -347,6 +357,11 @@ export class CombatScene extends Phaser.Scene {
     if (e.key === 'l' || e.key === 'L') {
       e.preventDefault();
       this.toggleLog();
+      return;
+    }
+    if (e.key === 'd' || e.key === 'D') {
+      e.preventDefault();
+      this.toggleDanger();
       return;
     }
     if (e.key === '+' || e.key === '=') {
@@ -898,6 +913,12 @@ export class CombatScene extends Phaser.Scene {
           .lineStyle(1, COLOR.intent, 0.8).strokePoints(diamond(this.center(p), 3), true);
       });
     }
+    if (this.danger && !this.stage) {
+      c.danger().forEach((p) => {
+        mark(p).fillStyle(COLOR.intent, 0.16).fillPoints(diamond(this.center(p), 3), true)
+          .lineStyle(1, COLOR.intent, 0.6).strokePoints(diamond(this.center(p), 3), true);
+      });
+    }
     // last, so the dashes lie over any fill on the same tile
     c.warnings.forEach((p) => dashedDiamond(mark(p), this.center(p), COLOR.warn));
 
@@ -978,7 +999,18 @@ export class CombatScene extends Phaser.Scene {
       u.range ? el('p', { class: 'muted' }, `Throws up to ${u.range} tiles in a straight line.`) : null,
       u.inflicts ? el('p', { class: 'muted' }, `Its hit leaves you ${STATUS[u.inflicts].name.toLowerCase()}.`) : null,
       u.side === 'enemy' && this.mode === 'move' ? el('p', { class: 'muted' }, 'Red tiles: how far it can strike.') : null,
+      this.foeLine(u),
       ground));
+  }
+
+  /** What this enemy would do to the selected unit, when the pointer rests on it. */
+  private foeLine(foe: Unit) {
+    const mine = foe.side === 'enemy' && this.selected ? this.combat.order().find((x) => x.id === this.selected) : undefined;
+    if (!mine || mine.side !== 'party') return null;
+    const o = this.combat.foeOdds(foe.id, mine.id);
+    return el('p', { class: 'note' }, o
+      ? `vs ${this.unitName(mine)}: ${o.damage}${o.double ? ' ×2' : ''} dmg, ${o.hit <= 0 || o.hit >= 100 ? o.hit : Math.min(99, Math.max(1, Math.round(o.hit)))}%`
+      : `Cannot reach ${this.unitName(mine)}`);
   }
 
   /** What the aimed action would do to everyone it reaches, before committing to it. */

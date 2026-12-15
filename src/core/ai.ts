@@ -38,6 +38,19 @@ export function aims(c: Combat, e: Unit, from: Pos, victim: Unit): boolean {
   return true;
 }
 
+/** Where `e` would stand to hit `victim`, the hardest blow then the shortest walk; null when it cannot. */
+export function strikeFrom(c: Combat, e: Unit, victim: Unit): Pos | null {
+  if (e.prone || e.status?.dazed) return null;
+  const blockers = c.blockers(e);
+  let best: { score: number[]; stand: Pos } | undefined;
+  for (const stand of [e.pos, ...c.grid.reachable(e.pos, e.move ?? balance.enemyMoveRange, blockers)]) {
+    if (!aims(c, e, stand, victim)) continue;
+    const score = [-foeDamage(c, e, stand, victim), c.grid.path(e.pos, stand, blockers).length];
+    if (!best || better(score, best.score)) best = { score, stand };
+  }
+  return best?.stand ?? null;
+}
+
 export function choose(c: Combat, e: Unit): { stand: Pos; victim: Unit | null } {
   const blockers = c.blockers(e);
   const stands = [e.pos, ...c.grid.reachable(e.pos, e.move ?? balance.enemyMoveRange, blockers)];

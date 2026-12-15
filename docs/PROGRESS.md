@@ -89,7 +89,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | Task | Isi | Selesai | Catatan |
 | --- | --- | --- | --- |
 | 1 | Musuh memilih saat gilirannya | [x] | `core/ai.ts` (`choose`/`aims`/`foeDamage`); niat dan `threats()` dihapus. Tempo sim (496 pertarungan greedy): kontak pertama giliran 2,17, 6,73 giliran/pertarungan, 41,1% giliran unit tanpa aksi. **Cek pemilik:** tanpa bisa menghindar, greedy turun 74% → 3%; `balance.foes.str` 1 → -1 menjadikannya 16% (disetel lagi di Task 11). Bot kini mencoba semua petak serang. Belum dicoba main manusia. |
-| 2 | Danger dan odds musuh | [ ] | |
+| 2 | Danger dan odds musuh | [x] | `Combat.danger()`, `Combat.foeOdds()` (`push` selalu null sampai Task 3), `strikeFrom` di `ai.ts` (petak serang terkuat lalu terdekat). UI: tombol dan tombol `D` "Danger" di baris zoom (bukan bilah aksi, karena bilah hanya ada saat unit dipilih); `vs <nama>: <dmg> dmg, <hit>%` di panel info saat menyorot musuh dengan unit party terpilih. **Belum dicek di browser pane** (hanya tes, tsc, build). `foeOdds` tidak memodelkan crit atau musuh pelempar yang terpantul. |
 | 3 | Empat peran | [ ] | |
 | 4 | Tipe musuh dan jepit | [ ] | |
 | 5 | Jarak awal 7–9 langkah | [x] | `balance.spawnGap` dicek di `playable()`; kolom spawn pindah ke tengah (party `x0-1..x0`, musuh `x0+7..x0+8`). Tempo sim greedy sebelum → sesudah: kontak pertama giliran 2,17 → 1,72; 6,73 → 6,09 giliran/pertarungan; giliran unit tanpa aksi 41,1% → 33,1%; menang 16% → 19%, macet 0. `deployRange` 2 masih membolehkan party ditaruh lebih dekat dari jarak itu. |
