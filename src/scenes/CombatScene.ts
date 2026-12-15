@@ -12,6 +12,7 @@ import { blockFrame, depthOf, facingOf, hpBarWidth, isCovered, isoBounds, openZo
 import type { Facing, Point, Standing } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawShadow, drawUnit } from './isoDraw';
 import { arrow, className, COLOR, RANK_LABEL } from './ui';
+import { foeChips, forecastChips, splitActions } from './hud';
 import { woundBadges } from './infirmary';
 import { finishCombat, session } from './session';
 import { playMusic, playSfx } from './audio';
@@ -67,6 +68,10 @@ export class CombatScene extends Phaser.Scene {
   private unitSprites = new Map<string, { img: Phaser.GameObjects.Image; phase: number; unit: Unit }>();
   private parts!: Record<Part, HTMLElement>;
   private hovered: Pos | null = null;
+  /** The unit clicked on the board: its full window stays open until another click. */
+  private inspect: string | null = null;
+  /** Where the pointer is on the page, so the forecast chip sits beside it. */
+  private pointer = { x: 0, y: 0 };
   /** Whether every tile an enemy could strike next turn is tinted. */
   private danger = false;
   /** Where the pointer went down on the board, whether it has since moved far enough to be a drag, and the unit it can carry. */
@@ -169,7 +174,7 @@ export class CombatScene extends Phaser.Scene {
     const names: Part[] = ['turn', 'party', 'zoom', 'info', 'log', 'unlock', 'unit', 'actions', 'forecast', 'toast', 'bar', 'result'];
     this.parts = Object.fromEntries(names.map((n) => [n, el('div', { class: 'empty' })])) as Record<Part, HTMLElement>;
     // the bottom-middle windows stack in one column, so none can cover another
-    const docked: Part[] = ['forecast', 'toast', 'bar'];
+    const docked: Part[] = ['toast', 'bar'];
     hud.append(...names.filter((n) => !docked.includes(n)).map((n) => this.parts[n]), el('div', { class: 'dock' }, ...docked.map((n) => this.parts[n])));
     this.speed = localStorage.getItem(SPEED_KEY) === '2' ? 2 : 1;
     this.applySpeed();
@@ -218,6 +223,8 @@ export class CombatScene extends Phaser.Scene {
       this.press = { x: p.x, y: p.y, dragged: false, unit: free ? u.id : undefined };
     };
     const move = (p: Phaser.Input.Pointer) => {
+      const ev = p.event as MouseEvent;
+      this.pointer = { x: ev.clientX ?? p.x, y: ev.clientY ?? p.y };
       const press = this.press;
       if (press && p.isDown && (press.dragged || Math.hypot(p.x - press.x, p.y - press.y) > DRAG_SLOP)) {
         if (press.unit) {
@@ -699,7 +706,6 @@ export class CombatScene extends Phaser.Scene {
   private hover(p: Pos | null) {
     if (p?.x === this.hovered?.x && p?.y === this.hovered?.y) return;
     this.hovered = p;
-    this.renderInfo();
     this.renderForecast();
     if (this.combat.outcome() === 'ongoing') this.renderBoard();
   }
@@ -755,6 +761,10 @@ export class CombatScene extends Phaser.Scene {
     if (!t) return;
     const here = c.at(t);
     this.endTurnArmed = false;
+    if (this.mode === 'move') {
+      this.inspect = here?.id ?? null;
+      this.renderInfo();
+    }
     if (this.selected && this.mode !== 'move') {
       const actor = c.order().find((u) => u.id === this.selected);
       const before = this.snapshot();
@@ -999,20 +1009,10 @@ export class CombatScene extends Phaser.Scene {
     return this.combat.previewAct(this.selected, this.mode, this.hovered);
   }
 
-  /** The window about whatever the pointer is over. */
+  /** The full window about the unit that was clicked; hovering only shows the forecast. */
   private renderInfo() {
-    const p = this.hovered;
-    if (!p) return this.show('info', null);
-    const c = this.combat;
-    const t = c.grid.tiles[p.y][p.x];
-    const u = c.at(p);
-    const ground = el('p', { class: 'muted' }, t.kind === 'wall'
-      ? 'Building / Cliff — blocks movement & shots, wall slam +2'
-      : `${t.kind[0].toUpperCase()}${t.kind.slice(1)}, height ${t.height}`);
-
-    if (!u) {
-      return this.show('info', panel('info', null, ground));
-    }
+    const u = this.inspect ? this.combat.units.find((x) => x.id === this.inspect) : undefined;
+    if (!u) return this.show('info', null);
     this.show('info', panel('info', this.unitName(u),
       el('p', {}, `${u.level ? `Lv ${u.level}, ` : ''}HP ${u.hp} of ${u.maxHp}`),
       meter(u.hp, u.maxHp, u.side),
@@ -1030,36 +1030,23 @@ export class CombatScene extends Phaser.Scene {
       u.guards ? el('p', { class: 'muted' }, `Allies beside it take ${balance.guarded} less damage.`) : null,
       u.inflicts ? el('p', { class: 'muted' }, `Its hit leaves you ${STATUS[u.inflicts].name.toLowerCase()}.`) : null,
       u.side === 'enemy' && this.mode === 'move' ? el('p', { class: 'muted' }, 'Red tiles: how far it can strike.') : null,
-      this.foeLine(u),
-      ground));
+      ));
   }
 
-  /** What this enemy would do to the selected unit, when the pointer rests on it. */
-  private foeLine(foe: Unit) {
-    const mine = foe.side === 'enemy' && this.selected ? this.combat.order().find((x) => x.id === this.selected) : undefined;
-    if (!mine || mine.side !== 'party') return null;
-    const o = this.combat.foeOdds(foe.id, mine.id);
-    return el('p', { class: 'note' }, o
-      ? `vs ${this.unitName(mine)}: ${o.damage}${o.double ? ' ×2' : ''} dmg, ${o.hit <= 0 || o.hit >= 100 ? o.hit : Math.min(99, Math.max(1, Math.round(o.hit)))}%`
-      : `Cannot reach ${this.unitName(mine)}`);
-  }
-
-  /** What the aimed action would do to everyone it reaches, before committing to it. */
+  /** The chip beside the pointer: what the aimed action does, or what an enemy under the pointer would do to the selected unit. */
   private renderForecast() {
-    const preview = this.activePreview();
-    if (!preview) return this.show('forecast', null);
     const c = this.combat;
+    const preview = this.activePreview();
+    const foe = !preview && this.hovered && this.selected && this.mode === 'move' ? c.at(this.hovered) : undefined;
+    const mine = foe?.side === 'enemy' ? c.order().find((x) => x.id === this.selected) : undefined;
+    if (!preview && !(mine?.side === 'party' && foe)) return this.show('forecast', null);
+    if (!preview) {
+      const chips = foeChips(c.foeOdds(foe!.id, mine!.id));
+      return this.showChip(el('p', { class: 'odds' }, `vs ${this.unitName(mine!)}: ${chips.join(' · ')}`));
+    }
     const odds = c.odds(this.selected!, this.mode, this.hovered!);
-    // rounding must not promise or rule out a hit that is not certain
-    const percent = (n: number) => (n <= 0 || n >= 100 ? n : Math.min(99, Math.max(1, Math.round(n))));
-    const chances = odds && [
-      `Hit ${percent(odds.hit)}%`,
-      odds.crit === null ? '' : `Crit ${odds.crit}%`,
-      odds.damage ? `Dmg ${odds.damage}${odds.double ? ' ×2' : ''}` : '',
-      odds.effective ? 'Effective' : '',
-      odds.flank ? 'Flank' : '',
-      odds.guarded ? 'Guarded' : '',
-    ].filter(Boolean).join(' · ');
+    const pushed = this.mode === 'push' && preview.hits.some((h) => !!h.movedTo);
+    const chances = forecastChips(odds, pushed).join(' · ');
     const rows = preview.hits.map((h) => {
       const u = c.units.find((x) => x.id === h.id)!;
       const harmed = h.hpDelta < 0 || h.killed || h.voidFall || h.addedStatuses.length > 0 || h.notes.includes('Knocked down');
@@ -1075,27 +1062,37 @@ export class CombatScene extends Phaser.Scene {
         el('strong', {}, `HP ${u.hp} → ${Math.max(0, u.hp + h.hpDelta)}`),
         notes.size ? el('span', { class: 'extras' }, [...notes].join(', ')) : null);
     });
-    this.show('forecast', panel('forecast', this.actionName(this.mode),
-      chances ? el('p', { class: 'odds' }, chances) : null,
+    this.showChip(
+      el('p', { class: 'odds' }, `${this.actionName(this.mode)}: ${chances}`),
       // everything below, collisions and blasts included, waits on that one roll
-      odds ? el('p', { class: 'if' }, 'If it hits:') : null,
       ...rows,
       preview.blasts.length ? el('p', { class: 'note' }, 'Barrel explodes') : null,
-      rows.length ? null : el('p', { class: 'muted' }, 'No unit is hurt or moved.')));
+      rows.length ? null : el('p', { class: 'muted' }, 'No unit is hurt or moved.'));
+  }
+
+  /** The forecast chip, placed beside the pointer; the board keeps its clicks. */
+  private showChip(...children: (Node | string | null)[]) {
+    const node = panel('forecast', null, ...children);
+    node.style.left = `${this.pointer.x + 18}px`;
+    node.style.top = `${this.pointer.y + 18}px`;
+    this.show('forecast', node);
   }
 
   /** Every action of the selected unit, always in the same place; one with nothing to be used on says why. */
   private renderBar(sel: Unit | undefined) {
     const c = this.combat;
     if (!sel || this.deploying || c.outcome() !== 'ongoing') return this.show('bar', null);
-    this.show('bar', panel('actionbar', null, ...this.allActions(sel).map((id, i) => {
-      const why = c.whyNot(sel.id, id);
-      const node = el('button', { class: `btn${this.mode === id ? ' active' : why ? ' off' : ''}`, onClick: () => this.chooseMode(id) },
-        el('span', {}, i < 9 ? `[${i + 1}] ${this.actionName(id)}` : this.actionName(id)),
-        why ? el('span', { class: 'why' }, why) : null);
-      if (why) node.setAttribute('aria-disabled', 'true');
-      return node;
-    })));
+    const all = this.allActions(sel);
+    const { usable, hidden } = splitActions(all, (id) => c.whyNot(sel.id, id));
+    // the reasons for hidden actions show only while the pointer is over the bar
+    const reasons = hidden.map((h) => `${this.actionName(h.id)}: ${h.why}`).join(' · ');
+    this.show('bar', panel('actionbar', null,
+      reasons ? el('p', { class: 'why-line' }, `Not now · ${reasons}`) : null,
+      ...usable.map((id) => {
+        const i = all.indexOf(id);
+        return el('button', { class: `btn${this.mode === id ? ' active' : ''}`, onClick: () => this.chooseMode(id) },
+          el('span', {}, i < 9 ? `[${i + 1}] ${this.actionName(id)}` : this.actionName(id)));
+      })));
   }
 
   update(time: number, delta: number) {
@@ -1143,6 +1140,7 @@ export class CombatScene extends Phaser.Scene {
       ? el('div', { class: 'party-strip' },
           ...partyUnits.map((u) => el('button', {
             class: `party-chip${u.id === this.selected ? ' selected' : ''}`,
+            title: this.unitName(u),
             onClick: () => {
               if (this.busy || c.outcome() !== 'ongoing') return;
               playSfx('click');
@@ -1153,13 +1151,10 @@ export class CombatScene extends Phaser.Scene {
             },
           },
           picture(portraitUrl(u.sprite ?? u.id), 'chip-face', ''),
-          el('div', { class: 'chip-meta' },
-            el('div', { class: 'chip-top' },
-              el('span', { class: 'truncate' }, this.unitName(u)),
-              this.deploying ? null : el('span', { class: 'pips', title: 'Purple: move ready, Gold: action ready' },
-                el('span', { class: `pip move${!u.moved ? ' on' : ''}` }),
-                el('span', { class: `pip act${!u.acted && !u.status?.dazed ? ' on' : ''}` }))),
-            meter(u.hp, u.maxHp, 'party')))))
+          meter(u.hp, u.maxHp, 'party'),
+          this.deploying ? null : el('span', { class: 'pips', title: 'Purple: move ready, Gold: action ready' },
+            el('span', { class: `pip move${!u.moved ? ' on' : ''}` }),
+            el('span', { class: `pip act${!u.acted && !u.status?.dazed ? ' on' : ''}` })))))
       : null);
 
     const badgeList = (u: Unit) => {

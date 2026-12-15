@@ -234,7 +234,45 @@ Isi: `Fish Bridge`, `Tide Market`, `Crane Quay`, boss `Lighthouse Steps` (contoh
 
 ---
 
-## Task 12: HUD lega dan sprite Brute (menunggu rincian pemilik)
+## Task 12: HUD lega dan sprite Brute (disepakati 15 Desember)
 
-Jangan dikerjakan sebelum pemilik menyepakati penyesuaiannya. Cakupan: tata letak HUD sesuai **Acuan tampilan**; skill yang tidak bisa dipakai tidak memakan tempat (alasannya tetap bisa dibaca saat disorot); sprite Brute baru. Berkas, tes, dan kriteria selesai ditulis setelah rinciannya disepakati.
+Dikerjakan dalam dua sesi: **12a HUD**, lalu **12b sprite Brute**. Acuan: **Acuan tampilan** di atas dan mockup `docs/concept/ui/` (hanya tata letak).
 
+- Selalu tampil: potret party bulat (HP, giliran), label tujuan, tombol Danger dan End turn, Speed/Zoom. Sisanya muncul saat unit dipilih atau disorot.
+- Aksi: hanya skill yang bisa dipakai tampil sebagai ikon; yang tidak bisa dipakai disembunyikan dan alasannya (`whyNot`) muncul saat disorot.
+- Forecast ringkas dekat sasaran (damage, peluang kena, Effective, Flank, Guarded, push); panel info penuh hanya saat unit diklik.
+- Ikon garis yang ada dipakai dulu; ikon baru dari `2026-12-14-poles-ui-ikon-animasi.md` menyusul tanpa mengubah tata letak.
+- 12b: Brute goblin hijau bercelemek dengan golok (`docs/concept/brute-goblin-hijau.png`), PixelLab, gaya karakter lain (64px, 4 arah), contoh ditunjukkan ke pemilik sebelum dipasang; peran tetap Shover.
+- Uji di 1440x810 dan 1024x768; tanpa dukungan ponsel. Berkas, tes, dan kriteria selesai ditulis sesi 12a setelah membaca kode HUD yang ada.
+
+### 12a: rincian (ditulis sesi 12a setelah membaca kode HUD)
+
+Kode HUD sekarang: `CombatScene.renderHud` (turn, party strip, unit, actions, log), `renderInfo` (jendela kanan, ikut kursor), `renderForecast` (panel bawah-tengah, berisi semua baris), `renderBar` (delapan tombol, yang tak bisa dipakai tetap tampil dengan alasan), `renderZoom` (kanan atas). Gaya di `style.css` blok "Combat HUD".
+
+**Keputusan (dari spec "lebih sedikit di layar"):**
+- Selalu tampil: jendela giliran + tujuan, potret party (bulat, HP tipis, pip giliran), zoom/Danger/Log/Speed, End turn.
+- Jendela info penuh hanya untuk unit yang **diklik** (`inspect`, dilepas dengan klik kosong atau Escape). Info terrain saat kursor lewat tidak lagi tampil di jendela.
+- Forecast: chip kecil di dekat kursor (`position: fixed`, dari `pointer.event.clientX/Y`), isi: Dmg (×2), Hit, Crit, Effective, Flank, Guarded, Push. Baris HP per unit hanya bila ada lebih dari satu unit terkena atau sekutu terkena.
+- Action bar: hanya aksi yang bisa dipakai (`whyNot` null) sebagai tombol. Yang tidak bisa dipakai disembunyikan; alasannya (`whyNot`) tampil sebagai satu baris di atas bar saat kursor di atas bar.
+- Tidak mengubah `src/core`, angka, atau aturan. Semua angka tetap dari `combat.odds` / `foeOdds` / `previewAct` (tanpa RNG).
+
+**Berkas:**
+- `src/scenes/hud.ts` (baru, murni): `splitActions(actions, whyNot)` → `{ usable, hidden }`; `forecastChips(odds, push)` → string[]; `percentLabel(n)` (pembulatan dari `renderForecast`, dipindah).
+- `src/scenes/hud.test.ts` (baru).
+- `src/scenes/CombatScene.ts`: `renderBar`, `renderForecast`, `renderInfo` (hanya saat inspect), `renderHud` (potret party), pelacakan kursor di `listen`.
+- `src/scenes/style.css`: blok "Combat HUD" (potret bulat, chip forecast, bar).
+- `docs/repo_map.md`: satu baris untuk `hud.ts` (berkas baru).
+- `docs/PROGRESS.md`: centang 12a, catatan (12b belum).
+
+**Tes (tulis dulu, lihat gagal):**
+- `splitActions`: aksi usable tetap urutannya; yang punya `whyNot` masuk `hidden` dengan alasan; `whyNot` null untuk semua → hidden kosong.
+- `forecastChips`: odds null dan push false → []; Dmg dengan ×2 saat `double`; Effective/Flank/Guarded hanya bila true; Push bila push tidak null; Crit tampil bila tidak null.
+- `percentLabel`: 0 → 0, 100 → 100, 0,4 → 1, 99,6 → 99.
+- Tes lain yang disentuh: `npx vitest run src/scenes/hud.test.ts src/scenes/iso.test.ts src/core/odds.test.ts`, lalu `npm run build`.
+
+**Selesai bila:**
+1. Tes di atas lolos dan `npm run build` sukses.
+2. Di pertarungan nyata (1440x810 dan 1024x768, suara mati, `fresh.localhost:5173`): awal giliran hanya potret, giliran/tujuan, tombol kanan atas, End turn; bar aksi muncul saat unit dipilih dan hanya memuat aksi yang bisa dipakai; chip forecast muncul dekat sasaran.
+3. Label yang belum pernah dilihat di layar terlihat dan dicatat di PROGRESS: Effective, Flank, Guarded, panah dorong, ikon Shover ⤳ dan Bodyguard ⛨, panel tujuan (tiap jenis yang muncul), penanda bala bantuan (bila ada di run yang bisa dicapai; bila tidak, catat).
+4. Sebelum/sesudah dikirim ke pemilik (`before_1440_battle.jpg` di scratchpad sesi ini).
+5. Satu commit `feat:` berisi berkas di atas dan plan ini; tanpa Co-Authored-By.
