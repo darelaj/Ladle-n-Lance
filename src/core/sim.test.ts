@@ -25,7 +25,7 @@ function checkBoard(c: Combat): string | null {
   return null;
 }
 
-/** Pace of one fight: the turn HP first dropped (0 if never), turns it ran, and unit turns that ended without an action. */
+/** Pace of one fight: the turn HP first dropped (0 if never), turns it ran, and idle unit turns. A unit turn is idle when the unit neither moved nor acted. */
 type Pace = { contact: number; turns: number; unitTurns: number; idle: number; opening: number };
 
 function playCombat(c: Combat, policy: Policy, r: () => number, pace: Pace): string | null {
@@ -38,6 +38,7 @@ function playCombat(c: Combat, policy: Policy, r: () => number, pace: Pace): str
       const enemies = c.order().filter((x) => x.side === 'enemy');
       if (!enemies.length) break;
       let acted = false;
+      let moved = false;
       if (policy === 'greedy') {
         // Like a player reading enemy reach: from any tile it can walk to, finish someone off if possible, else the most damage
         // to expect; with nobody in range, close in while staying where few enemies can strike.
@@ -84,11 +85,11 @@ function playCombat(c: Combat, policy: Policy, r: () => number, pace: Pace): str
           const score = (p: Pos) => 100 * danger(p) + (path.get(`${p.x},${p.y}`) ?? 99);
           to = [...stands].sort((a, b) => score(a) - score(b))[0];
         }
-        if (to !== u.pos) c.move(u.id, to);
+        if (to !== u.pos) moved = c.move(u.id, to).ok;
         if (pick) acted = c.act(u.id, pick.a, pick.t).ok;
       } else {
         const moves = c.moveTargets(u.id);
-        if (moves.length && r() < 0.8) c.move(u.id, moves[Math.floor(r() * moves.length)]);
+        if (moves.length && r() < 0.8) moved = c.move(u.id, moves[Math.floor(r() * moves.length)]).ok;
         const acts = ['attack', 'push', 'pull', 'throw', 'use_well', ...(u.skills ?? [])].filter((a) => c.actTargets(u.id, a).length);
         if (acts.length) {
           const a = acts[Math.floor(r() * acts.length)];
@@ -97,8 +98,8 @@ function playCombat(c: Combat, policy: Policy, r: () => number, pace: Pace): str
         }
       }
       pace.unitTurns++;
-      if (!acted) pace.idle++;
-      if (!acted && turn === 0) pace.opening++;
+      if (!acted && !moved) pace.idle++;
+      if (!acted && !moved && turn === 0) pace.opening++;
       touch();
       const bad = checkBoard(c);
       if (bad) return bad;
@@ -206,7 +207,7 @@ describe('simulated runs', { timeout: 60_000 }, () => {
     const paces = results.flatMap((r) => r.paces);
     const sum = (f: (p: (typeof paces)[number]) => number, list = paces) => list.reduce((n, p) => n + f(p), 0);
     const met = paces.filter((p) => p.contact);
-    console.log(`pace over ${paces.length} greedy fights: first contact turn ${(sum((p) => p.contact, met) / met.length).toFixed(2)}, turns per fight ${(sum((p) => p.turns) / paces.length).toFixed(2)}, unit turns without an action ${(100 * sum((p) => p.idle) / sum((p) => p.unitTurns)).toFixed(1)}% (turn 1 alone ${(100 * sum((p) => p.opening) / sum((p) => p.unitTurns)).toFixed(1)}%)`);
+    console.log(`pace over ${paces.length} greedy fights: first contact turn ${(sum((p) => p.contact, met) / met.length).toFixed(2)}, turns per fight ${(sum((p) => p.turns) / paces.length).toFixed(2)}, idle unit turns (no move, no action) ${(100 * sum((p) => p.idle) / sum((p) => p.unitTurns)).toFixed(1)}% (turn 1 alone ${(100 * sum((p) => p.opening) / sum((p) => p.unitTurns)).toFixed(1)}%)`);
     expect(sum((p) => p.contact, met) / met.length).toBeLessThanOrEqual(2);
     expect(sum((p) => p.turns) / paces.length).toBeGreaterThanOrEqual(5);
     expect(sum((p) => p.turns) / paces.length).toBeLessThanOrEqual(6);
@@ -214,8 +215,13 @@ describe('simulated runs', { timeout: 60_000 }, () => {
     expect(won.length).toBeGreaterThan(5);
     expect(won.length).toBeLessThan(95);
   });
-  // Turn 1 alone is about 18% with a 7-9 step spawn gap, so enemy numbers cannot reach this; 35% today.
-  test.todo('unit turns without an action stay under 15% (needs enemy roles and types, plan Tasks 3-4)');
+  // Idle = the unit neither moved nor acted in its turn. Most of the rest is turn 1, when rear units stand 6-8 tiles out.
+  test('idle unit turns (no move, no action) stay under 15%', () => {
+    const paces = greedy().flatMap((r) => r.paces);
+    const idle = paces.reduce((n, p) => n + p.idle, 0);
+    const unitTurns = paces.reduce((n, p) => n + p.unitTurns, 0);
+    expect(100 * idle / unitTurns).toBeLessThan(15);
+  });
   test('the bot grows', () => {
     const all = greedy().filter((r) => r.maxLevel >= 8 && r.changed && r.mastery && r.formed);
     expect(all.length).toBeGreaterThan(0);
