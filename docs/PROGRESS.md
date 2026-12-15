@@ -113,6 +113,8 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 
 ## Asumsi dan pertanyaan terbuka
 
+- Pemilik (chat): boss akhir paling tebal. Band pukulan dasar per boss di `balance.test.ts`: boss 8–20, boss2 10–24, boss3 11–26, boss4 13–30 (Lv 1/6/12). HP boss2/3/4 72/78/90 (`enemies.ts`, dari 60). Untuk menjaga menang bot ≥49%, `balance.foes.defPct` 35 → 33 (menang 55%, giliran 5,10, idle 4,4%). Butcher boss4 13,1 pukulan, Civilian Lv1 boss4 30.
+
 - Task 8: tabel keputusan rencana menulis "Mode bawaan: Classic", tetapi keputusan pemilik saat grilling: tidak ada bawaan, pemain harus memilih. Diikuti keputusan pemilik: Start diblokir sampai memilih. Save lama tanpa `mode` tetap jalan dengan aturan lama.
 - Task 11 overhaul class, sisa: batas giliran bot sim 60 boleh kembali ke 40 (hasil sim sama). Teks skill di luar pohon class (camp, wujud) masih angka dasar.
 - Task 8: skill mastery dari class yang sedang dipakai tetap menempati slot (hanya tidur), dan baris Mastery menampilkan semua skill yang sudah diraih. Batas "tidak menumpuk" hanya berlaku antar slot mastery; passive class yang sedang dipakai tetap menambah seperti biasa. Skill dari class yang baru dikuasai lintas run (di akhir pertarungan) juga mengisi slot kosong.

@@ -12,6 +12,8 @@ import { STAT_KEYS } from './types';
 import type { Unit } from './types';
 
 const LEVELS = [1, 6, 12];
+/** Basic attacks to take down each boss, in order of appearance: [kind, min, max]. */
+const BOSS_HITS = [['boss', 8, 20], ['boss2', 10, 24], ['boss3', 11, 26], ['boss4', 13, 30]] as const;
 const attrs = (n: number) => ({ tubuh: n, tenaga: n, kelincahan: n, akal: n, nyali: n, bakat: n });
 const butcher = (over = {}) => newCharacter('b', 'B', { classId: 'butcher', attrs: { ...attrs(2), tenaga: 3, ...over } });
 const civilian = (over = {}) => newCharacter('c', 'C', { attrs: { ...attrs(2), ...over } });
@@ -43,11 +45,12 @@ describe.each(LEVELS)('level %i', (level) => {
       expect(hits).toBeLessThanOrEqual(max);
     });
 
-    test.each(['boss', 'boss2', 'boss3', 'boss4'])('basic attacks to take down %s', (type) => {
+    // Each boss is thicker than the one before; the last (boss4) is the thickest.
+    test.each(BOSS_HITS)('basic attacks to take down %s', (type, min, max) => {
       const foe = foeAt(type, level);
       const hits = foe.hp / strike(partyAt(make(), level), foe).damage;
-      expect(hits).toBeGreaterThanOrEqual(8);
-      expect(hits).toBeLessThanOrEqual(20);
+      expect(hits).toBeGreaterThanOrEqual(min);
+      expect(hits).toBeLessThanOrEqual(max);
     });
 
     test.each([['thug', 1.5, 4], ['brute', 1, 3]] as const)('%s hits to fell them', (type, min, max) => {

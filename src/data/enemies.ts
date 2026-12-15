@@ -23,7 +23,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
   orc: { id: 'orc', type: 'infantry', hp: 20, move: 3, damage: 4, role: 'shover' },
   ogre: { id: 'ogre', type: 'armored', hp: 36, move: 2, damage: 6, inflicts: 'dazed', resist: 1, maims: true, role: 'shover' },
   boss: { id: 'boss', type: 'armored', hp: 60, move: 3, damage: 4, resist: 1, role: 'shover' },
-  boss2: { id: 'boss2', type: 'armored', hp: 60, move: 3, damage: 4, inflicts: 'dazed', resist: 1, role: 'charger', guards: true },
-  boss3: { id: 'boss3', type: 'armored', hp: 60, move: 3, damage: 3, range: 3, inflicts: 'burn', resist: 1, role: 'hunter' },
-  boss4: { id: 'boss4', type: 'armored', hp: 60, move: 2, damage: 4, range: 6, inflicts: 'burn', resist: 1, role: 'shover' },
+  boss2: { id: 'boss2', type: 'armored', hp: 72, move: 3, damage: 4, inflicts: 'dazed', resist: 1, role: 'charger', guards: true },
+  boss3: { id: 'boss3', type: 'armored', hp: 78, move: 3, damage: 3, range: 3, inflicts: 'burn', resist: 1, role: 'hunter' },
+  boss4: { id: 'boss4', type: 'armored', hp: 90, move: 2, damage: 4, range: 6, inflicts: 'burn', resist: 1, role: 'shover' },
 };
