@@ -48,7 +48,12 @@ const power = (c: Combat, u: Unit) =>
   (u.damage ?? 0) + (u.tactics ?? []).reduce((sum, t) => sum + (holds(c, u, t.when) ? t.dmg : 0), 0);
 
 /** Damage change for hitting `to` from `from`. */
-export const heightMod = (c: Combat, from: Pos, to: Pos) => Math.sign(c.grid.heightAt(from) - c.grid.heightAt(to)) * balance.heightDamage;
+/** A foe beside another living bodyguard of its side takes balance.guarded less from each attack. A guard never guards itself. */
+export function guarded(c: Combat, v: Unit): boolean {
+  return v.side === 'enemy' && c.order().some((o) => o !== v && o.side === v.side && !!o.guards && Math.abs(o.pos.x - v.pos.x) + Math.abs(o.pos.y - v.pos.y) === 1);
+}
+
+export const heightMod =(c: Combat, from: Pos, to: Pos) => Math.sign(c.grid.heightAt(from) - c.grid.heightAt(to)) * balance.heightDamage;
 const reach = (c: Combat, from: Pos, to: Pos) => (c.grid.inBounds(to) && c.grid.heightAt(from) > c.grid.heightAt(to) ? balance.highRange : 0);
 
 /** Why the effect cannot be used on `target`, or null when it can. */
@@ -104,7 +109,8 @@ export function rollNumbers(c: Combat, u: Unit, e: Effect, v: Unit): { accuracy:
       const heavy = e.dmg >= h.heavyDmg;
       const stat = (e.magic ? u.mag : u.str) ?? 0;
       const guard = (e.magic ? v.res : v.def) ?? 0;
-      const damage = Math.max(1, e.dmg + stat + power(c, u) + heightMod(c, u.pos, v.pos) - guard) * (v.prone && e.proneMult ? e.proneMult : 1);
+      const shield = guarded(c, v) ? balance.guarded : 0;
+      const damage = Math.max(1, e.dmg + stat + power(c, u) + heightMod(c, u.pos, v.pos) - guard - shield) * (v.prone && e.proneMult ? e.proneMult : 1);
       return { accuracy: heavy ? h.heavy : h.attack, critBase: h.crit + (heavy ? h.heavyCrit : 0), damage };
     }
     case 'push':
@@ -134,6 +140,7 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
         const n = rollNumbers(c, u, e, victim)!;
         const res = c.attempt(u, victim, n.accuracy, n.critBase);
         if (res === 'miss') continue;
+        if (guarded(c, victim)) c.show({ type: 'note', id: victim.id, pos: { ...victim.pos }, text: 'Guarded' });
         if (!landed && heightMod(c, u.pos, victim.pos) > 0) c.emit(u.id, 'high_ground_hit');
         landed = true;
         c.damage(victim, n.damage * (res === 'crit' ? balance.hit.critMult : 1));

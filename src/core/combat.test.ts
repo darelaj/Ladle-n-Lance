@@ -662,3 +662,29 @@ describe('hit, crit and double attack', () => {
     expect(c.odds('a', 'attack', { x: 2, y: 0 })).toBeNull();
   });
 });
+
+describe('bodyguards', () => {
+  const foe = (id: string, x: number, y: number, guards = false): Unit => ({ ...u(id, 'enemy', x, y), ...(guards ? { guards: true } : {}) });
+  const hitFor = (c: ReturnType<typeof createCombat>, target: string, at: { x: number; y: number }) => c.odds('a', 'attack', at)!.damage;
+  const strong = { ...u('a', 'party', 0, 0), str: 4 };
+
+  test('a foe beside a bodyguard takes balance.guarded less from each hit', () => {
+    const lone = createCombat(grid(['.....', '.....']), [strong, foe('e', 1, 0)]);
+    const guarded = createCombat(grid(['.....', '.....']), [strong, foe('e', 1, 0), foe('g', 1, 1, true)]);
+    expect(hitFor(guarded, 'e', { x: 1, y: 0 })).toBe(hitFor(lone, 'e', { x: 1, y: 0 }) - balance.guarded);
+  });
+
+  test('two bodyguards beside a foe do not stack', () => {
+    const one = createCombat(grid(['.....', '.....']), [strong, foe('e', 1, 0), foe('g', 1, 1, true)]);
+    const two = createCombat(grid(['.....', '.....']), [strong, foe('e', 1, 0), foe('g', 1, 1, true), foe('h', 0, 1, true)]);
+    expect(hitFor(two, 'e', { x: 1, y: 0 })).toBe(hitFor(one, 'e', { x: 1, y: 0 }));
+  });
+
+  test('a bodyguard does not guard itself, nor a foe it is not beside', () => {
+    const lone = createCombat(grid(['.....', '.....']), [strong, foe('g', 1, 0, true)]);
+    const far = createCombat(grid(['.....', '.....']), [strong, foe('e', 1, 0), foe('g', 3, 0, true)]);
+    const plain = createCombat(grid(['.....', '.....']), [strong, foe('e', 1, 0)]);
+    expect(hitFor(lone, 'g', { x: 1, y: 0 })).toBe(hitFor(createCombat(grid(['.....', '.....']), [strong, foe('g', 1, 0)]), 'g', { x: 1, y: 0 }));
+    expect(hitFor(far, 'e', { x: 1, y: 0 })).toBe(hitFor(plain, 'e', { x: 1, y: 0 }));
+  });
+});

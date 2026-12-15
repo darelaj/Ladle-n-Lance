@@ -8,7 +8,7 @@ import { makeRng } from './rng';
 import { SKILLS } from '../data/classes';
 import { BASE_EFFECTS, checkEffect, rollNumbers, runEffect } from './skillfx';
 import type { Effect } from './skillfx';
-import { floodTile, igniteAt } from './terrain';
+import { floodTile, igniteAt, push, pushResult } from './terrain';
 import { fail, OK } from './types';
 import type { CombatEvent, Fx, Result, Side, StatusId, Unit } from './types';
 
@@ -337,17 +337,19 @@ export class Combat {
     return [...out.values()];
   }
 
-  /** What the enemy's blow on a party unit would be, or null when it cannot strike it. `push` waits on the roles. */
+  /** What the enemy's blow on a party unit would be, or null when it cannot strike it. `push` is where a Shover's hit would leave the victim. */
   foeOdds(enemyId: string, partyId: string): { hit: number; damage: number; double: boolean; push: Pos | null } | null {
     const e = this.order().find((u) => u.id === enemyId && u.side === 'enemy');
     const v = this.order().find((u) => u.id === partyId && u.side === 'party');
     const stand = e && v && strikeFrom(this, e, v);
     if (!e || !v || !stand) return null;
+    const damage = foeDamage(this, e, stand, v);
+    const dir = { x: Math.sign(v.pos.x - stand.x), y: Math.sign(v.pos.y - stand.y) };
     return {
       hit: Math.round(trueHit(hitChance(balance.hit.enemy, e, v)) * 10000) / 100,
-      damage: foeDamage(this, e, stand, v),
+      damage,
       double: doubles(e, v),
-      push: null,
+      push: e.role === 'shover' && damage < v.hp ? pushResult(this, v.id, dir, balance.shoverPush, true).to : null,
     };
   }
 
@@ -383,7 +385,12 @@ export class Combat {
       if (e.hp > 0) this.enemyStep(e, dazedEnemies.has(e.id));
     }
     this.tickTides();
-    this.units.forEach((u) => { u.moved = u.again = false; u.acted = !!u.status?.dazed; });
+    // a party member knocked down by a push gets up when its next turn starts, so it has no lasting cost
+    this.units.forEach((u) => {
+      u.moved = u.again = false;
+      u.acted = !!u.status?.dazed;
+      if (u.side === 'party') delete u.prone;
+    });
     this.turn++;
   }
 
@@ -479,13 +486,19 @@ export class Combat {
 
   private strike(e: Unit, victim: Unit) {
     const swings = doubles(e, victim) ? 2 : 1;
+    let landed = false;
     for (let i = 0; i < swings && victim.hp > 0 && e.hp > 0; i++) {
       const res = this.attempt(e, victim, balance.hit.enemy, 0);
       if (res === 'miss') continue;
+      landed = true;
       this.damage(victim, foeDamage(this, e, e.pos, victim) * (res === 'crit' ? balance.hit.critMult : 1));
       if (e.maims && victim.side === 'party' && victim.hp <= 0) this.emit(victim.id, 'maimed');
       if (e.inflicts && victim.side === 'party') this.afflict(victim, e.inflicts);
       if (e.inflicts === 'burn') igniteAt(this, victim.pos);
+    }
+    // a Shover's blow that lands also pushes its victim away from it, off the same rules as a push
+    if (landed && e.role === 'shover' && victim.hp > 0) {
+      push(this, victim.id, { x: Math.sign(victim.pos.x - e.pos.x), y: Math.sign(victim.pos.y - e.pos.y) }, balance.shoverPush, true);
     }
   }
 

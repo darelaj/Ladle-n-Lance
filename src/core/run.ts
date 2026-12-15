@@ -763,7 +763,7 @@ export class Run {
         const d = ENEMIES[type];
         const level = this.enemyLevel();
         const stats = foeStats(d, level, rank);
-        return { id: `${type}${i + 1}`, side: 'enemy', rank, level, ...stats, pos: { ...grid.spawns.enemy[i] }, maxHp: stats.hp, moved: false, acted: false, move: d.move, range: d.range, inflicts: d.inflicts, resist: d.resist, maims: d.maims || (!!rank && threat.tier >= balance.threat.maimTier) };
+        return { id: `${type}${i + 1}`, side: 'enemy', rank, level, ...stats, pos: { ...grid.spawns.enemy[i] }, maxHp: stats.hp, moved: false, acted: false, move: d.move, role: d.role, guards: d.guards, range: d.range, inflicts: d.inflicts, resist: d.resist, maims: d.maims || (!!rank && threat.tier >= balance.threat.maimTier) };
       }),
     ];
     const props = map.props.map((p, i) => ({ id: `prop${i}`, kind: p.kind, pos: { x: p.x, y: p.y } }));

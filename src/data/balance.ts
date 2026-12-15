@@ -127,4 +127,8 @@ export const balance = {
   heightDamage: 1,
   /** Extra range for ranged attacks and throws from above. */
   highRange: 1,
+  /** Damage a Bodyguard's ally takes less from each attack, not counting itself or the terrain. */
+  guarded: 2,
+  /** Tiles a Shover pushes its victim after a hit that lands. */
+  shoverPush: 1,
 };

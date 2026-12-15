@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { displayClassName, liveUnlockUpdates } from '../core/classes';
 import type { ActPreview, Combat } from '../core/combat';
 import type { Pos } from '../core/grid';
-import type { Fx, StatusId, Unit } from '../core/types';
+import type { Fx, Role, StatusId, Unit } from '../core/types';
 import { balance } from '../data/balance';
 import { SKILLS } from '../data/classes';
 import { THEMES } from '../data/themes';
@@ -22,6 +22,15 @@ import { docksPropImage, drawDeckGrounding, drawDocks, loadScenery, structureIma
 const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well'], ['help', 'Help']];
 /** Above every tile: highlight outlines, arrows and labels stay readable behind tall blocks. */
 const TOP = 1000;
+/** One glyph per enemy role, shown beside its HP. */
+const ROLE_ICON: Record<Role, string> = { charger: '⚔', hunter: '➶', shover: '⤳', bodyguard: '⛨' };
+/** What each enemy role does, for the info window. */
+const ROLE_LINE: Record<Role, string> = {
+  charger: 'Strikes the party member it can hurt most.',
+  hunter: 'Hunts the weakest party member; a body in its way holds it back.',
+  shover: 'Pushes on hit: its victim lands one tile further away.',
+  bodyguard: 'Stays beside its allies and fights from there.',
+};
 const MAX_ZOOM = 4; // the size the tiles are painted at
 const DRAG_SLOP = 6;
 const STEP_MS = 160;
@@ -919,6 +928,13 @@ export class CombatScene extends Phaser.Scene {
           .lineStyle(1, COLOR.intent, 0.6).strokePoints(diamond(this.center(p), 3), true);
       });
     }
+    // where a Shover's hit would leave the selected unit, when the pointer rests on the Shover
+    const shover = !this.stage && this.hovered && this.selected ? c.at(this.hovered) : undefined;
+    const pushedTo = shover?.side === 'enemy' ? c.foeOdds(shover.id, this.selected!)?.push : null;
+    if (pushedTo) {
+      const from = c.order().find((x) => x.id === this.selected)!.pos;
+      arrow(g, this.center(from).x, this.center(from).y - 6, this.center(pushedTo).x, this.center(pushedTo).y - 6, COLOR.intent, 3);
+    }
     // last, so the dashes lie over any fill on the same tile
     c.warnings.forEach((p) => dashedDiamond(mark(p), this.center(p), COLOR.warn));
 
@@ -960,7 +976,8 @@ export class CombatScene extends Phaser.Scene {
       this.dynamic.push(bar);
       bar.fillStyle(0x101216, 0.9).fillRect(at.x - width / 2 - 1, head - 2, width + 2, 5);
       bar.fillStyle(u.side === 'party' ? 0x6ee08a : 0xff6b5c, 1).fillRect(at.x - width / 2, head - 1, hpBarWidth(u.hp, u.maxHp, width), 3);
-      label(at.x, head - 8, focus ? `${this.unitName(u)} ${u.hp}` : `${u.hp}`, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
+      const icon = u.role && u.side === 'enemy' ? `${ROLE_ICON[u.role]} ` : '';
+      label(at.x, head - 8, focus ? `${icon}${this.unitName(u)} ${u.hp}` : `${icon}${u.hp}`, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
       const marks = u.downed ? [{ tag: `DOWNED ${u.downed}`, color: '#ff9a8a' }] : [...statuses(u).map((id) => STATUS[id]), ...(u.prone ? [{ tag: 'DOWN', color: '#ffe08a' }] : [])];
       marks.forEach((m, i) => label(at.x, head - 20 - i * 13, m.tag, m.color));
     });
@@ -997,6 +1014,8 @@ export class CombatScene extends Phaser.Scene {
         : null,
       u.maims ? el('p', { class: 'muted' }, 'Whoever it fells is left injured.') : null,
       u.range ? el('p', { class: 'muted' }, `Throws up to ${u.range} tiles in a straight line.`) : null,
+      u.role && u.side === 'enemy' ? el('p', { class: 'muted' }, ROLE_LINE[u.role]) : null,
+      u.guards ? el('p', { class: 'muted' }, `Allies beside it take ${balance.guarded} less damage.`) : null,
       u.inflicts ? el('p', { class: 'muted' }, `Its hit leaves you ${STATUS[u.inflicts].name.toLowerCase()}.`) : null,
       u.side === 'enemy' && this.mode === 'move' ? el('p', { class: 'muted' }, 'Red tiles: how far it can strike.') : null,
       this.foeLine(u),

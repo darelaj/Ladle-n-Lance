@@ -3,6 +3,7 @@ import { parseMap } from './grid';
 import { createCombat } from './combat';
 import type { Combat } from './combat';
 import { choose } from './ai';
+import { balance } from '../data/balance';
 import type { Unit } from './types';
 
 const grid = (rows: string[]) => parseMap(rows, { min: 1, max: 11 });
@@ -115,5 +116,70 @@ describe('danger and odds', () => {
     c.danger();
     expect(JSON.stringify(c.units)).toBe(snap);
     expect(c.foeOdds('nobody', 'a')).toBeNull();
+  });
+});
+
+describe('roles', () => {
+  const role = (id: string, side: Unit['side'], x: number, y: number, r: Unit['role'], extra: Partial<Unit> = {}): Unit => ({ ...u(id, side, x, y), role: r, ...extra });
+
+  test('a hunter walks toward the weakest party member even when another is nearer', () => {
+    const c = createCombat(grid(['.......', '.......']), [u('a', 'party', 2, 1), u('b', 'party', 0, 0, 3), role('h', 'enemy', 6, 0, 'hunter')]);
+    expect(choose(c, get(c, 'h')).stand).toEqual({ x: 3, y: 0 }); // a charger would stand at (3,1), nearest to a
+    expect(choose(c, get(c, 'h')).victim).toBeNull();
+  });
+
+  test('a hunter held back by a body in a corridor hits the blocker', () => {
+    const c = createCombat(grid(['.......']), [u('b', 'party', 0, 0, 3), u('block', 'party', 2, 0), role('h', 'enemy', 4, 0, 'hunter')]);
+    c.endPartyTurn();
+    expect(get(c, 'block').hp).toBeLessThan(10);
+    expect(get(c, 'b').hp).toBe(3);
+  });
+
+  test('a shover pushes its victim one tile away on a hit', () => {
+    const c = createCombat(grid(['.....']), [u('a', 'party', 1, 0, 20), role('s', 'enemy', 0, 0, 'shover', { move: 0 })]);
+    c.endPartyTurn();
+    expect(get(c, 'a').pos).toEqual({ x: 2, y: 0 });
+  });
+
+  test('a shover slams its victim into a wall for the wall damage too', () => {
+    const c = createCombat(grid(['..B']), [u('a', 'party', 1, 0, 20), role('s', 'enemy', 0, 0, 'shover', { move: 0 })]);
+    c.endPartyTurn();
+    expect(get(c, 'a').pos).toEqual({ x: 1, y: 0 });
+    expect(get(c, 'a').hp).toBe(20 - 3 - balance.wallSlamDamage);
+  });
+
+  test('a shover never pushes into the void: the victim stays put and lives', () => {
+    const c = createCombat(grid(['..#']), [u('a', 'party', 1, 0, 20), role('s', 'enemy', 0, 0, 'shover', { move: 0 })]);
+    c.endPartyTurn();
+    expect(get(c, 'a').pos).toEqual({ x: 1, y: 0 });
+    expect(get(c, 'a').hp).toBe(17);
+  });
+
+  test('foeOdds shows where a shover would push, and null for others', () => {
+    const c = createCombat(grid(['.....']), [u('a', 'party', 1, 0, 20), role('s', 'enemy', 0, 0, 'shover')]);
+    const before = JSON.stringify(c.units);
+    expect(c.foeOdds('s', 'a')!.push).toEqual({ x: 2, y: 0 });
+    expect(JSON.stringify(c.units)).toBe(before);
+    const plain = createCombat(grid(['.....']), [u('a', 'party', 1, 0, 20), role('e', 'enemy', 0, 0, 'charger')]);
+    expect(plain.foeOdds('e', 'a')!.push).toBeNull();
+  });
+
+  test('a bodyguard moves beside its ally and does not wander off to strike', () => {
+    const c = createCombat(grid(['.......', '.......']), [u('a', 'party', 6, 0), role('ally', 'enemy', 3, 0, 'charger', { move: 0 }), role('g', 'enemy', 0, 0, 'bodyguard', { guards: true })]);
+    c.endPartyTurn();
+    expect(get(c, 'g').pos).toEqual({ x: 2, y: 0 });
+    expect(get(c, 'a').hp).toBe(10);
+  });
+
+  test('a bodyguard with no ally to guard charges', () => {
+    const c = createCombat(grid(['.....']), [u('a', 'party', 1, 0), role('g', 'enemy', 2, 0, 'bodyguard', { guards: true })]);
+    c.endPartyTurn();
+    expect(get(c, 'a').hp).toBeLessThan(10);
+  });
+
+  test('a bodyguard hits from its guard post when a party member is in reach', () => {
+    const c = createCombat(grid(['.....']), [u('a', 'party', 2, 0), role('ally', 'enemy', 4, 0, 'charger', { move: 0 }), role('g', 'enemy', 3, 0, 'bodyguard', { guards: true, move: 0 })]);
+    c.endPartyTurn();
+    expect(get(c, 'a').hp).toBeLessThan(10);
   });
 });

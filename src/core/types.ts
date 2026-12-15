@@ -2,6 +2,8 @@ import type { Pos } from './grid';
 
 export type Side = 'party' | 'enemy';
 export type StatusId = 'poison' | 'burn' | 'dazed';
+/** How an enemy picks its target: Charger takes the best blow, Hunter goes for the weakest, Shover pushes, Bodyguard stays by its allies. */
+export type Role = 'charger' | 'hunter' | 'shover' | 'bodyguard';
 /** What must hold for a conditional passive: water next to the unit, an ally next to it, or at most half its HP left. */
 export type Condition = 'beside_water' | 'beside_ally' | 'wounded';
 
@@ -58,6 +60,10 @@ export type Unit = {
   rank?: 'elite' | 'miniboss';
   /** Enemies: whoever it fells is left with an injury. */
   maims?: boolean;
+  /** Enemies: how it picks its target. */
+  role?: Role;
+  /** Enemies: a living ally beside this unit takes balance.guarded less from each attack. */
+  guards?: boolean;
   /** Party: injury ids carried into this fight. */
   injuries?: string[];
   /** Party: at 0 HP this unit dies at once instead of being downed. */

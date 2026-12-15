@@ -15,41 +15,54 @@ function douseUnit(c: Combat, u: { id: string; pos: Pos; hp: number; wet?: boole
   }
 }
 
-/** Slide a unit step by step. Higher ground, a unit or a prop stops it; drops can hurt; a void or the map edge kills. Returns whether it hit a wall. */
-function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number): boolean {
-  const u = c.order().find((x) => x.id === id);
-  if (!u) return false;
-  const from = { ...u.pos };
+/**
+ * Where a unit at `from` ends a slide of up to `steps`, and what it costs on the way. Pure: nothing is moved.
+ * Higher ground, a unit or a prop stops it; drops add `fall`; a wall sets `slam`; a void or the map edge sets `lost`
+ * unless `safe`, when it just stops like a unit does.
+ */
+function walk(c: Combat, from: Pos, hp: number, stepOf: (from: Pos) => Pos, steps: number, safe: boolean): { to: Pos; fall: number; slam: boolean; lost: boolean } {
+  let at = { ...from };
   let fall = 0;
-  let slam = 0;
+  let slam = false;
   let lost = false;
   for (let i = 0; i < steps; i++) {
-    const s = stepOf(u.pos);
-    const next = { x: u.pos.x + s.x, y: u.pos.y + s.y };
+    const s = stepOf(at);
+    const next = { x: at.x + s.x, y: at.y + s.y };
     if (s.x === 0 && s.y === 0) break;
     if (!c.grid.inBounds(next) || c.grid.tiles[next.y][next.x].kind === 'void') {
-      lost = true;
+      lost = !safe;
       break;
     }
     if (c.grid.tiles[next.y][next.x].kind === 'wall') {
-      slam = balance.wallSlamDamage + (c.mods.wallSlamBonus ?? 0);
+      slam = true;
       break;
     }
     if (!c.isFree(next)) break;
-    const drop = c.grid.heightAt(u.pos) - c.grid.heightAt(next);
+    const drop = c.grid.heightAt(at) - c.grid.heightAt(next);
     if (drop < 0) break;
-    u.pos = next;
+    at = next;
     if (drop > balance.safeDrop) fall += (drop - balance.safeDrop) * balance.fallDamage;
-    if (fall >= u.hp) break;
+    if (fall >= hp) break;
   }
+  return { to: at, fall, slam, lost };
+}
+
+/** Slide a unit step by step (see `walk`). Drops can hurt; a void or the map edge kills unless `safe`. Returns whether it hit a wall. */
+function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number, safe = false): boolean {
+  const u = c.order().find((x) => x.id === id);
+  if (!u) return false;
+  const from = { ...u.pos };
+  const w = walk(c, u.pos, u.hp, stepOf, steps, safe);
+  u.pos = w.to;
+  const slam = w.slam ? balance.wallSlamDamage + (c.mods.wallSlamBonus ?? 0) : 0;
   if (u.pos.x !== from.x || u.pos.y !== from.y) c.show({ type: 'slide', id, from, to: { ...u.pos } });
-  if (lost) {
+  if (w.lost) {
     c.show({ type: 'note', id, pos: { ...u.pos }, text: 'Void!' });
     c.damage(u, u.hp);
     delete u.downed; // nobody can be helped out of the void
     return false;
   }
-  if (fall) c.damage(u, fall);
+  if (w.fall) c.damage(u, w.fall);
   if (slam && u.hp > 0) {
     c.show({ type: 'note', id, pos: { ...u.pos }, text: 'Slam!' });
     c.damage(u, slam);
@@ -61,12 +74,25 @@ function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number)
   return slam > 0;
 }
 
+/**
+ * What a push along `dir` would do to unit `id` without doing it: where it lands, the damage from drops and a wall,
+ * and whether it ends in water. A slick start tile adds a step, as `push` does.
+ */
+export function pushResult(c: Combat, id: string, dir: Pos, dist: number, safe = false): { to: Pos; damage: number; water: boolean } {
+  const u = c.order().find((x) => x.id === id)!;
+  const extra = c.grid.tiles[u.pos.y][u.pos.x].kind === 'slick' ? 1 : 0;
+  const w = walk(c, u.pos, u.hp, () => ({ x: sign(dir.x), y: sign(dir.y) }), dist + extra, safe);
+  if (w.lost) return { to: w.to, damage: u.hp, water: false };
+  const damage = w.fall + (w.slam ? balance.wallSlamDamage + (c.mods.wallSlamBonus ?? 0) : 0);
+  return { to: w.to, damage, water: damage < u.hp && c.grid.tiles[w.to.y][w.to.x].kind === 'water' };
+}
+
 /** Push along `dir` (a unit vector). A unit that starts on a slick tile slides one tile extra. Returns whether it hit a wall. */
-export function push(c: Combat, id: string, dir: Pos, dist: number): boolean {
+export function push(c: Combat, id: string, dir: Pos, dist: number, safe = false): boolean {
   const u = c.order().find((x) => x.id === id);
   if (!u) return false;
   const extra = c.grid.tiles[u.pos.y][u.pos.x].kind === 'slick' ? 1 : 0;
-  const slammed = slide(c, id, () => ({ x: sign(dir.x), y: sign(dir.y) }), dist + extra);
+  const slammed = slide(c, id, () => ({ x: sign(dir.x), y: sign(dir.y) }), dist + extra, safe);
   if (extra) {
     u.prone = true;
     c.show({ type: 'note', id, pos: { ...u.pos }, text: 'Knocked down' });
