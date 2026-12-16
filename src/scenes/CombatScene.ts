@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { displayClassName, liveUnlockUpdates } from '../core/classes';
 import type { ActPreview, Combat } from '../core/combat';
 import type { Pos } from '../core/grid';
+import type { Prop } from '../core/objects';
 import type { Fx, Role, StatusId, Unit } from '../core/types';
 import { balance } from '../data/balance';
 import { SKILLS } from '../data/classes';
@@ -17,6 +18,7 @@ import { woundBadges } from './infirmary';
 import { finishCombat, session } from './session';
 import { playMusic, playSfx } from './audio';
 import { hasSprite, loadSprites, playWalk, portraitUrl, standingSprite, walkingSprite } from './sprites';
+import { classifySlide, prefersReducedMotion, thrownPropKind, voidEdgeTile, wallBumpDir } from './fxPlan';
 import { picture } from './sheet';
 import { blockCounts, blockImage, loadTiles, propImage } from './tiles';
 import { docksPropImage, drawDeckGrounding, drawDocks, loadScenery, structureImage } from './scenery';
@@ -87,6 +89,10 @@ export class CombatScene extends Phaser.Scene {
   private walking: string | null = null;
   /** Set while the results of a turn or action are being played back. */
   private stage: Stage | null = null;
+  private stageProps: Prop[] | null = null;
+  private reducedMotion = false;
+  private slammedIds = new Set<string>();
+  private plungedIds = new Set<string>();
   private auraTimer = 0;
   private logOpen = false;
   private logEntries: LogEntry[] = [];
@@ -160,6 +166,10 @@ export class CombatScene extends Phaser.Scene {
     this.facing = new Map();
     this.walking = null;
     this.stage = null;
+    this.stageProps = null;
+    this.slammedIds.clear();
+    this.plungedIds.clear();
+    this.reducedMotion = prefersReducedMotion();
     this.auraTimer = 0;
     this.logOpen = false;
     this.logEntries = [{ turn: this.combat.turn, text: 'Battle started.' }];
@@ -459,6 +469,15 @@ export class CombatScene extends Phaser.Scene {
 
   /** Walk the unit's sprite along its steps. */
   private walk(u: Unit, from: Pos, path: Pos[], done: () => void) {
+    if (this.reducedMotion || !path.length) {
+      if (path.length) {
+        const prev = path.length >= 2 ? path[path.length - 2] : from;
+        this.facing.set(u.id, facingOf(prev, path[path.length - 1]));
+        playSfx('step');
+      }
+      done();
+      return;
+    }
     this.walking = u.id;
     const who = artOf(u);
     const sprite = walkingSprite(this, who, this.center(from));
@@ -487,24 +506,37 @@ export class CombatScene extends Phaser.Scene {
     return new Map(this.combat.units.map((u) => [u.id, { pos: { ...u.pos }, hp: u.hp, status: { ...u.status }, prone: u.prone, downed: u.downed }]));
   }
 
+  private snapshotProps(): Prop[] {
+    return this.combat.props.map((p) => ({ ...p, pos: { ...p.pos } }));
+  }
+
+  private shake(ms: number, intensity: number) {
+    if (!this.reducedMotion) this.cameras.main.shake(Math.round(ms / this.speed), intensity, true);
+  }
+
   /** Show what the rules just did, one thing after another, starting from how the board looked. */
-  private play(before: Stage) {
+  private play(before: Stage, propsBefore?: Prop[]) {
     const list = this.combat.takeFx();
     if (!list.length) return this.render();
     this.stage = before;
+    this.stageProps = propsBefore ?? this.snapshotProps();
+    this.slammedIds.clear();
+    this.plungedIds.clear();
     const next = (i: number) => {
       if (i === list.length) {
         this.stage = null;
+        this.stageProps = null;
         this.render();
         return;
       }
-      this.playOne(list[i], () => next(i + 1));
+      this.playOne(list, i, () => next(i + 1));
     };
     next(0);
     this.render();
   }
 
   private burst(at: Point, color: number, count = 8, spread = 20) {
+    if (this.reducedMotion) return;
     for (let i = 0; i < count; i++) {
       const size = i % 2 === 0 ? 3 : 4;
       const p = this.add.rectangle(at.x, at.y - 12, size, size, color).setDepth(TOP + 3);
@@ -522,41 +554,260 @@ export class CombatScene extends Phaser.Scene {
     }
   }
 
-  private playOne(f: Fx, done: () => void) {
+  private playOne(list: Fx[], index: number, done: () => void) {
+    const f = list[index];
     const stage = this.stage!;
-    const after = (ms: number) => this.time.delayedCall(ms, done);
-    if (f.type === 'move' || f.type === 'slide') {
+    const after = (ms: number) => (this.reducedMotion ? done() : this.time.delayedCall(ms, done));
+    if (f.type === 'move') {
       const u = this.combat.units.find((x) => x.id === f.id)!;
-      const from = f.type === 'move' ? f.path[0] : f.from;
-      const to = f.type === 'move' ? f.path[f.path.length - 1] : f.to;
+      const from = f.path[0];
+      const to = f.path[f.path.length - 1];
       const arrive = () => {
         stage.get(u.id)!.pos = { ...to };
         this.renderBoard();
         done();
       };
-      if (f.type === 'move' && hasSprite(this, artOf(u))) {
+      if (hasSprite(this, artOf(u))) {
         this.walk(u, from, f.path.slice(1), arrive);
+      } else if (this.reducedMotion || f.path.length <= 1) {
+        if (f.path.length > 1) playSfx('step');
+        arrive();
       } else {
-        // shoved, or no art to animate: glide there
-        if (f.type === 'slide') {
-          playSfx(!this.combat.grid.passable(to) ? 'fall' : 'shove');
-          if (!this.combat.grid.passable(to)) this.addLog(`${this.unitName(u)} fell into the void!`, 'warn');
-        }
+        // Step tile-by-tile even without a walk spritesheet so enemies never cut corners.
         this.walking = u.id;
-        const body = this.figure(u, this.center(from)).setDepth(Math.max(depthOf(from, 3), depthOf(to, 3)));
-        const end = this.center(to);
-        this.tweens.add({
-          targets: body, x: end.x, y: end.y + 2, duration: f.type === 'slide' ? 180 : STEP_MS * 2, ease: 'Quad.easeOut',
-          onComplete: () => { body.destroy(); this.walking = null; arrive(); },
-        });
+        const body = this.figure(u, this.center(from));
+        const steps = f.path.slice(1);
+        const step = (k: number, atPos: Pos) => {
+          if (k === steps.length) {
+            body.destroy();
+            this.walking = null;
+            arrive();
+            return;
+          }
+          const next = steps[k];
+          body.setDepth(Math.max(depthOf(atPos, 3), depthOf(next, 3)));
+          playSfx('step');
+          const pt = this.center(next);
+          this.tweens.add({
+            targets: body,
+            x: pt.x,
+            y: pt.y + 2,
+            duration: STEP_MS,
+            ease: 'Quad.easeOut',
+            onComplete: () => step(k + 1, next),
+          });
+        };
+        step(0, from);
       }
+      this.renderBoard();
+      return;
+    }
+    if (f.type === 'slide') {
+      const u = this.combat.units.find((x) => x.id === f.id)!;
+      const c = this.combat;
+      const plan = classifySlide(
+        list,
+        index,
+        (p) => this.ground.heightAt(p),
+        (p) => (c.grid.inBounds(p) ? c.grid.tiles[p.y][p.x].kind : 'void'),
+      );
+      const arrive = () => {
+        const entry = stage.get(u.id)!;
+        entry.pos = { ...f.to };
+        if (plan.voidFall) entry.hp = 0;
+        this.renderBoard();
+        done();
+      };
+      if (this.reducedMotion) {
+        playSfx(plan.voidFall ? 'fall' : plan.waterPlunge ? 'splash' : 'shove');
+        if (plan.wallSlam) this.slammedIds.add(f.id);
+        if (plan.voidFall) {
+          this.plungedIds.add(f.id);
+          this.addLog(`${this.unitName(u)} fell into the void!`, 'warn');
+        }
+        arrive();
+        return;
+      }
+      this.walking = u.id;
+      const body = this.figure(u, this.center(f.from)).setDepth(Math.max(depthOf(f.from, 3), depthOf(f.to, 3)));
+      const finish = () => {
+        body.destroy();
+        this.walking = null;
+        arrive();
+      };
+      const afterSteps = () => {
+        if (plan.voidFall) {
+          this.plungedIds.add(f.id);
+          playSfx('fall');
+          this.addLog(`${this.unitName(u)} fell into the void!`, 'warn');
+          const edge = voidEdgeTile(
+            f.to,
+            (p) => c.grid.inBounds(p),
+            (p) => c.grid.tiles[p.y][p.x].kind === 'void',
+            f.from,
+          );
+          const edgePt = isoCenter(edge, this.ground.heightAt(f.to), this.origin);
+          this.tweens.add({
+            targets: body,
+            x: edgePt.x,
+            y: edgePt.y + 2,
+            duration: 95,
+            ease: 'Quad.easeIn',
+            onComplete: () => {
+              this.tweens.add({
+                targets: body,
+                y: edgePt.y + 54,
+                scale: 0.35,
+                alpha: 0,
+                angle: edgePt.x >= this.center(f.to).x ? 24 : -24,
+                duration: 240,
+                ease: 'Quad.easeIn',
+                onComplete: finish,
+              });
+            },
+          });
+          return;
+        }
+        if (plan.wallSlam) {
+          this.slammedIds.add(f.id);
+          const dir = wallBumpDir(
+            f.to,
+            (p) => c.grid.tiles[p.y][p.x].kind,
+            (p) => c.grid.inBounds(p),
+            f.from,
+          );
+          const endPt = this.center(f.to);
+          const wallPt = dir ? this.center({ x: f.to.x + dir.x, y: f.to.y + dir.y }) : { x: endPt.x, y: endPt.y - 8 };
+          const dx = Math.sign(wallPt.x - endPt.x) * 9;
+          const dy = Math.sign(wallPt.y - endPt.y) * 6;
+          this.tweens.add({
+            targets: body,
+            x: endPt.x + dx,
+            y: endPt.y + 2 + dy,
+            duration: 45,
+            ease: 'Quad.easeIn',
+            onComplete: () => {
+              this.shake(95, 0.004);
+              this.burst(endPt, 0xd8a373, 7, 16);
+              this.tweens.add({
+                targets: body,
+                x: endPt.x,
+                y: endPt.y + 2,
+                duration: 90,
+                ease: 'Back.easeOut',
+                onComplete: finish,
+              });
+            },
+          });
+          return;
+        }
+        if (plan.waterPlunge) {
+          const endPt = this.center(f.to);
+          playSfx('splash');
+          for (let r = 0; r < 2; r++) {
+            const ring = this.add.ellipse(endPt.x, endPt.y, 16, 8).setStrokeStyle(2, 0x9ed8ff).setDepth(TOP + 2);
+            this.tweens.add({ targets: ring, scaleX: 3.6 + r, scaleY: 3.6 + r, alpha: 0, delay: r * 70, duration: 300, onComplete: () => ring.destroy() });
+          }
+          this.burst(endPt, 0x74c0fc, 10, 22);
+          this.tweens.add({
+            targets: body,
+            y: endPt.y + 9,
+            duration: 105,
+            yoyo: true,
+            ease: 'Quad.easeOut',
+            onComplete: finish,
+          });
+          return;
+        }
+        finish();
+      };
+      if (!plan.steps.length) {
+        afterSteps();
+        this.renderBoard();
+        return;
+      }
+      playSfx('shove');
+      const stepSlide = (k: number, atPos: Pos) => {
+        if (k === plan.steps.length) {
+          afterSteps();
+          return;
+        }
+        const next = plan.steps[k];
+        const drop = plan.stepDrops[k];
+        const fromPt = this.center(atPos);
+        const toPt = this.center(next);
+        body.setDepth(Math.max(depthOf(atPos, 3), depthOf(next, 3)));
+        if (drop > 0) {
+          const flight = { t: 0 };
+          this.tweens.add({
+            targets: flight,
+            t: 1,
+            duration: 155,
+            ease: 'Quad.easeIn',
+            onUpdate: () => {
+              const x = fromPt.x + (toPt.x - fromPt.x) * flight.t;
+              const y = fromPt.y + (toPt.y - fromPt.y) * flight.t - Math.sin(flight.t * Math.PI) * 10;
+              body.setPosition(x, y + 2);
+            },
+            onComplete: () => {
+              if (drop > balance.safeDrop) {
+                playSfx('fall');
+                this.shake(70, 0.003);
+              }
+              this.burst(toPt, 0xd8a373, 6, 14);
+              stepSlide(k + 1, next);
+            },
+          });
+        } else {
+          this.tweens.add({
+            targets: body,
+            x: toPt.x,
+            y: toPt.y + 2,
+            duration: 110,
+            ease: 'Quad.easeOut',
+            onComplete: () => stepSlide(k + 1, next),
+          });
+        }
+      };
+      stepSlide(0, f.from);
       this.renderBoard();
       return;
     }
     if (f.type === 'shot') {
       playSfx('shot');
+      const kind = thrownPropKind(this.stageProps ?? [], f.from);
+      if (kind !== 'shot' && this.stageProps) {
+        const idx = this.stageProps.findIndex((p) => p.pos.x === f.from.x && p.pos.y === f.from.y && p.kind === kind);
+        if (idx >= 0) {
+          this.stageProps.splice(idx, 1);
+          this.renderBoard();
+        }
+      }
+      if (this.reducedMotion) {
+        done();
+        return;
+      }
       const a = this.center(f.from);
       const b = this.center(f.to);
+      if (kind !== 'shot') {
+        const image = session.run.theme === 'docks' ? docksPropImage : propImage;
+        const propImg = image(this, kind, a).setDepth(TOP + 3);
+        const flight = { t: 0 };
+        this.tweens.add({
+          targets: flight,
+          t: 1,
+          duration: 300,
+          onUpdate: () => {
+            propImg.setPosition(
+              a.x + (b.x - a.x) * flight.t,
+              a.y + (b.y - a.y) * flight.t - Math.sin(flight.t * Math.PI) * 34,
+            );
+            propImg.setAngle(flight.t * 360);
+          },
+          onComplete: () => { propImg.destroy(); done(); },
+        });
+        return;
+      }
       const bottle = this.add.circle(a.x, a.y - 24, 4, 0xffb347).setStrokeStyle(2, 0x3a1d00).setDepth(TOP + 3);
       // a lob: up on the way out, down on the way in
       const flight = { t: 0 };
@@ -570,17 +821,23 @@ export class CombatScene extends Phaser.Scene {
     const at = this.center(f.pos);
     if (f.type === 'splash') {
       playSfx('splash');
-      const ring = this.add.ellipse(at.x, at.y, 16, 8).setStrokeStyle(2, 0x9ed8ff).setDepth(TOP + 2);
-      this.tweens.add({ targets: ring, scaleX: 4, scaleY: 4, alpha: 0, duration: 350, onComplete: () => ring.destroy() });
-      this.burst(at, 0x74c0fc, 8, 22);
+      if (!this.reducedMotion) {
+        for (let r = 0; r < 2; r++) {
+          const ring = this.add.ellipse(at.x, at.y, 16, 8).setStrokeStyle(2, 0x9ed8ff).setDepth(TOP + 2);
+          this.tweens.add({ targets: ring, scaleX: 3.6 + r, scaleY: 3.6 + r, alpha: 0, delay: r * 70, duration: 320, onComplete: () => ring.destroy() });
+        }
+        this.burst(at, 0x74c0fc, 8, 22);
+      }
       after(150);
       return;
     }
     if (f.type === 'blast') {
       playSfx('blast');
-      this.cameras.main.shake(130, 0.0055, true);
-      const flame = this.add.ellipse(at.x, at.y - 6, 22, 12, 0xff7b29, 0.85).setStrokeStyle(2, 0xffe066).setDepth(TOP + 2);
-      this.tweens.add({ targets: flame, scaleX: 2.6, scaleY: 2.6, alpha: 0, duration: 280, onComplete: () => flame.destroy() });
+      this.shake(130, 0.0055);
+      if (!this.reducedMotion) {
+        const flame = this.add.ellipse(at.x, at.y - 6, 22, 12, 0xff7b29, 0.85).setStrokeStyle(2, 0xffe066).setDepth(TOP + 2);
+        this.tweens.add({ targets: flame, scaleX: 2.6, scaleY: 2.6, alpha: 0, duration: 280, onComplete: () => flame.destroy() });
+      }
       this.burst(at, 0xff922b, 12, 26);
       this.addLog('Barrel explosion!', 'warn');
       this.renderBoard();
@@ -588,6 +845,7 @@ export class CombatScene extends Phaser.Scene {
       return;
     }
     const rise = (s: string, color: string) => {
+      if (this.reducedMotion) return;
       const t = this.add.text(at.x, at.y - 30, s, { fontFamily: FONT, fontSize: '14px', fontStyle: 'bold', color, stroke: '#101216', strokeThickness: 3, resolution: 3 }).setOrigin(0.5).setDepth(TOP + 3).setScale(0.7);
       this.tweens.add({
         targets: t,
@@ -606,10 +864,66 @@ export class CombatScene extends Phaser.Scene {
       let col = '#ffe08a';
       if (f.text === 'Knocked down') { playSfx('slip'); col = '#ffd43b'; this.burst(at, 0xffd43b, 6, 16); }
       else if (f.text === 'Miss') col = '#ced4da';
-      else if (f.text === 'Critical!') { col = '#ffd43b'; this.cameras.main.shake(100, 0.004, true); this.burst(at, 0xffd43b, 8, 20); }
+      else if (f.text === 'Critical!') { col = '#ffd43b'; this.shake(100, 0.004); this.burst(at, 0xffd43b, 8, 20); }
       else if (f.text === 'Reflected') { playSfx('reflect'); col = '#a5d8ff'; this.burst(at, 0xa5d8ff, 6, 16); }
       else if (f.text === 'Steam!') { playSfx('steam'); col = '#e9ecef'; this.burst(at, 0xe9ecef, 8, 20); }
-      else if (f.text === 'Slam!') { col = '#ffd43b'; this.cameras.main.shake(100, 0.004, true); this.burst(at, 0xd8a373, 8, 20); }
+      else if (f.text === 'Slam!') {
+        col = '#ffd43b';
+        if (!this.slammedIds.has(f.id)) {
+          this.shake(95, 0.004);
+          this.burst(at, 0xd8a373, 8, 20);
+          const sp = this.unitSprites.get(f.id)?.img;
+          if (!this.reducedMotion && sp?.active) {
+            const dir = wallBumpDir(
+              f.pos,
+              (p) => this.combat.grid.tiles[p.y][p.x].kind,
+              (p) => this.combat.grid.inBounds(p),
+            );
+            const wallPt = dir ? this.center({ x: f.pos.x + dir.x, y: f.pos.y + dir.y }) : { x: at.x, y: at.y - 8 };
+            const dx = Math.sign(wallPt.x - at.x) * 8;
+            const dy = Math.sign(wallPt.y - at.y) * 5;
+            this.tweens.add({ targets: sp, x: sp.x + dx, y: sp.y + dy, duration: 50, yoyo: true, ease: 'Quad.easeOut' });
+          }
+        }
+      } else if (f.text === 'Void!') {
+        col = '#ff8a7a';
+        if (!this.plungedIds.has(f.id) && unit) {
+          this.plungedIds.add(f.id);
+          playSfx('fall');
+          this.addLog(`${this.unitName(unit)} fell into the void!`, 'warn');
+          if (!this.reducedMotion) {
+            rise(f.text, col);
+            this.walking = unit.id;
+            const body = this.figure(unit, at).setDepth(TOP + 2);
+            this.renderBoard();
+            const edge = voidEdgeTile(
+              f.pos,
+              (p) => this.combat.grid.inBounds(p),
+              (p) => this.combat.grid.tiles[p.y][p.x].kind === 'void',
+            );
+            const edgePt = isoCenter(edge, this.ground.heightAt(f.pos), this.origin);
+            this.tweens.add({
+              targets: body,
+              x: edgePt.x,
+              y: edgePt.y + 54,
+              scale: 0.35,
+              alpha: 0,
+              angle: edgePt.x >= at.x ? 24 : -24,
+              duration: 240,
+              ease: 'Quad.easeIn',
+              onComplete: () => {
+                body.destroy();
+                this.walking = null;
+                stage.get(f.id)!.hp = 0;
+                this.renderBoard();
+                done();
+              },
+            });
+            return;
+          }
+          stage.get(f.id)!.hp = 0;
+        }
+      }
       else if (f.text.startsWith('+') || f.text === 'Cleansed') { col = '#8ce99a'; this.burst(at, 0x6ee08a, 8, 18); }
       else if (f.text === 'On fire') { col = '#ff922b'; this.burst(at, 0xff7b29, 7, 18); }
       else if (f.text === 'Poisoned') { col = '#6ee08a'; this.burst(at, 0x6ee08a, 7, 18); }
@@ -625,17 +939,19 @@ export class CombatScene extends Phaser.Scene {
     now.hp = Math.max(0, now.hp - f.amount);
     rise(`-${f.amount}`, '#ff8a7a');
     this.addLog(`${this.unitName(targetUnit)} took ${f.amount} dmg${now.hp === 0 ? ' (KO!)' : ''}`, 'hit');
-    const flash = this.add.circle(at.x, at.y - 16, 10, 0xffffff, 0.9).setDepth(TOP + 2);
-    this.tweens.add({ targets: flash, scale: 2.2, alpha: 0, duration: 200, onComplete: () => flash.destroy() });
+    if (!this.reducedMotion) {
+      const flash = this.add.circle(at.x, at.y - 16, 10, 0xffffff, 0.9).setDepth(TOP + 2);
+      this.tweens.add({ targets: flash, scale: 2.2, alpha: 0, duration: 200, onComplete: () => flash.destroy() });
+    }
     this.burst(at, 0xff8a7a, 6, 16);
     if (now.hp === 0) {
-      this.cameras.main.shake(120, 0.0045, true);
+      this.shake(120, 0.0045);
       this.burst(at, 0xffe08a, 10, 24);
       rise('KO!', '#ffd43b');
     }
     this.renderBoard();
     const hitSprite = this.unitSprites.get(f.id)?.img;
-    if (hitSprite?.active) {
+    if (!this.reducedMotion && hitSprite?.active) {
       const baseTint = tintOf(targetUnit);
       hitSprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
       this.time.delayedCall(100, () => {
@@ -745,13 +1061,14 @@ export class CombatScene extends Phaser.Scene {
     playSfx('turn');
     this.endTurnArmed = false;
     const before = this.snapshot();
+    const propsBefore = this.snapshotProps();
     this.combat.endPartyTurn();
     this.checkUnlockEvents();
     this.addLog(`Turn ${this.combat.turn}`);
     this.mode = 'move';
     if (this.selected && !this.combat.order().some((u) => u.id === this.selected)) this.selected = null;
     this.message = 'Enemy turn done.';
-    this.play(before);
+    this.play(before, propsBefore);
   }
 
   private onTile(pointer: Phaser.Input.Pointer) {
@@ -768,6 +1085,7 @@ export class CombatScene extends Phaser.Scene {
     if (this.selected && this.mode !== 'move') {
       const actor = c.order().find((u) => u.id === this.selected);
       const before = this.snapshot();
+      const propsBefore = this.snapshotProps();
       const actionUsed = this.actionName(this.mode);
       const r = c.act(this.selected, this.mode, t);
       if (r.ok && actor && (actor.pos.x !== t.x || actor.pos.y !== t.y)) this.facing.set(actor.id, facingOf(actor.pos, t));
@@ -777,8 +1095,9 @@ export class CombatScene extends Phaser.Scene {
         this.checkUnlockEvents();
         this.mode = 'move';
         const sp = actor ? this.unitSprites.get(actor.id)?.img : undefined;
-        if (sp?.active && actor && (actor.pos.x !== t.x || actor.pos.y !== t.y)) {
+        if (!this.reducedMotion && sp?.active && actor && (actor.pos.x !== t.x || actor.pos.y !== t.y)) {
           this.stage = before;
+          this.stageProps = propsBefore;
           this.renderBoard();
           const lungeImg = this.unitSprites.get(actor.id)?.img;
           if (lungeImg?.active) {
@@ -792,13 +1111,13 @@ export class CombatScene extends Phaser.Scene {
               duration: 60,
               yoyo: true,
               ease: 'Quad.easeOut',
-              onComplete: () => this.play(before),
+              onComplete: () => this.play(before, propsBefore),
             });
             this.renderHud();
             return;
           }
         }
-        return this.play(before);
+        return this.play(before, propsBefore);
       }
     } else if (here && here.side === 'party') {
       playSfx('click');
@@ -919,7 +1238,7 @@ export class CombatScene extends Phaser.Scene {
       }
     }
 
-    c.props.forEach((p) => {
+    (this.stageProps ?? c.props).forEach((p) => {
       drawShadow(layer(p.pos, 2), this.center(p.pos));
       if (p.kind === 'civilian') {
         // placeholder figure until civilian art exists
@@ -1096,7 +1415,7 @@ export class CombatScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
-    if (!this.combat || this.finished) return;
+    if (!this.combat || this.finished || this.reducedMotion) return;
     for (const entry of this.unitSprites.values()) {
       if (!entry.unit.prone && entry.img.active) {
         entry.img.scaleY = 1 + Math.sin(time * 0.004 + entry.phase) * 0.025;
