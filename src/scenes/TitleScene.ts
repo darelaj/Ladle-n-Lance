@@ -7,15 +7,21 @@ import { formsOfClass } from '../core/forms';
 import { respecUniversal, unlockRecipe } from '../core/meta';
 import { readPlan, startBudget } from '../core/start';
 import type { Character } from '../core/character';
+import type { Grid } from '../core/grid';
 import type { Result } from '../core/types';
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 import { button, el, mount, panel } from './dom';
 import { playMusic, playSfx } from './audio';
 import { recipeRows } from './forms';
+import { blockFrame, depthOf, isoCenter, isoOrigin } from './iso';
+import type { Point } from './iso';
+import { drawDocks, loadScenery } from './scenery';
 import { picture } from './sheet';
-import { portraitUrl } from './sprites';
+import { hasSprite, loadSprites, portraitUrl, standingSprite } from './sprites';
 import { startPanel } from './start';
+import { blockCounts, blockImage, loadTiles } from './tiles';
+import { buildTitleGrid, cycleHero, TITLE_HERO_SLOTS, titleCameraZoom } from './titleBoard';
 import { universalTreeView } from './tree';
 import { className, masteryLine } from './ui';
 import { describeHaul, newRun, resetSave, saveNow, session } from './session';
@@ -33,9 +39,19 @@ export class TitleScene extends Phaser.Scene {
   private message = '';
   private confirmReset = false;
   private root!: HTMLElement;
+  private pierGrid!: Grid;
+  private pierOrigin!: Point;
+  private heroWorld = new Map<string, Point>();
+  private heroTags = new Map<string, HTMLElement>();
 
   constructor() {
     super('title');
+  }
+
+  preload() {
+    loadSprites(this);
+    loadTiles(this, 'docks');
+    loadScenery(this, 'docks');
   }
 
   create() {
@@ -45,7 +61,121 @@ export class TitleScene extends Phaser.Scene {
     this.selected = session.meta.roster[0].id;
     this.message = '';
     this.confirmReset = false;
+    this.heroWorld.clear();
+    this.heroTags.clear();
+
+    this.drawPierScene();
+    this.positionPierCamera();
+
+    const onResize = () => {
+      this.positionPierCamera();
+      this.placeHeroTags();
+    };
+    const onKey = (e: KeyboardEvent) => this.handleKey(e);
+    this.scale.on('resize', onResize);
+    window.addEventListener('keydown', onKey);
+    this.events.once('shutdown', () => {
+      this.scale.off('resize', onResize);
+      window.removeEventListener('keydown', onKey);
+    });
+
     this.refresh();
+  }
+
+  private drawPierScene() {
+    this.pierGrid = buildTitleGrid();
+    this.pierOrigin = isoOrigin(this.pierGrid, { w: 0, h: 0 });
+    drawDocks(this, this.pierGrid, this.pierOrigin);
+
+    const counts = blockCounts('docks');
+    const tiles: { x: number; y: number }[] = [];
+    for (let y = 0; y < this.pierGrid.height; y++) {
+      for (let x = 0; x < this.pierGrid.width; x++) {
+        if (this.pierGrid.passable({ x, y })) tiles.push({ x, y });
+      }
+    }
+    tiles.sort((a, b) => a.x + a.y - (b.x + b.y));
+    if (counts) {
+      for (const p of tiles) {
+        const h = this.pierGrid.heightAt(p);
+        const pt = isoCenter(p, h, this.pierOrigin);
+        const frame = blockFrame(this.pierGrid.tiles[p.y][p.x].kind, p, h, counts);
+        if (frame !== null) blockImage(this, 'docks', frame, pt).setDepth(depthOf(p, 0));
+      }
+    }
+
+    const shadowGfx = this.add.graphics().setDepth(500);
+    session.meta.roster.forEach((c, i) => {
+      const slot = TITLE_HERO_SLOTS[i % TITLE_HERO_SLOTS.length];
+      const pt = isoCenter(slot, this.pierGrid.heightAt(slot), this.pierOrigin);
+      this.heroWorld.set(c.id, pt);
+      shadowGfx.fillStyle(0x000000, 0.4).fillEllipse(pt.x, pt.y + 1, 26, 12);
+      const who = c.sprite ?? c.id;
+      if (hasSprite(this, who)) {
+        const sp = standingSprite(this, who, 'south-west', pt)
+          .setDepth(depthOf(slot, 3))
+          .setInteractive({ useHandCursor: true });
+        sp.on('pointerdown', () => this.selectHero(c.id));
+      }
+    });
+  }
+
+  private positionPierCamera() {
+    const cam = this.cameras.main;
+    const w = this.scale.width;
+    const h = this.scale.height;
+    const zoom = titleCameraZoom(w, h);
+    cam.setZoom(zoom);
+    cam.centerOn(-w / (4.4 * zoom), -8);
+  }
+
+  private placeHeroTags() {
+    if (this.view !== 'title') return;
+    const cam = this.cameras.main;
+    const cx = cam.scrollX + cam.width / 2;
+    const cy = cam.scrollY + cam.height / 2;
+    for (const [id, pt] of this.heroWorld) {
+      const tag = this.heroTags.get(id);
+      if (!tag) continue;
+      const sx = (pt.x - cx) * cam.zoom + cam.width / 2;
+      const sy = (pt.y - cy) * cam.zoom + cam.height / 2 - 64 * cam.zoom;
+      tag.style.left = `${Math.round(sx)}px`;
+      tag.style.top = `${Math.round(sy)}px`;
+    }
+  }
+
+  private selectHero(id: string) {
+    if (this.selected === id) return;
+    playSfx('click');
+    this.selected = id;
+    this.message = '';
+    this.refresh();
+  }
+
+  private handleKey(e: KeyboardEvent) {
+    if (this.view !== 'title') {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.open('title');
+      }
+      return;
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      const ids = session.meta.roster.map((c) => c.id);
+      const next = cycleHero(ids, this.selected, e.key === 'ArrowRight' ? 1 : -1);
+      this.selectHero(next);
+      return;
+    }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      const buttons = Array.from(this.root.querySelectorAll<HTMLButtonElement>('.title-nav > button'));
+      if (!buttons.length) return;
+      e.preventDefault();
+      const idx = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      const delta = e.key === 'ArrowDown' ? 1 : -1;
+      const next = idx < 0 ? 0 : (idx + delta + buttons.length) % buttons.length;
+      buttons[next].focus();
+    }
   }
 
   /** Runs a click, saving when it went through and showing why when it did not. */
@@ -71,8 +201,10 @@ export class TitleScene extends Phaser.Scene {
   private refresh() {
     const ch = session.meta.roster.find((c) => c.id === this.selected)!;
     const sheet = this.view === 'loadout' ? this.loadoutView(ch) : this.view === 'growth' ? this.growthView(ch) : this.titleView(ch);
-    sheet.classList.add('menu');
+    this.root.className = `screen ${this.view === 'title' ? 'title-root' : 'title-sub'}`;
+    if (this.view !== 'title') sheet.classList.add('menu');
     this.root.replaceChildren(sheet);
+    this.placeHeroTags();
   }
 
   private crew(): HTMLElement {
@@ -92,49 +224,82 @@ export class TitleScene extends Phaser.Scene {
     const ongoing = session.hasSavedRun && session.run.status() === 'ongoing';
     const plan = readPlan(meta);
     const points = ch.universalPoints;
-    return el('div', { class: 'sheet' },
-      el('header', { class: 'window hero-bar' },
-        el('div', { class: 'hero-title' },
-          el('h1', {}, 'Ladle & Lance'),
-          el('div', { class: 'hero-meta' },
-            el('span', { class: 'pill' }, `Runs finished: ${meta.runs}`),
-            el('span', { class: 'pill' }, describeHaul(meta)),
-            meta.bestThreat ? el('span', { class: 'pill points', title: 'Highest Threat at which you won a fight.' }, `Best Threat: ${meta.bestThreat}`) : null)),
-        el('div', { class: 'row' },
-          ongoing
-            ? button(`Continue run (Area ${session.run.area + 1}/${session.run.totalAreas})`, () => {
-                playSfx('turn');
-                this.scene.start('map');
-              }, { class: 'primary big' })
-            : null,
-          button(ongoing ? 'New run' : 'Start run', () => {
-            if (!meta.mode) {
-              this.message = 'Choose a mode first.';
-              this.refresh();
-              return;
-            }
+
+    this.heroTags.clear();
+    const tags = el('div', { class: 'pier-tags' },
+      ...meta.roster.map((c) => {
+        const tag = el('button', {
+          class: `pier-tag${c.id === this.selected ? ' on' : ''}`,
+          onClick: () => this.selectHero(c.id),
+        }, c.name);
+        this.heroTags.set(c.id, tag);
+        return tag;
+      }));
+
+    const modeSwitch = el('div', { class: 'mode-switch', title: 'Choose Classic or Casual mode before starting a run.' },
+      button('Classic', this.act(() => { meta.mode = 'classic'; }), {
+        class: meta.mode === 'classic' ? 'on' : '',
+        title: 'Revive the fallen during the run, or lose them for good.',
+      }),
+      button('Casual', this.act(() => { meta.mode = 'casual'; }), {
+        class: meta.mode === 'casual' ? 'on' : '',
+        title: 'The fallen return after each fight, unhurt.',
+      }));
+
+    const startAction = button(ongoing ? 'New run' : 'Start run', () => {
+      if (!meta.mode) {
+        this.message = 'Choose a mode first.';
+        this.refresh();
+        return;
+      }
+      playSfx('turn');
+      newRun(meta.mode);
+      this.scene.start('map');
+    }, { class: ongoing ? '' : 'primary' });
+
+    const nav = el('nav', { class: 'title-nav' },
+      ongoing
+        ? button(`Continue run (Area ${session.run.area + 1}/${session.run.totalAreas})`, () => {
             playSfx('turn');
-            newRun(meta.mode);
             this.scene.start('map');
-          }, { class: ongoing ? '' : 'primary big' }),
-          button('Mode: Classic', this.act(() => { meta.mode = 'classic'; }), { class: meta.mode === 'classic' ? 'primary' : '', title: 'Revive the fallen during the run, or lose them for good.' }),
-          button('Mode: Casual', this.act(() => { meta.mode = 'casual'; }), { class: meta.mode === 'casual' ? 'primary' : '', title: 'The fallen return after each fight, unhurt.' }))),
-      el('p', { class: 'muted text-sm' }, MODE_NOTE[meta.mode ?? ''] ?? 'Choose a mode to start. Classic: revive the fallen or lose them. Casual: they return.'),
-      this.crew(),
-      el('div', { class: 'row' },
-        button(plan.cost ? `Loadout (${plan.cost}/${startBudget(meta)} points)` : 'Loadout', () => this.open('loadout'), { class: 'big', title: 'What the next new run starts with.' }),
-        button(points ? `Growth of ${ch.name} (${points} points)` : `Growth of ${ch.name}`, () => this.open('growth'), { class: 'big', title: 'Permanent upgrades, recipes and classes.' })),
-      this.error(),
-      el('div', { class: 'row mt-6' },
-        button(this.confirmReset ? 'Really delete save?' : 'Delete save', () => {
-          if (!this.confirmReset) {
-            this.confirmReset = true;
-            this.refresh();
-            return;
-          }
-          resetSave();
-          this.scene.restart();
-        }, { class: 'danger', title: 'Mastery progress and universal points are saved in this browser.' })));
+          }, { class: 'primary' })
+        : null,
+      startAction,
+      modeSwitch,
+      el('p', { class: 'mode-note' }, MODE_NOTE[meta.mode ?? ''] ?? 'Choose a mode to start. Classic: revive the fallen or lose them. Casual: they return.'),
+      button(plan.cost ? `Loadout of ${ch.name} (${plan.cost}/${startBudget(meta)} pts)` : `Loadout of ${ch.name}`, () => this.open('loadout'), {
+        title: 'What the next new run starts with.',
+      }),
+      button(points ? `Growth of ${ch.name} (${points} pts)` : `Growth of ${ch.name}`, () => this.open('growth'), {
+        title: 'Permanent upgrades, recipes and classes.',
+      }));
+
+    const footerMeta = [
+      `Runs finished ${meta.runs}`,
+      describeHaul(meta),
+      meta.bestThreat ? `Best Threat ${meta.bestThreat}` : '',
+    ].filter(Boolean).join(' · ');
+
+    const footer = el('div', { class: 'title-footer' },
+      el('span', { class: 'muted' }, footerMeta),
+      button(this.confirmReset ? 'Really delete save?' : 'Delete save', () => {
+        if (!this.confirmReset) {
+          this.confirmReset = true;
+          this.refresh();
+          return;
+        }
+        resetSave();
+        this.scene.restart();
+      }, { class: 'title-delete', title: 'Mastery progress and universal points are saved in this browser.' }));
+
+    return el('div', { class: 'title-stage' },
+      el('div', { class: 'title-scrim' }),
+      tags,
+      el('div', { class: 'title-left' },
+        el('h1', { class: 'title-logo' }, el('span', {}, 'Ladle'), el('span', {}, '& Lance')),
+        nav,
+        this.error()),
+      footer);
   }
 
   private subHead(title: string): HTMLElement {

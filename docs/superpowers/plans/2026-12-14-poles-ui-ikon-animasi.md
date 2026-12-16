@@ -31,7 +31,7 @@ Dikerjakan **sesudah Fase 2 selesai**. Satu task per sesi, satu commit per task.
 
 ## Task P3: Menu utama sesuai mockup
 
-- [ ] `TitleScene`: papan dermaga dari aset Docks, tombol balok, pilihan hero di dermaga, Classic/Casual (perlu Task 8 Fase 2), `Delete save` kecil.
+- [x] `TitleScene`: papan dermaga dari aset Docks, tombol balok, pilihan hero di dermaga, Classic/Casual (perlu Task 8 Fase 2), `Delete save` kecil.
 
 ## Task P4: Layar Class sesuai mockup
 

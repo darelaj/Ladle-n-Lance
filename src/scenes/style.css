@@ -393,6 +393,79 @@
   .meter .fill { @apply h-full transition-[width] duration-150 ease-out; }
   .meter .party { background: linear-gradient(90deg, #4fa64b, var(--color-herb)); }
   .meter .enemy { background: linear-gradient(90deg, #b83728, var(--color-tomato)); }
+
+  /* Title menu (Docks pier + left block nav + hero tags) */
+  .screen.title-root { @apply p-0 overflow-hidden; background: none; }
+  .screen.title-sub { background: rgba(15, 11, 10, 0.84); }
+  .title-stage { @apply relative w-full h-full overflow-hidden; }
+  .title-scrim {
+    @apply absolute inset-0 pointer-events-none;
+    background: linear-gradient(90deg, rgba(15, 11, 10, 0.95) 22%, rgba(15, 11, 10, 0) 58%);
+  }
+  .title-left { @apply relative z-10 flex flex-col gap-5 pt-11 pl-20 max-w-[600px]; }
+  .title-logo {
+    @apply flex flex-col m-0 font-bold text-brass-bright leading-[0.92];
+    font-size: clamp(64px, 7.2vw, 102px);
+    text-shadow: 0 6px 0 #0d0907, 0 0 24px rgb(229 106 56 / 28%);
+  }
+  .title-logo span { @apply whitespace-nowrap; }
+  .title-nav { @apply flex flex-col gap-3 w-[360px]; }
+  .title-nav > .btn {
+    @apply w-full justify-start text-left px-6 py-2.5 text-[24px] rounded-[6px] border-2 border-brass-dark;
+    background: rgba(29, 22, 18, 0.94);
+    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45);
+  }
+  .title-nav > .btn.primary {
+    @apply py-3 text-[30px] font-bold text-[#2a1c0c] border-[#ffe0a0];
+    background: var(--color-brass);
+  }
+  .mode-switch { @apply flex w-max; }
+  .mode-switch .btn {
+    @apply px-4 py-1.5 text-[18px] text-muted border-2 border-brass-dark rounded-none;
+    background: rgba(22, 18, 16, 0.85);
+  }
+  .mode-switch .btn:first-child { @apply rounded-l-[4px]; }
+  .mode-switch .btn:last-child { @apply rounded-r-[4px] border-l-0; }
+  .mode-switch .btn.on {
+    @apply font-bold text-[#2a1c0c] border-brass;
+    background: var(--color-brass);
+  }
+  .mode-note { @apply text-[16px] text-muted -mt-1 mb-1 max-w-[360px]; }
+  .title-footer {
+    @apply absolute z-10 left-20 bottom-8 flex flex-wrap items-center gap-4 text-[16px];
+  }
+  .title-delete {
+    @apply px-3 py-1 text-[14px] text-muted border-brass-dark/80;
+    background: rgba(22, 18, 16, 0.85);
+  }
+  .pier-tags { @apply absolute inset-0 pointer-events-none; }
+  .pier-tag {
+    @apply absolute pointer-events-auto -translate-x-1/2 px-3 py-0.5 text-[16px] text-muted border-2 border-brass-dark rounded-[4px] cursor-pointer font-display;
+    background: rgba(22, 18, 16, 0.92);
+  }
+  .pier-tag:hover { @apply text-paper border-brass; }
+  .pier-tag.on {
+    @apply font-bold text-[#2a1c0c] border-brass;
+    background: var(--color-brass);
+  }
+  .pier-tag.on::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -11px;
+    margin-left: -6px;
+    border: 6px solid transparent;
+    border-top-color: var(--color-brass);
+    border-bottom: 0;
+  }
+  @media (max-width: 1120px) {
+    .title-left { @apply pt-8 pl-10 gap-3.5; }
+    .title-logo { font-size: clamp(54px, 6.8vw, 76px); }
+    .title-nav { @apply w-[300px] gap-2.5; }
+    .title-nav > .btn { @apply px-5 py-2 text-[20px]; }
+    .title-nav > .btn.primary { @apply py-2.5 text-[25px]; }
+    .title-footer { @apply left-10 bottom-5; }
+  }
 }
 
 @keyframes ready {

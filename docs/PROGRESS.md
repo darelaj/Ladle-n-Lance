@@ -106,6 +106,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | Task | Isi | Selesai | Catatan |
 | --- | --- | --- | --- |
 | P6 | Animasi dorong, tarik, lempar, jatuh | [x] | `scenes/fxPlan.ts` (murni, dites 14 kasus) + `CombatScene.ts`: unit meluncur petak demi petak (termasuk musuh tanpa sheet jalan), jatuh ketinggian berbusur, benturan tembok (`Slam!`) memantul, tercebur air beriak ganda, jatuh void menyusut ke tepi, lempar tong/ember memakai sprite benda berputar, serta patuh `Speed` dan `prefers-reduced-motion`. Belum dicek visual di browser. |
+| P3 | Menu utama sesuai mockup | [x] | `scenes/titleBoard.ts` (murni, dites 4 kasus) + `TitleScene.ts` + `style.css`: dermaga Docks (`drawDocks` + `blockImage`), hero berdiri di dermaga dengan tag nama (`ArrowLeft`/`ArrowRight` + klik), tombol balok kiri (`Start/Continue`, `Classic`/`Casual`, `Loadout of <hero>`, `Growth of <hero>`), `Delete save` kecil di kaki. Dicek di browser 1440×810 dan 1024×768. |
 
 ## Keputusan desain
 
