@@ -84,6 +84,11 @@ export class Combat {
     return this.units.filter((u) => u.hp > 0);
   }
 
+  /** Living enemies in the exact order they act during the enemy phase. */
+  enemyOrder(): Unit[] {
+    return this.order().filter((u) => u.side === 'enemy');
+  }
+
   survivors(side: Side): string[] {
     return this.order().filter((u) => u.side === side).map((u) => u.id);
   }
@@ -424,7 +429,7 @@ export class Combat {
     for (const u of this.units) if (u.downed && --u.downed === 0) delete u.downed;
     const dazedEnemies = new Set(this.order().filter((u) => u.side === 'enemy' && u.status?.dazed).map((u) => u.id));
     this.tickStatuses();
-    for (const e of this.order().filter((u) => u.side === 'enemy')) {
+    for (const e of this.enemyOrder()) {
       if (this.outcome() !== 'ongoing') break;
       // a reflected throw or a blast may have felled it before its step
       if (e.hp > 0) this.enemyStep(e, dazedEnemies.has(e.id));

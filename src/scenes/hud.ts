@@ -37,3 +37,8 @@ export function forecastChips(o: Odds | null, push: boolean): string[] {
   if (push) chips.push('Push');
   return chips;
 }
+
+/** 1-based movement order for each living enemy, for the Danger overlay. */
+export function enemyTurnNumbers(enemies: readonly { id: string }[]): Map<string, number> {
+  return new Map(enemies.map((e, i) => [e.id, i + 1]));
+}

@@ -770,4 +770,14 @@ describe('effective and flank', () => {
     c.act('a', 'attack', { x: 1, y: 0 });
     expect(100 - hp(c, 'e')).toBe(2 * forecast.damage);
   });
+
+  test('enemyOrder lists living enemies in phase order without party or KOed units', () => {
+    const c = createCombat(grid3(), [
+      heavy,
+      { id: 'e1', side: 'enemy', hp: 10, maxHp: 10, pos: { x: 1, y: 0 }, moved: false, acted: false },
+      { id: 'e2', side: 'enemy', hp: 0, maxHp: 10, pos: { x: 2, y: 0 }, moved: false, acted: false },
+      { id: 'e3', side: 'enemy', hp: 10, maxHp: 10, pos: { x: 2, y: 1 }, moved: false, acted: false },
+    ]);
+    expect(c.enemyOrder().map((u) => u.id)).toEqual(['e1', 'e3']);
+  });
 });

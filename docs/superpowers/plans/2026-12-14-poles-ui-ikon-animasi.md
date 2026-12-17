@@ -73,7 +73,7 @@ Sumber: `docs/research/devil-survivor-mekanik.md`. Dikerjakan bersama rencana po
 
 ## Task P9: Nomor urut musuh
 
-- [ ] Saat Danger aktif, tiap musuh yang masih hidup menampilkan nomor urutan geraknya di fase musuh. Hanya tampilan; urutan diambil dari `core`, tidak mengubah aturan.
+- [x] Saat Danger aktif, tiap musuh yang masih hidup menampilkan nomor urutan geraknya di fase musuh. Hanya tampilan; urutan diambil dari `core`, tidak mengubah aturan.
 
 ## Task P10: XP menang lewat Leader
 

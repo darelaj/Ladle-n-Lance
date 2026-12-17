@@ -13,7 +13,7 @@ import { blockFrame, depthOf, facingOf, hpBarWidth, isCovered, isoBounds, openZo
 import type { Facing, Point, Standing } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawShadow, drawUnit } from './isoDraw';
 import { arrow, className, COLOR, RANK_LABEL } from './ui';
-import { foeChips, forecastChips, splitActions } from './hud';
+import { enemyTurnNumbers, foeChips, forecastChips, splitActions } from './hud';
 import { woundBadges } from './infirmary';
 import { finishCombat, session } from './session';
 import { playMusic, playSfx } from './audio';
@@ -1279,6 +1279,7 @@ export class CombatScene extends Phaser.Scene {
     if (c.goal.kind === 'escape') c.goal.tiles.forEach((p) => dashedDiamond(mark(p), this.center(p), COLOR.exit));
 
     const occupied = this.occupied();
+    const turnOrder = this.danger && !this.stage ? enemyTurnNumbers(c.enemyOrder()) : null;
     // while playing back, draw everyone as they were up to this point
     const units = (this.stage ? c.units.map((u) => ({ ...u, ...this.stage!.get(u.id)! })) : c.units).filter((u) => u.hp > 0 || u.downed);
     // see through a tall structure that stands in front of someone
@@ -1316,6 +1317,15 @@ export class CombatScene extends Phaser.Scene {
       this.dynamic.push(bar);
       bar.fillStyle(0x101216, 0.9).fillRect(at.x - width / 2 - 1, head - 2, width + 2, 5);
       bar.fillStyle(u.side === 'party' ? 0x6ee08a : 0xff6b5c, 1).fillRect(at.x - width / 2, head - 1, hpBarWidth(u.hp, u.maxHp, width), 3);
+      const orderNum = u.side === 'enemy' ? turnOrder?.get(u.id) : undefined;
+      if (orderNum !== undefined) {
+        const bx = at.x - width / 2 - 11;
+        const by = head;
+        bar.fillStyle(0x161210, 0.95).fillCircle(bx, by, 8).lineStyle(1.5, 0xe3a845, 1).strokeCircle(bx, by, 8);
+        this.dynamic.push(this.add.text(bx, by, String(orderNum), {
+          fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: '#ffe08a', resolution: 3,
+        }).setOrigin(0.5).setDepth(TOP + 2));
+      }
       const icon = u.role && u.side === 'enemy' ? `${ROLE_ICON[u.role]} ` : '';
       label(at.x, head - 8, focus ? `${icon}${this.unitName(u)} ${u.hp}` : `${icon}${u.hp}`, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
       const marks = u.downed ? [{ tag: `DOWNED ${u.downed}`, color: '#ff9a8a' }] : [...statuses(u).map((id) => STATUS[id]), ...(u.prone ? [{ tag: 'DOWN', color: '#ffe08a' }] : [])];

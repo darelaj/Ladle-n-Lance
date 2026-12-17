@@ -109,6 +109,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | P3 | Menu utama sesuai mockup | [x] | `scenes/titleBoard.ts` (murni, dites 4 kasus) + `TitleScene.ts` + `style.css`: dermaga Docks (`drawDocks` + `blockImage`), hero berdiri di dermaga dengan tag nama (`ArrowLeft`/`ArrowRight` + klik), tombol balok kiri (`Start/Continue`, `Classic`/`Casual`, `Loadout of <hero>`, `Growth of <hero>`), `Delete save` kecil di kaki. Dicek di browser 1440×810 dan 1024×768. |
 | P4 | Layar Class sesuai mockup | [x] | `scenes/classCompare.ts` (murni, dites 7 kasus) + `classMap.ts` (`classScreen`) + `CampScene.ts` + `style.css`: tab Class 3 kolom (daftar Open/Locked dengan pip + `ArrowUp`/`ArrowDown`, panggung karakter di tengah, `Compared with <class>` + growth/skill/mastery + pohon promosi 1 class di kanan). Belum dicek visual di browser (webview browser terputus saat restart). |
 | P5 | Layar Skill Tree sesuai mockup | [x] | `scenes/skillPreview.ts` (murni, dites 5 kasus) + `tree.ts` (`skillScreen`) + `CampScene.ts` + `style.css`: label tingkat (`Start`/`Mid`/`Branch`/`Ultimate`), pita 3 cabang, pratinjau kanvas 5 petak bergerak (patuh `prefers-reduced-motion`), daftar centang syarat + tombol `Learn`, slot kosong Loadout, dan navigasi `ArrowLeft`/`ArrowRight`. Belum dicek visual di browser. |
+| P9 | Nomor urut musuh | [x] | `Combat.enemyOrder()` (`core/combat.ts`, dites di `combat.test.ts`), `enemyTurnNumbers` (`scenes/hud.ts`, dites di `hud.test.ts`), dan lencana nomor urut 1..N di `CombatScene.ts` saat Danger aktif. |
 
 ## Keputusan desain
 

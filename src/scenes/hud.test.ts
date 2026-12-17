@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { foeChips, forecastChips, percentLabel, splitActions } from './hud';
+import { enemyTurnNumbers, foeChips, forecastChips, percentLabel, splitActions } from './hud';
 
 describe('foeChips', () => {
   it('shows what an enemy would do, and that it cannot reach', () => {
@@ -60,5 +60,12 @@ describe('percentLabel', () => {
     expect(percentLabel(100)).toBe(100);
     expect(percentLabel(0.4)).toBe(1);
     expect(percentLabel(99.6)).toBe(99);
+  });
+});
+
+describe('enemyTurnNumbers', () => {
+  it('assigns 1-based movement order to living enemies and returns empty map for none', () => {
+    expect(enemyTurnNumbers([{ id: 'e1' }, { id: 'e3' }])).toEqual(new Map([['e1', 1], ['e3', 2]]));
+    expect(enemyTurnNumbers([])).toEqual(new Map());
   });
 });
