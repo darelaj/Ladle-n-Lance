@@ -56,6 +56,7 @@ BUSTER  Brawler, Guard, Fisher           trait: afraid of water
 
 - Seluruh pohon terlihat sejak karakter muncul sebagai calon rekrut, kecuali isi node tersembunyi (syaratnya terlihat).
 - Aturan yang sudah ada tetap: hanya satu keystone per karakter, respec 10 Renown di luar run, batas stat di `balance.universal.caps`.
+- Pohon memang dirancang tidak terisi penuh: isi lengkap butuh ~11 poin, dan pendapatan poin tidak dinaikkan. Memilih apa yang ditinggalkan adalah bagian dari build. (Keputusan penulis desain.)
 - Skill pribadi selalu mengubah perilaku di pertarungan. Kombinasi yang hasilnya hanya tambahan angka permanen tidak masuk daftar kurasi.
 - Skill pribadi punya batas pemakaian yang mencegah putaran tak berujung (misalnya "dapat 1 aksi lagi" paling banyak sekali per giliran).
 
@@ -64,6 +65,7 @@ BUSTER  Brawler, Guard, Fisher           trait: afraid of water
 - Sidik jari pohon = id skill pribadi + tiga id cabang (terurut) + id node tersembunyi. Node kelemahan tidak dihitung karena ditentukan trait.
 - Save menyimpan semua sidik jari yang pernah dibuat di save itu, termasuk milik karakter yang sudah hilang. Pembuatan karakter yang bentrok diacak ulang, lalu jatuh ke pencarian berurutan bila acakan gagal, sehingga selalu selesai selama ruang kombinasi belum habis (~120 x 455 x 30, sekitar 1,6 juta).
 - Di antara karakter yang ada di kru saat ini, tidak boleh ada dua skill pribadi dengan `KAPAN` yang sama atau `APA` yang sama. Bila kolam tidak cukup, aturan ini yang dilonggarkan lebih dulu; jaminan sidik jari tidak pernah dilonggarkan.
+- Jaminan berlaku mulai versi ini: kru yang ada saat migrasi dan semua karakter yang dibuat sesudahnya. Karakter yang sudah hilang sebelum migrasi tidak pernah tercatat.
 - Tes: membuat 10.000 karakter berturut-turut menghasilkan 10.000 sidik jari berbeda.
 
 ## Batasan teknis
@@ -71,17 +73,18 @@ BUSTER  Brawler, Guard, Fisher           trait: afraid of water
 - `src/core` tanpa Phaser; isi (cabang, KAPAN, APA, daftar kurasi) sebagai data di `src/data`; angka di `src/data/balance.ts`.
 - Teks di game berbahasa Inggris.
 - Pohon disimpan sebagai daftar id pada karakter, bukan seed, supaya perubahan kolam kelak tidak mengubah karakter yang sudah ada. Field baru opsional di save.
-- Bot sim sekarang tidak pernah membelanjakan poin universal. Ia harus membelanjakannya sebelum keseimbangan dinilai; target menang bot 50-65% tetap.
+- Bot sim sekarang tidak pernah membelanjakan poin universal. Ia harus membelanjakannya sebelum keseimbangan dinilai; target menang bot 50-65% tetap. Cara bot memilih: tiap karakter memilih satu cabangnya secara acak (seed tetap), menghabiskannya dari pangkal ke ujung, lalu cabang berikutnya.
 
 ## Keputusan penulis desain (belum dibahas dengan pemilik, silakan dibantah)
 
 - Karakter di save lama mendapat pohon baru saat dimuat, dan poin universal yang sudah dibelanjakan dikembalikan penuh.
 - Bentuk visual layar pohon belum diputuskan. Task pertama di rencana adalah mockup yang bisa diklik untuk disetujui pemilik; UI gim baru dikerjakan sesudahnya. Mesin dan data tidak bergantung pada bentuk itu.
 - Dikerjakan bertahap: (1) mockup, (2) pembuatan pohon + sidik jari + migrasi save dengan 6 cabang dan 30 skill pribadi, (3) layar pohon, (4) isi penuh 15 cabang dan ~120 skill pribadi dalam beberapa sesi, (5) bot dan keseimbangan.
+- Sebelum tahap 2, pelaksana menulis daftar 15 cabang (dengan nama keystone), 20 `KAPAN`, dan 20 `APA` dalam satu halaman untuk disetujui pemilik. 6 cabang dan 30 skill tahap 2 diambil dari daftar itu dan terbawa ke set akhir.
 - 26 node universal yang ada dipakai ulang sebagai bahan cabang sejauh cocok; sisanya dihapus.
 
 ## Diserahkan ke pelaksana
 
-- Daftar pasti 15 cabang, 20 `KAPAN`, 20 `APA`, nama kombinasi, dan 30 node tersembunyi, dalam batas aturan di atas. Pemilik meninjau daftar nama di akhir tahap 4.
+- Daftar pasti 15 cabang, 20 `KAPAN`, 20 `APA`, nama kombinasi, dan 30 node tersembunyi, dalam batas aturan di atas. Daftar cabang, `KAPAN`, dan `APA` disetujui pemilik sebelum tahap 2; nama kombinasi ditinjau di akhir tahap 4.
 - Bobot atribut dan trait untuk pemilihan cabang.
 - Bentuk kait di `combat.ts` untuk `KAPAN` baru; event yang sudah ada (`takedown`, `suffer_status`, `attack_beside_water`, dan lain-lain) dipakai bila cukup.
