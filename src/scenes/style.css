@@ -198,7 +198,7 @@
   .camp-body { @apply grid gap-3.5 items-start grid-cols-1; }
   .camp-body.tab-party { @apply lg:grid-cols-[320px_minmax(0,1fr)_minmax(0,1fr)]; }
   .camp-body.tab-gear { @apply lg:grid-cols-[300px_minmax(0,1fr)_minmax(0,1fr)]; }
-  .camp-body.tab-class { @apply lg:grid-cols-[minmax(0,1fr)_280px]; }
+  .camp-body.tab-class { @apply lg:grid-cols-[230px_minmax(260px,1fr)_minmax(340px,1.25fr)] xl:grid-cols-[270px_minmax(320px,1fr)_minmax(420px,1.25fr)]; }
   .camp-body.tab-skills { @apply lg:grid-cols-[minmax(0,640px)_minmax(0,1fr)]; }
   /* on a wide screen the page stays still and a column that is too long scrolls by itself */
   @media (min-width: 1024px) and (min-height: 700px) {
@@ -280,6 +280,56 @@
   .form-node.join::before { @apply left-1/4; }
   .form-node.join::after { @apply left-3/4; }
   .form-node.join { @apply flex-row flex-wrap gap-x-2; }
+
+  /* 3-column Class screen (Camp -> Class) */
+  .cls-head { @apply flex items-baseline justify-between gap-2 pb-1.5 mb-2 border-b-2 border-brass-dark/55; }
+  .cls-head h2 { @apply m-0 p-0 border-0; }
+  .cls-list-panel { @apply flex flex-col gap-0.5 p-2.5; }
+  .cls-grp { @apply px-2.5 pt-2 pb-0.5 text-sm font-bold uppercase tracking-wider text-brass; }
+  .cls-row {
+    @apply flex items-center gap-2.5 w-full px-2.5 py-2 rounded border-0 bg-transparent text-left text-[17px] text-muted cursor-pointer font-display;
+  }
+  .cls-row:hover { @apply text-paper bg-[#2b211a]; }
+  .cls-row:focus-visible { outline: 2px solid var(--color-herb); }
+  .cls-row.cur, .cls-row.sel { @apply text-paper; }
+  .cls-row.sel { @apply bg-[#4a3418]; box-shadow: inset 0 0 0 2px var(--color-brass); }
+  .cls-row .cls-ico { color: var(--c); opacity: 0.65; }
+  .cls-row.cur .cls-ico, .cls-row.sel .cls-ico { opacity: 1; }
+  .cls-row small { @apply ml-auto text-sm text-muted shrink-0; }
+  .cls-row.cur small { @apply text-herb; }
+  .cls-pips { @apply ml-auto flex gap-1 shrink-0; }
+  .cls-pips i { @apply block w-2 h-3.5 border border-brass-dark bg-[#18120e]; }
+  .cls-pips i.filled { @apply border-brass bg-brass; }
+
+  .cls-center-panel { @apply flex flex-col; }
+  .cls-stage {
+    @apply relative flex items-center justify-center h-[180px] my-1 rounded border border-brass-dark/45 overflow-hidden;
+    background: radial-gradient(circle at 50% 62%, #3a2b20, #16110e 74%);
+  }
+  .cls-pedestal {
+    @apply absolute bottom-6 w-[132px] h-[44px] rounded-[50%] border-2 border-brass-dark/70;
+    background: linear-gradient(180deg, #523d2b, #2b1f17);
+    box-shadow: 0 10px 16px rgba(0, 0, 0, 0.55);
+  }
+  .cls-hero-img { @apply relative z-10 w-[128px] h-[128px] object-contain; image-rendering: pixelated; }
+  .cls-name { @apply text-[32px] font-bold leading-tight mt-1; text-shadow: 0 2px 0 #0e0a08; }
+  .cls-tags { @apply flex flex-wrap gap-1.5 mt-2.5; }
+  .cls-tag { @apply inline-block px-2.5 py-0.5 text-sm border-2 border-[#55a8ff] text-[#a9d2ff] rounded bg-[#14202e]/70; }
+
+  .cls-right-col { @apply flex flex-col gap-3.5 min-w-0; }
+  .cls-cmp { @apply grid grid-cols-1 sm:grid-cols-[minmax(160px,0.9fr)_minmax(0,1.1fr)] gap-4; }
+  .cls-table { @apply w-full border-collapse text-[16px]; }
+  .cls-table td { @apply py-0.5 border-b border-[#3a2c22]; }
+  .cls-table td + td { @apply text-right w-14 font-bold; }
+  .cls-up { @apply text-herb; }
+  .cls-down { @apply text-[#ff8b78]; }
+  .cls-growth { @apply grid grid-cols-2 gap-x-3 gap-y-0.5 text-sm; }
+  .cls-ab { @apply flex items-center gap-2 mt-1 text-[16px]; }
+  .cls-ab .cls-ico { @apply text-[#8cc4ff]; }
+  .cls-ab small { @apply ml-auto text-sm shrink-0; }
+  .cls-ico { @apply w-[18px] h-[18px] shrink-0; }
+  .cls-promo-box { @apply flex flex-col gap-2 pt-1; }
+  .cls-promo-box .promo { @apply mt-0 gap-1.5; }
 
   /* Skill trees & route map */
   .tree {

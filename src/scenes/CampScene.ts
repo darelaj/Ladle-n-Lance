@@ -1,19 +1,20 @@
 import Phaser from 'phaser';
 import { describeTrait } from '../data/traits';
-import { chosenMastery, displayClassName, learnSkill, loadout, masteryHome, masteryPool, masterySlots, startSkills, unlockProgress } from '../core/classes';
+import { chosenMastery, displayClassName, learnSkill, loadout, masteryHome, masteryPool, masterySlots, startSkills } from '../core/classes';
 import { balance } from '../data/balance';
 import { CLASSES, SKILLS } from '../data/classes';
 import { INJURIES } from '../data/injuries';
 import { RELICS } from '../data/relics';
-import { button, el, meter, mount, panel } from './dom';
+import { button, el, mount, panel } from './dom';
 import { playMusic, playSfx } from './audio';
-import { classMap } from './classMap';
-import { evolutionPanel, formSkillPanels } from './forms';
+import { groupedClasses, stepClassId } from './classCompare';
+import { classScreen } from './classMap';
+import { formSkillPanels } from './forms';
 import { classTreeView, describe } from './tree';
 import { infirmary, woundBadges } from './infirmary';
 import { characterSheet, picture } from './sheet';
 import { portraitUrl } from './sprites';
-import { className, masteryLine } from './ui';
+import { className } from './ui';
 import { saveNow, session } from './session';
 
 const TABS = ['Party', 'Gear', 'Class', 'Skills'] as const;
@@ -38,6 +39,20 @@ export class CampScene extends Phaser.Scene {
     this.view = session.run.roster[0].classId;
     this.message = '';
     this.tab = 'Party';
+
+    const onKey = (e: KeyboardEvent) => {
+      if (this.tab !== 'Class' || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      const ch = session.run.roster.find((c) => c.id === this.selected);
+      if (!ch) return;
+      e.preventDefault();
+      playSfx('click');
+      this.view = stepClassId(groupedClasses(ch).orderedIds, this.view, e.key === 'ArrowDown' ? 1 : -1);
+      this.message = '';
+      this.refresh();
+    };
+    window.addEventListener('keydown', onKey);
+    this.events.once('shutdown', () => window.removeEventListener('keydown', onKey));
+
     this.refresh();
   }
 
@@ -106,34 +121,16 @@ export class CampScene extends Phaser.Scene {
     };
 
     const classTab = () => {
-      const def = CLASSES[this.view];
-      const mine = this.view === ch.classId;
-      const prog = unlockProgress(ch, this.view);
-      const map = classMap(ch, (id) => act(() => { this.view = id; })());
-      map.querySelector(`[data-class="${this.view}"]`)?.classList.add('viewing');
-      return [
-        map,
-        panel('text-sm', mine ? displayClassName(ch) : className(this.view),
-          el('p', { class: 'text-brass-bright font-bold' }, def.role),
-          el('p', { class: 'muted' }, `Weakness: ${def.weakness}. Tags: ${def.tags.map(className).join(', ')}.`),
-          el('p', { class: 'muted' }, masteryLine(def)),
-          !prog.unlocked
-            ? el('div', { class: 'mt-2' },
-                el('div', { class: 'row spread' },
-                  el('span', { class: 'note font-bold' }, `Unlock: ${def.unlockHint}`),
-                  el('span', { class: 'badge' }, `${prog.done}/${prog.need}`)),
-                meter(prog.done, Math.max(1, prog.need), 'party'))
-            : mine
-              ? null
-              : run.settingOut()
-                ? el('p', { class: 'muted mt-2' }, 'Classes can be changed from the next camp on. What you start as is chosen on the title screen.')
-                : button(`Switch to ${className(this.view)}`, act(() => err(run.changeClass(ch.id, this.view))), { class: 'mt-2' }),
-          mine ? null : el('div', { class: 'badges' }, ...def.skills.map((s) => el('span', { class: 'badge', title: describe(s.effect) }, s.name))),
-          ...evolutionPanel(ch, this.view, run.feats[ch.id] ?? [], {
-            evolve: (id) => act(() => err(run.evolve(ch.id, id)))(),
-            evolveOld: (r) => act(() => err(r))(),
-          })),
-      ];
+      const { orderedIds } = groupedClasses(ch);
+      if (!orderedIds.includes(this.view)) this.view = ch.classId;
+      return classScreen(ch, this.view, {
+        settingOut: run.settingOut(),
+        feats: run.feats[ch.id] ?? [],
+        onPick: (id) => act(() => { this.view = id; })(),
+        onSwitch: (id) => act(() => err(run.changeClass(ch.id, id)))(),
+        onEvolve: (id) => act(() => err(run.evolve(ch.id, id)))(),
+        onEvolveOld: (r) => act(() => err(r))(),
+      });
     };
 
     const skillsTab = () => {

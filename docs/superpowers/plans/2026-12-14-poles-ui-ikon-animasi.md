@@ -35,8 +35,8 @@ Dikerjakan **sesudah Fase 2 selesai**. Satu task per sesi, satu commit per task.
 
 ## Task P4: Layar Class sesuai mockup
 
-- [ ] Daftar class, karakter di tengah, `Compared with Civilian`, skill dan mastery, pohon promosi satu class.
-- [ ] Data dari `src/data` seperti di mockup.
+- [x] Daftar class, karakter di tengah, `Compared with Civilian`, skill dan mastery, pohon promosi satu class.
+- [x] Data dari `src/data` seperti di mockup.
 
 ## Task P5: Layar Skill Tree sesuai mockup
 
