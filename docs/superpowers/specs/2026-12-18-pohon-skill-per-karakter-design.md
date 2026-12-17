@@ -83,6 +83,8 @@ BUSTER  Brawler, Guard, Fisher           trait: afraid of water
 - Sebelum tahap 2, pelaksana menulis daftar 15 cabang (dengan nama keystone), 20 `KAPAN`, dan 20 `APA` dalam satu halaman untuk disetujui pemilik. 6 cabang dan 30 skill tahap 2 diambil dari daftar itu dan terbawa ke set akhir.
 - 26 node universal yang ada dipakai ulang sebagai bahan cabang sejauh cocok; sisanya dihapus.
 
+- Keystone tetap satu per karakter walau tiap cabang punya satu di ujungnya. Ditanyakan ke pemilik, yang lanjut ke rencana tanpa menjawab; saya pakai saran saya.
+
 ## Diserahkan ke pelaksana
 
 - Daftar pasti 15 cabang, 20 `KAPAN`, 20 `APA`, nama kombinasi, dan 30 node tersembunyi, dalam batas aturan di atas. Daftar cabang, `KAPAN`, dan `APA` disetujui pemilik sebelum tahap 2; nama kombinasi ditinjau di akhir tahap 4.
