@@ -245,7 +245,7 @@ describe('baker and apothecary', () => {
   });
 
   test('Area 4 Iron Foundry has boss4 (Artillery Overlord), scrap_drone, and Foundry gear', () => {
-    expect(ENEMIES.boss4).toMatchObject({ hp: 60, move: 2, range: 6, inflicts: 'burn', resist: 1 });
+    expect(ENEMIES.boss4).toMatchObject({ hp: 90, move: 2, range: 6, inflicts: 'burn', resist: 1 });
     expect(ENEMIES.scrap_drone).toMatchObject({ hp: 12, move: 4, range: 3, inflicts: 'dazed' });
     expect((THEMES as Record<string, { layout: string }>).foundry?.layout).toBe('foundry');
     expect(GEAR.slag_shield?.fits).toBe('juggernaut');
