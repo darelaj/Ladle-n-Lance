@@ -12,6 +12,7 @@ import type { FormDef } from '../data/forms';
 import { effectiveTags, groupedClasses, growthList, highlightSkills, statDiff } from './classCompare';
 import { button, el, meter } from './dom';
 import { evolutionPanel } from './forms';
+import { iconImg } from './icons';
 import { picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { CLASS_COLOR, describe } from './tree';
@@ -165,7 +166,7 @@ export function classScreen(ch: Character, viewId: string, opts: ClassScreenOpts
       title: isLocked ? `Unlock: ${cls.unlockHint}${p.need ? ` (${p.done}/${p.need})` : ''}` : cls.role,
       onClick: () => opts.onPick(cls.id),
     },
-    lineIcon(CLASS_ICON[cls.id] ?? 'star'),
+    iconImg(cls.id, 24, className(cls.id)) ?? lineIcon(CLASS_ICON[cls.id] ?? 'star'),
     el('span', { class: 'truncate' }, className(cls.id)),
     cur
       ? el('small', {}, 'current')
@@ -219,9 +220,9 @@ export function classScreen(ch: Character, viewId: string, opts: ClassScreenOpts
   const masteryActive = SKILLS[def.mastery.active];
   const masteryPassive = SKILLS[def.mastery.passive];
 
-  const abilityRow = (iconName: string, label: string, sub: string, tip: string) =>
+  const abilityRow = (iconId: string, iconName: string, label: string, sub: string, tip: string) =>
     el('div', { class: 'cls-ab', title: tip },
-      lineIcon(iconName),
+      iconImg(iconId, 24, label) ?? lineIcon(iconName),
       el('span', { class: 'truncate' }, label),
       el('small', { class: 'muted' }, sub));
 
@@ -243,10 +244,10 @@ export function classScreen(ch: Character, viewId: string, opts: ClassScreenOpts
             : [el('span', { class: 'muted' }, 'None')]))),
       el('div', { class: 'cls-cmp-skills' },
         el('div', { class: 'muted text-sm mb-1' }, 'Class skills'),
-        ...highlights.map((k) => abilityRow(k.ultimate ? 'star' : (EFFECT_ICON[k.effect.kind] ?? 'star'), k.name, k.ultimate ? 'ultimate' : 'start', describe(k.effect))),
+        ...highlights.map((k) => abilityRow(k.id, k.ultimate ? 'star' : (EFFECT_ICON[k.effect.kind] ?? 'star'), k.name, k.ultimate ? 'ultimate' : 'start', describe(k.effect))),
         el('div', { class: 'muted text-sm mt-2.5 mb-1' }, 'Mastery, kept in any class'),
-        masteryActive ? abilityRow('star', masteryActive.name, `Rank ${balance.mastery.activeRank}`, describe(masteryActive.effect)) : null,
-        masteryPassive ? abilityRow('heart', masteryPassive.name, `Rank ${balance.mastery.passiveRank}`, describe(masteryPassive.effect)) : null)));
+        masteryActive ? abilityRow(masteryActive.id, 'star', masteryActive.name, `Rank ${balance.mastery.activeRank}`, describe(masteryActive.effect)) : null,
+        masteryPassive ? abilityRow(masteryPassive.id, 'heart', masteryPassive.name, `Rank ${balance.mastery.passiveRank}`, describe(masteryPassive.effect)) : null)));
 
   const promoPanel = el('section', { class: 'window cls-promo-panel' },
     panelHead('Promotion', `Pick one branch at level ${balance.promotion.level.advanced}`),

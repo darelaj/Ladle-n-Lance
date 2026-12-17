@@ -354,6 +354,12 @@
   .skill.ready .dot { @apply cursor-pointer; border-color: var(--c); color: var(--c); animation: ready 1.2s ease-in-out infinite alternate; }
   .skill.open .dot { @apply opacity-80; border-color: var(--c); color: var(--c); }
   .skill.sel .dot { outline: 3px solid var(--color-paper); outline-offset: 3px; }
+  .px-ico { image-rendering: pixelated; display: block; flex-shrink: 0; }
+  .badge.with-ico, .btn.with-ico { @apply inline-flex items-center gap-1.5; }
+  /* Class Skill Tree nodes use square framed slots to fit Style B medallions */
+  .tree.class .skill .dot { @apply rounded-[6px] -left-[22px] -top-[22px] w-[44px] h-[44px] p-0.5 overflow-hidden; }
+  .tree.class .skill.big .dot { @apply -left-[28px] -top-[28px] w-[56px] h-[56px]; }
+  .tree.class .skill .dot img { @apply w-full h-full rounded-[4px]; }
 
   /* Camp Skills screen (tier labels, branch bands, animated preview, checklist, loadout slots) */
   .sk-tree-panel { @apply flex flex-col; }
@@ -447,7 +453,7 @@
   /* bottom middle, in the gap the two side windows leave; above them where there is no gap */
   .dock { @apply left-3 right-3 bottom-[200px] md:bottom-3 md:left-[224px] md:right-[184px] lg:left-[296px] lg:right-[254px] flex flex-col items-center gap-2 pointer-events-none; }
   .actionbar { @apply relative w-fit max-w-full grid gap-1 p-1.5; grid-template-columns: repeat(auto-fit, minmax(82px, 1fr)); }
-  .actionbar .btn { @apply flex-col gap-0 px-0.5 py-1 text-sm leading-tight; }
+  .actionbar .btn { @apply flex-col gap-0.5 px-0.5 py-1 text-sm leading-tight; }
   /* out of flow: if it widened the bar on hover, the buttons would jump from under the pointer */
   .actionbar .why-line { @apply hidden absolute bottom-full left-1/2 -translate-x-1/2 mb-1 w-max max-w-[min(520px,90vw)] px-2 py-1 bg-[#161210]/90 text-sm text-muted pointer-events-none; }
   .actionbar:hover .why-line { @apply block; }

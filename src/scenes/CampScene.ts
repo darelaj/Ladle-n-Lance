@@ -10,6 +10,7 @@ import { playMusic, playSfx } from './audio';
 import { groupedClasses, stepClassId } from './classCompare';
 import { classScreen } from './classMap';
 import { formSkillPanels } from './forms';
+import { iconImg } from './icons';
 import { stepSkillId } from './skillPreview';
 import { describe, skillScreen } from './tree';
 import { infirmary, woundBadges } from './infirmary';
@@ -89,13 +90,12 @@ export class CampScene extends Phaser.Scene {
     const { core, flex, passives } = loadout(ch);
     const isPassive = (id: string) => SKILLS[id].effect.kind === 'passive';
     const optional = ch.learned.filter((id) => !core.includes(id) && !startSkills(ch.classId).includes(id));
+    const skillBtn = (id: string, label: string, used: boolean, extraCls: string, title: string, onClick: () => void) =>
+      el('button', { class: `btn with-ico ${used ? 'active ' : ''}${extraCls}`.trim(), title, onClick }, iconImg(id, 20), label);
     const slotRow = (title: string, used: string[], slots: number, ids: string[]) => el('div', { class: 'row' },
       el('span', { class: 'text-sm font-bold' }, `${title} ${used.length}/${slots}:`),
       ...(ids.length
-        ? ids.map((id) => button(skillName(id), act(() => err(run.toggleSkill(ch.id, id))), {
-            class: used.includes(id) ? 'active' : '',
-            title: `${describe(SKILLS[id].effect)} ${used.includes(id) ? 'Click to take it out.' : 'Click to equip it.'}`,
-          }))
+        ? ids.map((id) => skillBtn(id, skillName(id), used.includes(id), '', `${describe(SKILLS[id].effect)} ${used.includes(id) ? 'Click to take it out.' : 'Click to equip it.'}`, act(() => err(run.toggleSkill(ch.id, id)))))
         : [el('span', { class: 'muted text-sm' }, 'none learned yet')]));
     const masteryRow = () => {
       const chosen = chosenMastery(ch);
@@ -109,10 +109,7 @@ export class CampScene extends Phaser.Scene {
           const used = chosen.includes(id);
           const why = idle(id);
           const note = why === 'sleeps here' ? `It works in any class but ${className(ch.classId)}. ` : why ? 'No free slot for it. ' : '';
-          return button(why ? `${skillName(id)} (${why})` : skillName(id), act(() => err(run.toggleMastery(ch.id, id))), {
-            class: `${used ? 'active' : ''}${why ? ' opacity-75' : ''}`.trim(),
-            title: `${describe(SKILLS[id].effect)} ${note}${used ? 'Click to take it out.' : 'Click to equip it.'}`,
-          });
+          return skillBtn(id, why ? `${skillName(id)} (${why})` : skillName(id), used, why ? 'opacity-75' : '', `${describe(SKILLS[id].effect)} ${note}${used ? 'Click to take it out.' : 'Click to equip it.'}`, act(() => err(run.toggleMastery(ch.id, id))));
         }),
         ids.length ? null : el('span', { class: 'muted text-sm' }, `reach Rank ${balance.mastery.activeRank} in a class to open its mastery skill`));
     };
@@ -163,7 +160,7 @@ export class CampScene extends Phaser.Scene {
         el('div', { class: 'stack' },
           el('div', { class: 'row' },
             el('span', { class: 'text-sm font-bold' }, 'Always:'),
-            ...core.map((id) => el('span', { class: 'badge', title: describe(SKILLS[id].effect) }, skillName(id)))),
+            ...core.map((id) => el('span', { class: 'badge with-ico', title: describe(SKILLS[id].effect) }, iconImg(id, 20), skillName(id)))),
           el('div', { class: 'sk-slots' },
             slotRow('Skills', flex, balance.slots.flex, optional.filter((id) => !isPassive(id))),
             el('div', { class: 'row' }, ...emptySlots(flex, balance.slots.flex))),

@@ -14,6 +14,7 @@ import { GEAR } from '../data/gear';
 import { button, el, panel } from './dom';
 import { fightGoal } from './hud';
 import { prefersReducedMotion } from './fxPlan';
+import { iconImg } from './icons';
 import { picture } from './sheet';
 import { previewMotion, skillChecklist } from './skillPreview';
 import { portraitUrl } from './sprites';
@@ -86,7 +87,7 @@ export function describe(e: Effect, by?: Unit): string {
   }
 }
 
-type Spot = { state: SkillState; icon: string; label?: string; tip: string; big?: boolean; here?: boolean; color: string; onClick?: () => void };
+type Spot = { state: SkillState; icon: string; iconId?: string; label?: string; tip: string; big?: boolean; here?: boolean; color: string; onClick?: () => void };
 
 function svg(tag: string, attrs: Record<string, string>) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -116,10 +117,15 @@ function drawTree(cls: string, layout: Layout, spots: Record<string, Spot>, hint
 
   const nodes = layout.nodes.map((n) => {
     const s = spots[n.id];
-    const icon = svg('svg', { viewBox: '0 0 24 24' });
-    icon.append(svg('path', { d: s.icon }));
     const dot = el('button', { class: 'dot', title: s.tip, onClick: s.onClick }) as HTMLButtonElement;
-    dot.append(icon);
+    const pxIcon = s.iconId ? iconImg(s.iconId, s.big ? 48 : 36, s.label ?? '') : null;
+    if (pxIcon) {
+      dot.append(pxIcon);
+    } else {
+      const icon = svg('svg', { viewBox: '0 0 24 24' });
+      icon.append(svg('path', { d: s.icon }));
+      dot.append(icon);
+    }
     dot.setAttribute('aria-label', s.tip);
     const node = el('div', { class: `skill ${s.state}${s.big ? ' big' : ''}${s.here ? ' here' : ''}` }, dot, s.label ? el('span', {}, s.label) : null);
     node.style.left = `${n.x * 100}%`;
@@ -153,7 +159,7 @@ export function classTreeView(ch: Character, classId: string, learn: (skillId: s
         ? `Switch to ${className(classId)} first.`
         : `Unlock first: ${CLASSES[classId].unlockHint}.`;
     return [s.id, {
-      state, color, icon: KIND_ICON[s.effect.kind], label: s.name, big: s.ultimate,
+      state, color, icon: KIND_ICON[s.effect.kind], iconId: s.id, label: s.name, big: s.ultimate,
       tip: `${s.name}${s.ultimate ? ' (ultimate)' : ''}: ${describe(s.effect, unit)} ${note}${idle ? ' Not equipped.' : ''}`,
       onClick: state === 'ready' ? () => learn(s.id) : undefined,
     }];
@@ -278,7 +284,7 @@ export function skillScreen(ch: Character, selectedId: string, opts: SkillScreen
   const spots = Object.fromEntries(skills.map((s) => {
     const state = skillState(ch, s.id);
     return [s.id, {
-      state, color, icon: KIND_ICON[s.effect.kind], label: s.name, big: s.ultimate,
+      state, color, icon: KIND_ICON[s.effect.kind], iconId: s.id, label: s.name, big: s.ultimate,
       tip: `${s.name}${s.ultimate ? ' (ultimate)' : ''}: ${describe(s.effect, unit)}`,
       onClick: () => opts.onSelect(s.id),
     }];

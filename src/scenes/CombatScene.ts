@@ -14,6 +14,7 @@ import type { Facing, Point, Standing } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawShadow, drawUnit } from './isoDraw';
 import { arrow, className, COLOR, RANK_LABEL } from './ui';
 import { enemyTurnNumbers, foeChips, forecastChips, splitActions } from './hud';
+import { iconImg } from './icons';
 import { woundBadges } from './infirmary';
 import { finishCombat, session } from './session';
 import { playMusic, playSfx } from './audio';
@@ -1428,6 +1429,7 @@ export class CombatScene extends Phaser.Scene {
       ...usable.map((id) => {
         const i = all.indexOf(id);
         return el('button', { class: `btn${this.mode === id ? ' active' : ''}`, onClick: () => this.chooseMode(id) },
+          iconImg(id, 24, this.actionName(id)),
           el('span', {}, i < 9 ? `[${i + 1}] ${this.actionName(id)}` : this.actionName(id)));
       })));
   }
