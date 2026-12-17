@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { CLASSES } from '../data/classes';
 import { iconUrl } from './icons';
 
 describe('iconUrl', () => {
-  it('resolves URLs for the starter Style B icons in assets/icons', () => {
-    for (const id of ['strike', 'attack', 'shove', 'push', 'kick', 'grab', 'pull', 'throw', 'improvise', 'heal', 'poison', 'grit']) {
-      expect(iconUrl(id)).toBeTruthy();
+  it('provides Style B icons for every class, status, enemy role, and Civilian skill', () => {
+    for (const classId of Object.keys(CLASSES)) {
+      expect(iconUrl(classId), `missing class icon ${classId}`).toBeTruthy();
+    }
+    for (const id of ['burn', 'dazed', 'poison', 'charger', 'hunter', 'shover', 'bodyguard']) {
+      expect(iconUrl(id), `missing status/role icon ${id}`).toBeTruthy();
+    }
+    for (const s of CLASSES.civilian.skills) {
+      expect(iconUrl(s.id), `missing Civilian skill icon ${s.id}`).toBeTruthy();
+    }
+    for (const id of ['attack', 'push', 'pull', 'throw', 'heal']) {
+      expect(iconUrl(id), `missing base action icon ${id}`).toBeTruthy();
     }
   });
 
