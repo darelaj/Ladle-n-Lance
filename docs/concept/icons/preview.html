@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ladle & Lance — In-Game Icon Style Mockup (Task P1)</title>
+  <style>
+    :root {
+      --night: #161210;
+      --hearth: #231a15;
+      --oak-top: #332720;
+      --oak-bottom: #211915;
+      --brass-dark: #7c5120;
+      --brass: #e3a845;
+      --brass-bright: #f5c869;
+      --ember: #e56a38;
+      --paper: #f5ebd6;
+      --muted: #b8a690;
+      --herb: #6cc268;
+      --tomato: #df5643;
+      --water: #5ba8e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 50% 15%, #2a201a, var(--night));
+      color: var(--paper);
+      font-family: 'Trebuchet MS', system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.35;
+    }
+    img { image-rendering: pixelated; display: block; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: rgba(18, 13, 10, 0.96);
+      border-bottom: 2px solid var(--brass-dark);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+    }
+    .topbar h1 { margin: 0; font-size: 20px; color: var(--brass-bright); }
+    .topbar p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+    .switcher { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sw-btn {
+      padding: 7px 14px;
+      font: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--paper);
+      background: linear-gradient(180deg, var(--oak-top), var(--oak-bottom));
+      border: 2px solid var(--brass-dark);
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .sw-btn:hover { border-color: var(--brass-bright); }
+    .sw-btn.on {
+      background: var(--brass);
+      border-color: #ffe0a0;
+      color: #2a1c0c;
+    }
+
+    main { max-width: 1420px; margin: 0 auto; padding: 20px 24px 36px; }
+    .columns { display: grid; gap: 20px; grid-template-columns: 1fr; }
+    .columns.both { grid-template-columns: repeat(auto-fit, minmax(600px, 1fr)); }
+
+    .style-col { display: flex; flex-direction: column; gap: 16px; }
+    .style-banner {
+      padding: 10px 14px;
+      background: linear-gradient(180deg, #3a2b20, #231a15);
+      border: 2px solid var(--brass);
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .style-banner strong { font-size: 17px; color: var(--brass-bright); }
+    .style-banner span { font-size: 13px; color: var(--muted); }
+
+    .window {
+      background: linear-gradient(180deg, var(--oak-top), var(--oak-bottom));
+      border: 2px solid var(--brass-dark);
+      border-radius: 6px;
+      padding: 14px 16px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+    .window h2 {
+      margin: 0 0 10px;
+      padding-bottom: 5px;
+      border-bottom: 2px solid rgba(124, 81, 32, 0.55);
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--brass);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .window h2 small { font-size: 12px; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
+
+    /* 1. Combat HUD Mockup */
+    .combat-scene {
+      position: relative;
+      border-radius: 5px;
+      border: 1px solid #4a372a;
+      background: radial-gradient(circle at 42% 45%, #2b3847 0%, #19222d 62%, #11161d 100%);
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 12px;
+      min-height: 230px;
+      align-items: end;
+    }
+    .board-hint {
+      position: absolute;
+      left: 14px;
+      top: 12px;
+      font-size: 12px;
+      color: #a9c4dc;
+      background: rgba(16, 18, 22, 0.7);
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid #354a60;
+    }
+    .actionbar {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(58px, 1fr));
+      gap: 6px;
+      background: rgba(24, 18, 14, 0.94);
+      border: 2px solid var(--brass-dark);
+      border-radius: 6px;
+      padding: 8px;
+    }
+    .act-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 4px;
+      background: linear-gradient(180deg, #352922, #1f1713);
+      border: 2px solid var(--brass-dark);
+      border-radius: 4px;
+      color: var(--paper);
+      font-size: 12px;
+      position: relative;
+    }
+    .act-btn.on { border-color: var(--brass-bright); box-shadow: 0 0 10px rgba(245, 200, 105, 0.35); }
+    .act-btn kbd {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 10px;
+      color: var(--muted);
+      font-family: inherit;
+    }
+    .unit-info {
+      background: rgba(29, 22, 18, 0.95);
+      border: 2px solid var(--brass-dark);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+    .unit-info strong { color: var(--brass-bright); font-size: 15px; }
+    .meter { height: 8px; background: #140f0c; border: 1px solid #000; border-radius: 2px; margin: 5px 0 8px; overflow: hidden; }
+    .meter > i { display: block; height: 100%; width: 78%; background: linear-gradient(90deg, #4fa64b, var(--herb)); }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: #17120e;
+      border: 1px solid #5c4530;
+      font-size: 12px;
+    }
+    .chip.poison { border-color: var(--herb); color: #b7f5b4; }
+
+    /* 2. Camp Skills Tree + Loadout Mockup */
+    .skills-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 12px; }
+    .tree-box {
+      position: relative;
+      height: 220px;
+      border-radius: 5px;
+      border: 2px solid var(--brass-dark);
+      background: radial-gradient(circle at 50% 45%, #2b221c, #140f0c);
+      overflow: hidden;
+    }
+    .tree-box svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .tree-box path { fill: none; stroke: #5c4530; stroke-width: 2.5px; }
+    .tree-box path.lit { stroke: var(--brass); stroke-width: 4px; }
+    .node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .dot {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 3px solid #6b5035;
+      background: #1a1410;
+      display: grid;
+      place-items: center;
+    }
+    .node.learned .dot { border-color: #fff2d6; background: #4a3418; box-shadow: 0 0 10px rgba(227, 168, 69, 0.55); }
+    .node.ready .dot { border-color: var(--brass); box-shadow: 0 0 10px rgba(227, 168, 69, 0.45); }
+    .node span { font-size: 11px; color: var(--paper); background: rgba(20, 15, 12, 0.85); padding: 0 4px; border-radius: 2px; }
+    .loadout-box { display: flex; flex-direction: column; gap: 8px; }
+    .slot-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+    .slot-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      background: #1a130f;
+      border: 1px solid var(--brass);
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .slot-empty { width: 30px; height: 30px; border: 2px dashed var(--brass-dark); border-radius: 4px; background: #140f0c; }
+
+    /* 3. Camp Class Tab Mockup */
+    .class-grid { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 12px; }
+    .cls-list { display: flex; flex-direction: column; gap: 4px; }
+    .cls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 4px;
+      background: #18120e;
+      font-size: 13px;
+    }
+    .cls-row.sel { background: #4a3418; box-shadow: inset 0 0 0 2px var(--brass); }
+    .cls-row small { margin-left: auto; color: var(--muted); font-size: 12px; }
+    .cls-skills { display: flex; flex-direction: column; gap: 6px; }
+    .ab-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: #18120e;
+      font-size: 13px;
+    }
+    .ab-row small { margin-left: auto; color: var(--muted); font-size: 11px; }
+
+    /* 4. Size Grid (24, 32, 48px) */
+    .size-grid { display: grid; grid-template-columns: repeat(8, minmax(64px, 1fr)); gap: 8px; }
+    .size-card {
+      background: #18120e;
+      border: 1px solid #4a372a;
+      border-radius: 4px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .size-slot { padding: 3px; background: #231a15; border: 1px solid var(--brass-dark); border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Task P1 — Mockup Penggunaan Ikon di Dalam Game</h1>
+      <p>Lihat bagaimana Style A &amp; Style B tampil langsung di Action Bar Combat, Skill Tree &amp; Loadout, Tab Class, serta ukuran 24 / 32 / 48px.</p>
+    </div>
+    <div class="switcher">
+      <button class="sw-btn on" data-mode="both">Side-by-Side (A vs B)</button>
+      <button class="sw-btn" data-mode="a">Style A — Warm Cozy Cutout</button>
+      <button class="sw-btn" data-mode="b">Style B — Framed Tactical Crest</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="mount" class="columns both"></div>
+  </main>
+
+  <script>
+    const MOTIFS = ['punch', 'shove', 'kick', 'grab', 'throw', 'heal', 'poison', 'grit'];
+    const META = {
+      a: { id: 'style_a', title: 'Style A — Warm Cozy Cutout', sub: 'Transparan + outline hangat (Stardew / Sally)' },
+      b: { id: 'style_b', title: 'Style B — Framed Tactical Crest', sub: 'Lencana kayu & kuningan (Fire Emblem / Tactics Ogre)' },
+    };
+    const ico = (dir, name, size = 24) => `<img src="./${dir}/${name}.png" width="${size}" height="${size}" alt="${name}">`;
+
+    function renderStyle(key) {
+      const m = META[key];
+      const d = m.id;
+      return `
+        <section class="style-col">
+          <div class="style-banner">
+            <strong>${m.title}</strong>
+            <span>${m.sub}</span>
+          </div>
+
+          <div class="window">
+            <h2>1. Combat HUD — Action Bar &amp; Status Unit <small>24px di tombol aksi &amp; badge status</small></h2>
+            <div class="combat-scene">
+              <div class="board-hint">Combat Board · Flooded Docks</div>
+              <div class="actionbar">
+                ${[
+                  ['1', 'Punch', 'punch', true],
+                  ['2', 'Shove', 'shove', false],
+                  ['3', 'Kick', 'kick', false],
+                  ['4', 'Grab', 'grab', false],
+                  ['5', 'Throw', 'throw', false],
+                  ['6', 'Heal', 'heal', false],
+                ].map(([k, lbl, id, on]) => `
+                  <div class="act-btn${on ? ' on' : ''}">
+                    <kbd>${k}</kbd>
+                    ${ico(d, id, 24)}
+                    <span>${lbl}</span>
+                  </div>`).join('')}
+              </div>
+              <div class="unit-info">
+                <strong>Sally · Lv 4</strong>
+                <div class="meter"><i></i></div>
+                <div style="font-size:12px;color:var(--muted)">HP 18/23 · Civilian</div>
+                <div class="chip-row">
+                  <span class="chip poison">${ico(d, 'poison', 24)} Poison (2)</span>
+                  <span class="chip">${ico(d, 'grit', 24)} Grit +2 HP</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="window">
+            <h2>2. Camp → Tab Skills — Skill Tree &amp; Loadout <small>28–32px di simpul pohon, 24px di slot</small></h2>
+            <div class="skills-grid">
+              <div class="tree-box">
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+                  <path class="lit" d="M 32 78 C 32 64 50 64 50 52"/>
+                  <path class="lit" d="M 68 78 C 68 64 50 64 50 52"/>
+                  <path d="M 50 52 C 50 38 22 38 22 24"/>
+                  <path d="M 50 52 C 50 38 50 38 50 24"/>
+                  <path d="M 50 52 C 50 38 78 38 78 24"/>
+                </svg>
+                ${[
+                  ['punch', 'Punch', 32, 78, 'learned'],
+                  ['shove', 'Shove', 68, 78, 'learned'],
+                  ['grit', 'Grit', 50, 52, 'ready'],
+                  ['kick', 'Kick', 22, 24, ''],
+                  ['throw', 'Improvise', 50, 24, ''],
+                  ['grab', 'Grab', 78, 24, ''],
+                ].map(([id, lbl, x, y, st]) => `
+                  <div class="node ${st}" style="left:${x}%;top:${y}%">
+                    <div class="dot">${ico(d, id, 28)}</div>
+                    <span>${lbl}</span>
+                  </div>`).join('')}
+              </div>
+              <div class="loadout-box">
+                <div class="slot-line"><strong>Always:</strong>
+                  <span class="slot-pill">${ico(d, 'punch', 24)} Punch</span>
+                  <span class="slot-pill">${ico(d, 'shove', 24)} Shove</span>
+                </div>
+                <div class="slot-line"><strong>Skills 1/3:</strong>
+                  <span class="slot-pill">${ico(d, 'kick', 24)} Kick</span>
+                  <i class="slot-empty"></i><i class="slot-empty"></i>
+                </div>
+                <div class="slot-line"><strong>Passives 1/2:</strong>
+                  <span class="slot-pill">${ico(d, 'grit', 24)} Grit</span>
+                  <i class="slot-empty"></i>
+                </div>
+                <div class="slot-line"><strong>Mastery:</strong>
+                  <span class="slot-pill">${ico(d, 'heal', 24)} Heal</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="window">
+            <h2>3. Camp → Tab Class — Daftar &amp; Skill Sorotan <small>24px di baris daftar &amp; perbandingan</small></h2>
+            <div class="class-grid">
+              <div class="cls-list">
+                <div class="cls-row sel">${ico(d, 'grit', 24)}<span>Civilian</span><small>current</small></div>
+                <div class="cls-row">${ico(d, 'grab', 24)}<span>Fisherman</span><small>0/3</small></div>
+                <div class="cls-row">${ico(d, 'poison', 24)}<span>Janitor</span><small>1/3</small></div>
+                <div class="cls-row">${ico(d, 'punch', 24)}<span>Butcher</span><small>0/3</small></div>
+              </div>
+              <div class="cls-skills">
+                <div class="ab-row">${ico(d, 'punch', 24)}<span>Punch</span><small>start</small></div>
+                <div class="ab-row">${ico(d, 'shove', 24)}<span>Shove</span><small>start</small></div>
+                <div class="ab-row">${ico(d, 'kick', 24)}<span>Kick</span><small>Rank 3 mastery</small></div>
+                <div class="ab-row">${ico(d, 'heal', 24)}<span>Rallying Cry</span><small>evolution</small></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="window">
+            <h2>4. Cek Skala Piksel — 24px, 32px, 48px</h2>
+            <div class="size-grid">
+              ${MOTIFS.map((id) => `
+                <div class="size-card">
+                  <strong>${id[0].toUpperCase() + id.slice(1)}</strong>
+                  <div class="size-slot">${ico(d, id, 24)}</div>
+                  <div class="size-slot">${ico(d, id, 32)}</div>
+                  <div class="size-slot">${ico(d, id, 48)}</div>
+                </div>`).join('')}
+            </div>
+          </div>
+        </section>`;
+    }
+
+    const mount = document.getElementById('mount');
+    const btns = [...document.querySelectorAll('.sw-btn')];
+    function show(mode) {
+      btns.forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+      mount.className = `columns${mode === 'both' ? ' both' : ''}`;
+      mount.innerHTML = mode === 'both' ? renderStyle('a') + renderStyle('b') : renderStyle(mode);
+    }
+    btns.forEach((b) => b.addEventListener('click', () => show(b.dataset.mode)));
+    show('both');
+  </script>
+</body>
+</html>

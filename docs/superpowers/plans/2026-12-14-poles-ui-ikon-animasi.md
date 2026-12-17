@@ -19,8 +19,8 @@ Dikerjakan **sesudah Fase 2 selesai**. Satu task per sesi, satu commit per task.
 
 ## Task P1: Contoh gaya ikon
 
-- [ ] Buat 8 ikon contoh (Punch, Shove, Kick, Grab, Throw, Heal, Poison, Grit) dalam dua gaya.
-- [ ] Tampilkan di atas panel gim pada ukuran 24, 32, dan 48px. Pemilik memilih satu. **Berhenti sampai dipilih.**
+- [x] Buat 8 ikon contoh (Punch, Shove, Kick, Grab, Throw, Heal, Poison, Grit) dalam dua gaya.
+- [x] Tampilkan di atas panel gim pada ukuran 24, 32, dan 48px. Pemilik memilih satu. **Berhenti sampai dipilih.** (Dipilih: **Style B — Framed Tactical Crest**).
 
 ## Task P2: Ikon skill, status, dan class
 
@@ -28,6 +28,7 @@ Dikerjakan **sesudah Fase 2 selesai**. Satu task per sesi, satu commit per task.
 - [ ] Simpan `assets/icons/<id>.png`; yang belum ada tetap memakai ikon garis.
 - [ ] Tes: tiap id skill di `src/data` punya berkas ikon.
 - [ ] Ikon gear diganti dengan gaya yang sama.
+- [ ] Sesuaikan simpul skill tree (`.skill .dot`) ke kotak/rounded-rect agar pas dengan bingkai medali Style B.
 
 ## Task P3: Menu utama sesuai mockup
 
