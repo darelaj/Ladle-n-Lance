@@ -1,5 +1,5 @@
 // Skill trees as round nodes joined by lines (class tree at camp, universal tree on the title screen).
-import { loadout, skillState } from '../core/classes';
+import { displayClassName, loadout, skillState } from '../core/classes';
 import type { SkillState } from '../core/classes';
 import { isRevealed, universalLevel, universalState, universalTree } from '../core/universal';
 import { toUnit } from '../core/character';
@@ -10,8 +10,10 @@ import type { Foe, Run, RunNode } from '../core/run';
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 import { GEAR } from '../data/gear';
-import { el } from './dom';
+import { button, el, panel } from './dom';
+import { prefersReducedMotion } from './fxPlan';
 import { picture } from './sheet';
+import { previewMotion, skillChecklist } from './skillPreview';
 import { portraitUrl } from './sprites';
 import { classTree, radialTree, runLayout } from './treeLayout';
 import type { Layout } from './treeLayout';
@@ -252,4 +254,194 @@ export function runMapView(run: Run, choose: (index: number) => void): HTMLEleme
   }));
   const lit = (from: string, to: string) => run.path.indexOf(Number(from)) >= 0 && run.path[run.path.indexOf(Number(from)) + 1] === Number(to);
   return [drawTree('route', runLayout(run.nodes), spots, hint, { across: true, lit }), hint];
+}
+
+export type SkillScreenOpts = {
+  onSelect: (skillId: string) => void;
+  onLearn: (skillId: string) => void;
+  loadoutPanel: HTMLElement;
+  formPanels: HTMLElement[];
+};
+
+/** Renders the 2-column Camp Skills tab matching `docs/concept/ui/skills.html`. */
+export function skillScreen(ch: Character, selectedId: string, opts: SkillScreenOpts): { panels: HTMLElement[]; cleanup: () => void } {
+  const skills = CLASSES[ch.classId].skills;
+  const active = skills.find((s) => s.id === selectedId) ?? skills[0];
+  const color = CLASS_COLOR[ch.classId] ?? CLASS_COLOR.civilian;
+  const unit = toUnit(ch, { x: 0, y: 0 });
+  const layout = classTree(skills);
+
+  const spots = Object.fromEntries(skills.map((s) => {
+    const state = skillState(ch, s.id);
+    return [s.id, {
+      state, color, icon: KIND_ICON[s.effect.kind], label: s.name, big: s.ultimate,
+      tip: `${s.name}${s.ultimate ? ' (ultimate)' : ''}: ${describe(s.effect, unit)}`,
+      onClick: () => opts.onSelect(s.id),
+    }];
+  }));
+
+  const hint = el('p', { class: 'empty' });
+  const treeEl = drawTree('class sk-tree', layout, spots, hint);
+
+  // Highlight selected node
+  const nodeIndex = layout.nodes.findIndex((n) => n.id === active.id);
+  const skillNodes = treeEl.querySelectorAll('.skill');
+  if (nodeIndex >= 0 && skillNodes[nodeIndex]) skillNodes[nodeIndex].classList.add('sel');
+
+  // Tier labels along the left edge
+  const tierYs = [...new Set(layout.nodes.map((n) => n.y))].sort((a, b) => b - a);
+  const tierNames = ['Start', 'Mid', 'Branch', 'Ultimate'];
+  tierYs.forEach((y, i) => {
+    if (!tierNames[i]) return;
+    const lbl = el('div', { class: 'sk-tier' }, tierNames[i]);
+    lbl.style.top = `${y * 100}%`;
+    treeEl.prepend(lbl);
+  });
+
+  // Branch bands behind columns a / b / c
+  const branches = ['a', 'b', 'c'] as const;
+  for (const br of branches) {
+    const brNodes = layout.nodes.filter((n) => skills.find((s) => s.id === n.id)?.branch === br);
+    if (!brNodes.length) continue;
+    const cx = brNodes[0].x * 100;
+    const ys = brNodes.map((n) => n.y * 100);
+    const topPct = Math.max(4, Math.min(...ys) - 9);
+    const botPct = Math.min(96, Math.max(...ys) + 11);
+    const band = el('div', { class: `sk-band${active.branch === br ? ' on' : ''}` });
+    band.style.left = `${cx}%`;
+    band.style.top = `${topPct}%`;
+    band.style.height = `${botPct - topPct}%`;
+    treeEl.prepend(band);
+  }
+
+  const pts = ch.classPoints;
+  const treePanel = panel('sk-tree-panel', `${displayClassName(ch)} skills: ${pts} ${pts === 1 ? 'point' : 'points'}`,
+    el('p', { class: 'text-sm muted' }, 'Choose one branch of three. Click a skill to preview, then Learn.'),
+    treeEl);
+
+  // Right column: inspector + canvas preview + checklist + Learn button
+  const canvas = document.createElement('canvas');
+  canvas.className = 'sk-preview';
+  canvas.width = 320;
+  canvas.height = 148;
+
+  const still = prefersReducedMotion();
+  let timer: number | undefined;
+  let stopped = false;
+  const t0 = performance.now();
+
+  const heroImg = new Image();
+  const foeImg = new Image();
+  let heroReady = false;
+  let foeReady = false;
+  heroImg.onload = () => { heroReady = true; if (still) drawFrame(t0); };
+  foeImg.onload = () => { foeReady = true; if (still) drawFrame(t0); };
+  heroImg.src = portraitUrl(ch.sprite ?? ch.id) ?? '';
+  foeImg.src = portraitUrl('thug') ?? '';
+
+  const drawFrame = (now: number) => {
+    if (stopped) return;
+    const g = canvas.getContext('2d');
+    if (!g) return;
+    const raw = still ? 1 : ((now - t0) % 2400 - 450) / 650;
+    const k = still ? 1 : Math.max(0, Math.min(1, raw));
+    const f = previewMotion(active.effect, k);
+    g.clearRect(0, 0, canvas.width, canvas.height);
+
+    const tileAt = (tx: number): [number, number] => [62 + tx * 48, 86 + tx * 11];
+    for (let tx = 0; tx < 5; tx++) {
+      const [cx, cy] = tileAt(tx);
+      g.beginPath();
+      g.moveTo(cx, cy - 14);
+      g.lineTo(cx + 26, cy);
+      g.lineTo(cx, cy + 14);
+      g.lineTo(cx - 26, cy);
+      g.closePath();
+      let fill = '#2e231c';
+      if (tx === f.from && k > 0.15) {
+        if (f.kind === 'mop') fill = '#6a5b2c';
+        else if (f.kind === 'channel') fill = '#27577a';
+      }
+      g.fillStyle = fill;
+      g.fill();
+      g.strokeStyle = '#7c5120';
+      g.lineWidth = 2;
+      g.stroke();
+    }
+
+    const drawUnit = (img: HTMLImageElement, ready: boolean, tx: number, fallbackCol: string) => {
+      const [ux, uy] = tileAt(tx);
+      g.fillStyle = 'rgba(0,0,0,0.4)';
+      g.beginPath();
+      g.ellipse(ux, uy + 2, 16, 6, 0, 0, Math.PI * 2);
+      g.fill();
+      if (ready) {
+        g.imageSmoothingEnabled = false;
+        g.drawImage(img, ux - 28, uy - 52, 56, 56);
+      } else {
+        g.fillStyle = fallbackCol;
+        g.beginPath();
+        g.arc(ux, uy - 18, 12, 0, Math.PI * 2);
+        g.fill();
+      }
+      return [ux, uy] as [number, number];
+    };
+
+    const me = drawUnit(heroImg, heroReady, 0, '#e3a845');
+    const foe = f.showEnemy ? drawUnit(foeImg, foeReady, f.enemyX, '#df5643') : me;
+
+    if (f.kind === 'attack' && k > 0.1 && k < 0.95) {
+      g.strokeStyle = '#f5c869';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc(foe[0], foe[1] - 24, 10 + k * 18, -2.3, 0.5);
+      g.stroke();
+    }
+    if (f.kind === 'throw' && k > 0 && k < 1) {
+      const px = me[0] + (foe[0] - me[0]) * k;
+      const py = me[1] - 28 + (foe[1] - me[1]) * k - Math.sin(k * Math.PI) * 34;
+      g.fillStyle = '#c88a4b';
+      g.strokeStyle = '#2a1c0c';
+      g.lineWidth = 2;
+      g.fillRect(px - 6, py - 6, 12, 12);
+      g.strokeRect(px - 6, py - 6, 12, 12);
+    }
+    if (f.label && k >= 0.65) {
+      const [tx, ty] = f.showEnemy ? foe : me;
+      g.font = 'bold 18px "Trebuchet MS", sans-serif';
+      g.textAlign = 'center';
+      g.lineWidth = 4;
+      g.strokeStyle = '#140f0c';
+      g.strokeText(f.label, tx, ty - 56 - (k - 0.65) * 18);
+      g.fillStyle = f.color;
+      g.fillText(f.label, tx, ty - 56 - (k - 0.65) * 18);
+    }
+  };
+
+  drawFrame(t0);
+  if (!still) timer = window.setInterval(() => drawFrame(performance.now()), 60);
+  const cleanup = () => {
+    stopped = true;
+    if (timer !== undefined) window.clearInterval(timer);
+  };
+
+  const state = skillState(ch, active.id);
+  const reqs = skillChecklist(ch, ch.classId, active.id);
+  const learnBtn = state === 'learned'
+    ? null
+    : button('Learn', () => opts.onLearn(active.id), {
+        class: state === 'ready' ? 'primary mt-2' : 'mt-2',
+        disabled: state !== 'ready',
+      });
+
+  const inspectPanel = el('section', { class: 'window sk-inspect' },
+    el('h3', { class: 'sk-title' }, active.name),
+    el('p', { class: 'text-sm mb-2' }, describe(active.effect, unit)),
+    canvas,
+    el('div', { class: 'sk-reqs' },
+      ...reqs.map((r) => el('div', { class: `sk-req${r.ok ? ' ok' : ''}` }, `${r.ok ? '✓' : '○'} ${r.text}`))),
+    learnBtn);
+
+  const rightCol = el('div', { class: 'sk-right-col' }, inspectPanel, opts.loadoutPanel, ...opts.formPanels);
+  return { panels: [treePanel, rightCol], cleanup };
 }

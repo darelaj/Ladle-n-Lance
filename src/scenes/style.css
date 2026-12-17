@@ -199,7 +199,7 @@
   .camp-body.tab-party { @apply lg:grid-cols-[320px_minmax(0,1fr)_minmax(0,1fr)]; }
   .camp-body.tab-gear { @apply lg:grid-cols-[300px_minmax(0,1fr)_minmax(0,1fr)]; }
   .camp-body.tab-class { @apply lg:grid-cols-[230px_minmax(260px,1fr)_minmax(340px,1.25fr)] xl:grid-cols-[270px_minmax(320px,1fr)_minmax(420px,1.25fr)]; }
-  .camp-body.tab-skills { @apply lg:grid-cols-[minmax(0,640px)_minmax(0,1fr)]; }
+  .camp-body.tab-skills { @apply lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_390px]; }
   /* on a wide screen the page stays still and a column that is too long scrolls by itself */
   @media (min-width: 1024px) and (min-height: 700px) {
     .camp-sheet { @apply h-full my-0; }
@@ -353,6 +353,31 @@
   .skill.learned .dot { @apply border-[#fff2d6] text-[#17110d]; background: var(--c); box-shadow: 0 0 14px var(--c); }
   .skill.ready .dot { @apply cursor-pointer; border-color: var(--c); color: var(--c); animation: ready 1.2s ease-in-out infinite alternate; }
   .skill.open .dot { @apply opacity-80; border-color: var(--c); color: var(--c); }
+  .skill.sel .dot { outline: 3px solid var(--color-paper); outline-offset: 3px; }
+
+  /* Camp Skills screen (tier labels, branch bands, animated preview, checklist, loadout slots) */
+  .sk-tree-panel { @apply flex flex-col; }
+  .sk-tree { @apply max-w-none flex-1 min-h-[460px]; }
+  .sk-tier {
+    @apply absolute left-3 -translate-y-1/2 text-sm font-bold text-[#b08a52] pointer-events-none select-none;
+  }
+  .sk-band {
+    @apply absolute -translate-x-1/2 w-[18%] rounded-md border-2 border-dashed border-[#3a2c22] bg-white/[0.02] pointer-events-none;
+  }
+  .sk-band.on { @apply border-brass-dark; background: rgba(227, 168, 69, 0.12); }
+  .sk-right-col { @apply flex flex-col gap-3.5 min-w-0; }
+  .sk-inspect { @apply flex flex-col; }
+  .sk-title { @apply m-0 mb-1 text-[28px] font-bold leading-tight text-brass-bright; }
+  .sk-preview {
+    @apply block w-full max-w-[320px] h-auto my-1.5 rounded border border-brass-dark/45 bg-[#15100d];
+  }
+  .sk-reqs { @apply flex flex-col gap-1 mt-1 text-sm; }
+  .sk-req { @apply text-muted; }
+  .sk-req.ok { @apply text-herb font-medium; }
+  .sk-slots { @apply flex flex-col gap-1.5; }
+  .sk-slot {
+    @apply inline-block w-8 h-8 rounded border-2 border-dashed border-brass-dark bg-[#140f0c]/70;
+  }
   .skill.closed .dot { @apply opacity-30; }
   .skill.closed .dot::after { content: ''; @apply absolute w-full h-[3px] bg-[#8f775c] -rotate-45; }
   .skill span {

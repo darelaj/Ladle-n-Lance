@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { describeTrait } from '../data/traits';
-import { chosenMastery, displayClassName, learnSkill, loadout, masteryHome, masteryPool, masterySlots, startSkills } from '../core/classes';
+import { chosenMastery, learnSkill, loadout, masteryHome, masteryPool, masterySlots, skillState, startSkills } from '../core/classes';
 import { balance } from '../data/balance';
 import { CLASSES, SKILLS } from '../data/classes';
 import { INJURIES } from '../data/injuries';
@@ -10,7 +10,8 @@ import { playMusic, playSfx } from './audio';
 import { groupedClasses, stepClassId } from './classCompare';
 import { classScreen } from './classMap';
 import { formSkillPanels } from './forms';
-import { classTreeView, describe } from './tree';
+import { stepSkillId } from './skillPreview';
+import { describe, skillScreen } from './tree';
 import { infirmary, woundBadges } from './infirmary';
 import { characterSheet, picture } from './sheet';
 import { portraitUrl } from './sprites';
@@ -25,6 +26,8 @@ export class CampScene extends Phaser.Scene {
   /** The class looked at on the Class tab. */
   private view = '';
   private tab: Tab = 'Party';
+  private skillView = '';
+  private stopPreview = () => {};
   private message = '';
   private root!: HTMLElement;
 
@@ -37,26 +40,42 @@ export class CampScene extends Phaser.Scene {
     this.root = mount(this, 'screen camp');
     this.selected = session.run.roster[0].id;
     this.view = session.run.roster[0].classId;
+    this.skillView = '';
+    this.stopPreview = () => {};
     this.message = '';
     this.tab = 'Party';
 
     const onKey = (e: KeyboardEvent) => {
-      if (this.tab !== 'Class' || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
       const ch = session.run.roster.find((c) => c.id === this.selected);
       if (!ch) return;
-      e.preventDefault();
-      playSfx('click');
-      this.view = stepClassId(groupedClasses(ch).orderedIds, this.view, e.key === 'ArrowDown' ? 1 : -1);
-      this.message = '';
-      this.refresh();
+      if (this.tab === 'Class' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        e.preventDefault();
+        playSfx('click');
+        this.view = stepClassId(groupedClasses(ch).orderedIds, this.view, e.key === 'ArrowDown' ? 1 : -1);
+        this.message = '';
+        this.refresh();
+      } else if (this.tab === 'Skills' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault();
+        playSfx('click');
+        const ids = CLASSES[ch.classId].skills.map((s) => s.id);
+        this.skillView = stepSkillId(ids, this.skillView, e.key === 'ArrowRight' ? 1 : -1);
+        this.message = '';
+        this.refresh();
+      }
     };
     window.addEventListener('keydown', onKey);
-    this.events.once('shutdown', () => window.removeEventListener('keydown', onKey));
+    this.events.once('shutdown', () => {
+      window.removeEventListener('keydown', onKey);
+      this.stopPreview();
+      this.stopPreview = () => {};
+    });
 
     this.refresh();
   }
 
   private refresh() {
+    this.stopPreview();
+    this.stopPreview = () => {};
     const run = session.run;
     const act = (fn: () => string | void) => () => {
       playSfx('click');
@@ -134,22 +153,39 @@ export class CampScene extends Phaser.Scene {
     };
 
     const skillsTab = () => {
-      const forms = formSkillPanels(ch, learn);
-      return [
-        panel('', `${displayClassName(ch)} skills: ${ch.classPoints} class ${ch.classPoints === 1 ? 'point' : 'points'}`,
-          el('p', { class: 'text-sm muted' }, 'Start, Mid, 1 of 3 branches, Ultimate. Passives on the right.'),
-          ...classTreeView(ch, ch.classId, learn)),
+      const skills = CLASSES[ch.classId].skills;
+      if (!skills.some((s) => s.id === this.skillView)) {
+        this.skillView = skills.find((s) => skillState(ch, s.id) === 'ready')?.id ?? skills.find((s) => !s.start)?.id ?? skills[0].id;
+      }
+      const emptySlots = (used: string[], max: number) =>
+        Array.from({ length: Math.max(0, max - used.length) }, () => el('span', { class: 'sk-slot', title: 'Empty slot' }));
+      const loadoutPanel = panel('', 'Loadout',
         el('div', { class: 'stack' },
-          panel('', 'Loadout',
-            el('div', { class: 'stack' },
-              el('div', { class: 'row' },
-                el('span', { class: 'text-sm font-bold' }, 'Always:'),
-                ...core.map((id) => el('span', { class: 'badge', title: describe(SKILLS[id].effect) }, skillName(id)))),
-              slotRow('Skills', flex, balance.slots.flex, optional.filter((id) => !isPassive(id))),
-              slotRow('Passives', passives, balance.slots.passives, optional.filter(isPassive)),
-              masteryRow())),
-          forms.length ? panel('text-sm', 'Form skills', ...forms) : null),
-      ];
+          el('div', { class: 'row' },
+            el('span', { class: 'text-sm font-bold' }, 'Always:'),
+            ...core.map((id) => el('span', { class: 'badge', title: describe(SKILLS[id].effect) }, skillName(id)))),
+          el('div', { class: 'sk-slots' },
+            slotRow('Skills', flex, balance.slots.flex, optional.filter((id) => !isPassive(id))),
+            el('div', { class: 'row' }, ...emptySlots(flex, balance.slots.flex))),
+          el('div', { class: 'sk-slots' },
+            slotRow('Passives', passives, balance.slots.passives, optional.filter(isPassive)),
+            el('div', { class: 'row' }, ...emptySlots(passives, balance.slots.passives))),
+          masteryRow()));
+      const forms = formSkillPanels(ch, learn);
+      const formPanels = forms.length ? [panel('text-sm', 'Form skills', ...forms)] : [];
+      const { panels, cleanup } = skillScreen(ch, this.skillView, {
+        onSelect: (id) => {
+          playSfx('click');
+          this.skillView = id;
+          this.message = '';
+          this.refresh();
+        },
+        onLearn: learn,
+        loadoutPanel,
+        formPanels,
+      });
+      this.stopPreview = cleanup;
+      return panels;
     };
 
     const body = { Party: partyTab, Gear: sheet, Class: classTab, Skills: skillsTab }[this.tab]();

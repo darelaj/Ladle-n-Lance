@@ -40,7 +40,7 @@ Dikerjakan **sesudah Fase 2 selesai**. Satu task per sesi, satu commit per task.
 
 ## Task P5: Layar Skill Tree sesuai mockup
 
-- [ ] Node per tingkat, syarat berupa daftar centang, loadout, pratinjau efek di petak yang bergerak.
+- [x] Node per tingkat, syarat berupa daftar centang, loadout, pratinjau efek di petak yang bergerak.
 
 P3 sampai P5: cek di 1440x810 dan 1024x768, bisa dipakai dengan keyboard, screenshot ke pemilik.
 
