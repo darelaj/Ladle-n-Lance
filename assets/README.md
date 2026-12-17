@@ -15,7 +15,7 @@ Semua gambar (dan nanti suara) yang dipakai game disimpan di sini. Game memuatny
 | `tiles/<suasana>.png`, `.json` | Atlas balok 256x336 (2× ukuran papan, 16 frame per baris; semua variasi × tinggi 0-3) dan jumlah variasi tiap jenis | `python art/terrain.py <suasana>` dari lembar di atas |
 | `scenery/docks/*.png` | Laut berulang, benda sekeliling, tembok dan 4 penanda Flooded Docks; `tiles/docks.png` memakai lantai dari lembar yang sama | `python art/terrain.py docks` dari `source/docks/` |
 | `props/barrel.png`, `props/bucket.png` | Benda lempar 32x32, dibuat dengan PixelLab (pixen) |
-| `gear/<id>.png` | 16 ikon gear Style B 24x24 (`frying_pan`..`messenger_cap`); 2 sisa (`slag_shield`, `tesla_coil`) masih 16x16 dari `art/icons.py` | Gemini web (`gear_batch1/2.jpg`), dipotong `art/slice_icons.py` / `art/icons.py` |
+| `gear/<id>.png` | Semua 18 ikon gear Style B 24x24 | Gemini web (`gear_batch1/2.jpg`, `batch4.jpg`), dipotong `art/slice_icons.py` |
 | `icons/<id>.png` | Ikon skill, status, class, dan peran 24x24 (Style B: Framed Tactical Crest) | Gemini web (lembar 4×2), dipotong `art/slice_icons.py` / `art/icon_samples.py` |
 | `source/terrain/template.png` | Cetakan bentuk 8 balok untuk dilampirkan ke Gemini (lihat `docs/ART.md`) | Digambar skrip Pillow |
 | `tiles/grass-stone.png` | Contoh balok rumput/batu 64x64 | PixelLab isometric tile `3826d1e1-c798-4217-99e8-6b05b3ba3a2b`, seed 7 |
