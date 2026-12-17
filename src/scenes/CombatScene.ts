@@ -1542,9 +1542,17 @@ export class CombatScene extends Phaser.Scene {
       this.resultPlayed = true;
       playSfx(out === 'won' ? 'win' : 'lose');
     }
+    const left = this.combat.enemyOrder().length;
+    const expNote = out === 'won' && this.combat.goal.kind === 'leader'
+      ? (this.combat.leaderSniped()
+          ? el('p', { class: 'muted text-sm mb-3' },
+              `Leader fell with ${left} ${left === 1 ? 'enemy' : 'enemies'} left: ${balance.exp.leaderSnipePct}% EXP (${100 - balance.exp.leaderSnipePct}% less than clearing all).`)
+          : el('p', { class: 'muted text-sm mb-3' }, 'All enemies cleared: 100% EXP.'))
+      : null;
     this.show('result', el('div', { class: 'result' },
       panel('', null,
         el('h1', {}, out === 'won' ? 'Victory!' : 'Defeat'),
+        expNote,
         button('Continue', () => {
           if (this.finished) return;
           this.finished = true;

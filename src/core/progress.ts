@@ -38,10 +38,16 @@ export function gainExp(ch: Character, amount: number): StatKey[][] {
 }
 
 /** What a won fight teaches someone who is still standing; `fought` is null for those who stayed back. */
-export function awardFight(ch: Character, enemyLevel: number, fought: { takedowns: number; skillUses: number } | null): void {
+export function awardFight(
+  ch: Character,
+  enemyLevel: number,
+  fought: { takedowns: number; skillUses: number } | null,
+  expPct = 100,
+): void {
   const c = balance.exp;
   const k = balance.classExp;
-  const base = fought ? c.fight + Math.min(c.takedownCap, c.takedown * fought.takedowns) : c.bench;
+  const rawBase = fought ? c.fight + Math.min(c.takedownCap, c.takedown * fought.takedowns) : c.bench;
+  const base = Math.floor((rawBase * expPct) / 100);
   const earned = fought ? k.fight + k.use * Math.min(k.useCap, fought.skillUses) : k.bench;
   const classGain = Math.floor((earned * (100 + universalClassExp(ch))) / 100);
   gainExp(ch, charGain(base, levelOf(ch), enemyLevel));

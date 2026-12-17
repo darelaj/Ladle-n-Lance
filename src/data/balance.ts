@@ -39,7 +39,7 @@ export const balance = {
    * Character EXP from a won fight, `step` to a level. `catchUpPct` more or less for each level the enemies are
    * above or below, kept between `minPct` and `maxPct`.
    */
-  exp: { step: 100, fight: 80, takedown: 10, takedownCap: 20, bench: 40, catchUpPct: 15, minPct: 50, maxPct: 160 },
+  exp: { step: 100, fight: 80, takedown: 10, takedownCap: 20, bench: 40, catchUpPct: 15, minPct: 50, maxPct: 160, leaderSnipePct: 70 },
   /**
    * Percent chance for a stat to rise at a level up: a base plus so much per point of its attribute. Def and Res use
    * the `guard` pair; HP always rises by 1, and `hpPerAttr` is the chance of a second point.

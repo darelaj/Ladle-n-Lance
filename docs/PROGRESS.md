@@ -110,6 +110,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | P4 | Layar Class sesuai mockup | [x] | `scenes/classCompare.ts` (murni, dites 7 kasus) + `classMap.ts` (`classScreen`) + `CampScene.ts` + `style.css`: tab Class 3 kolom (daftar Open/Locked dengan pip + `ArrowUp`/`ArrowDown`, panggung karakter di tengah, `Compared with <class>` + growth/skill/mastery + pohon promosi 1 class di kanan). Belum dicek visual di browser (webview browser terputus saat restart). |
 | P5 | Layar Skill Tree sesuai mockup | [x] | `scenes/skillPreview.ts` (murni, dites 5 kasus) + `tree.ts` (`skillScreen`) + `CampScene.ts` + `style.css`: label tingkat (`Start`/`Mid`/`Branch`/`Ultimate`), pita 3 cabang, pratinjau kanvas 5 petak bergerak (patuh `prefers-reduced-motion`), daftar centang syarat + tombol `Learn`, slot kosong Loadout, dan navigasi `ArrowLeft`/`ArrowRight`. Belum dicek visual di browser. |
 | P9 | Nomor urut musuh | [x] | `Combat.enemyOrder()` (`core/combat.ts`, dites di `combat.test.ts`), `enemyTurnNumbers` (`scenes/hud.ts`, dites di `hud.test.ts`), dan lencana nomor urut 1..N di `CombatScene.ts` saat Danger aktif. |
+| P10 | XP menang lewat Leader | [x] | `balance.exp.leaderSnipePct` (70%), `Combat.leaderSniped()`, `awardFight(..., expPct)`, `Run.finishCombat`, dan catatan selisih XP di layar Victory `CombatScene.ts`. Asumsi: `leaderSnipePct = 70` (bisa disetel di `balance.ts`). |
 
 ## Keputusan desain
 

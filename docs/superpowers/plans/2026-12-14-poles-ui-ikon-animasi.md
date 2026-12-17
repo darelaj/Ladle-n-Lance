@@ -77,7 +77,7 @@ Sumber: `docs/research/devil-survivor-mekanik.md`. Dikerjakan bersama rencana po
 
 ## Task P10: XP menang lewat Leader
 
-- [ ] Di pertarungan Leader, menumbangkan pemimpin saat musuh lain masih hidup tetap menang seketika, tetapi XP lebih kecil daripada membersihkan semua musuh. Angka di `src/data/balance.ts`, tes dulu, dan layar hasil menyebut selisihnya.
+- [x] Di pertarungan Leader, menumbangkan pemimpin saat musuh lain masih hidup tetap menang seketika, tetapi XP lebih kecil daripada membersihkan semua musuh. Angka di `src/data/balance.ts`, tes dulu, dan layar hasil menyebut selisihnya.
 
 ## Untuk Fase 3 (belum direncanakan)
 

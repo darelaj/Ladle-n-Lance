@@ -837,12 +837,13 @@ export class Run {
       this.wins[id] = (this.wins[id] ?? 0) + 1;
     }
     const enemyLevel = this.enemyLevel();
+    const expPct = c.leaderSniped() ? balance.exp.leaderSnipePct : 100;
     for (const ch of this.roster) {
       if (this.fallen.has(ch.id) || felled.includes(ch.id)) continue;
       const own = c.events.filter((e) => e.unitId === ch.id);
       const count = (event: string) => own.filter((e) => e.event === event).length;
       const pool = masteryPool(ch);
-      awardFight(ch, enemyLevel, this.lastWinners.includes(ch.id) ? { takedowns: count('takedown'), skillUses: count('skill_used') } : null);
+      awardFight(ch, enemyLevel, this.lastWinners.includes(ch.id) ? { takedowns: count('takedown'), skillUses: count('skill_used') } : null, expPct);
       fillMastery(ch, pool);
     }
     const wasBoss = this.current().kind === 'boss';

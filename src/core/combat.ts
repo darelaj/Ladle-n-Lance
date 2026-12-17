@@ -89,6 +89,11 @@ export class Combat {
     return this.order().filter((u) => u.side === 'enemy');
   }
 
+  /** True when a Leader fight was won immediately while other enemies are still standing. */
+  leaderSniped(): boolean {
+    return this.goal.kind === 'leader' && this.outcome() === 'won' && this.enemyOrder().length > 0;
+  }
+
   survivors(side: Side): string[] {
     return this.order().filter((u) => u.side === side).map((u) => u.id);
   }

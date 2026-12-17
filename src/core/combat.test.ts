@@ -780,4 +780,25 @@ describe('effective and flank', () => {
     ]);
     expect(c.enemyOrder().map((u) => u.id)).toEqual(['e1', 'e3']);
   });
+
+  test('leaderSniped is true only when a leader fight is won with other enemies alive', () => {
+    const snipe = createCombat(grid3(), [
+      heavy,
+      { id: 'e1', side: 'enemy', hp: 0, maxHp: 10, pos: { x: 1, y: 0 }, moved: false, acted: false },
+      { id: 'e2', side: 'enemy', hp: 10, maxHp: 10, pos: { x: 2, y: 1 }, moved: false, acted: false },
+    ], [], { goal: { kind: 'leader', id: 'e1' } });
+    expect(snipe.leaderSniped()).toBe(true);
+
+    const cleared = createCombat(grid3(), [
+      heavy,
+      { id: 'e1', side: 'enemy', hp: 0, maxHp: 10, pos: { x: 1, y: 0 }, moved: false, acted: false },
+    ], [], { goal: { kind: 'leader', id: 'e1' } });
+    expect(cleared.leaderSniped()).toBe(false);
+
+    const defeat = createCombat(grid3(), [
+      heavy,
+      { id: 'e1', side: 'enemy', hp: 0, maxHp: 10, pos: { x: 1, y: 0 }, moved: false, acted: false },
+    ]);
+    expect(defeat.leaderSniped()).toBe(false);
+  });
 });

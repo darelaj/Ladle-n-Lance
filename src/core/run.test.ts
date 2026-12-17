@@ -697,4 +697,31 @@ describe('classic and casual', () => {
     expect(back).not.toBeNull();
     expect(back!.mode).toBeUndefined();
   });
+
+  test('leader win with enemies remaining gives less EXP than clearing all enemies', () => {
+    const setupLeader = () => {
+      const roster = starterRoster();
+      const run = startRun(roster, 7, undefined, 'casual');
+      const fightIdx = run.nodes.findIndex((n) => n.kind === 'combat');
+      expect(fightIdx).toBeGreaterThanOrEqual(0);
+      run.index = fightIdx;
+      run.nodes[fightIdx].encounter = 'mire_den';
+      expect(run.startCombat()).toEqual({ ok: true });
+      const c = run.combat!;
+      return { roster, run, c };
+    };
+
+    const snipe = setupLeader();
+    const leaderId = (snipe.c.goal as { kind: 'leader'; id: string }).id;
+    snipe.c.units.find((u) => u.id === leaderId)!.hp = 0;
+    expect(snipe.c.outcome()).toBe('won');
+    expect(snipe.c.enemyOrder().length).toBeGreaterThan(0);
+    snipe.run.finishCombat('won');
+
+    const clear = setupLeader();
+    clear.c.units.filter((u) => u.side === 'enemy').forEach((u) => { u.hp = 0; });
+    clear.run.finishCombat('won');
+
+    expect(snipe.roster[0].exp!).toBeLessThan(clear.roster[0].exp!);
+  });
 });
