@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { enemyTurnNumbers, foeChips, forecastChips, percentLabel, splitActions } from './hud';
+import { enemyTurnNumbers, fightGoal, foeChips, forecastChips, percentLabel, splitActions } from './hud';
+
+describe('fightGoal', () => {
+  it('names the goal of a fight, and a plain fight as Defeat all', () => {
+    expect(fightGoal(undefined)).toBe('Defeat all');
+    expect(fightGoal('leader')).toBe('Leader');
+    expect(fightGoal('survive')).toBe('Survive');
+    expect(fightGoal('escape')).toBe('Escape');
+    expect(fightGoal('rescue')).toBe('Rescue');
+  });
+});
 
 describe('foeChips', () => {
   it('shows what an enemy would do, and that it cannot reach', () => {

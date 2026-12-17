@@ -413,6 +413,8 @@ describe('coins, shop and treasure', () => {
     const run = startRun(starterRoster());
     expect(run.openTreasure()).toBeNull();
     walkTo(run, 'treasure');
+    // a random walk can pick up a coin relic such as Merchant's Ledger; this test checks the base amount
+    run.relics = [];
     const coins = run.coins;
     const bag = run.bag().length;
     const loot = run.openTreasure()!;

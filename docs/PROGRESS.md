@@ -130,7 +130,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 - Task 11 overhaul class, sisa: batas giliran bot sim 60 boleh kembali ke 40 (hasil sim sama). Teks skill di luar pohon class (camp, wujud) masih angka dasar.
 - Task 8: skill mastery dari class yang sedang dipakai tetap menempati slot (hanya tidur), dan baris Mastery menampilkan semua skill yang sudah diraih. Batas "tidak menumpuk" hanya berlaku antar slot mastery; passive class yang sedang dipakai tetap menambah seperti biasa. Skill dari class yang baru dikuasai lintas run (di akhir pertarungan) juga mengisi slot kosong.
 - Task 7: di Party Power, poin "bukan Civilian" juga dihitung bila karakter Civilian punya wujud dari class lain, supaya pindah ke Civilian tidak menurunkan angkanya. `evolvedClass` (hanya Folk Hero) tidak lagi dihapus saat ganti class. Poin yang sudah didapat per kemenangan di run lama tetap ada.
-- Tes harta di `run.test.ts` ("a treasure gives coins…") memakai seed acak dan gagal bila jalannya memberi Merchant's Ledger (20 ≠ 15); sudah begitu sebelum Task 7, belum diperbaiki.
+- Tes harta di `run.test.ts` (A3): relik dikosongkan sebelum membuka harta, jadi tidak lagi gagal acak bila muncul Merchant's Ledger.
 - Task 5: lempar yang meleset membuat barrel pecah tanpa ledakan; bucket tetap membanjiri petak (bisa memadamkan api sasaran). Lemparan ke sekutu tidak pernah dilempar. Tembakan yang dipantulkan tidak melempar dan tidak dobel. `high_ground_hit` hanya tercatat bila kena.
 - Task 4: aksi dasar `attack` (bukan skill class) selalu fisik; tembakan yang dipantulkan tidak dikurangi Def/Res pelemparnya; pemulihan sumur tidak ditambah Mag.
 - Task 3: rata-rata level rekrut dihitung dari anggota aktif yang belum gugur, dibulatkan ke bawah sebelum dikurangi 1.

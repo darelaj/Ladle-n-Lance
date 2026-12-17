@@ -1326,6 +1326,14 @@ export class CombatScene extends Phaser.Scene {
           fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: '#ffe08a', resolution: 3,
         }).setOrigin(0.5).setDepth(TOP + 2));
       }
+      // the Leader of a Leader fight wears a star beside its HP bar, so it can be picked out in a crowd
+      if (u.side === 'enemy' && c.goal.kind === 'leader' && c.goal.id === u.id) {
+        const sx = at.x + width / 2 + 11;
+        bar.fillStyle(0x161210, 0.95).fillCircle(sx, head, 8).lineStyle(1.5, 0xe3a845, 1).strokeCircle(sx, head, 8);
+        this.dynamic.push(this.add.text(sx, head, '★', {
+          fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: '#ffe08a', resolution: 3,
+        }).setOrigin(0.5).setDepth(TOP + 2));
+      }
       const icon = u.role && u.side === 'enemy' ? `${ROLE_ICON[u.role]} ` : '';
       label(at.x, head - 8, focus ? `${icon}${this.unitName(u)} ${u.hp}` : `${icon}${u.hp}`, u.side === 'party' ? '#b8f5c8' : '#ffc0b8');
       const marks = u.downed ? [{ tag: `DOWNED ${u.downed}`, color: '#ff9a8a' }] : [...statuses(u).map((id) => STATUS[id]), ...(u.prone ? [{ tag: 'DOWN', color: '#ffe08a' }] : [])];

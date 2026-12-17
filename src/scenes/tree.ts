@@ -9,8 +9,10 @@ import type { Condition, Unit, UnitChange } from '../core/types';
 import type { Foe, Run, RunNode } from '../core/run';
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
+import { ENCOUNTERS } from '../data/encounters';
 import { GEAR } from '../data/gear';
 import { button, el, panel } from './dom';
+import { fightGoal } from './hud';
 import { prefersReducedMotion } from './fxPlan';
 import { picture } from './sheet';
 import { previewMotion, skillChecklist } from './skillPreview';
@@ -190,7 +192,7 @@ export const foeNames = (foes: Foe[]) =>
   foes.map((f) => `${f.rank ? `${RANK_LABEL[f.rank]} ` : ''}${f.type.replace(/_/g, ' ')}`).join(', ');
 
 /** What waits at stop `i`: who fights there, what it gives, and what else to know. */
-function nodeParts(run: Run, i: number): { foes?: string; reward: string; notes: string[] } {
+function nodeParts(run: Run, i: number): { foes?: string; goal?: string; reward: string; notes: string[] } {
   const n = run.nodes[i];
   const notes = [
     n.elite ? `An elite is among them: +${balance.threat.eliteRisk} Threat for good.` : '',
@@ -198,7 +200,8 @@ function nodeParts(run: Run, i: number): { foes?: string; reward: string; notes:
   ].filter(Boolean);
   if (n.kind === 'combat' || n.kind === 'boss') {
     const { coins, crest, curio } = run.rewardAt(i);
-    return { foes: foeNames(run.foesAt(i)), reward: `${coins} coins${crest ? ', Elite Crest' : ''}${curio ? ', Curio Essence' : ''}`, notes };
+    const goal = fightGoal(ENCOUNTERS[n.encounter!]?.goal);
+    return { foes: foeNames(run.foesAt(i)), goal, reward: `${coins} coins${crest ? ', Elite Crest' : ''}${curio ? ', Curio Essence' : ''}`, notes };
   }
   const gear = (n.gear ?? []).map((id) => GEAR[id].name).join(', ');
   const reward = {
@@ -213,21 +216,22 @@ function nodeParts(run: Run, i: number): { foes?: string; reward: string; notes:
 
 /** The same in one line, for pointing at the map. */
 function describeNode(run: Run, i: number): string {
-  const { foes, reward, notes } = nodeParts(run, i);
-  const text = foes ? `${foes}. Reward: ${reward}.` : reward;
+  const { foes, goal, reward, notes } = nodeParts(run, i);
+  const text = foes ? `${foes}. Goal: ${goal}. Reward: ${reward}.` : reward;
   return [`${NODE_LABEL[run.nodes[i].kind]}: ${text}`, ...notes].join(' ');
 }
 
 /** One of the open ways, with its foes and reward in view. */
 export function wayCard(run: Run, i: number, choose: () => void): HTMLElement {
   const n = run.nodes[i];
-  const { foes, reward, notes } = nodeParts(run, i);
+  const { foes, goal, reward, notes } = nodeParts(run, i);
   const card = el('button', { class: 'way-card', onClick: choose },
     el('span', { class: 'way-head' },
       el('strong', {}, NODE_LABEL[n.kind]),
       n.elite ? el('span', { class: 'badge burn' }, 'Elite') : null,
       n.exit ? el('span', { class: 'badge poison' }, 'Exit') : null),
     foes ? el('span', {}, `Enemies: ${foes}`) : null,
+    goal ? el('span', {}, `Goal: ${goal}`) : null,
     el('span', { class: 'coins' }, foes ? `Reward: ${reward}` : reward),
     ...notes.map((note) => el('span', { class: 'muted' }, note)));
   card.style.setProperty('--c', NODE_COLOR[n.kind]);
@@ -246,7 +250,7 @@ export function runMapView(run: Run, choose: (index: number) => void): HTMLEleme
     const walked = run.path.includes(i);
     const state: SkillState = options.includes(i) ? 'ready' : walked ? 'learned' : ahead.has(i) ? 'open' : 'closed';
     return [String(i), {
-      state, color: NODE_COLOR[n.kind], icon: NODE_ICON[n.kind], label: n.exit ? `${NODE_LABEL[n.kind]} / Exit` : n.elite ? 'Elite' : NODE_LABEL[n.kind], big: n.kind === 'boss',
+      state, color: NODE_COLOR[n.kind], icon: NODE_ICON[n.kind], label: n.exit ? `${NODE_LABEL[n.kind]} / Exit` : n.elite ? 'Elite' : n.encounter ? `${NODE_LABEL[n.kind]}: ${fightGoal(ENCOUNTERS[n.encounter]?.goal)}` : NODE_LABEL[n.kind], big: n.kind === 'boss',
       here: i === run.index && !options.length,
       tip: describeNode(run, i),
       onClick: state === 'ready' ? () => choose(i) : undefined,

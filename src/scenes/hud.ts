@@ -38,6 +38,11 @@ export function forecastChips(o: Odds | null, push: boolean): string[] {
   return chips;
 }
 
+/** Short name of a fight's goal for the route map; a fight with no goal is won by clearing every enemy. */
+export function fightGoal(goal: string | undefined): string {
+  return ({ leader: 'Leader', survive: 'Survive', escape: 'Escape', rescue: 'Rescue' } as Record<string, string>)[goal ?? ''] ?? 'Defeat all';
+}
+
 /** 1-based movement order for each living enemy, for the Danger overlay. */
 export function enemyTurnNumbers(enemies: readonly { id: string }[]): Map<string, number> {
   return new Map(enemies.map((e, i) => [e.id, i + 1]));
