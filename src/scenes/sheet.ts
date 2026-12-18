@@ -21,11 +21,15 @@ const MOD_LABEL: Record<string, string> = { maxHp: 'HP', move: 'Move', damage: '
 const mods = (m: StatMods = {}) =>
   Object.entries(m).map(([k, v]) => (k === 'reflect' ? 'Reflects' : `${MOD_LABEL[k] ?? k} ${(v as number) > 0 ? '+' : ''}${v}`)).join(', ');
 
+export const gearIconUrl = (id: string): string | undefined => ICONS[`../../assets/gear/${id}.png`];
+
+export const gearModsText = (id: string, level = 0) => mods(upgradedGearMods(id, level));
+
 /** "Cleaver +1 (tool): Damage +2. As Butcher: Damage +1". */
 export function describeGear(id: string, level = 0) {
   const g = GEAR[id];
   const label = level > 0 ? `${g.name} +${level}` : g.name;
-  return `${label} (${g.slot}): ${mods(upgradedGearMods(id, level))}${g.fits ? `. As ${className(g.fits)}: ${mods(g.bonus)}` : ''}`;
+  return `${label} (${g.slot}): ${gearModsText(id, level)}${g.fits ? `. As ${className(g.fits)}: ${mods(g.bonus)}` : ''}`;
 }
 
 export function picture(url: string, cls: string, alt: string) {

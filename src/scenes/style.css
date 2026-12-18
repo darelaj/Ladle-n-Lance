@@ -32,6 +32,20 @@
     @apply m-0 h-full overflow-hidden bg-night text-paper font-display;
     font-variant-ligatures: none;
   }
+  /* Custom warm iron & brass scrollbars so no bright default OS bars break immersion */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #7c5120 #18120e;
+  }
+  *::-webkit-scrollbar { width: 9px; height: 9px; }
+  *::-webkit-scrollbar-track { background: #18120e; border-radius: 5px; }
+  *::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #9a6b31, #6b451a);
+    border: 2px solid #18120e;
+    border-radius: 5px;
+  }
+  *::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #c98e3d, #8a5b24); }
+  *::-webkit-scrollbar-corner { background: #18120e; }
   #game { @apply fixed inset-0; }
   #ui { @apply fixed inset-0 pointer-events-none text-[16px] font-medium leading-snug text-paper; }
   h1 {
@@ -216,14 +230,119 @@
   .growth-body > :last-child { @apply max-lg:order-first; } /* stacked: the tree comes first */
   .growth-body .tree.universal { max-width: min(640px, calc(100vh - 270px)); min-width: min(100%, 420px); }
 
-  /* The route map: a low head and the route, then the way ahead on the left and the crew on the right */
-  .map-sheet .hero-bar { @apply py-2; }
-  .map-sheet .hero-title { @apply w-full flex-row flex-wrap items-center justify-between gap-x-3; }
-  .map-sheet h1 { @apply text-[30px]; }
-  /* too narrow for every stop's name: the route scrolls sideways */
-  .route-panel { @apply overflow-x-auto; }
+  /* The route map: a clean header, the route, then the active stop/shop on the left and crew/news on the right */
+  .map-screen { @apply px-4 pt-12 pb-4; }
+  .map-sheet { @apply max-w-[1260px] gap-3; }
+  .map-header { @apply flex-col items-stretch gap-2 py-2.5 px-4; }
+  .map-head-row { @apply flex flex-wrap items-center justify-between gap-3; }
+  .map-head-left { @apply flex flex-wrap items-center gap-x-3 gap-y-1.5; }
+  .map-head-meta { @apply flex flex-wrap items-center gap-2; }
+  .map-head-right { @apply flex flex-wrap items-center gap-2 ml-auto; }
+  .map-extras { @apply flex flex-wrap items-center gap-1.5 pt-2 border-t border-brass-dark/40; }
+  .meta-tag { @apply text-sm font-semibold text-muted px-2 py-0.5 rounded bg-[#1b1410]/80 border border-brass-dark/45; }
+  .pill.hero-coin { @apply text-[16px] px-3.5 py-1 border-brass bg-[#2c2013] text-brass-bright; box-shadow: inset 0 1px 0 rgb(255 235 180 / 18%); }
+  .pill.haul { @apply border-brass-dark/75 bg-[#1b1410] text-paper; }
+  .pill.util { @apply border-[#5c4a38] bg-[#211914] text-paper py-0.5; }
+  .pill.threat.low { @apply border-herb/70 bg-[#182617] text-[#b4f0b0]; }
+  .pill.threat.mid { @apply border-ember bg-[#2b1a11] text-[#ffc08f]; }
+  .pill.threat.high { @apply border-tomato bg-[#331614] text-[#ffb2a6]; }
+  .map-sheet h1 { @apply text-[28px] leading-none; }
+
+  /* Route map container & compact mode when inside a shop */
+  .route-panel { @apply overflow-x-auto py-2.5 px-3; }
   .route-panel .tree { @apply mt-0 min-w-[640px]; }
-  .map-body { @apply grid gap-3.5 items-start grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px]; }
+  .route-panel.compact .tree.route { @apply h-[182px]; }
+  .route-panel .hint {
+    @apply min-h-0 mt-2 px-2.5 py-1 rounded bg-[#18120e]/85 border border-brass-dark/40 text-[13px] text-muted;
+  }
+
+  .map-body { @apply grid gap-3 items-stretch grid-cols-1 lg:grid-cols-[minmax(0,1fr)_330px]; }
+  .map-main-col, .map-side-col { @apply min-h-0; }
+
+  /* Shop panel: categorized grid with icons, stats, affordability dimming, and sticky footer */
+  .shop-panel { @apply flex flex-col gap-0 p-3.5 min-h-0; }
+  .shop-head { @apply flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-brass-dark/55 shrink-0; }
+  .shop-head h2 { @apply m-0 p-0 border-0 text-[20px]; }
+  .shop-scroll { @apply flex flex-col gap-3.5 py-3 pr-1 overflow-y-auto min-h-0 flex-1; }
+  .shop-group { @apply flex flex-col gap-2; }
+  .shop-group-label {
+    @apply text-xs font-bold uppercase tracking-[0.12em] text-brass/90 flex items-center gap-2;
+  }
+  .shop-group-label::after {
+    content: '';
+    @apply flex-1 h-px bg-brass-dark/45;
+  }
+  .shop-grid { @apply grid gap-2 grid-cols-1 xl:grid-cols-2; }
+  .shop-card {
+    @apply flex items-center gap-3 w-full text-left rounded-[6px] border-2 border-[#6e4f2d] px-2.5 py-2 text-paper cursor-pointer transition duration-75;
+    font: inherit;
+    background: linear-gradient(180deg, #32261e, #241b15);
+    box-shadow: inset 0 1px 0 rgb(255 232 190 / 10%), 0 2px 0 #120d0a;
+  }
+  .shop-card:hover:not(:disabled) {
+    @apply border-brass-bright;
+    background: linear-gradient(180deg, #423126, #2e221a);
+    box-shadow: inset 0 1px 0 rgb(255 238 200 / 18%), 0 0 12px rgb(227 168 69 / 20%), 0 2px 0 #120d0a;
+  }
+  .shop-card:active:not(:disabled) { @apply translate-y-[1px]; box-shadow: 0 1px 0 #120d0a; }
+  .shop-card:focus-visible { @apply outline-2 outline-paper outline-offset-2; }
+  .shop-card.unaffordable {
+    @apply opacity-55 border-[#453427] cursor-not-allowed shadow-none;
+    background: #1d1612;
+  }
+  .shop-ico {
+    @apply w-11 h-11 shrink-0 rounded-[5px] border border-brass-dark/70 bg-[#15100c] flex items-center justify-center overflow-hidden;
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 55%);
+  }
+  .shop-px { @apply w-8 h-8 object-contain; image-rendering: pixelated; }
+  .shop-face { @apply w-10 h-10 object-cover object-top; image-rendering: pixelated; }
+  .shop-ico-fallback { @apply text-brass text-lg; }
+  .shop-info { @apply flex flex-col gap-0.5 min-w-0 flex-1; }
+  .shop-title-row { @apply flex flex-wrap items-center gap-1.5; }
+  .shop-name { @apply text-[15px] font-bold text-paper leading-tight; }
+  .shop-tag {
+    @apply text-[11px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded bg-[#1a1410] border border-brass-dark/55 text-muted;
+  }
+  .shop-desc { @apply text-[13px] text-muted leading-snug; }
+  .shop-price {
+    @apply shrink-0 min-w-[48px] text-center rounded-[5px] border border-brass/80 bg-[#2d2012] px-2 py-1 text-sm font-bold text-brass-bright;
+  }
+  .shop-price.short { @apply border-[#5c3932] bg-[#241614] text-[#e09386]; }
+  .shop-footer {
+    @apply flex items-center justify-between gap-3 pt-2.5 border-t border-brass-dark/55 shrink-0;
+  }
+  .shop-error { @apply min-h-0 text-sm; }
+
+  /* Crew cards with portraits & semantic status pills */
+  .crew-list { @apply flex flex-col gap-2; }
+  .crew-row {
+    @apply flex items-center gap-2.5 rounded-[5px] border border-brass-dark/55 bg-[#1b1410]/85 px-2.5 py-2;
+    border-left: 3px solid var(--c);
+  }
+  .crew-row.fallen { @apply opacity-65 border-l-[#7d352e]; }
+  .crew-avatar {
+    @apply w-10 h-10 shrink-0 rounded-[4px] border border-brass-dark/70 bg-[#140f0c] overflow-hidden flex items-center justify-center;
+  }
+  .crew-face { @apply w-10 h-10 object-cover object-top; image-rendering: pixelated; }
+  .crew-row.fallen .crew-face { @apply grayscale; }
+  .crew-info { @apply flex flex-col min-w-0 flex-1; }
+  .crew-name { @apply text-[15px] font-bold text-paper leading-tight; }
+  .crew-sub { @apply text-[13px] text-muted leading-tight; }
+  .status-pill {
+    @apply shrink-0 text-[12px] font-bold px-2 py-0.5 rounded-full border;
+  }
+  .status-pill.active { @apply border-herb/75 bg-[#182917] text-[#b4f0b0]; }
+  .status-pill.bench { @apply border-brass-dark/70 bg-[#261d17] text-muted; }
+  .status-pill.fallen { @apply border-tomato/75 bg-[#331714] text-[#ffb6aa]; }
+
+  /* News log: compact, color-accented, scannable */
+  .news-list { @apply m-0 p-0 list-none flex flex-col gap-1.5; }
+  .news-item {
+    @apply text-[13px] leading-snug text-paper/90 pl-2.5 py-0.5 border-l-2 border-brass-dark/70;
+  }
+  .news-item.discover { @apply border-l-herb/80 text-[#c9ecc6]; }
+  .news-item.level { @apply border-l-brass-bright text-brass-bright; }
+
   .ways { @apply grid gap-2.5; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
   .way-card {
     @apply flex flex-col gap-1.5 min-w-0 rounded-[5px] border-2 border-brass-dark px-3 py-2.5 text-left text-paper cursor-pointer bg-gradient-to-b from-oak-top to-oak-bottom transition duration-75;
@@ -239,7 +358,11 @@
   @media (min-width: 1024px) and (min-height: 700px) {
     .sheet.map-sheet, .sheet.growth-sheet { @apply h-full my-0; }
     .map-body, .growth-body { @apply flex-1 min-h-0; grid-template-rows: minmax(0, 1fr); }
-    .map-body > *, .growth-body > * { @apply max-h-full min-h-0 overflow-y-auto box-border; }
+    .map-main-col { @apply max-h-full min-h-0 overflow-hidden; }
+    .map-main-col > .shop-panel { @apply flex-1 min-h-0; }
+    .map-main-col > :not(.shop-panel) { @apply overflow-y-auto shrink-0; }
+    .map-side-col { @apply max-h-full min-h-0 overflow-y-auto pr-0.5; }
+    .growth-body > * { @apply max-h-full min-h-0 overflow-y-auto box-border; }
     .map-sheet > .window, .growth-sheet > .window { @apply shrink-0; }
   }
 

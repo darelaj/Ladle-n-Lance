@@ -13,9 +13,10 @@ import { levelOf } from '../core/progress';
 import { STAT_KEYS } from '../core/types';
 import { playMusic, playSfx } from './audio';
 import { infirmary, woundBadges } from './infirmary';
-import { describeGear, picture } from './sheet';
+import { iconImg } from './icons';
+import { describeGear, gearIconUrl, gearModsText, picture } from './sheet';
 import { portraitUrl } from './sprites';
-import { foeNames, NODE_LABEL, runMapView, wayCard } from './tree';
+import { CLASS_COLOR, foeNames, NODE_LABEL, runMapView, wayCard } from './tree';
 import { attrLine, className } from './ui';
 import { describeHaul, extract, saveNow, session } from './session';
 
@@ -28,48 +29,101 @@ export class MapScene extends Phaser.Scene {
     playMusic('calm');
     const run = session.run;
     const threat = run.threat();
-    const root = mount(this, 'screen');
+    const isShop = !run.options().length && run.status() === 'ongoing' && run.current().kind === 'shop';
+    const root = mount(this, 'screen map-screen');
     if (session.levelUps.length) {
       this.levelUpScreen(root);
       return;
     }
-    const news = [...run.discovered.map((d) => `${run.roster.find((c) => c.id === d.charId)!.name} discovered ${className(d.classId)}`), ...session.notes];
+    const news = this.formatNews();
+    const extras = [
+      run.smokeBomb ? el('span', { class: 'pill util', title: 'Use it right after a won fight to end the run safely.' }, iconImg('smoke_flask', 16, ''), 'Smoke Bomb') : null,
+      run.salts ? el('span', { class: 'pill util', title: 'Brings one fallen crew member back at a camp or a shop, injured and Fragile.' }, iconImg('bell_salts', 16, ''), 'Smelling Salts') : null,
+      run.splint ? el('span', { class: 'pill util', title: 'Heals one injury at a camp or a shop.' }, iconImg('heal', 16, ''), 'Splint Kit') : null,
+      ...run.relics.map((id) => el('span', { class: 'pill points', title: RELICS[id]?.desc }, RELICS[id]?.name ?? id)),
+    ].filter(Boolean);
+    const tierName = balance.threat.tiers[threat.tier].name;
+    const tierCls = threat.tier >= 2 ? 'high' : threat.tier >= 1 ? 'mid' : 'low';
     root.append(
       el('div', { class: 'sheet menu map-sheet' },
-        el('header', { class: 'window hero-bar' },
-          el('div', { class: 'hero-title' },
-            el('h1', {}, THEMES[run.theme].name),
-            el('div', { class: 'hero-meta' },
-              el('span', { class: 'pill area' }, `Area ${run.area + 1} / ${run.totalAreas}`),
-              run.mode ? el('span', { class: 'pill', title: 'Chosen at the start of the run.' }, run.mode === 'classic' ? 'Classic' : 'Casual') : null,
-              el('span', { class: 'pill coins' }, `${run.coins} coins`),
-              el('span', {
-                class: 'pill area',
-                title: 'Party Power follows your classes, gear and relics, and drops with losses. The Journey grows with each area, elite fights, risky choices and the points spent before the run, and never goes down. Higher Threat: more foes, more elites, better rewards.',
-              }, `Threat ${threat.total}/${balance.threat.max} ${balance.threat.tiers[threat.tier].name} = Party ${threat.power} + Journey ${threat.journey}`),
-              el('span', { class: 'pill', title: 'Earned by this run; kept in full only if you win or get out.' }, describeHaul(run)),
-              run.smokeBomb ? el('span', { class: 'pill', title: 'Use it right after a won fight to end the run safely.' }, 'Smoke Bomb') : null,
-              run.salts ? el('span', { class: 'pill', title: 'Brings one fallen crew member back at a camp or a shop, injured and Fragile.' }, 'Smelling Salts') : null,
-              run.splint ? el('span', { class: 'pill', title: 'Heals one injury at a camp or a shop.' }, 'Splint Kit') : null,
-              ...run.relics.map((id) => el('span', { class: 'pill points', title: RELICS[id]?.desc }, RELICS[id]?.name ?? id))))),
-        panel('route-panel', null, ...runMapView(run, (i) => this.choose(i))),
+        el('header', { class: 'window hero-bar map-header' },
+          el('div', { class: 'map-head-row' },
+            el('div', { class: 'map-head-left' },
+              el('h1', {}, THEMES[run.theme].name),
+              el('div', { class: 'map-head-meta' },
+                el('span', { class: 'meta-tag' }, `Area ${run.area + 1} / ${run.totalAreas}`),
+                run.mode ? el('span', { class: 'meta-tag', title: 'Chosen at the start of the run.' }, run.mode === 'classic' ? 'Classic' : 'Casual') : null,
+                el('span', {
+                  class: `pill threat ${tierCls}`,
+                  title: `Party Power ${threat.power} + Journey ${threat.journey} = ${threat.total}/${balance.threat.max}. Party Power follows your classes, gear and relics. Journey grows with each area, elite fights and risky choices.`,
+                }, `Threat ${threat.total}/${balance.threat.max} · ${tierName}`))),
+            el('div', { class: 'map-head-right' },
+              el('span', { class: 'pill coins hero-coin' }, `${run.coins} coins`),
+              el('span', { class: 'pill haul', title: 'Earned by this run; kept in full only if you win or get out.' }, describeHaul(run)))),
+          extras.length ? el('div', { class: 'map-extras' }, ...extras) : null),
+        panel(`route-panel${isShop ? ' compact' : ''}`, null, ...runMapView(run, (i) => this.choose(i))),
         el('div', { class: 'map-body' },
-          el('div', { class: 'stack' },
+          el('div', { class: 'stack map-main-col' },
             this.nextStep(),
             infirmary(() => this.scene.restart())),
-          el('div', { class: 'stack' },
+          el('div', { class: 'stack map-side-col' },
             this.wayOut(),
-            panel('', 'Crew',
-              el('div', { class: 'stack' },
-                ...run.roster.map((c) =>
-                  el('div', { class: `flex flex-wrap items-center justify-between gap-2 text-sm ${run.fallen.has(c.id) ? 'muted line-through' : ''}` },
-                    el('span', {}, `${c.name} — Lv ${levelOf(c)} ${displayClassName(c)}`),
-                    ...woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id), run.rested[c.id]),
-                    el('span', { class: 'badge' }, run.fallen.has(c.id) ? 'Fallen' : run.activeIds.includes(c.id) ? 'Active' : 'Bench'))))),
-            news.length ? panel('', 'News', ...news.map((line) => el('p', { class: 'note text-sm' }, line))) : null),
+            this.crewPanel(),
+            news.length ? this.newsPanel(news) : null),
         ),
       ),
     );
+  }
+
+  private crewPanel(): HTMLElement {
+    const run = session.run;
+    return panel('crew-panel', 'Crew',
+      el('div', { class: 'crew-list' },
+        ...run.roster.map((c) => {
+          const isFallen = run.fallen.has(c.id);
+          const isActive = run.activeIds.includes(c.id);
+          const status = isFallen ? 'fallen' : isActive ? 'active' : 'bench';
+          const statusLabel = isFallen ? 'Fallen' : isActive ? 'Active' : 'Bench';
+          const wounds = woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id), run.rested[c.id]);
+          const row = el('div', { class: `crew-row ${status}` },
+            el('div', { class: 'crew-avatar' }, picture(portraitUrl(c.sprite ?? c.id), 'crew-face', c.name)),
+            el('div', { class: 'crew-info' },
+              el('div', { class: 'crew-name' }, c.name),
+              el('div', { class: 'crew-sub' }, `Lv ${levelOf(c)} · ${displayClassName(c)}`),
+              wounds.length ? el('div', { class: 'badges' }, ...wounds) : null),
+            el('span', { class: `status-pill ${status}` }, statusLabel));
+          row.style.setProperty('--c', CLASS_COLOR[c.classId] ?? '#e3a845');
+          return row;
+        })));
+  }
+
+  private formatNews(): { text: string; kind: 'discover' | 'level' | 'note' }[] {
+    const run = session.run;
+    const byClass = new Map<string, string[]>();
+    for (const d of run.discovered) {
+      const who = run.roster.find((c) => c.id === d.charId)?.name ?? d.charId;
+      const cls = className(d.classId);
+      const list = byClass.get(cls) ?? [];
+      if (!list.includes(who)) list.push(who);
+      byClass.set(cls, list);
+    }
+    const items: { text: string; kind: 'discover' | 'level' | 'note' }[] = [];
+    for (const [cls, names] of byClass) {
+      items.push({ text: `${names.join(', ')} discovered ${cls}`, kind: 'discover' });
+    }
+    const seen = new Set<string>();
+    for (const raw of session.notes) {
+      if (seen.has(raw)) continue;
+      seen.add(raw);
+      items.push({ text: raw, kind: raw.includes('Lv ') ? 'level' : 'note' });
+    }
+    return items;
+  }
+
+  private newsPanel(items: { text: string; kind: 'discover' | 'level' | 'note' }[]): HTMLElement {
+    return panel('news-panel', 'News',
+      el('ul', { class: 'news-list' },
+        ...items.map((item) => el('li', { class: `news-item ${item.kind}` }, item.text))));
   }
 
   /** One window for each member who levelled up in the fight just won. */
@@ -101,7 +155,7 @@ export class MapScene extends Phaser.Scene {
 
   private shop(): HTMLElement {
     const run = session.run;
-    const message = el('p', { class: 'error' });
+    const message = el('p', { class: 'error shop-error' });
     const buy = (deal: () => Result) => () => {
       const r = deal();
       if (r.ok) {
@@ -112,30 +166,120 @@ export class MapScene extends Phaser.Scene {
         message.textContent = r.error;
       }
     };
+    const card = (
+      iconNode: Node | null,
+      title: string,
+      tag: string | null,
+      desc: string,
+      price: number,
+      onClick: () => void,
+      extraTip = '',
+    ) => {
+      const canAfford = run.coins >= price;
+      const tip = [extraTip, canAfford ? `Click to buy for ${price} coins.` : `Need ${price - run.coins} more coins.`].filter(Boolean).join(' ');
+      return el('button', {
+        class: `shop-card${canAfford ? '' : ' unaffordable'}`,
+        title: tip,
+        disabled: !canAfford,
+        onClick,
+      },
+        el('div', { class: 'shop-ico' }, iconNode ?? el('span', { class: 'shop-ico-fallback' }, '•')),
+        el('div', { class: 'shop-info' },
+          el('div', { class: 'shop-title-row' },
+            el('strong', { class: 'shop-name' }, title),
+            tag ? el('span', { class: 'shop-tag' }, tag) : null),
+          el('span', { class: 'shop-desc' }, desc)),
+        el('div', { class: `shop-price${canAfford ? '' : ' short'}` }, `${price}c`));
+    };
+
     const { gear, lesson, salts, splint, smokeBomb } = balance.shop;
     const upgradeables = run.upgradeableGear();
-    return panel('', 'Shop',
-      el('p', { class: 'muted' }, `You have ${run.coins} coins. Gear goes into the bag; put it on at camp.`),
-      el('div', { class: 'stack' },
-        ...run.stock.map((id) => button(`${GEAR[id].name}: ${gear} coins`, buy(() => run.buyGear(id)), { title: describeGear(id) })),
-        run.smokeBomb ? null : button(`Smoke Bomb: ${smokeBomb} coins`, buy(() => run.buySmokeBomb()), { title: 'Use it right after a won fight to end the run safely.' }),
-        run.saltsForSale && !run.salts ? button(`Smelling Salts: ${salts} coins`, buy(() => run.buySalts()), { title: 'Brings one fallen crew member back, injured and Fragile.' }) : null,
-        run.splintForSale && !run.splint ? button(`Splint Kit: ${splint} coins`, buy(() => run.buySplint()), { title: 'Heals one injury at a camp or a shop.' }) : null,
-        ...run.roster.filter((c) => !run.fallen.has(c.id)).map((c) => button(`Lesson for ${c.name} (+1 class point): ${lesson} coins`, buy(() => run.buyLesson(c.id))))),
-      upgradeables.length
-        ? el('div', { class: 'stack mt-3 pt-2 border-t border-brass-dark/60' },
-            el('strong', { class: 'text-brass-bright text-sm' }, 'Forge — Upgrade Gear (max +2)'),
-            ...upgradeables.map((id) => {
-              const lvl = run.gearLevels[id] ?? 0;
-              const cost = run.upgradeCost(id)!;
-              return button(`Upgrade ${GEAR[id].name}${lvl > 0 ? ` +${lvl}` : ''} -> +${lvl + 1} (${cost} coins)`, buy(() => run.upgradeGear(id)), {
-                disabled: run.coins < cost,
-                title: describeGear(id, lvl + 1),
-              });
-            }))
-        : null,
-      message,
-      button('Leave shop', () => { run.leaveShop(); saveNow(); this.scene.restart(); }, { class: 'primary' }));
+    const gearCards = run.stock.map((id) => {
+      const g = GEAR[id];
+      const iconUrl = gearIconUrl(id);
+      const fit = g.fits ? ` · ${className(g.fits)} bonus` : '';
+      return card(
+        iconUrl ? picture(iconUrl, 'shop-px', g.name) : null,
+        g.name,
+        g.slot,
+        `${gearModsText(id)}${fit}`,
+        gear,
+        buy(() => run.buyGear(id)),
+        describeGear(id),
+      );
+    });
+    const supplyCards = [
+      run.smokeBomb ? null : card(
+        iconImg('smoke_flask', 28, 'Smoke Bomb'),
+        'Smoke Bomb',
+        'Escape',
+        'End a run safely after any won fight.',
+        smokeBomb,
+        buy(() => run.buySmokeBomb()),
+      ),
+      run.saltsForSale && !run.salts ? card(
+        iconImg('bell_salts', 28, 'Smelling Salts'),
+        'Smelling Salts',
+        'Revive',
+        'Revive 1 fallen ally (injured & Fragile).',
+        salts,
+        buy(() => run.buySalts()),
+      ) : null,
+      run.splintForSale && !run.splint ? card(
+        iconImg('heal', 28, 'Splint Kit'),
+        'Splint Kit',
+        'Heal',
+        'Heal 1 injury at camp or shop.',
+        splint,
+        buy(() => run.buySplint()),
+      ) : null,
+    ].filter((n): n is HTMLElement => !!n);
+    const lessonCards = run.roster.filter((c) => !run.fallen.has(c.id)).map((c) =>
+      card(
+        picture(portraitUrl(c.sprite ?? c.id), 'shop-face', c.name),
+        `Lesson · ${c.name}`,
+        `${c.classPoints} pt`,
+        `+1 ${displayClassName(c)} class point`,
+        lesson,
+        buy(() => run.buyLesson(c.id)),
+      ),
+    );
+    const forgeCards = upgradeables.map((id) => {
+      const g = GEAR[id];
+      const lvl = run.gearLevels[id] ?? 0;
+      const cost = run.upgradeCost(id)!;
+      const iconUrl = gearIconUrl(id);
+      return card(
+        iconUrl ? picture(iconUrl, 'shop-px', g.name) : iconImg('wrench', 28, ''),
+        `${g.name} +${lvl} → +${lvl + 1}`,
+        'Forge',
+        gearModsText(id, lvl + 1),
+        cost,
+        buy(() => run.upgradeGear(id)),
+        describeGear(id, lvl + 1),
+      );
+    });
+
+    const group = (label: string, items: HTMLElement[]) => items.length
+      ? el('div', { class: 'shop-group' },
+          el('div', { class: 'shop-group-label' }, label),
+          el('div', { class: 'shop-grid' }, ...items))
+      : null;
+
+    return panel('shop-panel', null,
+      el('div', { class: 'shop-head' },
+        el('div', {},
+          el('h2', {}, 'Shop'),
+          el('p', { class: 'muted text-sm' }, 'Gear goes into your bag — equip it at camp.')),
+        el('span', { class: 'pill coins' }, `${run.coins} coins`)),
+      el('div', { class: 'shop-scroll' },
+        group('Gear', gearCards),
+        group('Supplies', supplyCards),
+        group('Training', lessonCards),
+        group('Forge · Upgrade Gear (max +2)', forgeCards)),
+      el('div', { class: 'shop-footer' },
+        message,
+        button('Leave shop', () => { run.leaveShop(); saveNow(); this.scene.restart(); }, { class: 'primary' })));
   }
 
   /** Offer to end the run with everything it earned, when there is a way out here. */
