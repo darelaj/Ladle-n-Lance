@@ -29,7 +29,7 @@ const FX_FILES = import.meta.glob('../../assets/fx/*.png', {
 }) as Record<string, string>;
 import { picture } from './sheet';
 import { blockCounts, blockImage, loadTiles, propImage } from './tiles';
-import { docksPropImage, drawBiomeScenery, drawDeckGrounding, drawDocks, loadScenery, structureImage } from './scenery';
+import { biomeWallImage, docksPropImage, drawBiomeScenery, drawDeckGrounding, drawDocks, hasBiomeWalls, loadScenery, structureImage } from './scenery';
 
 const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well'], ['help', 'Help']];
 /** Above every tile: highlight outlines, arrows and labels stay readable behind tall blocks. */
@@ -1211,6 +1211,10 @@ export class CombatScene extends Phaser.Scene {
         else drawBlock(layer(p, 0), at, t.kind, t.kind === 'floor' ? floor : COLOR[t.kind], t.height);
         if (t.kind === 'wall' && theme === 'docks') {
           const image = structureImage(this, p, at, session.run.landmark).setDepth(depthOf(p, 2));
+          this.dynamic.push(image);
+          structures.push({ p, image });
+        } else if (t.kind === 'wall' && hasBiomeWalls(theme)) {
+          const image = biomeWallImage(this, theme, p, at).setDepth(depthOf(p, 2));
           this.dynamic.push(image);
           structures.push({ p, image });
         } else if (t.kind === 'wall' && this.textures.exists('prop:roof')) {

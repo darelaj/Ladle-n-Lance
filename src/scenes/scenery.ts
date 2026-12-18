@@ -6,6 +6,7 @@ import type { Point } from './iso';
 
 const FILES = import.meta.glob('../../assets/scenery/docks/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const BACKDROPS = import.meta.glob('../../assets/scenery/*/backdrop.jpg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const BIOME_WALLS = import.meta.glob('../../assets/scenery/{alley,forest,foundry,kitchen,magical_forest,rooftops,swamp}/wall_*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const WALLS = ['stones', 'crates', 'barrels', 'nets'];
 /** Below every block: the sea, the holes in the pier, its posts, and what floats around it. */
 const DEPTH = { sea: -1000, hole: -900, prop: -500, light: 999 };
@@ -19,6 +20,19 @@ const STEP_PX = ISO.step * 4;
 
 const key = (name: string) => `scenery:${name}`;
 
+/** Which lantern prop index glows for each biome (from art/slice_biome_props.py). */
+const BIOME_LANTERN_IDX: Record<string, number> = {
+  alley: 3,
+  forest: 3,
+  foundry: 2,
+  kitchen: 3,
+  rooftops: 3,
+  swamp: 2,
+};
+
+export const hasBiomeWalls = (theme: string) =>
+  !!BIOME_WALLS[`../../assets/scenery/${theme}/wall_0.png`];
+
 export function loadScenery(scene: Phaser.Scene, theme: string) {
   if (theme === 'docks') {
     for (const [path, url] of Object.entries(FILES)) scene.load.image(key(path.split('/').pop()!.replace('.png', '')), url);
@@ -28,6 +42,17 @@ export function loadScenery(scene: Phaser.Scene, theme: string) {
   if (backdrop && !scene.textures.exists(key(`backdrop:${theme}`))) {
     scene.load.image(key(`backdrop:${theme}`), backdrop);
   }
+  for (let i = 0; i < 4; i++) {
+    const wallUrl = BIOME_WALLS[`../../assets/scenery/${theme}/wall_${i}.png`];
+    const texKey = key(`${theme}:wall_${i}`);
+    if (wallUrl && !scene.textures.exists(texKey)) scene.load.image(texKey, wallUrl);
+  }
+}
+
+/** A bespoke pixel-art wall/prop structure for non-Docks biomes, anchored to its tile center. */
+export function biomeWallImage(scene: Phaser.Scene, theme: string, p: Pos, at: Point) {
+  const texKey = key(`${theme}:wall_${placeHash(p) % 4}`);
+  return crispKey(scene, texKey) ? scene.add.image(at.x, at.y + 15, texKey).setOrigin(0.5, 1) : scene.add.image(at.x, at.y + 15, texKey).setOrigin(0.5, 1);
 }
 
 const AMBIENT: Record<string, { tint: number; speedY: [number, number]; scale: [number, number]; alpha: [number, number]; freq: number }> = {
@@ -53,32 +78,65 @@ export function drawBiomeScenery(scene: Phaser.Scene, theme: string, grid: Grid,
   img.setScale(scale);
 
   const amb = AMBIENT[theme];
-  if (!amb) return;
-  const dotKey = key('ambient:dot');
-  if (!scene.textures.exists(dotKey)) {
-    const c = scene.textures.createCanvas(dotKey, 8, 8)!;
-    const g = c.context.createRadialGradient(4, 4, 0, 4, 4, 4);
-    g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    c.context.fillStyle = g;
-    c.context.fillRect(0, 0, 8, 8);
-    c.refresh();
+  if (amb) {
+    const dotKey = key('ambient:dot');
+    if (!scene.textures.exists(dotKey)) {
+      const c = scene.textures.createCanvas(dotKey, 8, 8)!;
+      const g = c.context.createRadialGradient(4, 4, 0, 4, 4, 4);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.context.fillStyle = g;
+      c.context.fillRect(0, 0, 8, 8);
+      c.refresh();
+    }
+    const rx = boardSpanW * 0.62;
+    const ry = (grid.width + grid.height) * (ISO.tileH / 2) * 0.62;
+    scene.add.particles(center.x, center.y, dotKey, {
+      x: { min: -rx, max: rx },
+      y: { min: -ry, max: ry },
+      speedX: { min: -12, max: 12 },
+      speedY: { min: amb.speedY[0], max: amb.speedY[1] },
+      scale: { start: amb.scale[1], end: amb.scale[0] },
+      alpha: { start: amb.alpha[1], end: amb.alpha[0] },
+      lifespan: { min: 2200, max: 4200 },
+      frequency: amb.freq,
+      quantity: 1,
+      tint: amb.tint,
+      blendMode: Phaser.BlendModes.ADD,
+    }).setDepth(DEPTH.light);
   }
-  const rx = boardSpanW * 0.62;
-  const ry = (grid.width + grid.height) * (ISO.tileH / 2) * 0.62;
-  scene.add.particles(center.x, center.y, dotKey, {
-    x: { min: -rx, max: rx },
-    y: { min: -ry, max: ry },
-    speedX: { min: -12, max: 12 },
-    speedY: { min: amb.speedY[0], max: amb.speedY[1] },
-    scale: { start: amb.scale[1], end: amb.scale[0] },
-    alpha: { start: amb.alpha[1], end: amb.alpha[0] },
-    lifespan: { min: 2200, max: 4200 },
-    frequency: amb.freq,
-    quantity: 1,
-    tint: amb.tint,
-    blendMode: Phaser.BlendModes.ADD,
-  }).setDepth(DEPTH.light);
+
+  // Perimeter corner lanterns / braziers & soft warm light pools matching Flooded Docks.
+  const lanternIdx = BIOME_LANTERN_IDX[theme];
+  if (lanternIdx !== undefined) {
+    const lanternKey = key(`${theme}:wall_${lanternIdx}`);
+    if (scene.textures.exists(lanternKey)) {
+      crispKey(scene, lanternKey);
+      const corners: Pos[] = [
+        { x: -1, y: -1 },
+        { x: grid.width, y: -1 },
+        { x: -1, y: grid.height },
+        { x: grid.width, y: grid.height },
+      ];
+      for (const cp of corners) {
+        const at = isoCenter(cp, 0, origin);
+        scene.add.image(at.x, at.y + 12, lanternKey).setOrigin(0.5, 1).setDepth(depthOf(cp, 2));
+        lanternLight(scene, { x: at.x, y: at.y - 26 }, 210, 130, DEPTH.light, 0.85);
+      }
+      // Two extra subtle edge props framing the upper sides
+      const edges: Pos[] = [
+        { x: Math.floor(grid.width / 2), y: -1 },
+        { x: -1, y: Math.floor(grid.height / 2) },
+      ];
+      edges.forEach((ep, i) => {
+        const propKey = key(`${theme}:wall_${i % 2}`);
+        if (!scene.textures.exists(propKey)) return;
+        crispKey(scene, propKey);
+        const at = isoCenter(ep, 0, origin);
+        scene.add.image(at.x, at.y + 14, propKey).setOrigin(0.5, 1).setDepth(depthOf(ep, 1));
+      });
+    }
+  }
 }
 
 /** Textures already smoothed: every `setFilter` re-uploads the whole image (see tiles.ts). */
