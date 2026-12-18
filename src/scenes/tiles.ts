@@ -1,8 +1,8 @@
-// Block art from assets/tiles/<theme>.png and .json (made by art/terrain.py). A theme without them keeps the drawn blocks.
+// Block art from assets/tiles/<theme>.webp and .json (made by art/terrain.py). A theme without them keeps the drawn blocks.
 import Phaser from 'phaser';
 import type { BlockCounts, Point } from './iso';
 
-const FILES = import.meta.glob('../../assets/tiles/{alley,docks,rooftops,kitchen,foundry,forest,magical_forest,swamp}.png', {
+const FILES = import.meta.glob('../../assets/tiles/{alley,docks,rooftops,kitchen,foundry,forest,magical_forest,swamp}.webp', {
   eager: true,
   query: '?url',
   import: 'default',
@@ -21,7 +21,7 @@ const key = (theme: string) => `tiles:${theme}`;
 
 // the throwables, 32x32 art from assets/props/
 const PROPS = import.meta.glob('../../assets/props/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const nameOf = (path: string) => path.split('/').pop()!.replace('.png', '');
+const nameOf = (path: string) => path.split('/').pop()!.replace(/\.(png|webp)$/, '');
 
 export function loadTiles(scene: Phaser.Scene, theme: string) {
   // only this fight's atlas: each is up to 3 MB

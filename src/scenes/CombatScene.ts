@@ -285,6 +285,9 @@ export class CombatScene extends Phaser.Scene {
       this.unlockTimer?.remove(false);
       this.input.off('pointerdown', down).off('pointermove', move).off('pointerup', up).off('pointerupoutside', lost).off('wheel', wheel);
       this.scale.off('resize', resize);
+      this.unitSprites.clear();
+      this.dynamic.length = 0;
+      this.facing.clear();
     });
   }
 
@@ -1312,8 +1315,9 @@ export class CombatScene extends Phaser.Scene {
     // while playing back, draw everyone as they were up to this point
     const units = (this.stage ? c.units.map((u) => ({ ...u, ...this.stage!.get(u.id)! })) : c.units).filter((u) => u.hp > 0 || u.downed);
     // see through a tall structure that stands in front of someone
+    const unitPositions = units.map((u) => u.pos);
     structures.forEach(({ p, image }) => {
-      if (structureHides(this.ground, p, image.displayHeight - 20, units.map((u) => u.pos), this.origin)) image.setAlpha(0.45);
+      if (structureHides(this.ground, p, image.displayHeight - 20, unitPositions, this.origin)) image.setAlpha(0.45);
     });
     units.forEach((u) => {
       const at = this.center(u.pos);

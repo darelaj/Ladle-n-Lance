@@ -10,7 +10,7 @@ Takes every sheet of the theme in assets/source/terrain/, any number of them:
   <theme>-water.webp, -slick, -dirty, -well (-dirty-2 ...)   8 variants of that kind
 Side walls always come from the base's first block, so only top faces differ between sheets.
 
-Writes assets/tiles/<theme>.png and <theme>.json (number of variants of each kind). Frames are
+Writes assets/tiles/<theme>.webp and <theme>.json (number of variants of each kind). Frames are
 256x336, the size they are painted at (four pixels per board unit), so nothing is scaled down; the
 top face is centred at (128, 64). Frames run left to right in rows of 16: all variants at height 0, then height 1, 2, 3.
 """
@@ -198,7 +198,7 @@ for h in range(LEVELS):
                 elif y > b and (y - b) % STEP < S and 0 < (y - b) // STEP <= h:
                     f = 0.6  # one line per level, so heights can be counted
                 atlas.putpixel((ox + x, oy + y), (min(255, int(r * f)), min(255, int(g * f)), min(255, int(bl * f)), 255))
-atlas.save(f"assets/tiles/{theme}.png")
+atlas.save(f"assets/tiles/{theme}.webp", format="WEBP", quality=88, method=6)
 counts = {kind: len(found[kind]) for kind in KINDS}
 Path(f"assets/tiles/{theme}.json").write_text(json.dumps(counts) + "\n")
 print(theme, counts)
