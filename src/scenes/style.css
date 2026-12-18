@@ -193,25 +193,142 @@
   .error { @apply text-[#ffab9c] min-h-[1.4em] font-semibold; }
 
   /* Camp: a head that stays (party, Continue, tabs) and one tab under it */
-  .camp { @apply px-3 pb-3; }
-  .camp-sheet { @apply max-w-[1420px] gap-2.5; }
-  .camp h1 { @apply text-[30px]; }
-  .camp .hero-bar { @apply py-2; }
-  .camp .member { @apply w-auto min-w-[128px] gap-1; }
-  .camp .member .portrait { @apply flex-row gap-2 px-1.5 py-1; }
-  .camp .portrait .face { @apply w-12 h-9; }
-  .camp .member .badges { @apply mt-0; }
-  .camp .member .badges:empty { @apply hidden; }
-  /* nothing on this screen goes under 14 px */
-  .camp .member .btn, .camp .badge, .camp .slot { @apply text-sm; }
-  .camp .skill span { @apply text-sm; }
+  .camp { @apply px-4 pt-12 pb-3; }
+  .camp-sheet { @apply max-w-[1420px] gap-3; }
+  .camp h1 { @apply text-[26px]; }
+  .camp-hud { @apply py-2 px-4; }
+  .camp-nav { @apply flex flex-wrap items-center justify-between gap-2.5 border-b border-brass-dark/60 pb-2.5; }
+  .camp-crew { @apply flex flex-wrap items-center gap-2; }
+  .cc-wrap { @apply flex flex-col gap-1; }
+  .cc-card {
+    @apply flex items-center gap-1.5 rounded-[10px] border bg-[#1b1513] p-1 pr-1.5 transition duration-75;
+    border-color: color-mix(in srgb, var(--c) 45%, #4a3829);
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  .cc-card.sel {
+    @apply border-brass-bright bg-[#2b2119];
+    box-shadow: 0 0 12px rgb(227 168 69 / 28%);
+  }
+  .cc-card.fallen { @apply opacity-65; }
+  .cc-pick {
+    @apply flex items-center gap-2 bg-transparent border-0 p-0 pr-1 text-left cursor-pointer text-paper;
+    font: inherit;
+  }
+  .cc-ava {
+    @apply w-10 h-10 shrink-0 rounded-[7px] bg-[#120e0c] border flex items-end justify-center overflow-hidden;
+    border-color: color-mix(in srgb, var(--c) 55%, transparent);
+  }
+  .cc-face { @apply w-10 h-10 object-contain object-bottom; image-rendering: pixelated; }
+  .cc-card.fallen .cc-face { @apply grayscale; }
+  .cc-meta { @apply flex flex-col min-w-[78px]; }
+  .cc-name-row { @apply flex items-center gap-1.5; }
+  .cc-meta strong { @apply text-[13px] font-bold text-paper leading-tight; }
+  .cc-sub { @apply text-[11px] text-muted leading-tight; }
+  .cc-toggle {
+    @apply text-[11px] font-bold px-2 py-1 rounded-[6px] border cursor-pointer shrink-0;
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  .cc-toggle.in { @apply border-herb/80 bg-[#182917] text-[#b4f0b0]; }
+  .cc-toggle.out { @apply border-brass-dark bg-[#261d17] text-muted; }
+  .cc-toggle.danger { @apply border-tomato/80 bg-[#331714] text-[#ffb6aa]; }
+
+  /* Compact grouped Character Sheet */
+  .cs-panel { @apply flex flex-col gap-2; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  .cs-bar { @apply flex flex-col gap-0.5; }
+  .cs-exp { @apply text-[11px] text-muted font-semibold; }
+  .cs-sec {
+    @apply text-[10px] font-bold uppercase tracking-[0.12em] text-brass/90 pt-1 border-t border-brass-dark/40;
+  }
+  .cs-attrs { @apply grid grid-cols-3 gap-1.5; }
+  .cs-attr {
+    @apply flex items-center justify-between gap-1 px-2 py-1 rounded-[5px] bg-[#18120e] border border-brass-dark/45;
+  }
+  .cs-attr-k { @apply text-[11px] text-muted; }
+  .cs-attr-v { @apply text-[13px] font-bold text-paper; }
+  .cs-stats { @apply grid grid-cols-2 gap-x-2.5 gap-y-1; }
+  .cs-stat {
+    @apply grid grid-cols-[1fr_auto_auto] items-baseline gap-1.5 px-2 py-0.5 rounded bg-[#18120e]/75 border border-brass-dark/30;
+  }
+  .cs-stat-k { @apply text-[12px] text-muted; }
+  .cs-stat-v { @apply text-[13px] font-bold text-paper; }
+  .cs-stat-pct { @apply text-[10px] text-brass/80 font-semibold w-7 text-right; }
+  .cs-bonuses { @apply flex flex-wrap gap-1.5; }
+  .cs-bchip {
+    @apply text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#1a1410] border border-brass-dark/55 text-paper;
+  }
+
+  /* Party tab Hero Spotlight Stage */
+  .party-stage {
+    @apply relative flex flex-col items-center justify-between gap-3 py-6 px-5 min-h-[420px] overflow-hidden;
+    background:
+      radial-gradient(ellipse at 50% 54%, color-mix(in srgb, var(--c) 26%, transparent), transparent 62%),
+      linear-gradient(180deg, #2b211b, #16110e);
+  }
+  .party-stage.fallen { @apply opacity-85; }
+  .ps-glow { @apply absolute w-[220px] h-[220px] top-14 rounded-full pointer-events-none; background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%); }
+  .ps-head { @apply relative z-10 flex items-center gap-2; }
+  .ps-pedestal { @apply relative z-10 flex flex-col items-center justify-end my-2; }
+  .ps-shadow { @apply bottom-1 w-[112px] h-[24px]; }
+  .ps-sprite {
+    @apply relative z-10 w-[164px] h-[164px] object-contain object-bottom;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 0 18px color-mix(in srgb, var(--c) 35%, transparent));
+  }
+  .party-stage.fallen .ps-sprite { @apply grayscale opacity-60; }
+  .ps-name { @apply relative z-10 text-[28px] font-bold text-brass-bright leading-none; text-shadow: 0 2px 0 #0e0a08; }
+  .ps-actions { @apply relative z-10 flex flex-wrap justify-center gap-2 pt-1; }
+
+  /* Party right column: Condition + Equipped Gear quick view */
+  .cond-panel, .pg-panel { @apply flex flex-col gap-2; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  .cond-trait { @apply flex flex-col gap-0.5 p-2.5 rounded-[6px] bg-[#18120e] border border-brass-dark/45; }
+  .cond-k { @apply text-[10px] font-bold uppercase tracking-wider text-brass; }
+  .cond-v { @apply text-[13px] text-paper leading-snug; }
+  .cond-ok { @apply text-[13px] font-semibold text-[#b4f0b0] px-2.5 py-1.5 rounded-[6px] bg-[#182917] border border-herb/60; }
+  .cond-alert { @apply text-[13px] text-paper leading-snug px-2.5 py-1.5 rounded-[6px] bg-[#2a1714] border border-tomato/55; }
+  .cond-note { @apply text-[12px] text-muted; }
+
+  .pg-list { @apply flex flex-col gap-1.5; }
+  .pg-row {
+    @apply flex items-center gap-2.5 px-2.5 py-2 rounded-[6px] bg-[#18120e] border border-brass-dark/50;
+  }
+  .pg-row.empty-row { @apply opacity-60 border-dashed justify-between; }
+  .pg-ico { @apply w-9 h-9 shrink-0 rounded bg-[#120e0c] border border-brass-dark/60 flex items-center justify-center; }
+  .pg-px { @apply w-7 h-7 object-contain; image-rendering: pixelated; }
+  .pg-info { @apply flex flex-col min-w-0 flex-1; }
+  .pg-info strong { @apply text-[13px] text-paper leading-tight; }
+  .pg-mods { @apply text-[11px] text-muted leading-tight; }
+  .pg-slot { @apply text-[10px] font-bold uppercase tracking-wider text-muted px-1.5 py-0.5 rounded bg-[#231b15] border border-brass-dark/45 shrink-0; }
+
+  /* Gear tab Equipment Doll + Rich Bag Preview */
+  .eq-panel, .bag-panel { @apply flex flex-col gap-2.5; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  .eq-stage {
+    @apply relative flex items-center justify-center rounded-[10px] border border-brass-dark/45 py-8 px-4;
+    background: radial-gradient(circle at 50% 55%, #3a2a20, #16110e 72%);
+  }
+  .eq-tip { @apply text-[12px] text-muted text-center; }
+  .cell.empty-slot { @apply border-dashed border-[#6b4f32] bg-[#14100d]/85; }
+  .cell.filled.fit { @apply border-herb; box-shadow: 0 0 10px rgb(108 194 104 / 35%), inset 0 2px 4px rgb(0 0 0 / 50%); }
+  .slot-lbl { @apply text-[11px] font-semibold uppercase tracking-wider text-muted; }
+  .gear-preview {
+    @apply flex flex-col gap-1.5 mt-1 p-3 rounded-[8px] border border-brass-dark/60 bg-[#18120e] min-h-[82px];
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  .gp-head { @apply flex items-center gap-2.5; }
+  .gp-ico { @apply w-10 h-10 shrink-0 rounded-[6px] bg-[#120e0c] border border-brass-dark/70 flex items-center justify-center; }
+  .gp-px { @apply w-8 h-8 object-contain; image-rendering: pixelated; }
+  .gp-title { @apply flex flex-col gap-0.5; }
+  .gp-title strong { @apply text-[14px] font-bold text-paper leading-tight; }
+  .gp-fit { @apply text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-brass-dark text-muted; }
+  .gp-fit.on { @apply border-herb bg-[#182917] text-[#b4f0b0]; }
+  .gp-stats { @apply text-[13px] font-semibold text-brass-bright; }
+  .gp-bonus { @apply text-[12px] text-muted; }
+
   .camp .tree.class { @apply h-[364px]; }
-  .camp-nav { @apply flex flex-wrap items-end justify-between gap-2 border-b-2 border-brass-dark pb-2; }
-  .tabs { @apply flex gap-2 ml-auto; }
-  .tabs .btn { @apply min-w-[92px]; }
+  .tabs { @apply flex gap-1.5 ml-auto; }
+  .tabs .btn { @apply min-w-[84px] text-sm; }
   .camp-body { @apply grid gap-3.5 items-start grid-cols-1; }
-  .camp-body.tab-party { @apply lg:grid-cols-[320px_minmax(0,1fr)_minmax(0,1fr)]; }
-  .camp-body.tab-gear { @apply lg:grid-cols-[300px_minmax(0,1fr)_minmax(0,1fr)]; }
+  .camp-body.tab-party { @apply lg:grid-cols-[310px_minmax(0,1fr)_minmax(290px,0.9fr)]; }
+  .camp-body.tab-gear { @apply lg:grid-cols-[310px_minmax(0,1fr)_minmax(310px,0.9fr)]; }
   .camp-body.tab-class { @apply lg:grid-cols-[230px_minmax(260px,1fr)_minmax(340px,1.25fr)] xl:grid-cols-[270px_minmax(320px,1fr)_minmax(420px,1.25fr)]; }
   .camp-body.tab-skills { @apply lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_390px]; }
   /* on a wide screen the page stays still and a column that is too long scrolls by itself */

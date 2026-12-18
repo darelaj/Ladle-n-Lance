@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import { describeTrait } from '../data/traits';
-import { chosenMastery, learnSkill, loadout, masteryHome, masteryPool, masterySlots, skillState, startSkills } from '../core/classes';
+import { displayClassName, chosenMastery, learnSkill, loadout, masteryHome, masteryPool, masterySlots, skillState, startSkills } from '../core/classes';
+import { levelOf } from '../core/progress';
 import { balance } from '../data/balance';
 import { CLASSES, SKILLS } from '../data/classes';
+import { GEAR } from '../data/gear';
 import { INJURIES } from '../data/injuries';
 import { RELICS } from '../data/relics';
 import { button, el, mount, panel } from './dom';
@@ -12,9 +14,9 @@ import { classScreen } from './classMap';
 import { formSkillPanels } from './forms';
 import { iconImg } from './icons';
 import { stepSkillId } from './skillPreview';
-import { describe, skillScreen } from './tree';
+import { CLASS_COLOR, describe, skillScreen } from './tree';
 import { infirmary, woundBadges } from './infirmary';
-import { characterSheet, picture } from './sheet';
+import { characterSheet, gearIconUrl, gearModsText, picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { className } from './ui';
 import { saveNow, session } from './session';
@@ -124,16 +126,66 @@ export class CampScene extends Phaser.Scene {
     const partyTab = () => {
       const hurt = run.injuries[ch.id] ?? [];
       const rest = run.rested[ch.id];
-      return [
-        sheet()[0],
-        panel('', 'Condition',
-          el('p', {}, `Trait: ${describeTrait(ch.trait)}`),
-          ...hurt.map((id) => el('p', { class: 'mt-1' }, el('strong', { class: 'text-ember' }, `${INJURIES[id].name}: `), INJURIES[id].desc)),
-          run.fragile.has(ch.id) ? el('p', { class: 'mt-1' }, el('strong', { class: 'text-ember' }, 'Fragile: '), 'dies at 0 HP instead of being downed, for the rest of this run.') : null,
-          rest ? el('p', { class: 'mt-1 muted' }, `Resting ${rest}/${balance.restFights}: won fights sat out in a row.`) : null,
-          run.fallen.has(ch.id) ? el('p', { class: 'mt-1 text-tomato' }, 'Fallen.') : hurt.length ? null : el('p', { class: 'mt-1 muted' }, 'No injuries.')),
-        sick ?? '',
-      ];
+      const isFallen = run.fallen.has(ch.id);
+      const inParty = run.activeIds.includes(ch.id);
+      const clsColor = CLASS_COLOR[ch.classId] ?? '#e3a845';
+      const toggle = () => err(run.setActiveParty(inParty ? run.activeIds.filter((id) => id !== ch.id) : [...run.activeIds, ch.id]));
+
+      const heroStage = el('section', { class: `window party-stage${isFallen ? ' fallen' : ''}` },
+        el('div', { class: 'ps-glow' }),
+        el('div', { class: 'ps-head' },
+          el('span', { class: 'meta-tag' }, `Lv ${levelOf(ch)} · ${displayClassName(ch)}`),
+          !isFallen && ch.classPoints > 0 ? el('span', { class: 'st-cp' }, `${ch.classPoints} CP`) : null),
+        el('div', { class: 'ps-pedestal' },
+          el('div', { class: 'hearth-shadow ps-shadow' }),
+          picture(portraitUrl(ch.sprite ?? ch.id), 'ps-sprite', ch.name)),
+        el('strong', { class: 'ps-name' }, ch.name),
+        el('div', { class: 'ps-actions' },
+          button(
+            isFallen ? 'Fallen' : inParty ? 'In Active Party' : 'Add to Party',
+            act(toggle),
+            { class: isFallen ? 'danger' : inParty ? 'active' : 'primary', disabled: isFallen },
+          ),
+          button('Manage Gear →', () => { playSfx('click'); this.tab = 'Gear'; this.refresh(); }, {})));
+      heroStage.style.setProperty('--c', clsColor);
+
+      const gearSummary = (['tool', 'clothes', 'charm'] as const).map((slot) => {
+        const id = ch.gear[slot];
+        if (!id) {
+          return el('div', { class: 'pg-row empty-row' },
+            el('span', { class: 'pg-slot' }, slot),
+            el('span', { class: 'muted text-sm' }, 'Empty slot'));
+        }
+        const url = gearIconUrl(id);
+        return el('div', { class: 'pg-row' },
+          el('div', { class: 'pg-ico' }, url ? picture(url, 'pg-px', GEAR[id].name) : null),
+          el('div', { class: 'pg-info' },
+            el('strong', {}, GEAR[id].name),
+            el('span', { class: 'pg-mods' }, gearModsText(id, run.gearLevels[id] ?? 0))),
+          el('span', { class: 'pg-slot' }, slot));
+      });
+
+      const rightCol = el('div', { class: 'stack' },
+        panel('cond-panel', null,
+          el('div', { class: 'panel-head-row' },
+            el('h2', {}, 'Condition'),
+            el('span', { class: `pill threat ${isFallen ? 'high' : hurt.length ? 'mid' : 'low'}` },
+              isFallen ? 'Fallen' : hurt.length ? `${hurt.length} Injury` : 'Healthy')),
+          el('div', { class: 'cond-trait' },
+            el('strong', { class: 'cond-k' }, 'Trait'),
+            el('span', { class: 'cond-v' }, describeTrait(ch.trait))),
+          ...hurt.map((id) => el('p', { class: 'cond-alert' }, el('strong', { class: 'text-ember' }, `${INJURIES[id].name}: `), INJURIES[id].desc)),
+          run.fragile.has(ch.id) ? el('p', { class: 'cond-alert' }, el('strong', { class: 'text-ember' }, 'Fragile: '), 'dies at 0 HP instead of being downed, for the rest of this run.') : null,
+          rest ? el('p', { class: 'cond-note' }, `Resting ${rest}/${balance.restFights}: won fights sat out in a row.`) : null,
+          isFallen ? el('p', { class: 'cond-alert text-tomato' }, 'Fallen — revive with Smelling Salts in the Infirmary.') : !hurt.length ? el('p', { class: 'cond-ok' }, 'No injuries. Ready for battle.') : null),
+        panel('pg-panel', null,
+          el('div', { class: 'panel-head-row' },
+            el('h2', {}, 'Equipped Gear'),
+            button('Edit', () => { playSfx('click'); this.tab = 'Gear'; this.refresh(); }, { class: 'corner-btn' })),
+          el('div', { class: 'pg-list' }, ...gearSummary)),
+        sick ?? null);
+
+      return [sheet()[0], heroStage, rightCol];
     };
 
     const classTab = () => {
@@ -192,15 +244,15 @@ export class CampScene extends Phaser.Scene {
 
     this.root.replaceChildren(
       el('div', { class: 'sheet camp-sheet' },
-        el('header', { class: 'window hero-bar' },
-          el('h1', {}, 'Camp'),
-          el('div', { class: 'hero-meta flex-1' },
-            el('span', { class: 'pill area' }, `Area ${run.area + 1} / ${run.totalAreas}`),
-            el('span', { class: 'pill' }, `Active party: ${active} of 4`),
-            el('span', { class: 'pill coins' }, `${run.coins} coins`),
+        el('header', { class: 'v2-hud camp-hud' },
+          el('div', { class: 'v2-hud-left' },
+            el('h1', {}, 'Camp'),
+            el('span', { class: 'meta-tag' }, `Area ${run.area + 1} / ${run.totalAreas}`),
+            el('span', { class: 'pill threat low' }, `Active ${active} / 4`),
+            el('span', { class: 'pill coins hero-coin' }, `${run.coins} coins`),
             ...run.relics.map((id) => el('span', { class: 'pill points', title: RELICS[id]?.desc }, RELICS[id]?.name ?? id)),
             this.message ? el('span', { class: 'error' }, this.message) : null),
-          button('Continue', () => {
+          button('Continue →', () => {
             const r = run.leaveCamp();
             if (r.ok) {
               saveNow();
@@ -211,16 +263,30 @@ export class CampScene extends Phaser.Scene {
             }
           }, { class: 'primary big' })),
         el('div', { class: 'camp-nav' },
-          el('div', { class: 'crew' },
+          el('div', { class: 'camp-crew' },
             ...run.roster.map((c) => {
               const inParty = run.activeIds.includes(c.id);
+              const isFallen = run.fallen.has(c.id);
+              const isSel = c.id === this.selected;
               const toggle = () => err(run.setActiveParty(inParty ? run.activeIds.filter((id) => id !== c.id) : [...run.activeIds, c.id]));
-              const face = el('button', { class: `portrait${c.id === this.selected ? ' active' : ''}`, onClick: act(() => { this.selected = c.id; this.view = c.classId; }) },
-                picture(portraitUrl(c.sprite ?? c.id), 'face', ''), el('span', {}, c.name));
-              return el('div', { class: run.fallen.has(c.id) ? 'member fallen' : 'member' },
-                face,
-                button(run.fallen.has(c.id) ? 'Fallen' : inParty ? 'In party' : 'Benched', act(toggle), { class: inParty ? 'active' : '', title: inParty ? 'Remove from party' : 'Add to party' }),
-                el('div', { class: 'badges' }, ...woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id), run.rested[c.id])));
+              const chip = el('div', { class: `cc-card${isSel ? ' sel' : ''}${isFallen ? ' fallen' : ''}` },
+                el('button', {
+                  class: 'cc-pick',
+                  onClick: act(() => { this.selected = c.id; this.view = c.classId; }),
+                },
+                  el('div', { class: 'cc-ava' }, picture(portraitUrl(c.sprite ?? c.id), 'cc-face', c.name)),
+                  el('div', { class: 'cc-meta' },
+                    el('div', { class: 'cc-name-row' },
+                      el('strong', {}, c.name),
+                      !isFallen && c.classPoints > 0 ? el('span', { class: 'st-cp' }, `${c.classPoints} CP`) : null),
+                    el('span', { class: 'cc-sub' }, `Lv ${levelOf(c)} · ${displayClassName(c)}`))),
+                button(isFallen ? 'Fallen' : inParty ? 'In' : 'Out', act(toggle), {
+                  class: `cc-toggle ${isFallen ? 'danger' : inParty ? 'in' : 'out'}`,
+                  title: isFallen ? 'Fallen' : inParty ? 'Remove from active party' : 'Add to active party',
+                }));
+              chip.style.setProperty('--c', CLASS_COLOR[c.classId] ?? '#e3a845');
+              const wounds = woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id), run.rested[c.id]);
+              return wounds.length ? el('div', { class: 'cc-wrap' }, chip, el('div', { class: 'badges' }, ...wounds)) : chip;
             })),
           el('nav', { class: 'tabs' },
             ...TABS.map((t) => button(t === 'Party' && sick ? 'Party (!)' : t, () => {

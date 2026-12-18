@@ -43,7 +43,27 @@ export function picture(url: string, cls: string, alt: string) {
 type Actions = { wear: (gearId: string) => void; remove: (slot: GearSlot) => void };
 
 export function characterSheet(ch: Character, bag: string[], actions: Actions, opts: StatOptions = {}): HTMLElement[] {
-  const hint = el('p', { class: 'muted hint' }, 'Click or drag an item to wear it.');
+  const preview = el('div', { class: 'gear-preview' },
+    el('span', { class: 'muted text-sm' }, 'Hover or click an item to inspect and equip it.'));
+  const showPreview = (id: string) => {
+    const lvl = opts.gearLevels?.[id] ?? 0;
+    const g = GEAR[id];
+    const url = gearIconUrl(id);
+    const fits = g.fits === ch.classId;
+    const nodes: (Node | string)[] = [
+      el('div', { class: 'gp-head' },
+        el('div', { class: 'gp-ico' }, url ? picture(url, 'gp-px', g.name) : null),
+        el('div', { class: 'gp-title' },
+          el('strong', {}, `${g.name}${lvl > 0 ? ` +${lvl}` : ''}`),
+          el('div', { class: 'row gap-1.5' },
+            el('span', { class: 'pg-slot' }, g.slot),
+            g.fits ? el('span', { class: `gp-fit${fits ? ' on' : ''}` }, fits ? `★ Fits ${className(g.fits)}` : `Bonus: ${className(g.fits)}`) : null))),
+      el('p', { class: 'gp-stats' }, gearModsText(id, lvl)),
+    ];
+    if (g.fits) nodes.push(el('p', { class: 'gp-bonus' }, `As ${className(g.fits)}: ${mods(g.bonus)}`));
+    preview.replaceChildren(...nodes);
+  };
+
   /** What is being dragged: 'bag:<gear>' or 'slot:<slot>'. */
   const draggable = (node: HTMLElement, data: string) => {
     node.draggable = true;
@@ -60,17 +80,21 @@ export function characterSheet(ch: Character, bag: string[], actions: Actions, o
   const item = (id: string, data: string, onClick: () => void) => {
     const lvl = opts.gearLevels?.[id] ?? 0;
     const tip = describeGear(id, lvl);
-    const node = el('button', { class: 'cell filled', title: tip, onClick }, picture(ICONS[`../../assets/gear/${id}.png`], 'icon', GEAR[id].name));
-    node.addEventListener('mouseenter', () => { hint.textContent = tip; });
+    const fits = GEAR[id].fits === ch.classId;
+    const node = el('button', { class: `cell filled${fits ? ' fit' : ''}`, title: tip, onClick },
+      picture(ICONS[`../../assets/gear/${id}.png`], 'icon', GEAR[id].name));
+    node.addEventListener('mouseenter', () => showPreview(id));
     draggable(node, data);
     return node;
   };
+  if (bag.length > 0) showPreview(bag[0]);
 
+  const wornCount = SLOTS.filter(([slot]) => !!ch.gear[slot]).length;
   const slots = SLOTS.map(([slot, label]) => {
     const id = ch.gear[slot];
     const box = el('div', { class: `slot ${slot}` },
-      id ? item(id, `slot:${slot}`, () => actions.remove(slot)) : el('div', { class: 'cell' }),
-      el('span', { class: 'muted' }, label));
+      id ? item(id, `slot:${slot}`, () => actions.remove(slot)) : el('div', { class: 'cell empty-slot' }),
+      el('span', { class: 'slot-lbl' }, label));
     target(box, (data) => {
       const [from, gear] = data.split(':');
       if (from === 'bag' && GEAR[gear].slot === slot) actions.wear(gear);
@@ -87,25 +111,61 @@ export function characterSheet(ch: Character, bag: string[], actions: Actions, o
   });
 
   const s = effectiveStats(ch, opts);
-  const rows = (pairs: [string, string | number | Node][]) => el('dl', { class: 'stats' }, ...pairs.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v instanceof Node ? v : String(v))]));
   const bar = (label: string, done: number, need: number) =>
-    el('div', { class: 'mb-2' }, el('div', { class: 'row spread text-sm' }, el('strong', {}, label), el('span', { class: 'muted' }, `${done}/${need} EXP`)), meter(done, need, 'party'));
+    el('div', { class: 'cs-bar' },
+      el('div', { class: 'row spread text-sm' }, el('strong', {}, label), el('span', { class: 'cs-exp' }, `${done}/${need} EXP`)),
+      meter(done, need, 'party'));
   const rank = classRankProgress(ch);
-  /** The value, and the chance that it rises at a level up. */
-  const grown = STAT_KEYS.map((key): [string, Node] => [STAT_LABEL[key], el('span', {
-    title: key === 'hp' ? 'HP rises by 1 every level; this is the chance of a second point.' : 'Chance to rise at a level up.',
-  }, `${key === 'hp' ? s.maxHp : s[key]} `, el('small', { class: 'muted inline-block w-11' }, `${growthChance(ch, key)}%`))]);
+
+  const attrChips = el('div', { class: 'cs-attrs' },
+    ...Object.entries(ch.attrs).map(([k, v]) =>
+      el('div', { class: 'cs-attr' },
+        el('span', { class: 'cs-attr-k' }, ATTR_LABEL[k]),
+        el('strong', { class: 'cs-attr-v' }, String(v)))));
+
+  const combatGrid = el('div', { class: 'cs-stats' },
+    ...STAT_KEYS.map((key) =>
+      el('div', {
+        class: 'cs-stat',
+        title: key === 'hp' ? 'HP rises by 1 every level; this is the chance of a second point.' : 'Chance to rise at a level up.',
+      },
+        el('span', { class: 'cs-stat-k' }, STAT_LABEL[key]),
+        el('strong', { class: 'cs-stat-v' }, String(key === 'hp' ? s.maxHp : s[key])),
+        el('small', { class: 'cs-stat-pct' }, `${growthChance(ch, key)}%`))));
+
+  const bonuses = el('div', { class: 'cs-bonuses' },
+    el('span', { class: 'cs-bchip' }, `Move ${s.move}`),
+    el('span', { class: 'cs-bchip' }, `Dmg +${s.damage}`),
+    el('span', { class: 'cs-bchip' }, `Push +${s.shove}`),
+    el('span', { class: 'cs-bchip' }, `Throw +${s.throwBonus}`),
+    el('span', { class: 'cs-bchip' }, `Guard +${s.resist}`));
 
   return [
-    panel('', `${ch.name}, ${displayClassName(ch)}`,
+    panel('cs-panel', null,
+      el('div', { class: 'panel-head-row' },
+        el('h2', {}, ch.name),
+        el('span', { class: 'meta-tag' }, displayClassName(ch))),
       bar(`Lv ${levelOf(ch)}`, total(ch.exp) % balance.exp.step, balance.exp.step),
       bar(`${className(ch.classId)} Rank ${classRank(ch)}`, rank.done, rank.need),
-      rows(Object.entries(ch.attrs).map(([k, v]) => [ATTR_LABEL[k], v])),
-      el('hr'),
-      el('p', { class: 'muted text-sm' }, '% = chance to rise at a level up'),
-      rows([...grown, ['Mov', s.move], ['Damage bonus', s.damage], ['Push bonus', s.shove], ['Throw bonus', s.throwBonus], ['Status Guard', s.resist]])),
-    panel('', 'Equipment',
-      el('div', { class: 'doll' }, picture(portraitUrl(ch.sprite ?? ch.id), 'figure', ch.name), ...slots)),
-    panel('', 'Bag', grid, hint),
+      el('div', { class: 'cs-sec' }, 'Attributes'),
+      attrChips,
+      el('div', { class: 'cs-sec' }, 'Stats · % growth / lv'),
+      combatGrid,
+      el('div', { class: 'cs-sec' }, 'Bonuses'),
+      bonuses),
+    panel('eq-panel', null,
+      el('div', { class: 'panel-head-row' },
+        el('h2', {}, 'Equipment'),
+        el('span', { class: 'meta-tag' }, `${wornCount} / 3 worn`)),
+      el('div', { class: 'eq-stage' },
+        el('div', { class: 'eq-aura' }),
+        el('div', { class: 'doll' }, picture(portraitUrl(ch.sprite ?? ch.id), 'figure', ch.name), ...slots)),
+      el('p', { class: 'eq-tip' }, 'Drag items from the bag or click to equip / remove.')),
+    panel('bag-panel', null,
+      el('div', { class: 'panel-head-row' },
+        el('h2', {}, 'Bag'),
+        el('span', { class: 'meta-tag' }, `${bag.length} / ${BAG_CELLS}`)),
+      grid,
+      preview),
   ];
 }
