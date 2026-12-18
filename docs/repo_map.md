@@ -14,7 +14,7 @@ Perbarui saat ada berkas atau folder baru.
 | `docs/ART.md` | Gaya seni dan prompt Gemini untuk sprite. |
 | `docs/superpowers/` | Rancangan (`specs/`) dan rencana task (`plans/`) untuk v2. |
 | `docs/superpowers/specs/2026-12-12-keputusan-fitur.md` | Keputusan desain fitur dan detail yang masih terbuka. |
-| `art/` | Skrip pengolah seni (`terrain.py`: lembar Gemini → atlas balok; `docks.py`: sekeliling dan tembok Docks, dipanggil `terrain.py docks`; `icons.py`: ikon gear; `icon_samples.py` & `slice_icons.py`: pemotong lembar ikon 4×2 Style B 24×24). |
+| `art/` | Skrip pengolah seni (`terrain.py`: lembar Gemini → atlas balok; `docks.py`: sekeliling dan tembok Docks, dipanggil `terrain.py docks`; `icons.py`: ikon gear; `icon_samples.py` & `slice_icons.py`: pemotong lembar ikon 4×2 Style B 24×24; `slice_anim.py`: pemotong lembar animasi karakter 4×2 → strip 80×80 `idle`/`attack`/`hit`/`down`). |
 | `assets/` | Semua aset game dan lembar sumbernya; asal-usul di `assets/README.md`. |
 | `.claude/skills/`, `.agents/skills/` | Skill untuk agent (daftar dan asalnya di `AGENT_SETUP.md`). |
 | `.claude/agents/` | Agen desain dari Claude-Code-Game-Studios, sudah dipangkas. |

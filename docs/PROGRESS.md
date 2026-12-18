@@ -113,7 +113,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | P5 | Layar Skill Tree sesuai mockup | [x] | `scenes/skillPreview.ts` (murni, dites 5 kasus) + `tree.ts` (`skillScreen`) + `CampScene.ts` + `style.css`: label tingkat (`Start`/`Mid`/`Branch`/`Ultimate`), pita 3 cabang, pratinjau kanvas 5 petak bergerak (patuh `prefers-reduced-motion`), daftar centang syarat + tombol `Learn`, slot kosong Loadout, dan navigasi `ArrowLeft`/`ArrowRight`. Belum dicek visual di browser. |
 | P9 | Nomor urut musuh | [x] | `Combat.enemyOrder()` (`core/combat.ts`, dites di `combat.test.ts`), `enemyTurnNumbers` (`scenes/hud.ts`, dites di `hud.test.ts`), dan lencana nomor urut 1..N di `CombatScene.ts` saat Danger aktif. |
 | P10 | XP menang lewat Leader | [x] | `balance.exp.leaderSnipePct` (70%), `Combat.leaderSniped()`, `awardFight(..., expPct)`, `Run.finishCombat`, dan catatan selisih XP di layar Victory `CombatScene.ts`. Asumsi: `leaderSnipePct = 70` (bisa disetel di `balance.ts`). |
-| P7 | Animasi karakter | [ ] | Pilot: `tom` + `goblin` (`idle`, `attack`, `hit`, `down`; 2 arah). |
+| P7 | Animasi karakter | [ ] | **P7a selesai:** `art/slice_anim.py`, `src/scenes/sprites.ts`, `CombatScene.ts`, dan pilot `tom` `south-east` (`idle` 4f, `attack` 2f, `hit` 1f, `down` 1f). Menunggu `tom` `north-east` + `goblin` untuk menyelesaikan pilot. |
 | P8 | Efek serangan | [ ] | Menunggu P7. |
 
 ## Keputusan desain

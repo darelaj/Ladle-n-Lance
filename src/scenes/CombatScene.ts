@@ -18,7 +18,7 @@ import { iconImg } from './icons';
 import { woundBadges } from './infirmary';
 import { finishCombat, session } from './session';
 import { playMusic, playSfx } from './audio';
-import { hasSprite, loadSprites, playWalk, portraitUrl, standingSprite, walkingSprite } from './sprites';
+import { hasAnim, hasSprite, loadSprites, playActionAnim, playWalk, portraitUrl, standingSprite, walkingSprite } from './sprites';
 import { classifySlide, prefersReducedMotion, thrownPropKind, voidEdgeTile, wallBumpDir } from './fxPlan';
 import { picture } from './sheet';
 import { blockCounts, blockImage, loadTiles, propImage } from './tiles';
@@ -68,7 +68,7 @@ export class CombatScene extends Phaser.Scene {
   private message = '';
   private gfx!: Phaser.GameObjects.Graphics;
   private dynamic: Phaser.GameObjects.GameObject[] = [];
-  private unitSprites = new Map<string, { img: Phaser.GameObjects.Image; phase: number; unit: Unit }>();
+  private unitSprites = new Map<string, { img: Phaser.GameObjects.Sprite; phase: number; unit: Unit; animated: boolean }>();
   private parts!: Record<Part, HTMLElement>;
   private hovered: Pos | null = null;
   /** The unit clicked on the board: its full window stays open until another click. */
@@ -459,7 +459,7 @@ export class CombatScene extends Phaser.Scene {
   private figure(u: Unit, at: Point) {
     const who = artOf(u);
     if (hasSprite(this, who)) {
-      const image = standingSprite(this, who, this.facingFor(u), at);
+      const image = standingSprite(this, who, this.facingFor(u), at, u.prone || u.downed ? 'down' : 'idle', this.reducedMotion);
       const tint = tintOf(u);
       return tint ? image.setTint(tint) : image;
     }
@@ -953,6 +953,7 @@ export class CombatScene extends Phaser.Scene {
     this.renderBoard();
     const hitSprite = this.unitSprites.get(f.id)?.img;
     if (!this.reducedMotion && hitSprite?.active) {
+      if (now.hp > 0) playActionAnim(hitSprite, artOf(targetUnit), 'hit', this.facingFor(targetUnit), this.speed, this.reducedMotion);
       const baseTint = tintOf(targetUnit);
       hitSprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
       this.time.delayedCall(100, () => {
@@ -1105,11 +1106,14 @@ export class CombatScene extends Phaser.Scene {
             const fromPt = this.center(actor.pos);
             const toPt = this.center(t);
             const len = Math.hypot(toPt.x - fromPt.x, toPt.y - fromPt.y) || 1;
+            const actorArt = artOf(actor);
+            const actorFacing = this.facingFor(actor);
+            const hasAtk = playActionAnim(lungeImg, actorArt, 'attack', actorFacing, this.speed, this.reducedMotion);
             this.tweens.add({
               targets: lungeImg,
               x: lungeImg.x + ((toPt.x - fromPt.x) / len) * 10,
               y: lungeImg.y + ((toPt.y - fromPt.y) / len) * 10,
-              duration: 60,
+              duration: hasAtk ? 110 : 60,
               yoyo: true,
               ease: 'Quad.easeOut',
               onComplete: () => this.play(before, propsBefore),
@@ -1299,12 +1303,13 @@ export class CombatScene extends Phaser.Scene {
       if (art) {
         layer(u.pos, 2).fillStyle(0x000000, 0.35).fillEllipse(at.x, at.y + 1, 26, 12);
         const draw = (depth: number, alpha: number) => {
-          const img = (this.figure(u, at) as Phaser.GameObjects.Image).setDepth(depth).setAlpha(alpha);
+          const img = (this.figure(u, at) as Phaser.GameObjects.Sprite).setDepth(depth).setAlpha(alpha);
           this.dynamic.push(img);
           return img;
         };
         const primary = draw(depthOf(u.pos, 3), done ? 0.5 : 1);
-        this.unitSprites.set(u.id, { img: primary, phase: (u.id.charCodeAt(0) * 1.7 + u.pos.x * 0.9) % (Math.PI * 2), unit: u });
+        const animated = !this.reducedMotion && !(u.prone || u.downed) && hasAnim(this, who, 'idle', this.facingFor(u));
+        this.unitSprites.set(u.id, { img: primary, phase: (u.id.charCodeAt(0) * 1.7 + u.pos.x * 0.9) % (Math.PI * 2), unit: u, animated });
         if (covered) draw(TOP, 0.45);
       } else {
         drawUnit(layer(u.pos, 2), at, color, done ? 0.5 : 1);
@@ -1437,7 +1442,7 @@ export class CombatScene extends Phaser.Scene {
   update(time: number, delta: number) {
     if (!this.combat || this.finished || this.reducedMotion) return;
     for (const entry of this.unitSprites.values()) {
-      if (!entry.unit.prone && entry.img.active) {
+      if (!entry.animated && !entry.unit.prone && !entry.unit.downed && entry.img.active) {
         entry.img.scaleY = 1 + Math.sin(time * 0.004 + entry.phase) * 0.025;
       }
     }
