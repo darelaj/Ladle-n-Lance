@@ -21,6 +21,10 @@ import { attrLine, className } from './ui';
 import { describeHaul, extract, saveNow, session } from './session';
 
 export class MapScene extends Phaser.Scene {
+  private shopFilter: 'all' | 'gear' | 'supplies' | 'training' | 'forge' = 'all';
+  private showMapOverlay = false;
+  private showNewsOverlay = false;
+
   constructor() {
     super('map');
   }
@@ -29,50 +33,393 @@ export class MapScene extends Phaser.Scene {
     playMusic('calm');
     const run = session.run;
     const threat = run.threat();
-    const isShop = !run.options().length && run.status() === 'ongoing' && run.current().kind === 'shop';
-    const root = mount(this, 'screen map-screen');
+    const options = run.options();
+    const status = run.status();
+    const node = run.current();
+    const isRouteChoice = status === 'ongoing' && run.relicChoices.length === 0 && options.length > 0;
+    const isStage = status === 'ongoing' && run.relicChoices.length === 0 && !isRouteChoice && (node.kind === 'camp' || node.kind === 'shop' || node.kind === 'event');
+    const stageKind = isStage ? node.kind : isRouteChoice ? 'route' : 'default';
+
+    const root = mount(this, `screen map-screen v2-stage stage-${stageKind}`);
     if (session.levelUps.length) {
       this.levelUpScreen(root);
       return;
     }
     const news = this.formatNews();
-    const extras = [
-      run.smokeBomb ? el('span', { class: 'pill util', title: 'Use it right after a won fight to end the run safely.' }, iconImg('smoke_flask', 16, ''), 'Smoke Bomb') : null,
-      run.salts ? el('span', { class: 'pill util', title: 'Brings one fallen crew member back at a camp or a shop, injured and Fragile.' }, iconImg('bell_salts', 16, ''), 'Smelling Salts') : null,
-      run.splint ? el('span', { class: 'pill util', title: 'Heals one injury at a camp or a shop.' }, iconImg('heal', 16, ''), 'Splint Kit') : null,
-      ...run.relics.map((id) => el('span', { class: 'pill points', title: RELICS[id]?.desc }, RELICS[id]?.name ?? id)),
-    ].filter(Boolean);
     const tierName = balance.threat.tiers[threat.tier].name;
     const tierCls = threat.tier >= 2 ? 'high' : threat.tier >= 1 ? 'mid' : 'low';
+    const extras = [
+      run.smokeBomb ? el('span', { class: 'pill util', title: 'Use it right after a won fight to end the run safely.' }, iconImg('smoke_flask', 15, ''), 'Smoke Bomb') : null,
+      run.salts ? el('span', { class: 'pill util', title: 'Brings one fallen crew member back at a camp or a shop, injured and Fragile.' }, iconImg('bell_salts', 15, ''), 'Smelling Salts') : null,
+      run.splint ? el('span', { class: 'pill util', title: 'Heals one injury at a camp or a shop.' }, iconImg('heal', 15, ''), 'Splint Kit') : null,
+      ...run.relics.map((id) => el('span', { class: 'pill points', title: RELICS[id]?.desc }, RELICS[id]?.name ?? id)),
+    ].filter(Boolean);
+
+    const subtitle = status !== 'ongoing'
+      ? 'Run Complete'
+      : isStage
+        ? (node.kind === 'camp' ? 'Nightfall · Safe Sanctuary' : node.kind === 'shop' ? 'Outpost · Merchant Stall' : 'Random Event · Choice')
+        : `Area ${run.area + 1} / ${run.totalAreas}`;
+
+    const mapToggleBtn = isStage
+      ? button(this.showMapOverlay ? 'Hide Map' : 'Route Map', () => {
+          playSfx('click');
+          this.showMapOverlay = !this.showMapOverlay;
+          this.showNewsOverlay = false;
+          this.scene.restart();
+        }, { class: `hud-toggle${this.showMapOverlay ? ' on' : ''}` })
+      : null;
+    const newsToggleBtn = news.length
+      ? button(`News (${news.length})`, () => {
+          playSfx('click');
+          this.showNewsOverlay = !this.showNewsOverlay;
+          this.showMapOverlay = false;
+          this.scene.restart();
+        }, { class: `hud-toggle${this.showNewsOverlay ? ' on' : ''}` })
+      : null;
+
+    const header = el('header', { class: 'v2-hud' },
+      el('div', { class: 'v2-hud-left' },
+        el('h1', {}, THEMES[run.theme].name),
+        el('span', { class: 'v2-hud-sub' }, subtitle),
+        run.mode ? el('span', { class: 'meta-tag', title: 'Chosen at the start of the run.' }, run.mode === 'classic' ? 'Classic' : 'Casual') : null,
+        el('span', {
+          class: `pill threat ${tierCls}`,
+          title: `Party Power ${threat.power} + Journey ${threat.journey} = ${threat.total}/${balance.threat.max}.`,
+        }, `Threat ${threat.total}/${balance.threat.max} · ${tierName}`)),
+      el('div', { class: 'v2-hud-right' },
+        el('span', { class: 'pill coins hero-coin' }, `${run.coins} coins`),
+        el('span', { class: 'pill haul', title: 'Earned by this run; kept in full only if you win or get out.' }, describeHaul(run)),
+        mapToggleBtn,
+        newsToggleBtn));
+
+    const extrasBar = extras.length ? el('div', { class: 'v2-extras' }, ...extras) : null;
+
+    const mapDrawer = isStage && this.showMapOverlay
+      ? el('div', { class: 'v2-overlay' },
+          panel('route-panel v2-map-drawer', null,
+            el('div', { class: 'panel-head-row' },
+              el('h2', {}, `${THEMES[run.theme].name} — Route Map`),
+              button('Close', () => { this.showMapOverlay = false; this.scene.restart(); }, { class: 'corner-btn' })),
+            ...runMapView(run, (i) => this.choose(i))))
+      : null;
+
+    const newsDrawer = news.length && this.showNewsOverlay
+      ? el('div', { class: 'v2-overlay' },
+          panel('news-panel v2-news-drawer', null,
+            el('div', { class: 'panel-head-row' },
+              el('h2', {}, 'Expedition Log'),
+              button('Close', () => { this.showNewsOverlay = false; this.scene.restart(); }, { class: 'corner-btn' })),
+            el('ul', { class: 'news-list' },
+              ...news.map((item) => el('li', { class: `news-item ${item.kind}` }, item.text)))))
+      : null;
+
+    const wayOutNode = this.wayOut();
+
+    // V2 Stage screens: Hearth Camp, Sprite Bazaar Shop, Story Tome Event
+    if (isStage && node.kind === 'camp') {
+      root.append(el('div', { class: 'sheet v2-sheet' }, header, extrasBar, this.campHearth(), mapDrawer, newsDrawer));
+      return;
+    }
+    if (isStage && node.kind === 'shop') {
+      root.append(el('div', { class: 'sheet v2-sheet' }, header, extrasBar, this.shopBazaar(), this.spriteTray(), mapDrawer, newsDrawer));
+      return;
+    }
+    if (isStage && node.kind === 'event') {
+      root.append(el('div', { class: 'sheet v2-sheet' }, header, extrasBar, this.eventTome(), this.spriteTray(), mapDrawer, newsDrawer));
+      return;
+    }
+
+    // Route Choice & Fight / Treasure / Recruit / Relic / End screens keep the full route map front & center with the Sprite Party Tray below!
     root.append(
-      el('div', { class: 'sheet menu map-sheet' },
-        el('header', { class: 'window hero-bar map-header' },
-          el('div', { class: 'map-head-row' },
-            el('div', { class: 'map-head-left' },
-              el('h1', {}, THEMES[run.theme].name),
-              el('div', { class: 'map-head-meta' },
-                el('span', { class: 'meta-tag' }, `Area ${run.area + 1} / ${run.totalAreas}`),
-                run.mode ? el('span', { class: 'meta-tag', title: 'Chosen at the start of the run.' }, run.mode === 'classic' ? 'Classic' : 'Casual') : null,
-                el('span', {
-                  class: `pill threat ${tierCls}`,
-                  title: `Party Power ${threat.power} + Journey ${threat.journey} = ${threat.total}/${balance.threat.max}. Party Power follows your classes, gear and relics. Journey grows with each area, elite fights and risky choices.`,
-                }, `Threat ${threat.total}/${balance.threat.max} · ${tierName}`))),
-            el('div', { class: 'map-head-right' },
-              el('span', { class: 'pill coins hero-coin' }, `${run.coins} coins`),
-              el('span', { class: 'pill haul', title: 'Earned by this run; kept in full only if you win or get out.' }, describeHaul(run)))),
-          extras.length ? el('div', { class: 'map-extras' }, ...extras) : null),
-        panel(`route-panel${isShop ? ' compact' : ''}`, null, ...runMapView(run, (i) => this.choose(i))),
-        el('div', { class: 'map-body' },
-          el('div', { class: 'stack map-main-col' },
-            this.nextStep(),
-            infirmary(() => this.scene.restart())),
-          el('div', { class: 'stack map-side-col' },
-            this.wayOut(),
-            this.crewPanel(),
-            news.length ? this.newsPanel(news) : null),
-        ),
-      ),
+      el('div', { class: 'sheet menu map-sheet v2-sheet' },
+        header,
+        extrasBar,
+        panel('route-panel', null, ...runMapView(run, (i) => this.choose(i))),
+        el('div', { class: 'v2-route-main' },
+          this.nextStep(),
+          infirmary(() => this.scene.restart()),
+          wayOutNode),
+        this.spriteTray(),
+        newsDrawer),
     );
+  }
+
+  /** Horizontal sprite-forward party tray shown at the bottom of Route Choice, Shop, and Event. */
+  private spriteTray(): HTMLElement {
+    const run = session.run;
+    const activeCount = run.roster.filter((c) => !run.fallen.has(c.id) && run.activeIds.includes(c.id)).length;
+    return el('div', { class: 'sprite-tray' },
+      el('div', { class: 'sprite-tray-head' }, `${activeCount}/${run.roster.length} Active`),
+      el('div', { class: 'sprite-tray-list' },
+        ...run.roster.map((c) => {
+          const isFallen = run.fallen.has(c.id);
+          const isActive = run.activeIds.includes(c.id);
+          const injured = (run.injuries[c.id]?.length ?? 0) > 0;
+          const status = isFallen ? 'fallen' : isActive ? 'active' : 'bench';
+          const clsColor = CLASS_COLOR[c.classId] ?? '#e3a845';
+          const card = el('div', { class: `st-card ${status}` },
+            el('div', { class: 'st-pedestal' },
+              picture(portraitUrl(c.sprite ?? c.id), 'st-sprite', c.name),
+              isFallen ? el('span', { class: 'st-alert', title: 'Fallen — revive with Smelling Salts' }, '!') : null),
+            el('div', { class: 'st-info' },
+              el('div', { class: 'st-name-row' },
+                el('strong', { class: 'st-name' }, c.name),
+                !isFallen && c.classPoints > 0 ? el('span', { class: 'st-cp' }, `${c.classPoints} CP`) : null),
+              el('span', { class: 'st-sub' }, `Lv ${levelOf(c)} · ${isFallen ? 'Fallen' : displayClassName(c)}`),
+              el('div', { class: 'st-bar' },
+                el('span', { class: `st-fill ${isFallen ? 'fallen' : injured ? 'warn' : isActive ? 'ok' : 'bench'}` }))));
+          card.style.setProperty('--c', clsColor);
+          return card;
+        })));
+  }
+
+  /** V2 Campfire Hearth Diorama: all hero sprites gathered around a warm glowing fire with 4 edge action cards. */
+  private campHearth(): HTMLElement {
+    const run = session.run;
+    const node = run.current();
+    const living = run.roster.filter((c) => !run.fallen.has(c.id));
+    const cpTotal = living.reduce((n, c) => n + c.classPoints, 0);
+    const injuredCount = run.roster.filter((c) => (run.injuries[c.id]?.length ?? 0) > 0).length;
+    const fallenCount = run.fallen.size;
+    const nextElite = (node.next ?? []).some((i) => run.nodes[i]?.elite);
+    const goCamp = () => { playSfx('click'); this.scene.start('camp'); };
+
+    const actionCard = (title: string, badge: string, desc: string, tone: string, onClick: () => void, primary = false) =>
+      el('button', { class: `hearth-card ${tone}${primary ? ' primary' : ''}`, onClick },
+        el('span', { class: `camp-card-badge ${tone}` }, badge),
+        el('strong', { class: 'hearth-card-title' }, title),
+        el('span', { class: 'hearth-card-desc' }, desc));
+
+    const infEl = infirmary(() => this.scene.restart());
+
+    return el('div', { class: 'hearth-stage' },
+      el('div', { class: 'hearth-title' },
+        el('h2', {}, 'Gather by the Fire'),
+        el('p', {}, nextElite
+          ? 'Elite Fight waits at dawn — equip gear, spend class points, or treat wounds.'
+          : 'Rest and prepare before heading down the trail.')),
+      el('div', { class: 'hearth-layout' },
+        el('div', { class: 'hearth-side' },
+          actionCard('Party & Bag', `${run.bag.length} item${run.bag.length === 1 ? '' : 's'} in bag`, 'Swap active crew & equip gear', 'brass', goCamp),
+          infEl
+            ? el('div', { class: 'hearth-infirmary' }, infEl)
+            : actionCard(
+                'Infirmary',
+                fallenCount > 0 ? `${fallenCount} fallen${run.salts ? ' · Salts ready' : ''}` : injuredCount > 0 ? `${injuredCount} injured${run.splint ? ' · Splint ready' : ''}` : 'Crew healthy',
+                fallenCount > 0 ? 'Need Smelling Salts to revive' : injuredCount > 0 ? 'Need Splint Kit to heal' : 'No treatment needed',
+                fallenCount > 0 ? 'tomato' : injuredCount > 0 ? 'ember' : 'herb',
+                goCamp,
+              )),
+        el('div', { class: 'hearth-fire-arena' },
+          el('div', { class: 'hearth-glow' }),
+          el('div', { class: 'hearth-ring' }),
+          el('div', { class: 'hearth-flame' }, '✦'),
+          el('div', { class: 'hearth-sprites' },
+            ...run.roster.slice(0, 6).map((c, idx) => {
+              const isFallen = run.fallen.has(c.id);
+              const injured = (run.injuries[c.id]?.length ?? 0) > 0;
+              const clsColor = CLASS_COLOR[c.classId] ?? '#e3a845';
+              const fig = el('div', { class: `hearth-hero pos-${idx}${isFallen ? ' fallen' : ''}` },
+                el('div', { class: 'hearth-shadow' }),
+                picture(portraitUrl(c.sprite ?? c.id), 'hearth-sprite', c.name),
+                isFallen ? el('span', { class: 'st-alert hearth-alert' }, '!') : null,
+                el('div', { class: 'hearth-plate' },
+                  el('span', {}, `${c.name} · Lv ${levelOf(c)}`),
+                  el('div', { class: 'st-bar' },
+                    el('span', { class: `st-fill ${isFallen ? 'fallen' : injured ? 'warn' : 'ok'}` }))));
+              fig.style.setProperty('--c', clsColor);
+              return fig;
+            }))),
+        el('div', { class: 'hearth-side' },
+          actionCard('Class & Tree', `${cpTotal} class pt${cpTotal === 1 ? '' : 's'} ready`, 'Learn skills & promote classes', cpTotal > 0 ? 'herb' : 'neutral', goCamp),
+          actionCard('Enter Camp →', nextElite ? `Elite ahead (+${balance.threat.eliteRisk} Threat)` : 'Safe Zone', 'Manage party, gear & skills', 'brass', goCamp, true))),
+      el('div', { class: 'hearth-footer' },
+        el('span', { class: 'pill threat low' }, '✦  Campfire · Safe Zone  ✦')));
+  }
+
+  /** V2 Sprite Bazaar Shop: Merchant Stall + Spotlight on left, filterable 4-column visual shelf on right. */
+  private shopBazaar(): HTMLElement {
+    const run = session.run;
+    const message = el('p', { class: 'error shop-error' });
+    const buy = (deal: () => Result) => () => {
+      const r = deal();
+      if (r.ok) {
+        playSfx('coin');
+        saveNow();
+        this.scene.restart();
+      } else {
+        message.textContent = r.error;
+      }
+    };
+    const { gear, lesson, salts, splint, smokeBomb } = balance.shop;
+    const upgradeables = run.upgradeableGear();
+
+    type ShopEntry = { cat: 'gear' | 'supplies' | 'training' | 'forge'; name: string; tag: string; desc: string; price: number; icon: Node | null; tip: string; accent: string; onClick: () => void };
+    const entries: ShopEntry[] = [
+      ...run.stock.map((id) => {
+        const g = GEAR[id];
+        const url = gearIconUrl(id);
+        const fit = g.fits ? ` · ${className(g.fits)} fit` : '';
+        return {
+          cat: 'gear' as const,
+          name: g.name,
+          tag: g.slot,
+          desc: `${gearModsText(id)}${fit}`,
+          price: gear,
+          icon: url ? picture(url, 'bz-px', g.name) : null,
+          tip: describeGear(id),
+          accent: '#e3a845',
+          onClick: buy(() => run.buyGear(id)),
+        };
+      }),
+      ...(!run.smokeBomb ? [{
+        cat: 'supplies' as const, name: 'Smoke Bomb', tag: 'Escape', desc: 'Safe exit after any won fight.', price: smokeBomb,
+        icon: iconImg('smoke_flask', 34, 'Smoke Bomb'), tip: 'Use after a won fight to end the run safely.', accent: '#5ba8e8', onClick: buy(() => run.buySmokeBomb()),
+      }] : []),
+      ...(run.saltsForSale && !run.salts ? [{
+        cat: 'supplies' as const, name: 'Smelling Salts', tag: 'Revive', desc: 'Revive 1 fallen ally (Fragile).', price: salts,
+        icon: iconImg('bell_salts', 34, 'Smelling Salts'), tip: 'Brings one fallen crew member back.', accent: '#df5643', onClick: buy(() => run.buySalts()),
+      }] : []),
+      ...(run.splintForSale && !run.splint ? [{
+        cat: 'supplies' as const, name: 'Splint Kit', tag: 'Heal', desc: 'Heal 1 injury at camp or shop.', price: splint,
+        icon: iconImg('heal', 34, 'Splint Kit'), tip: 'Heals one injury.', accent: '#6cc268', onClick: buy(() => run.buySplint()),
+      }] : []),
+      ...run.roster.filter((c) => !run.fallen.has(c.id)).map((c) => ({
+        cat: 'training' as const,
+        name: `Lesson · ${c.name}`,
+        tag: `${c.classPoints} CP`,
+        desc: `+1 ${displayClassName(c)} class point`,
+        price: lesson,
+        icon: picture(portraitUrl(c.sprite ?? c.id), 'bz-hero', c.name),
+        tip: `Give ${c.name} +1 class point.`,
+        accent: CLASS_COLOR[c.classId] ?? '#6cc268',
+        onClick: buy(() => run.buyLesson(c.id)),
+      })),
+      ...upgradeables.map((id) => {
+        const g = GEAR[id];
+        const lvl = run.gearLevels[id] ?? 0;
+        const cost = run.upgradeCost(id)!;
+        const url = gearIconUrl(id);
+        return {
+          cat: 'forge' as const,
+          name: `${g.name} +${lvl}→+${lvl + 1}`,
+          tag: 'Forge',
+          desc: gearModsText(id, lvl + 1),
+          price: cost,
+          icon: url ? picture(url, 'bz-px', g.name) : iconImg('wrench', 34, ''),
+          tip: describeGear(id, lvl + 1),
+          accent: '#e56a38',
+          onClick: buy(() => run.upgradeGear(id)),
+        };
+      }),
+    ];
+
+    const visible = this.shopFilter === 'all' ? entries : entries.filter((e) => e.cat === this.shopFilter);
+    const bestPick = entries.find((e) => run.coins >= e.price);
+
+    const filterTabs = (['all', 'gear', 'supplies', 'training', 'forge'] as const)
+      .map((cat) => {
+        const count = cat === 'all' ? entries.length : entries.filter((e) => e.cat === cat).length;
+        if (cat !== 'all' && count === 0) return null;
+        const label = `${cat[0].toUpperCase()}${cat.slice(1)} (${count})`;
+        return button(label, () => {
+          playSfx('click');
+          this.shopFilter = cat;
+          this.scene.restart();
+        }, { class: `bz-tab${this.shopFilter === cat ? ' on' : ''}` });
+      })
+      .filter((n): n is HTMLElement => !!n);
+
+    return el('div', { class: 'bz-layout' },
+      el('aside', { class: 'bz-stall' },
+        el('div', { class: 'bz-peddler-stage' },
+          el('div', { class: 'bz-lantern' }),
+          el('span', { class: 'bz-peddler-glyph' }, '◈'),
+          el('span', { class: 'pill coins' }, 'MERCHANT')),
+        el('p', { class: 'bz-quote' }, '“Coin buys dry boots, friend. The road keeps everything else.”'),
+        bestPick
+          ? el('div', { class: 'bz-spotlight' },
+              el('span', { class: 'pill threat low' }, `★ Affordable Pick · ${bestPick.price}c`),
+              el('strong', {}, bestPick.name),
+              el('span', { class: 'shop-desc' }, bestPick.desc))
+          : el('div', { class: 'bz-spotlight short' },
+              el('span', { class: 'pill threat high' }, 'Low on coins'),
+              el('span', { class: 'shop-desc' }, 'Win fights or sell runs to earn more coins.')),
+        message,
+        button('Leave Outpost →', () => { this.shopFilter = 'all'; run.leaveShop(); saveNow(); this.scene.restart(); }, { class: 'primary big bz-leave' })),
+      el('section', { class: 'bz-shelf' },
+        el('div', { class: 'bz-tabs' }, ...filterTabs),
+        el('div', { class: 'bz-grid' },
+          ...visible.map((e) => {
+            const ok = run.coins >= e.price;
+            const tile = el('button', {
+              class: `bz-card${ok ? ' affordable' : ' unaffordable'}`,
+              disabled: !ok,
+              title: ok ? `${e.tip} — Click to buy for ${e.price} coins.` : `Need ${e.price - run.coins} more coins.`,
+              onClick: e.onClick,
+            },
+              el('div', { class: 'bz-icon' }, e.icon ?? el('span', {}, '•')),
+              el('span', { class: 'bz-tag' }, e.tag),
+              el('strong', { class: 'bz-name' }, e.name),
+              el('span', { class: 'bz-desc' }, e.desc),
+              el('span', { class: `bz-buy${ok ? '' : ' short'}` }, ok ? `Buy · ${e.price}c` : `Need ${e.price}c`));
+            tile.style.setProperty('--c', e.accent);
+            return tile;
+          }))));
+  }
+
+  /** V2 Event Story Tome: tall diorama plate with leader sprite on the left, story + risk-coded choices on the right. */
+  private eventTome(): HTMLElement {
+    const run = session.run;
+    const ev = run.currentEvent();
+    const message = el('p', { class: 'error' });
+    if (!ev) return panel('', 'Event', el('p', {}, 'The alley is quiet.'));
+    const leader = run.roster.find((c) => !run.fallen.has(c.id)) ?? run.roster[0];
+    const hurtCount = run.roster.filter((c) => run.fallen.has(c.id) || (run.injuries[c.id]?.length ?? 0) > 0).length;
+
+    return el('div', { class: 'tome-wrap' },
+      el('div', { class: 'tome' },
+        el('div', { class: 'tome-plate' },
+          el('div', { class: 'tome-glow' }),
+          el('span', { class: 'tome-emblem' }, '?'),
+          leader ? el('div', { class: 'tome-hero' },
+            el('div', { class: 'hearth-shadow' }),
+            picture(portraitUrl(leader.sprite ?? leader.id), 'tome-sprite', leader.name)) : null,
+          el('span', { class: 'pill event-tag tome-cap' }, ev.title)),
+        el('div', { class: 'tome-story' },
+          el('span', { class: 'pill event-tag' }, 'Event Encounter · Choice'),
+          el('h2', { class: 'tome-title' }, ev.title),
+          el('p', { class: 'tome-text' }, ev.text),
+          el('div', { class: 'event-choices' },
+            ...ev.choices.map((c, idx) => {
+              const cantAfford = !!c.costCoins && run.coins < c.costCoins;
+              const tone = cantAfford ? 'short' : idx === 0 ? 'safe' : c.costCoins ? 'risky' : 'neutral';
+              const tag = c.costCoins ? `${c.costCoins}c` : idx === 0 ? 'Choice' : 'Other';
+              return el('button', {
+                class: `event-choice ${tone}`,
+                disabled: cantAfford,
+                onClick: () => {
+                  const res = run.resolveEvent(idx);
+                  if (res.ok) {
+                    playSfx('coin');
+                    if (res.note) session.notes.push(res.note);
+                    saveNow();
+                    this.scene.restart();
+                  } else {
+                    message.textContent = res.error;
+                  }
+                },
+              },
+                el('span', { class: 'event-choice-info' },
+                  el('strong', {}, c.label),
+                  el('span', { class: 'event-choice-desc' }, c.desc)),
+                el('span', { class: `event-choice-badge ${tone}` }, tag));
+            })),
+          el('div', { class: 'tome-react' },
+            leader ? el('span', { class: 'meta-tag' }, `In front: ${leader.name}`) : null,
+            hurtCount > 0 ? el('span', { class: 'pill threat high' }, `${hurtCount} crew hurt/fallen`) : null),
+          message)));
   }
 
   private crewPanel(): HTMLElement {
