@@ -179,6 +179,7 @@ export function universalTreeView(ch: Character, spend: (nodeId: string) => void
     return [`${u.id}:${level}`, {
       state, color: ATTR_COLOR[u.attr], big: u.keystone,
       icon: hidden ? ICON.unknown : u.keystone ? ICON.key : ATTR_ICON[u.attr],
+      iconId: hidden ? undefined : u.id,
       label: hidden ? '???' : u.spot ? u.name : level === u.maxLevel - 1 ? ATTR_LABEL[u.attr] : undefined,
       tip: hidden
         ? `Hidden. ${u.clue}`

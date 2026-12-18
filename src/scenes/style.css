@@ -356,10 +356,10 @@
   .skill.sel .dot { outline: 3px solid var(--color-paper); outline-offset: 3px; }
   .px-ico { image-rendering: pixelated; display: block; flex-shrink: 0; }
   .badge.with-ico, .btn.with-ico { @apply inline-flex items-center gap-1.5; }
-  /* Class Skill Tree nodes use square framed slots to fit Style B medallions */
-  .tree.class .skill .dot { @apply rounded-[6px] -left-[22px] -top-[22px] w-[44px] h-[44px] p-0.5 overflow-hidden; }
-  .tree.class .skill.big .dot { @apply -left-[28px] -top-[28px] w-[56px] h-[56px]; }
-  .tree.class .skill .dot img { @apply w-full h-full rounded-[4px]; }
+  /* Class & Universal Skill Tree nodes use square framed slots to fit Style B medallions */
+  .tree.class .skill .dot, .tree.universal .skill .dot { @apply rounded-[6px] -left-[22px] -top-[22px] w-[44px] h-[44px] p-0.5 overflow-hidden; }
+  .tree.class .skill.big .dot, .tree.universal .skill.big .dot { @apply -left-[28px] -top-[28px] w-[56px] h-[56px]; }
+  .tree.class .skill .dot img, .tree.universal .skill .dot img { @apply w-full h-full rounded-[4px]; }
 
   /* Camp Skills screen (tier labels, branch bands, animated preview, checklist, loadout slots) */
   .sk-tree-panel { @apply flex flex-col; }
