@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseMap } from '../core/grid';
-import { blockFrame, structureHides, facingOf, isCovered, isoCenter, isoOrigin, pickTile, hpBarWidth, openZoom, sinkWater } from './iso';
+import { blockFrame, structureHides, facingOf, isCovered, isTileCovered, isoCenter, isoOrigin, pickTile, hpBarWidth, openZoom, sinkWater } from './iso';
 
 const o = { x: 0, y: 0 };
 const g = (rows: string[], h?: string[]) => parseMap(rows, { min: 1, max: 11 }, h);
@@ -160,5 +160,20 @@ describe('tall structures', () => {
     expect(structureHides(grid, tower, 80, [{ x: 3, y: 3 }], o)).toBe(false);
     expect(structureHides(grid, tower, 80, [{ x: 3, y: 0 }], o)).toBe(false);
     expect(structureHides(grid, tower, 20, [{ x: 0, y: 0 }], o)).toBe(false);
+  });
+});
+
+describe('tile highlight occlusion', () => {
+  test('detects when a raised block in front covers a tile face', () => {
+    const flat = g(['...', '...', '...']);
+    expect(isTileCovered(flat, { x: 0, y: 0 }, o)).toBe(false);
+    expect(isTileCovered(flat, { x: 1, y: 1 }, o)).toBe(false);
+
+    const stepped = g(['...', '...', '...'], ['020', '000', '000']);
+    expect(isTileCovered(stepped, { x: 0, y: 0 }, o)).toBe(true);
+    expect(isTileCovered(stepped, { x: 1, y: 0 }, o)).toBe(false);
+
+    const frontDiag = g(['...', '...', '...'], ['000', '020', '000']);
+    expect(isTileCovered(frontDiag, { x: 0, y: 0 }, o)).toBe(true);
   });
 });

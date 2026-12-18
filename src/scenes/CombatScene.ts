@@ -9,7 +9,7 @@ import { SKILLS } from '../data/classes';
 import { WEAK_TO } from '../data/enemies';
 import { THEMES } from '../data/themes';
 import { button, el, meter, mount, panel } from './dom';
-import { blockFrame, depthOf, facingOf, hpBarWidth, isCovered, isoBounds, openZoom, isoCenter, isoOrigin, pickTile, sinkWater, structureHides } from './iso';
+import { blockFrame, depthOf, facingOf, hpBarWidth, isCovered, isTileCovered, isoBounds, openZoom, isoCenter, isoOrigin, pickTile, sinkWater, structureHides } from './iso';
 import type { Facing, Point, Standing } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawShadow, drawUnit } from './isoDraw';
 import { arrow, className, COLOR, RANK_LABEL } from './ui';
@@ -1218,8 +1218,26 @@ export class CombatScene extends Phaser.Scene {
       }),
     );
     if (theme === 'docks') drawDeckGrounding(this, this.ground, this.origin, this.dynamic);
-    // Highlights lie on their tile: outline and fill share its depth, so a block in front hides both.
+    // Highlights lie on their tile; if a raised block in front hides part of one, draw a faint X-ray outline over it.
     const mark = (p: Pos) => layer(p, 1);
+    const tileGhost = this.add.graphics().setDepth(TOP - 1);
+    this.dynamic.push(tileGhost);
+    const coverCache = new Map<string, boolean>();
+    const coveredTile = (p: Pos) => {
+      const k = `${p.x},${p.y}`;
+      let hit = coverCache.get(k);
+      if (hit === undefined) {
+        hit = isTileCovered(this.ground, p, this.origin);
+        coverCache.set(k, hit);
+      }
+      return hit;
+    };
+    const markHint = (p: Pos, color: number, fillAlpha = 0.16, lineAlpha = 0.65, width = 2, inset = 6) => {
+      if (!coveredTile(p)) return;
+      const pts = diamond(this.center(p), inset);
+      if (fillAlpha > 0) tileGhost.fillStyle(color, fillAlpha).fillPoints(pts, true);
+      tileGhost.lineStyle(width, color, lineAlpha).strokePoints(pts, true);
+    };
 
     const sel = this.selected ? c.order().find((u) => u.id === this.selected) : undefined;
     if (!this.stage && (sel || this.deploying)) {
@@ -1228,11 +1246,16 @@ export class CombatScene extends Phaser.Scene {
       tiles.forEach((p) => {
         mark(p).fillStyle(color, this.deploying ? 0.3 : 0.5).fillPoints(diamond(this.center(p), 4), true)
           .lineStyle(1, color, 0.9).strokePoints(diamond(this.center(p), 6), true);
+        markHint(p, color, this.deploying ? 0.12 : 0.18, 0.65, 2, 6);
       });
-      if (sel) mark(sel.pos).lineStyle(3, COLOR.select, 1).strokePoints(diamond(this.center(sel.pos), 4), true);
+      if (sel) {
+        mark(sel.pos).lineStyle(3, COLOR.select, 1).strokePoints(diamond(this.center(sel.pos), 4), true);
+        markHint(sel.pos, COLOR.select, 0, 0.85, 2.5, 4);
+      }
       // while dragging, outline where the unit would land
       if (this.carry && this.hovered && tiles.some((p) => p.x === this.hovered!.x && p.y === this.hovered!.y)) {
         mark(this.hovered).lineStyle(3, 0xffffff, 1).strokePoints(diamond(this.center(this.hovered), 3), true);
+        markHint(this.hovered, 0xffffff, 0, 0.9, 2.5, 3);
       }
     }
 
@@ -1241,10 +1264,12 @@ export class CombatScene extends Phaser.Scene {
       for (const p of preview.blasts) {
         mark(p).fillStyle(0xff6a24, 0.45).fillPoints(diamond(this.center(p), 3), true)
           .lineStyle(2, 0xffe066, 0.95).strokePoints(diamond(this.center(p), 3), true);
+        markHint(p, 0xffe066, 0.16, 0.75, 2, 3);
       }
       for (const p of preview.splashes) {
         mark(p).fillStyle(0x5bc0ff, 0.38).fillPoints(diamond(this.center(p), 3), true)
           .lineStyle(2, 0xb5e6ff, 0.9).strokePoints(diamond(this.center(p), 3), true);
+        markHint(p, 0xb5e6ff, 0.14, 0.7, 2, 3);
       }
       for (const h of preview.hits) {
         const fromPt = this.center(h.from);
@@ -1288,12 +1313,14 @@ export class CombatScene extends Phaser.Scene {
       c.reachOf(enemy.id).forEach((p) => {
         mark(p).fillStyle(COLOR.intent, 0.2).fillPoints(diamond(this.center(p), 3), true)
           .lineStyle(1, COLOR.intent, 0.8).strokePoints(diamond(this.center(p), 3), true);
+        markHint(p, COLOR.intent, 0.1, 0.6, 1.5, 3);
       });
     }
     if (this.danger && !this.stage) {
       c.danger().forEach((p) => {
         mark(p).fillStyle(COLOR.intent, 0.16).fillPoints(diamond(this.center(p), 3), true)
           .lineStyle(1, COLOR.intent, 0.6).strokePoints(diamond(this.center(p), 3), true);
+        markHint(p, COLOR.intent, 0.08, 0.55, 1.5, 3);
       });
     }
     // where a Shover's hit would leave the selected unit, when the pointer rests on the Shover

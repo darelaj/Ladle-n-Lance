@@ -135,6 +135,23 @@ export function isCovered(grid: Grid, p: Pos, origin: Point, occupied: Standing[
   return covered.length >= 3;
 }
 
+/** Whether a tile's top face is partly hidden behind a higher block nearer the viewer. */
+export function isTileCovered(grid: Grid, p: Pos, origin: Point): boolean {
+  const c = isoCenter(p, grid.heightAt(p), origin);
+  const front = solid(grid).filter((s) => s.x + s.y > p.x + p.y);
+  if (!front.length) return false;
+  const samples: Point[] = [
+    c,
+    { x: c.x, y: c.y - HH + 3 },
+    { x: c.x + HW - 6, y: c.y },
+    { x: c.x, y: c.y + HH - 3 },
+    { x: c.x - HW + 6, y: c.y },
+  ];
+  return samples.some((pt) =>
+    front.some((s) => inBlock(pt, isoCenter(s, s.t.height, origin), s.t.height)),
+  );
+}
+
 /** Whether a structure reaching `up` above the tile `on` is drawn over someone standing behind it. */
 export function structureHides(grid: Grid, on: Pos, up: number, units: Pos[], origin: Point): boolean {
   const c = isoCenter(on, grid.heightAt(on), origin);
