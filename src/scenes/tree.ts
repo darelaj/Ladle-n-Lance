@@ -232,15 +232,17 @@ function describeNode(run: Run, i: number): string {
 export function wayCard(run: Run, i: number, choose: () => void): HTMLElement {
   const n = run.nodes[i];
   const { foes, goal, reward, notes } = nodeParts(run, i);
+  const label = n.elite ? `${NODE_LABEL[n.kind]} · Elite` : n.exit ? `${NODE_LABEL[n.kind]} / Exit` : NODE_LABEL[n.kind];
   const card = el('button', { class: 'way-card', onClick: choose },
     el('span', { class: 'way-head' },
-      el('strong', {}, NODE_LABEL[n.kind]),
+      el('span', { class: 'way-tag' }, label),
       n.elite ? el('span', { class: 'badge burn' }, 'Elite') : null,
       n.exit ? el('span', { class: 'badge poison' }, 'Exit') : null),
-    foes ? el('span', {}, `Enemies: ${foes}`) : null,
-    goal ? el('span', {}, `Goal: ${goal}`) : null,
-    el('span', { class: 'coins' }, foes ? `Reward: ${reward}` : reward),
-    ...notes.map((note) => el('span', { class: 'muted' }, note)));
+    foes ? el('strong', { class: 'way-foes' }, `Lv ${run.enemyLevel()} · ${foes}`) : el('strong', { class: 'way-foes' }, label),
+    goal ? el('span', { class: 'way-meta' }, `Goal: ${goal}`) : null,
+    el('span', { class: 'way-reward' }, foes ? `Reward: ${reward}` : reward),
+    ...notes.map((note) => el('span', { class: 'way-note' }, note)),
+    el('span', { class: `way-cta${n.elite ? ' primary' : ''}` }, 'Choose path →'));
   card.style.setProperty('--c', NODE_COLOR[n.kind]);
   return card;
 }

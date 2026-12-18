@@ -343,16 +343,98 @@
   .news-item.discover { @apply border-l-herb/80 text-[#c9ecc6]; }
   .news-item.level { @apply border-l-brass-bright text-brass-bright; }
 
-  .ways { @apply grid gap-2.5; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .panel-head-row {
+    @apply flex flex-wrap items-center justify-between gap-2 pb-2 mb-2.5 border-b border-brass-dark/55;
+  }
+  .panel-head-row h2 { @apply m-0 p-0 border-0; }
+
+  .ways { @apply grid gap-2.5; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
   .way-card {
-    @apply flex flex-col gap-1.5 min-w-0 rounded-[5px] border-2 border-brass-dark px-3 py-2.5 text-left text-paper cursor-pointer bg-gradient-to-b from-oak-top to-oak-bottom transition duration-75;
-    font: inherit;
-    font-size: 14px;
+    @apply flex flex-col gap-1.5 min-w-0 rounded-[6px] border-2 px-3.5 py-3 text-left text-paper cursor-pointer bg-gradient-to-b from-[#32261e] to-[#241b15] transition duration-75;
+    border-color: var(--c);
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 13px;
     box-shadow: 0 3px 0 rgb(0 0 0 / 50%);
   }
-  .way-card:hover, .way-card:focus-visible { border-color: var(--c); }
-  .way-head { @apply flex flex-wrap items-center gap-2; }
-  .way-head strong { @apply text-[18px]; color: var(--c); }
+  .way-card:hover, .way-card:focus-visible {
+    background: linear-gradient(180deg, #403025, #2b2019);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--c) 30%, transparent), 0 3px 0 rgb(0 0 0 / 50%);
+  }
+  .way-head { @apply flex flex-wrap items-center gap-1.5; }
+  .way-tag {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-bold border bg-[#1a1410];
+    border-color: var(--c);
+    color: var(--c);
+  }
+  .way-foes { @apply text-[14px] font-bold text-paper leading-snug mt-0.5; }
+  .way-meta { @apply text-[12px] text-muted; }
+  .way-reward { @apply text-[13px] font-semibold text-brass-bright; }
+  .way-note { @apply text-[11px] text-muted/90; }
+  .way-cta {
+    @apply mt-auto pt-1.5 w-full text-center rounded-[5px] border border-[#8a6338] py-1.5 text-[13px] font-bold text-paper;
+    background: linear-gradient(180deg, #47362b, #32251d);
+  }
+  .way-cta.primary {
+    @apply border-[#fff0cb] text-[#1a1109];
+    background: linear-gradient(180deg, var(--color-brass-bright), #c98628);
+  }
+
+  /* Camp hub summary cards */
+  .camp-intro { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; @apply text-[14px] mb-2.5; }
+  .camp-cards { @apply grid gap-2.5 grid-cols-1 sm:grid-cols-3; }
+  .camp-card {
+    @apply flex flex-col items-start gap-1.5 rounded-[6px] border-2 px-3.5 py-3 bg-gradient-to-b from-[#32261e] to-[#241b15];
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  .camp-card.brass { @apply border-brass/80; }
+  .camp-card.herb { @apply border-herb/80; }
+  .camp-card.ember { @apply border-ember/85; }
+  .camp-card.tomato { @apply border-tomato/85; }
+  .camp-card.neutral { @apply border-brass-dark/70; }
+  .camp-card-title { @apply text-[15px] font-bold text-paper; }
+  .camp-card-badge { @apply text-[11px] font-bold px-2 py-0.5 rounded-full border bg-[#1a1410]; }
+  .camp-card-badge.brass { @apply border-brass text-brass-bright; }
+  .camp-card-badge.herb { @apply border-herb text-[#b4f0b0]; }
+  .camp-card-badge.ember { @apply border-ember text-[#ffc08f]; }
+  .camp-card-badge.tomato { @apply border-tomato text-[#ffb6aa]; }
+  .camp-card-badge.neutral { @apply border-brass-dark text-muted; }
+  .camp-card-desc { @apply text-[12px] text-muted; }
+  .camp-hub-footer { @apply flex flex-wrap items-center justify-between gap-3 mt-3 pt-2.5 border-t border-brass-dark/50; }
+  .camp-warn { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; @apply text-[13px] font-semibold text-[#ffc08f]; }
+
+  /* Event story & risk-badged choices */
+  .pill.event-tag { @apply border-[#c084fc] bg-[#291c36] text-[#e5ccff]; }
+  .event-story {
+    @apply flex items-center gap-3.5 rounded-[6px] border border-brass-dark/70 bg-[#191310] p-3 mb-3;
+  }
+  .event-art {
+    @apply w-16 h-16 shrink-0 rounded-[6px] border-2 border-[#c084fc] flex items-center justify-center text-[32px] font-bold text-[#c084fc];
+    background: linear-gradient(180deg, #2c2038, #18121f);
+  }
+  .event-text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; @apply text-[14px] leading-relaxed text-paper; }
+  .event-choices { @apply flex flex-col gap-2; }
+  .event-choice {
+    @apply flex items-center justify-between gap-3 w-full text-left rounded-[6px] border-2 px-3.5 py-2.5 cursor-pointer bg-gradient-to-b from-[#32261e] to-[#241b15] transition duration-75;
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  .event-choice.safe { @apply border-herb/80; }
+  .event-choice.risky { @apply border-ember/85; }
+  .event-choice.neutral { @apply border-brass-dark/80; }
+  .event-choice.short { @apply opacity-55 border-[#453427] cursor-not-allowed bg-[#1d1612]; }
+  .event-choice:hover:not(:disabled) { background: linear-gradient(180deg, #423126, #2e221a); }
+  .event-choice-info { @apply flex flex-col gap-0.5 min-w-0; }
+  .event-choice-info strong { @apply text-[14px] font-bold text-paper; }
+  .event-choice-desc { @apply text-[12px] text-muted; }
+  .event-choice-badge { @apply shrink-0 text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-[#1a1410]; }
+  .event-choice-badge.safe { @apply border-herb text-[#b4f0b0]; }
+  .event-choice-badge.risky { @apply border-ember text-[#ffc08f]; }
+  .event-choice-badge.neutral { @apply border-brass-dark text-muted; }
+  .event-choice-badge.short { @apply border-[#5c3932] text-[#e09386]; }
+
+  /* Crisp sans-serif body text for small dense descriptions */
+  .shop-desc, .crew-sub, .news-item, .route-panel .hint {
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
 
   /* on a wide screen the page stays still and a column that is too long scrolls by itself */
   @media (min-width: 1024px) and (min-height: 700px) {

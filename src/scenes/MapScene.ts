@@ -77,7 +77,11 @@ export class MapScene extends Phaser.Scene {
 
   private crewPanel(): HTMLElement {
     const run = session.run;
-    return panel('crew-panel', 'Crew',
+    const activeCount = run.roster.filter((c) => !run.fallen.has(c.id) && run.activeIds.includes(c.id)).length;
+    return panel('crew-panel', null,
+      el('div', { class: 'panel-head-row' },
+        el('h2', {}, 'Crew'),
+        el('span', { class: 'meta-tag' }, `${activeCount}/${run.roster.length} Active`)),
       el('div', { class: 'crew-list' },
         ...run.roster.map((c) => {
           const isFallen = run.fallen.has(c.id);
@@ -331,8 +335,12 @@ export class MapScene extends Phaser.Scene {
           })));
     }
     if (run.options().length) {
-      return panel('', 'Choose your way',
-        el('div', { class: 'ways' }, ...run.options().map((i) => wayCard(run, i, () => this.choose(i)))));
+      const opts = run.options();
+      return panel('ways-panel', null,
+        el('div', { class: 'panel-head-row' },
+          el('h2', {}, 'Choose your way'),
+          el('span', { class: 'meta-tag' }, `${opts.length} open ${opts.length === 1 ? 'path' : 'paths'}`)),
+        el('div', { class: 'ways' }, ...opts.map((i) => wayCard(run, i, () => this.choose(i)))));
     }
     const node = run.current();
     if (node.kind === 'shop') return this.shop();
@@ -340,20 +348,38 @@ export class MapScene extends Phaser.Scene {
       const ev = run.currentEvent();
       const message = el('p', { class: 'error' });
       if (!ev) return panel('', 'Event', el('p', {}, 'The alley is quiet.'));
-      return panel('', ev.title,
-        el('p', { class: 'mb-2' }, ev.text),
-        el('div', { class: 'stack' },
-          ...ev.choices.map((c, idx) => button(`${c.label} — ${c.desc}`, () => {
-            const res = run.resolveEvent(idx);
-            if (res.ok) {
-              playSfx('coin');
-              if (res.note) session.notes.push(res.note);
-              saveNow();
-              this.scene.restart();
-            } else {
-              message.textContent = res.error;
-            }
-          }, { disabled: !!c.costCoins && run.coins < c.costCoins, class: idx === 0 ? 'primary' : '' }))),
+      return panel('event-panel', null,
+        el('div', { class: 'panel-head-row' },
+          el('h2', {}, ev.title),
+          el('span', { class: 'pill event-tag' }, 'Event · Choice')),
+        el('div', { class: 'event-story' },
+          el('div', { class: 'event-art' }, '?'),
+          el('p', { class: 'event-text' }, ev.text)),
+        el('div', { class: 'event-choices' },
+          ...ev.choices.map((c, idx) => {
+            const cantAfford = !!c.costCoins && run.coins < c.costCoins;
+            const tone = cantAfford ? 'short' : idx === 0 ? 'safe' : c.costCoins ? 'risky' : 'neutral';
+            const tag = c.costCoins ? `${c.costCoins}c` : idx === 0 ? 'Choice' : 'Other';
+            return el('button', {
+              class: `event-choice ${tone}`,
+              disabled: cantAfford,
+              onClick: () => {
+                const res = run.resolveEvent(idx);
+                if (res.ok) {
+                  playSfx('coin');
+                  if (res.note) session.notes.push(res.note);
+                  saveNow();
+                  this.scene.restart();
+                } else {
+                  message.textContent = res.error;
+                }
+              },
+            },
+              el('span', { class: 'event-choice-info' },
+                el('strong', {}, c.label),
+                el('span', { class: 'event-choice-desc' }, c.desc)),
+              el('span', { class: `event-choice-badge ${tone}` }, tag));
+          })),
         message);
     }
     if (node.kind === 'treasure') {
@@ -368,9 +394,35 @@ export class MapScene extends Phaser.Scene {
         }, { class: 'primary big' }));
     }
     if (node.kind === 'camp') {
-      return panel('', 'Camp',
-        el('p', {}, 'Set your party, switch class, learn skills.'),
-        button('Enter camp', () => this.scene.start('camp'), { class: 'primary big' }));
+      const living = run.roster.filter((c) => !run.fallen.has(c.id));
+      const cpTotal = living.reduce((n, c) => n + c.classPoints, 0);
+      const injuredCount = run.roster.filter((c) => (run.injuries[c.id]?.length ?? 0) > 0).length;
+      const fallenCount = run.fallen.size;
+      const nextElite = (node.next ?? []).some((i) => run.nodes[i]?.elite);
+      const campCard = (title: string, badgeText: string, desc: string, tone: string) =>
+        el('div', { class: `camp-card ${tone}` },
+          el('strong', { class: 'camp-card-title' }, title),
+          el('span', { class: `camp-card-badge ${tone}` }, badgeText),
+          el('span', { class: 'camp-card-desc' }, desc));
+      return panel('camp-hub', null,
+        el('div', { class: 'panel-head-row' },
+          el('h2', {}, 'Camp'),
+          el('span', { class: 'pill threat low' }, 'Safe Zone')),
+        el('p', { class: 'muted camp-intro' }, 'Rest before heading out. Manage your crew, equip bag gear, and spend class points.'),
+        el('div', { class: 'camp-cards' },
+          campCard('Party & Bag', `${run.bag.length} item${run.bag.length === 1 ? '' : 's'} in bag`, 'Swap active crew & equip gear', 'brass'),
+          campCard('Class & Tree', `${cpTotal} class pt${cpTotal === 1 ? '' : 's'} ready`, 'Learn skills & promote classes', cpTotal > 0 ? 'herb' : 'neutral'),
+          campCard(
+            'Infirmary',
+            fallenCount > 0 ? `${fallenCount} fallen${run.salts ? ' · Salts ready' : ''}` : injuredCount > 0 ? `${injuredCount} injured${run.splint ? ' · Splint ready' : ''}` : 'Crew healthy',
+            fallenCount > 0 ? 'Revive fallen ally at camp' : injuredCount > 0 ? 'Treat injuries before fighting' : 'No treatment needed',
+            fallenCount > 0 ? 'tomato' : injuredCount > 0 ? 'ember' : 'herb',
+          )),
+        el('div', { class: 'camp-hub-footer' },
+          nextElite
+            ? el('span', { class: 'camp-warn' }, `Elite ahead: +${balance.threat.eliteRisk} Threat for good.`)
+            : el('span', { class: 'muted text-sm' }, 'Take your time — nothing advances until you leave camp.'),
+          button('Enter camp', () => this.scene.start('camp'), { class: 'primary big' })));
     }
     if (node.kind === 'recruit') {
       const next = run.peekRecruit();
