@@ -75,8 +75,8 @@ function strongestFrom(c: Combat, e: Unit, stand: Pos, party: Unit[]): Unit | nu
   return best;
 }
 
-/** Charger: the blow that does the most, then finishing off, then the closest. A Shover also counts the push after a hit. */
-function charge(c: Combat, e: Unit): { stand: Pos; victim: Unit | null } {
+/** Charger: finishes off when it can, avoids reflected hits and dogpiling, then prefers the nearest frontline target over sniping a far squishy hero. A Shover also counts the push after a hit. */
+function charge(c: Combat, e: Unit, targeted?: Map<string, number>): { stand: Pos; victim: Unit | null } {
   const blockers = c.blockers(e);
   const stands = [e.pos, ...c.grid.reachable(e.pos, e.move ?? balance.enemyMoveRange, blockers)];
   const steps = stands.map((s) => c.grid.path(e.pos, s, blockers).length);
@@ -95,7 +95,9 @@ function charge(c: Combat, e: Unit): { stand: Pos; victim: Unit | null } {
       const extra = shove?.damage ?? 0;
       const kill = !bounced && blow + extra >= victim.hp;
       const expected = bounced ? 0 : trueHit(hitChance(balance.hit.enemy, e, victim)) * (blow + extra);
-      const score = [kill ? 0 : 1, -expected, victim.hp, shove?.water ? -1 : 0, e.range ? -dist(stand, victim.pos) : 0, steps[i]];
+      const hits = targeted?.get(victim.id) ?? 0;
+      const crowded = !kill && hits >= balance.ai.focusCap ? 1 : 0;
+      const score = [kill ? 0 : 1, bounced ? 1 : 0, crowded, e.role === 'shover' && shove?.water ? -1 : 0, steps[i], -expected, e.range ? -dist(stand, victim.pos) : 0];
       if (!best || better(score, best.score)) best = { score, stand, victim };
     });
   }
@@ -153,8 +155,8 @@ function guard(c: Combat, e: Unit): { stand: Pos; victim: Unit | null } | null {
 }
 
 /** Where an enemy stands and whom it strikes, by its role. Looking at this changes nothing. */
-export function choose(c: Combat, e: Unit): { stand: Pos; victim: Unit | null } {
-  if (e.role === 'hunter') return hunt(c, e) ?? charge(c, e);
-  if (e.role === 'bodyguard') return guard(c, e) ?? charge(c, e);
-  return charge(c, e);
+export function choose(c: Combat, e: Unit, targeted?: Map<string, number>): { stand: Pos; victim: Unit | null } {
+  if (e.role === 'hunter') return hunt(c, e) ?? charge(c, e, targeted);
+  if (e.role === 'bodyguard') return guard(c, e) ?? charge(c, e, targeted);
+  return charge(c, e, targeted);
 }

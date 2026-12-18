@@ -10,6 +10,8 @@ export const balance = {
   downed: { turns: 2, helpHp: 0.3 },
   moveRange: 4,
   enemyMoveRange: 3,
+  /** Enemy AI fairness: non-lethal attacks per party member in one enemy turn before preferring another target. */
+  ai: { focusCap: 1 },
   attackDamage: 3,
   /**
    * Enemy stats by level: a base plus `...Pct` percent of a point for each level above 1. Strength starts at

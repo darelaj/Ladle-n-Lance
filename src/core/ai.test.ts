@@ -183,3 +183,24 @@ describe('roles', () => {
     expect(get(c, 'a').hp).toBeLessThan(10);
   });
 });
+
+describe('AI fairness and anti-dogpile', () => {
+  test('a charger prefers the nearest target over sniping a farther squishy hero when neither is a kill', () => {
+    const tank: Unit = { ...u('tank', 'party', 2, 0, 20), def: 3 };
+    const healer: Unit = { ...u('healer', 'party', 4, 1, 12), def: 0 };
+    const e: Unit = { ...u('e', 'enemy', 1, 0), move: 4 };
+    const c = createCombat(grid(['.......', '.......']), [tank, healer, e]);
+    expect(choose(c, get(c, 'e')).victim?.id).toBe('tank');
+  });
+
+  test('enemies spread non-kill attacks instead of dogpiling one party member in the same turn', () => {
+    const a: Unit = { ...u('a', 'party', 1, 1, 20), def: 0 };
+    const b: Unit = { ...u('b', 'party', 3, 1, 20), def: 2 };
+    const e1 = u('e1', 'enemy', 2, 1, 10);
+    const e2 = u('e2', 'enemy', 2, 2, 10);
+    const c = createCombat(grid(['.....', '.....', '.....', '.....']), [a, b, e1, e2]);
+    c.endPartyTurn();
+    expect(get(c, 'a').hp).toBeLessThan(20);
+    expect(get(c, 'b').hp).toBeLessThan(20);
+  });
+});

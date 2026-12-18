@@ -434,10 +434,11 @@ export class Combat {
     for (const u of this.units) if (u.downed && --u.downed === 0) delete u.downed;
     const dazedEnemies = new Set(this.order().filter((u) => u.side === 'enemy' && u.status?.dazed).map((u) => u.id));
     this.tickStatuses();
+    const targeted = new Map<string, number>();
     for (const e of this.enemyOrder()) {
       if (this.outcome() !== 'ongoing') break;
       // a reflected throw or a blast may have felled it before its step
-      if (e.hp > 0) this.enemyStep(e, dazedEnemies.has(e.id));
+      if (e.hp > 0) this.enemyStep(e, dazedEnemies.has(e.id), targeted);
     }
     this.tickTides();
     // a party member knocked down by a push gets up when its next turn starts, so it has no lasting cost
@@ -570,17 +571,18 @@ export class Combat {
     }
   }
 
-  private enemyStep(e: Unit, dazed = false) {
+  private enemyStep(e: Unit, dazed = false, targeted?: Map<string, number>) {
     if (e.prone) {
       e.prone = false; // spends the turn getting up
       return;
     }
-    const { stand, victim } = choose(this, e);
+    const { stand, victim } = choose(this, e, targeted);
     if (!same(stand, e.pos)) {
       this.show({ type: 'move', id: e.id, path: [{ ...e.pos }, ...this.grid.path(e.pos, stand, this.blockers(e))] });
       e.pos = { ...stand };
     }
     if (dazed || !victim) return;
+    if (targeted) targeted.set(victim.id, (targeted.get(victim.id) ?? 0) + 1);
     if (e.range) return this.shoot(e, victim);
     this.strike(e, victim);
   }

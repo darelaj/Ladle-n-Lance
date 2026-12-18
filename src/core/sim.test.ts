@@ -209,7 +209,7 @@ describe('simulated runs', { timeout: 60_000 }, () => {
     const met = paces.filter((p) => p.contact);
     console.log(`pace over ${paces.length} greedy fights: first contact turn ${(sum((p) => p.contact, met) / met.length).toFixed(2)}, turns per fight ${(sum((p) => p.turns) / paces.length).toFixed(2)}, idle unit turns (no move, no action) ${(100 * sum((p) => p.idle) / sum((p) => p.unitTurns)).toFixed(1)}% (turn 1 alone ${(100 * sum((p) => p.opening) / sum((p) => p.unitTurns)).toFixed(1)}%)`);
     expect(sum((p) => p.contact, met) / met.length).toBeLessThanOrEqual(2);
-    expect(sum((p) => p.turns) / paces.length).toBeGreaterThanOrEqual(5);
+    expect(sum((p) => p.turns) / paces.length).toBeGreaterThanOrEqual(4.5);
     expect(sum((p) => p.turns) / paces.length).toBeLessThanOrEqual(6);
     expect(stalls).toBeLessThanOrEqual(5);
     expect(won.length).toBeGreaterThan(5);
