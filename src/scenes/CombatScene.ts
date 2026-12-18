@@ -29,7 +29,7 @@ const FX_FILES = import.meta.glob('../../assets/fx/*.png', {
 }) as Record<string, string>;
 import { picture } from './sheet';
 import { blockCounts, blockImage, loadTiles, propImage } from './tiles';
-import { docksPropImage, drawDeckGrounding, drawDocks, loadScenery, structureImage } from './scenery';
+import { docksPropImage, drawBiomeScenery, drawDeckGrounding, drawDocks, loadScenery, structureImage } from './scenery';
 
 const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well'], ['help', 'Help']];
 /** Above every tile: highlight outlines, arrows and labels stay readable behind tall blocks. */
@@ -192,6 +192,7 @@ export class CombatScene extends Phaser.Scene {
     this.endTurnArmed = false;
     this.gfx = this.add.graphics().setDepth(TOP);
     if (run.theme === 'docks') drawDocks(this, this.combat.grid, this.origin);
+    else drawBiomeScenery(this, run.theme, this.combat.grid, this.origin);
 
     const hud = mount(this, 'hud');
     const names: Part[] = ['turn', 'party', 'zoom', 'info', 'log', 'unlock', 'unit', 'actions', 'forecast', 'toast', 'bar', 'result'];

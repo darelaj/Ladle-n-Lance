@@ -5,6 +5,7 @@ import { depthOf, ISO, isoCenter, placeHash } from './iso';
 import type { Point } from './iso';
 
 const FILES = import.meta.glob('../../assets/scenery/docks/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const BACKDROPS = import.meta.glob('../../assets/scenery/*/backdrop.jpg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const WALLS = ['stones', 'crates', 'barrels', 'nets'];
 /** Below every block: the sea, the holes in the pier, its posts, and what floats around it. */
 const DEPTH = { sea: -1000, hole: -900, prop: -500, light: 999 };
@@ -19,8 +20,65 @@ const STEP_PX = ISO.step * 4;
 const key = (name: string) => `scenery:${name}`;
 
 export function loadScenery(scene: Phaser.Scene, theme: string) {
-  if (theme !== 'docks') return;
-  for (const [path, url] of Object.entries(FILES)) scene.load.image(key(path.split('/').pop()!.replace('.png', '')), url);
+  if (theme === 'docks') {
+    for (const [path, url] of Object.entries(FILES)) scene.load.image(key(path.split('/').pop()!.replace('.png', '')), url);
+    return;
+  }
+  const backdrop = BACKDROPS[`../../assets/scenery/${theme}/backdrop.jpg`];
+  if (backdrop && !scene.textures.exists(key(`backdrop:${theme}`))) {
+    scene.load.image(key(`backdrop:${theme}`), backdrop);
+  }
+}
+
+const AMBIENT: Record<string, { tint: number; speedY: [number, number]; scale: [number, number]; alpha: [number, number]; freq: number }> = {
+  swamp: { tint: 0x9ef06b, speedY: [-18, -6], scale: [0.6, 1.3], alpha: [0.15, 0.85], freq: 240 },
+  forest: { tint: 0xffe484, speedY: [-14, 4], scale: [0.5, 1.1], alpha: [0.15, 0.75], freq: 280 },
+  magical_forest: { tint: 0x7be0ff, speedY: [-22, -6], scale: [0.6, 1.4], alpha: [0.2, 0.9], freq: 200 },
+  foundry: { tint: 0xff8a3d, speedY: [-45, -18], scale: [0.5, 1.15], alpha: [0.35, 0.95], freq: 140 },
+  kitchen: { tint: 0xffc873, speedY: [-28, -10], scale: [0.5, 1.0], alpha: [0.2, 0.7], freq: 260 },
+  rooftops: { tint: 0xb8d0f0, speedY: [8, 22], scale: [0.4, 0.9], alpha: [0.12, 0.45], freq: 220 },
+  alley: { tint: 0xaab4c2, speedY: [10, 26], scale: [0.4, 0.85], alpha: [0.1, 0.4], freq: 240 },
+};
+
+/** Draws the theme's isometric scenery diorama & ambient particles behind non-Docks tactical boards. */
+export function drawBiomeScenery(scene: Phaser.Scene, theme: string, grid: Grid, origin: Point) {
+  const texKey = key(`backdrop:${theme}`);
+  if (!scene.textures.exists(texKey)) return;
+  const center = isoCenter({ x: (grid.width - 1) / 2, y: (grid.height - 1) / 2 }, 0, origin);
+  const boardSpanW = (grid.width + grid.height) * (ISO.tileW / 2);
+  const img = scene.add.image(center.x, center.y - ISO.tileH * 0.35, texKey).setDepth(DEPTH.sea).setAlpha(0.92);
+  // Scale the 16:9 diorama so its open center wraps comfortably around the playable board perimeter.
+  const targetW = Math.max(1450, boardSpanW * 2.18);
+  const scale = targetW / img.width;
+  img.setScale(scale);
+
+  const amb = AMBIENT[theme];
+  if (!amb) return;
+  const dotKey = key('ambient:dot');
+  if (!scene.textures.exists(dotKey)) {
+    const c = scene.textures.createCanvas(dotKey, 8, 8)!;
+    const g = c.context.createRadialGradient(4, 4, 0, 4, 4, 4);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.context.fillStyle = g;
+    c.context.fillRect(0, 0, 8, 8);
+    c.refresh();
+  }
+  const rx = boardSpanW * 0.62;
+  const ry = (grid.width + grid.height) * (ISO.tileH / 2) * 0.62;
+  scene.add.particles(center.x, center.y, dotKey, {
+    x: { min: -rx, max: rx },
+    y: { min: -ry, max: ry },
+    speedX: { min: -12, max: 12 },
+    speedY: { min: amb.speedY[0], max: amb.speedY[1] },
+    scale: { start: amb.scale[1], end: amb.scale[0] },
+    alpha: { start: amb.alpha[1], end: amb.alpha[0] },
+    lifespan: { min: 2200, max: 4200 },
+    frequency: amb.freq,
+    quantity: 1,
+    tint: amb.tint,
+    blendMode: Phaser.BlendModes.ADD,
+  }).setDepth(DEPTH.light);
 }
 
 /** Textures already smoothed: every `setFilter` re-uploads the whole image (see tiles.ts). */
