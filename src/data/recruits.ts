@@ -13,15 +13,25 @@ export const CREW_SPRITES = [
 const ATTRS: Attr[] = ['tubuh', 'tenaga', 'kelincahan', 'akal', 'nyali', 'bakat'];
 const TRAIT_IDS = Object.keys(TRAITS);
 
-const NAMES = [
-  'Sally', 'Bob', 'Daisy', 'Jack', 'Rita', 'Tom', 'Mia',
-  'Bram', 'Pippa', 'Gideon', 'Mabel', 'Otis', 'Wren', 'Barnaby', 'Clover',
-  'Fennel', 'Tamsin', 'Corbin', 'Nora', 'Hector', 'Poppy', 'Soren', 'Bessie',
-  'Caleb', 'Margo', 'Rufus', 'Hazel', 'Alden', 'Freya', 'Percy', 'Della',
-  'Orson', 'Sylvie', 'Garrick', 'Nettie', 'Hugo', 'Tilda', 'Otto', 'Beatrice',
-  'Milo', 'Cora', 'Buster', 'Nell', 'Jasper', 'Etta', 'Wally', 'Gretel', 'Finn',
-  'Unit-7', 'Bolt', 'Aegis', 'Rivet', 'Nova', 'Titan', 'Circuit', 'Cogsworth',
+const FEMALE_SPRITES = new Set(['sally', 'daisy', 'rita', 'mia', 'pippa', 'clover']);
+const CONSTRUCT_SPRITES = new Set(['android', 'mech', 'big_mech_suit']);
+
+const FEMALE_NAMES = [
+  'Sally', 'Daisy', 'Rita', 'Mia', 'Pippa', 'Clover',
+  'Mabel', 'Wren', 'Tamsin', 'Nora', 'Poppy', 'Bessie',
+  'Margo', 'Hazel', 'Freya', 'Della', 'Sylvie', 'Nettie',
+  'Tilda', 'Beatrice', 'Cora', 'Nell', 'Etta', 'Gretel',
 ];
+const MALE_NAMES = [
+  'Bob', 'Jack', 'Tom', 'Bram', 'Hector',
+  'Gideon', 'Otis', 'Barnaby', 'Fennel', 'Corbin', 'Soren',
+  'Caleb', 'Rufus', 'Alden', 'Percy', 'Orson', 'Garrick',
+  'Hugo', 'Otto', 'Milo', 'Buster', 'Jasper', 'Wally', 'Finn',
+];
+const CONSTRUCT_NAMES = ['Unit-7', 'Bolt', 'Aegis', 'Rivet', 'Nova', 'Titan', 'Circuit', 'Cogsworth'];
+
+const namesForSprite = (sprite: string): readonly string[] =>
+  CONSTRUCT_SPRITES.has(sprite) ? CONSTRUCT_NAMES : FEMALE_SPRITES.has(sprite) ? FEMALE_NAMES : MALE_NAMES;
 
 type Template = { id: string; name: string; trait: string; sprite?: string; attrs: Partial<Record<Attr, number>> };
 const make = (t: Template): Character =>
@@ -62,8 +72,10 @@ export function randomCharacter(
   usedNames: Set<string>,
   sprite?: string,
 ): Character {
-  const freeNames = NAMES.filter((n) => !usedNames.has(n));
-  const baseName = freeNames.length ? pick(freeNames, rng) : `${pick(NAMES, rng)} ${usedNames.size + 1}`;
+  const chosenSprite = sprite ?? pick(CREW_SPRITES, rng);
+  const pool = namesForSprite(chosenSprite);
+  const freeNames = pool.filter((n) => !usedNames.has(n));
+  const baseName = freeNames.length ? pick(freeNames, rng) : `${pick(pool, rng)} ${usedNames.size + 1}`;
   usedNames.add(baseName);
 
   const slug = baseName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
@@ -72,7 +84,6 @@ export function randomCharacter(
   while (usedIds.has(id)) id = `${slug}_${n++}`;
   usedIds.add(id);
 
-  const chosenSprite = sprite ?? pick(CREW_SPRITES, rng);
   const trait = pick(TRAIT_IDS, rng);
   return newCharacter(id, baseName, { sprite: chosenSprite, trait, attrs: randomAttrs(rng) });
 }
