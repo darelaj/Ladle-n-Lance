@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Pos, TileKind } from '../core/grid';
 import type { Prop } from '../core/objects';
 import type { Fx } from '../core/types';
-import { classifySlide, prefersReducedMotion, slideSteps, thrownPropKind, voidEdgeTile, wallBumpDir } from './fxPlan';
+import { attackFxForAction, classifySlide, prefersReducedMotion, slideSteps, thrownPropKind, voidEdgeTile, wallBumpDir } from './fxPlan';
 
 describe('prefersReducedMotion', () => {
   it('returns true when matchMedia matches reduce', () => {
@@ -136,5 +136,21 @@ describe('thrownPropKind', () => {
     expect(thrownPropKind(props, { x: 2, y: 1 })).toBe('bucket');
     expect(thrownPropKind(props, { x: 3, y: 1 })).toBe('shot');
     expect(thrownPropKind(props, { x: 0, y: 0 })).toBe('shot');
+  });
+});
+
+describe('attackFxForAction', () => {
+  it('maps skills and base actions to sprite FX kinds', () => {
+    expect(attackFxForAction('help')).toBe('heal');
+    expect(attackFxForAction('warm_loaf', { kind: 'heal' })).toBe('heal');
+    expect(attackFxForAction('pull')).toBe('hook');
+    expect(attackFxForAction('meat_hook', { kind: 'pull' })).toBe('hook');
+    expect(attackFxForAction('oil_flask', { kind: 'attack', inflicts: 'burn' })).toBe('fire');
+    expect(attackFxForAction('bitter_vial', { kind: 'attack', inflicts: 'poison' })).toBe('poison');
+    expect(attackFxForAction('push')).toBe('impact');
+    expect(attackFxForAction('throw')).toBe('impact');
+    expect(attackFxForAction('attack')).toBe('slash');
+    expect(attackFxForAction('cleave', { kind: 'attack' })).toBe('slash');
+    expect(attackFxForAction('unknown')).toBe('impact');
   });
 });

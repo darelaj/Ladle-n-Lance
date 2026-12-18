@@ -114,7 +114,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 | P9 | Nomor urut musuh | [x] | `Combat.enemyOrder()` (`core/combat.ts`, dites di `combat.test.ts`), `enemyTurnNumbers` (`scenes/hud.ts`, dites di `hud.test.ts`), dan lencana nomor urut 1..N di `CombatScene.ts` saat Danger aktif. |
 | P10 | XP menang lewat Leader | [x] | `balance.exp.leaderSnipePct` (70%), `Combat.leaderSniped()`, `awardFight(..., expPct)`, `Run.finishCombat`, dan catatan selisih XP di layar Victory `CombatScene.ts`. Asumsi: `leaderSnipePct = 70` (bisa disetel di `balance.ts`). |
 | P7 | Animasi karakter | [x] | **P7a–P7k selesai:** `art/slice_anim.py`, `src/scenes/sprites.ts`, `CombatScene.ts`, serta animasi `SE`+`NE` (`idle` 4f, `attack` 2f, `hit` 1f, `down` 1f, dicerminkan untuk `SW`+`NW`) untuk **seluruh party awal (`tom`, `bob`, `sally`, `rita`)** dan **seluruh musuh Flooded Docks (`goblin`, `rat`, `thrower`, `brute`, `boss`)** (+ sprite diam `android` 4 arah). Opsional lanjut: `walk` musuh & karakter lain. |
-| P8 | Efek serangan | [ ] | Menunggu P7. |
+| P8 | Efek serangan | [x] | `art/fx_sprites.py` menghasilkan 6 strip efek piksel 4-frame `32×32` (`slash`, `impact`, `hook`, `fire`, `poison`, `heal`) di `assets/fx/`; `attackFxForAction` (`src/scenes/fxPlan.ts`, dites di `fxPlan.test.ts`) + `CombatScene.ts` mengganti lingkaran/elips tween pada hit, ledakan, slam, bakar, racun, dan sembuh (`TOP + 2`, di bawah angka damage/tag `TOP + 3`). Patuh `Speed` dan `prefers-reduced-motion`. |
 
 ## Keputusan desain
 

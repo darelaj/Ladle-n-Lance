@@ -19,7 +19,14 @@ import { woundBadges } from './infirmary';
 import { finishCombat, session } from './session';
 import { playMusic, playSfx } from './audio';
 import { hasAnim, hasSprite, loadSprites, playActionAnim, playWalk, portraitUrl, standingSprite, walkingSprite } from './sprites';
-import { classifySlide, prefersReducedMotion, thrownPropKind, voidEdgeTile, wallBumpDir } from './fxPlan';
+import { attackFxForAction, classifySlide, prefersReducedMotion, thrownPropKind, voidEdgeTile, wallBumpDir } from './fxPlan';
+import type { AttackFxKind } from './fxPlan';
+
+const FX_FILES = import.meta.glob('../../assets/fx/*.png', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
 import { picture } from './sheet';
 import { blockCounts, blockImage, loadTiles, propImage } from './tiles';
 import { docksPropImage, drawDeckGrounding, drawDocks, loadScenery, structureImage } from './scenery';
@@ -94,6 +101,7 @@ export class CombatScene extends Phaser.Scene {
   private reducedMotion = false;
   private slammedIds = new Set<string>();
   private plungedIds = new Set<string>();
+  private lastActionFx: AttackFxKind = 'impact';
   private auraTimer = 0;
   private logOpen = false;
   private logEntries: LogEntry[] = [];
@@ -139,6 +147,10 @@ export class CombatScene extends Phaser.Scene {
     loadSprites(this);
     loadTiles(this, session.run.theme);
     loadScenery(this, session.run.theme);
+    for (const [path, url] of Object.entries(FX_FILES)) {
+      const kind = path.split('/').pop()!.replace('.png', '');
+      this.load.spritesheet(`fx:${kind}`, url, { frameWidth: 32, frameHeight: 32 });
+    }
   }
 
   create() {
@@ -536,6 +548,18 @@ export class CombatScene extends Phaser.Scene {
     this.render();
   }
 
+  private playFx(kind: AttackFxKind, at: Point, scale = 1.35) {
+    if (this.reducedMotion) return;
+    const key = `fx:${kind}`;
+    if (!this.textures.exists(key)) return;
+    if (!this.anims.exists(key)) {
+      this.anims.create({ key, frames: this.anims.generateFrameNumbers(key, {}), frameRate: 14, repeat: 0 });
+    }
+    const sp = this.add.sprite(at.x, at.y - 16, key).setDepth(TOP + 2).setScale(scale);
+    sp.play({ key, timeScale: this.speed });
+    sp.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => sp.destroy());
+  }
+
   private burst(at: Point, color: number, count = 8, spread = 20) {
     if (this.reducedMotion) return;
     for (let i = 0; i < count; i++) {
@@ -836,8 +860,7 @@ export class CombatScene extends Phaser.Scene {
       playSfx('blast');
       this.shake(130, 0.0055);
       if (!this.reducedMotion) {
-        const flame = this.add.ellipse(at.x, at.y - 6, 22, 12, 0xff7b29, 0.85).setStrokeStyle(2, 0xffe066).setDepth(TOP + 2);
-        this.tweens.add({ targets: flame, scaleX: 2.6, scaleY: 2.6, alpha: 0, duration: 280, onComplete: () => flame.destroy() });
+        this.playFx('fire', at, 1.85);
       }
       this.burst(at, 0xff922b, 12, 26);
       this.addLog('Barrel explosion!', 'warn');
@@ -872,6 +895,7 @@ export class CombatScene extends Phaser.Scene {
         col = '#ffd43b';
         if (!this.slammedIds.has(f.id)) {
           this.shake(95, 0.004);
+          this.playFx('impact', at, 1.35);
           this.burst(at, 0xd8a373, 8, 20);
           const sp = this.unitSprites.get(f.id)?.img;
           if (!this.reducedMotion && sp?.active) {
@@ -925,9 +949,9 @@ export class CombatScene extends Phaser.Scene {
           stage.get(f.id)!.hp = 0;
         }
       }
-      else if (f.text.startsWith('+') || f.text === 'Cleansed') { col = '#8ce99a'; this.burst(at, 0x6ee08a, 8, 18); }
-      else if (f.text === 'On fire') { col = '#ff922b'; this.burst(at, 0xff7b29, 7, 18); }
-      else if (f.text === 'Poisoned') { col = '#6ee08a'; this.burst(at, 0x6ee08a, 7, 18); }
+      else if (f.text.startsWith('+') || f.text === 'Cleansed') { col = '#8ce99a'; this.playFx('heal', at, 1.25); this.burst(at, 0x6ee08a, 8, 18); }
+      else if (f.text === 'On fire') { col = '#ff922b'; this.playFx('fire', at, 1.25); this.burst(at, 0xff7b29, 7, 18); }
+      else if (f.text === 'Poisoned') { col = '#6ee08a'; this.playFx('poison', at, 1.25); this.burst(at, 0x6ee08a, 7, 18); }
       else if (f.text === 'Dazed') { col = '#ffe066'; this.burst(at, 0xffe066, 7, 18); }
       rise(f.text, col);
       this.addLog(who ? `${who}: ${f.text}` : f.text, f.text.startsWith('+') || f.text === 'Cleansed' ? 'heal' : 'warn');
@@ -941,8 +965,7 @@ export class CombatScene extends Phaser.Scene {
     rise(`-${f.amount}`, '#ff8a7a');
     this.addLog(`${this.unitName(targetUnit)} took ${f.amount} dmg${now.hp === 0 ? ' (KO!)' : ''}`, 'hit');
     if (!this.reducedMotion) {
-      const flash = this.add.circle(at.x, at.y - 16, 10, 0xffffff, 0.9).setDepth(TOP + 2);
-      this.tweens.add({ targets: flash, scale: 2.2, alpha: 0, duration: 200, onComplete: () => flash.destroy() });
+      this.playFx(this.lastActionFx, at, now.hp === 0 ? 1.65 : 1.35);
     }
     this.burst(at, 0xff8a7a, 6, 16);
     if (now.hp === 0) {
@@ -1089,6 +1112,7 @@ export class CombatScene extends Phaser.Scene {
       const before = this.snapshot();
       const propsBefore = this.snapshotProps();
       const actionUsed = this.actionName(this.mode);
+      this.lastActionFx = attackFxForAction(this.mode, SKILLS[this.mode]?.effect);
       const r = c.act(this.selected, this.mode, t);
       if (r.ok && actor && (actor.pos.x !== t.x || actor.pos.y !== t.y)) this.facing.set(actor.id, facingOf(actor.pos, t));
       this.message = r.ok ? `${actionUsed}!` : `Can't: ${r.error}`;

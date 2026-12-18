@@ -127,3 +127,16 @@ export function thrownPropKind(propsBefore: readonly Prop[], from: Pos): 'barrel
   const found = propsBefore.find((p) => p.pos.x === from.x && p.pos.y === from.y && (p.kind === 'barrel' || p.kind === 'bucket'));
   return found ? (found.kind as 'barrel' | 'bucket') : 'shot';
 }
+
+export type AttackFxKind = 'slash' | 'impact' | 'hook' | 'fire' | 'poison' | 'heal';
+
+/** Picks the sprite FX sheet for an action/skill effect. */
+export function attackFxForAction(actionId?: string, effect?: { kind?: string; inflicts?: string }): AttackFxKind {
+  if (effect?.kind === 'heal' || actionId === 'help' || actionId === 'use_well') return 'heal';
+  if (effect?.kind === 'pull' || actionId === 'pull' || actionId?.includes('hook')) return 'hook';
+  if (effect?.inflicts === 'burn') return 'fire';
+  if (effect?.inflicts === 'poison') return 'poison';
+  if (effect?.kind === 'push' || actionId === 'push' || effect?.kind === 'throw' || actionId === 'throw') return 'impact';
+  if (effect?.kind === 'attack' || actionId === 'attack') return 'slash';
+  return 'impact';
+}
