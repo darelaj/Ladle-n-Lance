@@ -30,7 +30,9 @@ ACROSS = 16                     # frames per atlas row
 SKIRT = 38 * S                  # the docks: lip, painted beams and boards, then the shadow under the pier
 KINDS = ["floor", "detail", "water", "slick", "dirty", "well", "stone"]
 MIXED = ["floor", "floor", "floor", "detail", "water", "slick", "dirty", "well"]
+MIXED_16 = ["floor"] * 7 + ["detail"] * 5 + ["water", "slick", "dirty", "well"]
 FLOORS = ["floor"] * 4 + ["detail"] * 4
+FLOORS_16 = ["floor"] * 8 + ["detail"] * 8
 SOURCE = Path("assets/source/terrain")
 # painted blocks (counted from 0) that would mislead the player
 SKIP = {"rooftops-detail": {1}}  # a skylight that reads as a hole in the floor
@@ -43,15 +45,17 @@ if not base.exists():
     sys.exit(f"No base sheet for '{theme}': save it as {base.as_posix()}")
 
 
-def layout(path):
-    """The kind of each of a sheet's 8 blocks, from its file name."""
+def layout(path, count=8):
+    """The kind of each of a sheet's 8 (4x2) or 16 (4x4) blocks, from its file name."""
     suffix = path.stem[len(theme):]
     if re.fullmatch(r"(-\d+)?", suffix):
-        return MIXED
+        return MIXED_16 if count == 16 else MIXED
     named = re.fullmatch(r"-(floor|detail|water|slick|dirty|well)(-\d+)?", suffix)
     if not named:
         sys.exit(f"Do not know what {path.name} holds; see the names at the top of art/terrain.py")
-    return FLOORS if named[1] == "floor" else [named[1]] * 8
+    if named[1] == "floor":
+        return FLOORS_16 if count == 16 else FLOORS
+    return [named[1]] * count
 
 
 def top_edge(x):
@@ -103,7 +107,7 @@ if theme == "docks":
     import docks
     night = docks.night
 others = sorted(q for q in SOURCE.glob(f"{theme}-*") if q.suffix in (".webp", ".png"))
-sheets = [(path, layout(path)) for path in [base, *others]]
+sheets = [(path, None) for path in [base, *others]]
 if theme == "docks":
     # Task 10: the pier sheet gives the floors, the slick tile and the walls under all blocks;
     # water comes from the sea art (art/docks.py), dirty and the well from the old base
@@ -113,8 +117,13 @@ if theme == "docks":
     sheets = [(Path("assets/source/docks/floor.jpg"), new), (base, old)]
 for path, kinds in sheets:
     sheet = Image.open(path).convert("RGB")
-    if sheet.size != (1344, 756):
-        sys.exit(f"{path.name} is {sheet.size}, the template is 1344x756")
+    if sheet.size == (1344, 756):
+        count = 8
+    elif sheet.size == (1344, 1500):
+        count = 16
+    else:
+        sys.exit(f"{path.name} is {sheet.size}, expected 1344x756 (4x2) or 1344x1500 (4x4)")
+    kinds = kinds if kinds is not None else layout(path, count)
     for n, kind in enumerate(kinds):
         if kind and n not in SKIP.get(path.stem, ()):
             found[kind].append(block(sheet, n))
