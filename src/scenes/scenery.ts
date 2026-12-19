@@ -26,6 +26,7 @@ const BIOME_LANTERN_IDX: Record<string, number> = {
   forest: 3,
   foundry: 2,
   kitchen: 3,
+  magical_forest: 3,
   rooftops: 3,
   swamp: 2,
 };
