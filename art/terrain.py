@@ -132,6 +132,8 @@ for path, kinds in sheets:
             blk = block(sheet, n, max_down=32 if is_water_autotile else 9)
             if theme == "rooftops":
                 blk.info["own_sides"] = True
+                if kind == "detail" and len(found["detail"]) == 0:
+                    blk.info["thin_bridge"] = True
             if is_water_autotile:
                 blk.info["own_sides"] = True
                 blk.info["seamless_water"] = True
@@ -204,9 +206,11 @@ for h in range(LEVELS):
         depth = h * STEP + 76 if night else min(3 * STEP + BASE, h * STEP + (STEP + 2 * S if theme == "swamp" and kind_n != "water" else BASE))
         frame = h * total + n
         ox, oy = W * (frame % ACROSS), H * (frame // ACROSS)
+        thin = blocks[n].info.get("thin_bridge")
         for x in range(W):
             t, b = top_edge(x), TOP - 1 - top_edge(x)
-            for y in range(t, (b if open_water[n] else b + depth) + 1):
+            end_y = b if open_water[n] else (b + 16 if thin else b + depth)
+            for y in range(t, end_y + 1):
                 if night and y > b and not open_water[n]:
                     atlas.putpixel((ox + x, oy + y), pier_side(blocks[n], wall, kind_n == "stone", x, y - b, h))
                     continue
