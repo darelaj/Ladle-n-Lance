@@ -44,6 +44,10 @@ export function blockImage(scene: Phaser.Scene, theme: string, frame: number, at
   return scene.add.image(at.x, at.y, key(theme), frame).setOrigin(0.5, 16 / tall(theme)).setScale(1 / DENSITY);
 }
 
-/** A barrel or bucket standing on the tile centred at `at`. */
-export const propImage = (scene: Phaser.Scene, kind: 'bucket' | 'barrel', at: Point) =>
-  scene.add.image(at.x, at.y + 6, `prop:${kind}`).setOrigin(0.5, 1);
+/** A barrel or bucket standing on the tile centred at `at`, using the biome's own variant when available. */
+export function propImage(scene: Phaser.Scene, kind: 'bucket' | 'barrel', at: Point, theme?: string) {
+  const alias = theme === 'rooftops' ? 'alley' : theme;
+  const themed = alias ? `prop:${alias}_${kind}` : '';
+  const tex = themed && scene.textures.exists(themed) ? themed : `prop:${kind}`;
+  return scene.add.image(at.x, at.y + 6, tex).setOrigin(0.5, 1);
+}

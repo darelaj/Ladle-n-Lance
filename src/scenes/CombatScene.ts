@@ -820,7 +820,7 @@ export class CombatScene extends Phaser.Scene {
       const b = this.center(f.to);
       if (kind !== 'shot') {
         const image = session.run.theme === 'docks' ? docksPropImage : propImage;
-        const propImg = image(this, kind, a).setDepth(TOP + 3);
+        const propImg = image(this, kind, a, session.run.theme).setDepth(TOP + 3);
         const flight = { t: 0 };
         this.tweens.add({
           targets: flight,
@@ -1309,7 +1309,7 @@ export class CombatScene extends Phaser.Scene {
         return;
       }
       const image = theme === 'docks' ? docksPropImage : propImage;
-      this.dynamic.push(image(this, p.kind, this.center(p.pos)).setDepth(depthOf(p.pos, 2)));
+      this.dynamic.push(image(this, p.kind, this.center(p.pos), theme).setDepth(depthOf(p.pos, 2)));
     });
 
     // how far the hovered enemy can strike, unless an action is being aimed
