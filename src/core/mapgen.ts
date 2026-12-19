@@ -141,15 +141,22 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean, core?
       const platY = onTop ? size - platD - int(2) : int(2);
       placeStructure(2 + int(Math.max(1, span - platW)), platY, platW, platD, 1 + int(2));
     } else if (theme.layout === 'rooftops') {
-      // Tall multi-tier rooftop buildings & sheer cliffs separated by narrow alleys/chasm drops.
-      const count = 2 + (size >= 14 ? 1 : 0);
-      for (let i = 0; i < count; i++) {
-        const w = 3 + int(3);
-        const d = 3 + int(3);
-        const x0 = 2 + int(Math.max(1, span - w + 1));
-        const y0 = int(Math.max(1, size - d + 1));
-        const level = i === 0 ? 3 : 2 + int(2);
-        placeStructure(x0, y0, w, d, level);
+      // Two distinct multi-tier rooftops flanking a central alley chasm (see docs/concept/hud-rooftops.png).
+      const gapX = Math.floor(size / 2) + (rng() < 0.5 ? 0 : -1);
+      const westW = Math.max(2, Math.min(4, gapX - 2));
+      const eastW = Math.max(2, Math.min(4, size - 2 - (gapX + 1)));
+      const westD = 3 + int(3);
+      const eastD = 3 + int(3);
+      placeStructure(2, int(Math.max(1, size - westD + 1)), westW, westD, 2 + int(2), { x: 1, y: 0 });
+      placeStructure(gapX + 1, int(Math.max(1, size - eastD + 1)), eastW, eastD, 3, { x: -1, y: 0 });
+      // Carve a narrow dark alley chasm between the two roofs, leaving 2 clean bridge crossings.
+      const bridgeA = 2 + int(Math.max(1, Math.floor(size / 2) - 3));
+      const bridgeB = Math.floor(size / 2) + 1 + int(Math.max(1, Math.floor(size / 2) - 3));
+      for (let y = 0; y < size; y++) {
+        if (Math.abs(y - bridgeA) <= 0 || Math.abs(y - bridgeB) <= 0) continue;
+        if (glyph[y][gapX] === '.' && height[y][gapX] === 0 && !kept({ x: gapX, y })) {
+          glyph[y][gapX] = '#';
+        }
       }
     } else if (theme.layout === 'foundry') {
       // Industrial foundry catwalks & furnace gantries with cover pillars against long-range fire.
@@ -268,7 +275,8 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean, core?
     }
   };
 
-  carveEdgeVoids(share(theme.voids), Math.max(1, Math.round(size / 6)));
+  const existingVoids = glyph.flat().filter((c) => c === '#').length;
+  carveEdgeVoids(Math.max(0, share(theme.voids) - existingVoids), Math.max(1, Math.round(size / 6)));
 
   // Well: place in the contested interior so both sides can fight over it.
   if (rng() < theme.wellChance && free.length) {
