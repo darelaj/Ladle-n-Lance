@@ -44,10 +44,27 @@ export function blockImage(scene: Phaser.Scene, theme: string, frame: number, at
   return scene.add.image(at.x, at.y, key(theme), frame).setOrigin(0.5, 16 / tall(theme)).setScale(1 / DENSITY);
 }
 
-/** A barrel or bucket standing on the tile centred at `at`, using the biome's own variant when available. */
-export function propImage(scene: Phaser.Scene, kind: 'bucket' | 'barrel', at: Point, theme?: string) {
-  const alias = theme === 'rooftops' ? 'alley' : theme;
-  const themed = alias ? `prop:${alias}_${kind}` : '';
-  const tex = themed && scene.textures.exists(themed) ? themed : `prop:${kind}`;
-  return scene.add.image(at.x, at.y + 6, tex).setOrigin(0.5, 1);
+/** A barrel or bucket (or biome-varied throwable prop) standing on the tile centred at `at`. */
+export function propImage(scene: Phaser.Scene, kind: 'bucket' | 'barrel', at: Point, theme?: string, seed?: number) {
+  const variants: string[] = [];
+  if (theme) {
+    const base = `prop:${theme}_${kind}`;
+    if (scene.textures.exists(base)) variants.push(base);
+    for (let i = 2; i <= 4; i++) {
+      const alt = `${base}_${i}`;
+      if (scene.textures.exists(alt)) variants.push(alt);
+    }
+  }
+  const pick = variants.length
+    ? variants[Math.abs(Math.round(seed ?? (at.x * 7 + at.y * 13))) % variants.length]
+    : `prop:${kind}`;
+  return scene.add.image(at.x, at.y + 6, pick).setOrigin(0.5, 1);
+}
+
+/** Biome-specific well sprite covering the flat baked-in oval well tile when available. */
+export function wellImage(scene: Phaser.Scene, at: Point, theme: string) {
+  const alias = theme === 'magical_forest' ? 'forest' : theme;
+  const tex = `prop:${alias}_well`;
+  if (!scene.textures.exists(tex)) return undefined;
+  return scene.add.image(at.x, at.y + 12, tex).setOrigin(0.5, 1);
 }

@@ -28,7 +28,7 @@ const FX_FILES = import.meta.glob('../../assets/fx/*.png', {
   import: 'default',
 }) as Record<string, string>;
 import { picture } from './sheet';
-import { blockCounts, blockImage, loadTiles, propImage } from './tiles';
+import { blockCounts, blockImage, loadTiles, propImage, wellImage } from './tiles';
 import { biomeWallImage, docksPropImage, drawBiomeScenery, drawDeckGrounding, drawDocks, hasBiomeWalls, loadScenery, structureImage } from './scenery';
 
 const BASE: [string, string][] = [['attack', 'Attack'], ['push', 'Push'], ['pull', 'Pull'], ['throw', 'Throw'], ['use_well', 'Well'], ['help', 'Help']];
@@ -820,7 +820,7 @@ export class CombatScene extends Phaser.Scene {
       const b = this.center(f.to);
       if (kind !== 'shot') {
         const image = session.run.theme === 'docks' ? docksPropImage : propImage;
-        const propImg = image(this, kind, a, session.run.theme).setDepth(TOP + 3);
+        const propImg = image(this, kind, a, session.run.theme, f.from.x * 7 + f.from.y * 13).setDepth(TOP + 3);
         const flight = { t: 0 };
         this.tweens.add({
           targets: flight,
@@ -1209,6 +1209,10 @@ export class CombatScene extends Phaser.Scene {
         const at = this.center(p);
         if (counts) this.dynamic.push(blockImage(this, theme, blockFrame(t.kind, p, t.height, counts)!, at).setDepth(depthOf(p, 0)));
         else drawBlock(layer(p, 0), at, t.kind, t.kind === 'floor' ? floor : COLOR[t.kind], t.height);
+        if (t.kind === 'well' && theme !== 'docks') {
+          const well = wellImage(this, at, theme);
+          if (well) this.dynamic.push(well.setDepth(depthOf(p, 1)));
+        }
         if (t.kind === 'wall' && theme === 'docks') {
           const image = structureImage(this, p, at, session.run.landmark).setDepth(depthOf(p, 2));
           this.dynamic.push(image);
@@ -1309,7 +1313,7 @@ export class CombatScene extends Phaser.Scene {
         return;
       }
       const image = theme === 'docks' ? docksPropImage : propImage;
-      this.dynamic.push(image(this, p.kind, this.center(p.pos), theme).setDepth(depthOf(p.pos, 2)));
+      this.dynamic.push(image(this, p.kind, this.center(p.pos), theme, p.pos.x * 7 + p.pos.y * 13).setDepth(depthOf(p.pos, 2)));
     });
 
     // how far the hovered enemy can strike, unless an action is being aimed
