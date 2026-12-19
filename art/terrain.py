@@ -199,7 +199,7 @@ atlas = Image.new("RGBA", (W * ACROSS, H * ((frames + ACROSS - 1) // ACROSS)))
 for h in range(LEVELS):
     for n in range(total):
         kind_n = block_kinds[n]
-        depth = h * STEP + (76 if night else BASE)
+        depth = h * STEP + 76 if night else min(3 * STEP + BASE, h * STEP + (STEP + 2 * S if theme == "swamp" and kind_n != "water" else BASE))
         frame = h * total + n
         ox, oy = W * (frame % ACROSS), H * (frame // ACROSS)
         for x in range(W):
