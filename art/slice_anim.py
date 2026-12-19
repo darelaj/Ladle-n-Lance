@@ -84,14 +84,51 @@ def slice_anim_sheet(raw_path: Path, who: str, facing: str) -> list[Path]:
     return written
 
 
+def slice_strip(raw_path: Path, who: str, kind: str, facing: str, cols: int, rows: int = 1) -> Path:
+    """Slice an arbitrary cols x rows magenta-keyed strip (e.g. 6-frame walk/attack or 8-frame idle)."""
+    sprites_dir = ROOT / "assets" / "sprites" / who
+    ref_path = sprites_dir / "rotations" / f"{facing}.png"
+    if not ref_path.exists():
+        ref_path = sprites_dir / "rotations" / "south-east.png"
+    ref_img = Image.open(ref_path).convert("RGBA")
+    ref_bbox = ref_img.getbbox()
+    ref_h = (ref_bbox[3] - ref_bbox[1]) if ref_bbox else 60
+
+    sheet = Image.open(raw_path).convert("RGBA")
+    sw, sh = sheet.size
+    cw, ch = sw / float(cols), sh / float(rows)
+    poses: list[Image.Image] = []
+    for row in range(rows):
+        for col in range(cols):
+            box = (int(round(col * cw)), int(round(row * ch)), int(round((col + 1) * cw)), int(round((row + 1) * ch)))
+            poses.append(_crop_pose(key_and_despill(sheet.crop(box))))
+    scale = ref_h / max(1, poses[0].size[1])
+    frames = [_place_frame(p, scale, DOWN_Y if kind == "down" else FOOT_Y) for p in poses]
+    out_dir = sprites_dir / kind
+    out_dir.mkdir(parents=True, exist_ok=True)
+    strip = Image.new("RGBA", (FRAME * len(frames), FRAME), (0, 0, 0, 0))
+    for i, fr in enumerate(frames):
+        strip.paste(fr, (i * FRAME, 0), fr)
+    dest = out_dir / f"{facing}.png"
+    strip.save(dest)
+    return dest
+
+
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Slice a 4x2 Gemini character animation sheet into 80x80 strips.")
-    ap.add_argument("raw_sheet", type=Path, help="Path to the 4x2 Gemini sheet image")
+    ap = argparse.ArgumentParser(description="Slice a Gemini character animation sheet into 80x80 strips.")
+    ap.add_argument("raw_sheet", type=Path, help="Path to the sheet image")
     ap.add_argument("who", help="Character/enemy folder under assets/sprites/")
     ap.add_argument("facing", help="Direction filename (e.g. south-east or north-east)")
+    ap.add_argument("--strip", choices=["idle", "walk", "attack", "hit", "down"], help="Slice a dedicated multi-frame strip")
+    ap.add_argument("--cols", type=int, default=6, help="Columns when using --strip (default 6)")
+    ap.add_argument("--rows", type=int, default=1, help="Rows when using --strip (default 1)")
     args = ap.parse_args()
-    written = slice_anim_sheet(args.raw_sheet, args.who, args.facing)
-    print(f"Wrote {len(written)} animation assets for {args.who}/{args.facing}")
+    if args.strip:
+        dest = slice_strip(args.raw_sheet, args.who, args.strip, args.facing, args.cols, args.rows)
+        print(f"Wrote {args.cols * args.rows}-frame strip: {dest}")
+    else:
+        written = slice_anim_sheet(args.raw_sheet, args.who, args.facing)
+        print(f"Wrote {len(written)} animation assets for {args.who}/{args.facing}")
 
 
 if __name__ == "__main__":

@@ -512,10 +512,31 @@ export class CombatScene extends Phaser.Scene {
       const facing = facingOf(at, next);
       this.facing.set(u.id, facing);
       playWalk(sprite.setDepth(Math.max(depthOf(at, 2), depthOf(next, 2))), who, facing);
-      sprite.anims.timeScale = this.speed;
+      sprite.anims.timeScale = Math.max(sprite.anims.timeScale, 1) * this.speed;
       playSfx('step');
+      const fromPt = this.center(at);
       const to = this.center(next);
-      this.tweens.add({ targets: sprite, x: to.x, y: to.y + 2, duration: STEP_MS, onComplete: () => step(i + 1, next) });
+      const lean = facing.endsWith('west') ? -3.5 : 3.5;
+      const hop = { t: 0 };
+      this.tweens.add({
+        targets: hop,
+        t: 1,
+        duration: Math.round(STEP_MS / this.speed),
+        ease: 'Sine.easeInOut',
+        onUpdate: () => {
+          const arc = Math.sin(hop.t * Math.PI);
+          sprite.setPosition(
+            fromPt.x + (to.x - fromPt.x) * hop.t,
+            fromPt.y + 2 + (to.y - fromPt.y) * hop.t - arc * 5,
+          );
+          sprite.setScale(1 - arc * 0.05, 1 + arc * 0.06);
+          sprite.setAngle(lean * arc);
+        },
+        onComplete: () => {
+          sprite.setScale(1, 1).setAngle(0);
+          step(i + 1, next);
+        },
+      });
     };
     step(0, from);
   }

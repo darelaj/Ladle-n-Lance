@@ -42,11 +42,17 @@ export const hasSprite = (scene: Phaser.Scene, who: string) => scene.textures.ex
 export const hasAnim = (scene: Phaser.Scene, who: string, kind: AnimKind, facing: Facing) =>
   scene.textures.exists(`${who}:${kind}:${drawnFacing(facing)}`);
 
-export function playIdle(sprite: Phaser.GameObjects.Sprite, who: string, facing: Facing, reducedMotion = false): boolean {
+export function playIdle(
+  sprite: Phaser.GameObjects.Sprite,
+  who: string,
+  facing: Facing,
+  reducedMotion = false,
+  phaseSeed?: number,
+): boolean {
   const drawn = drawnFacing(facing);
   const key = `${who}:idle:${drawn}`;
   const scene = sprite.scene;
-  sprite.setFlipX(facing.endsWith('west'));
+  sprite.setFlipX(facing.endsWith('west')).setScale(1, 1).setAngle(0);
   if (reducedMotion || !scene.textures.exists(key)) {
     sprite.stop();
     const tex = scene.textures.exists(`${who}:${facing}`) ? `${who}:${facing}` : `${who}:${drawn}`;
@@ -54,11 +60,21 @@ export function playIdle(sprite: Phaser.GameObjects.Sprite, who: string, facing:
     if (scene.textures.exists(`${who}:${facing}`)) sprite.setFlipX(false);
     return false;
   }
+  const tex = scene.textures.get(key);
+  const count = Math.max(1, tex.frameTotal - 1);
   if (!scene.anims.exists(key)) {
-    scene.anims.create({ key, frames: scene.anims.generateFrameNumbers(key, {}), frameRate: 5, repeat: -1 });
+    // 4-frame idles ping-pong smoothly (0->1->2->3->2->1) so breathing never snaps; 6+ frame idles loop natively.
+    scene.anims.create({
+      key,
+      frames: scene.anims.generateFrameNumbers(key, {}),
+      frameRate: count <= 4 ? 5.5 : 8,
+      yoyo: count <= 4,
+      repeat: -1,
+    });
   }
   sprite.setOrigin(0.5, FEET.walk);
-  sprite.play(key, true);
+  const startFrame = phaseSeed !== undefined ? Math.abs(Math.round(phaseSeed)) % count : 0;
+  sprite.play({ key, startFrame }, true);
   return true;
 }
 
@@ -76,7 +92,7 @@ export function standingSprite(
     return scene.add.sprite(at.x, y, `${who}:down:${drawn}`).setOrigin(0.5, FEET.walk).setFlipX(facing.endsWith('west'));
   }
   const sp = scene.add.sprite(at.x, y, `${who}:${facing}`);
-  playIdle(sp, who, facing, reducedMotion);
+  playIdle(sp, who, facing, reducedMotion, at.x * 3 + at.y * 7);
   return sp;
 }
 
@@ -97,10 +113,24 @@ export function playActionAnim(
   const scene = sprite.scene;
   sprite.setFlipX(facing.endsWith('west')).setOrigin(0.5, FEET.walk);
   if (kind === 'attack') {
+    const count = Math.max(1, scene.textures.get(key).frameTotal - 1);
     if (!scene.anims.exists(key)) {
-      scene.anims.create({ key, frames: scene.anims.generateFrameNumbers(key, {}), frameRate: 8, repeat: 0 });
+      // Weighted timing for 2-frame attacks (brief anticipation -> snappy strike hold); smooth 12fps for 4+ frame strips.
+      const frames = count === 2
+        ? [{ key, frame: 0, duration: 95 }, { key, frame: 1, duration: 155 }]
+        : scene.anims.generateFrameNumbers(key, {});
+      scene.anims.create({ key, frames, frameRate: 12, repeat: 0 });
     }
     sprite.play({ key, timeScale: speed }, true);
+    // Anticipation stretch -> impact squash -> spring recovery
+    scene.tweens.chain({
+      targets: sprite,
+      tweens: [
+        { scaleX: 0.93, scaleY: 1.07, duration: Math.round(80 / speed), ease: 'Quad.easeOut' },
+        { scaleX: 1.13, scaleY: 0.89, duration: Math.round(70 / speed), ease: 'Quad.easeIn' },
+        { scaleX: 1, scaleY: 1, duration: Math.round(130 / speed), ease: 'Back.easeOut' },
+      ],
+    });
     sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
       if (sprite.active) playIdle(sprite, who, facing, reducedMotion);
     });
@@ -108,22 +138,48 @@ export function playActionAnim(
   }
   sprite.stop();
   sprite.setTexture(key);
-  scene.time.delayedCall(Math.round(180 / speed), () => {
+  const prevTint = sprite.tintTopLeft;
+  const wasTinted = sprite.isTinted;
+  const prevMode = sprite.tintMode;
+  sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+  scene.tweens.add({
+    targets: sprite,
+    scaleX: 1.14,
+    scaleY: 0.87,
+    duration: Math.round(65 / speed),
+    yoyo: true,
+    ease: 'Quad.easeOut',
+    onComplete: () => { if (sprite.active) sprite.setScale(1, 1); },
+  });
+  scene.time.delayedCall(Math.round(65 / speed), () => {
+    if (!sprite.active) return;
+    if (wasTinted) sprite.setTint(prevTint).setTintMode(prevMode);
+    else sprite.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+  });
+  scene.time.delayedCall(Math.round(190 / speed), () => {
     if (sprite.active) playIdle(sprite, who, facing, reducedMotion);
   });
   return true;
 }
 
-/** Plays the walk for a direction. Only the two rightward ones are drawn; the others are mirrored. */
+/** Plays the walk for a direction (falls back to brisk idle cycling when a character has no walk strip yet). */
 export function playWalk(sprite: Phaser.GameObjects.Sprite, who: string, facing: Facing) {
   const drawn = drawnFacing(facing);
   const key = `${who}:walk:${drawn}`;
   const scene = sprite.scene;
-  sprite.setFlipX(facing.endsWith('west'));
-  if (!scene.textures.exists(key)) {
-    sprite.setTexture(`${who}:${drawn}`).setOrigin(0.5, FEET.stand);
+  sprite.setFlipX(facing.endsWith('west')).setOrigin(0.5, FEET.walk);
+  if (scene.textures.exists(key)) {
+    if (!scene.anims.exists(key)) {
+      scene.anims.create({ key, frames: scene.anims.generateFrameNumbers(key, {}), frameRate: 11, repeat: -1 });
+    }
+    sprite.play(key, true);
     return;
   }
-  if (!scene.anims.exists(key)) scene.anims.create({ key, frames: scene.anims.generateFrameNumbers(key, {}), frameRate: 10, repeat: -1 });
-  sprite.play(key, true);
+  const idleKey = `${who}:idle:${drawn}`;
+  if (scene.textures.exists(idleKey)) {
+    playIdle(sprite, who, facing, false);
+    sprite.anims.timeScale = 2.1;
+    return;
+  }
+  sprite.setTexture(`${who}:${drawn}`).setOrigin(0.5, FEET.stand);
 }
