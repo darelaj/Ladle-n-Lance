@@ -68,7 +68,7 @@ def is_key(p):
     return p[0] > p[1] + 45 and p[2] > p[1] + 45
 
 
-def block(sheet, n):
+def block(sheet, n, max_down=9):
     """One painted block, full height."""
     H = TOP + 3 * STEP + BASE  # what is painted
     x0, y0 = 168 + 336 * (n % 4) - W * K // 2, 24 + 372 * (n // 4)
@@ -76,7 +76,7 @@ def block(sheet, n):
     for x in range(W):
         for y in range(top_edge(x), H - top_edge(x)):
             # at the silhouette the cell is mostly background, so look a little way inwards
-            for dy in sorted(range(-8, 9), key=abs):
+            for dy in sorted(range(-8, max_down), key=abs):
                 left, top = x0 + x * K, y0 + (y + dy) * K
                 px = [p for p in sheet.crop((left, top, left + K, top + K)).get_flattened_data() if not is_key(p)]
                 if len(px) > K * K // 2:
@@ -129,11 +129,12 @@ for path, kinds in sheets:
         found["water"].clear()
     for n, kind in enumerate(kinds):
         if kind and n not in SKIP.get(path.stem, ()):
-            blk = block(sheet, n)
+            blk = block(sheet, n, max_down=32 if is_water_autotile else 9)
             if is_water_autotile:
                 blk.info["own_sides"] = True
+                blk.info["seamless_water"] = True
                 # Despill any dark-purple anti-aliased magenta fringe along the silhouette
-                blk.putdata([(32, 46, 44) if min(r, b) - g > 20 else (r, g, b) for r, g, b in blk.get_flattened_data()])
+                blk.putdata([(32, 46, 44) if min(r, b) - g > 16 else (r, g, b) for r, g, b in blk.get_flattened_data()])
             found[kind].append(blk)
 open_water = SOURCE / f"{theme}-water-open.png"
 if open_water.exists():
@@ -209,7 +210,7 @@ for h in range(LEVELS):
                     continue
                 r, g, bl = blocks[n].getpixel((x, y))
                 f = 1.0
-                if open_water[n]:
+                if open_water[n] or blocks[n].info.get("seamless_water"):
                     pass
                 elif night:
                     if y < t + 2:
