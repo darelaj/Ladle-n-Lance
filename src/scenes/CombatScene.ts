@@ -222,12 +222,13 @@ export class CombatScene extends Phaser.Scene {
     return fit < 1 ? fit : Math.min(MAX_ZOOM, Math.floor(fit));
   }
 
-  /** Open close up, looking between the crew and the middle of the map (world 0, 0); zooming out gives the overview. */
+  /** Open showing the whole diorama and board cleanly; zooming in stays available via + / wheel. */
   private frame() {
     const crew = this.combat.order().filter((u) => u.side === 'party').map((u) => this.center(u.pos));
     const middle = (xs: number[]) => (Math.min(...xs) + Math.max(...xs)) / 2;
-    const zoom = openZoom(this.scale.width, this.fitZoom(), MAX_ZOOM);
-    const at = zoom > this.fitZoom() ? { x: middle(crew.map((p) => p.x)) / 2, y: middle(crew.map((p) => p.y)) / 2 } : { x: 0, y: 0 };
+    const fit = this.fitZoom();
+    const zoom = Math.min(openZoom(this.scale.width, fit, MAX_ZOOM), Math.max(1, fit));
+    const at = zoom > fit ? { x: middle(crew.map((p) => p.x)) / 2, y: middle(crew.map((p) => p.y)) / 2 } : { x: 0, y: 0 };
     this.cameras.main.setZoom(zoom).centerOn(at.x, at.y);
   }
 

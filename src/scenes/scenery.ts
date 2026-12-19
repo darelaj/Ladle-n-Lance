@@ -113,29 +113,40 @@ export function drawBiomeScenery(scene: Phaser.Scene, theme: string, grid: Grid,
     const lanternKey = key(`${theme}:wall_${lanternIdx}`);
     if (scene.textures.exists(lanternKey)) {
       crispKey(scene, lanternKey);
-      const corners: Pos[] = [
-        { x: -1, y: -1 },
-        { x: grid.width, y: -1 },
-        { x: -1, y: grid.height },
-        { x: grid.width, y: grid.height },
+      const solidAt = (x: number, y: number) => {
+        const t = grid.tiles[y]?.[x];
+        return !!t && t.kind !== 'void' && (theme !== 'swamp' || t.kind !== 'water');
+      };
+      const corners: [Pos, Pos][] = [
+        [{ x: -1, y: -1 }, { x: 0, y: 0 }],
+        [{ x: grid.width, y: -1 }, { x: grid.width - 1, y: 0 }],
+        [{ x: -1, y: grid.height }, { x: 0, y: grid.height - 1 }],
+        [{ x: grid.width, y: grid.height }, { x: grid.width - 1, y: grid.height - 1 }],
       ];
-      for (const cp of corners) {
+      for (const [cp, anchor] of corners) {
+        if (!solidAt(anchor.x, anchor.y)) continue;
         const at = isoCenter(cp, 0, origin);
+        if (theme === 'swamp') {
+          scene.add.ellipse(at.x, at.y + 10, 26, 12, 0x0b1612, 0.55).setDepth(depthOf(cp, 1));
+        }
         scene.add.image(at.x, at.y + 12, lanternKey).setOrigin(0.5, 1).setDepth(depthOf(cp, 2));
         lanternLight(scene, { x: at.x, y: at.y - 26 }, 210, 130, DEPTH.light, 0.85);
       }
-      // Two extra subtle edge props framing the upper sides
-      const edges: Pos[] = [
-        { x: Math.floor(grid.width / 2), y: -1 },
-        { x: -1, y: Math.floor(grid.height / 2) },
-      ];
-      edges.forEach((ep, i) => {
-        const propKey = key(`${theme}:wall_${i % 2}`);
-        if (!scene.textures.exists(propKey)) return;
-        crispKey(scene, propKey);
-        const at = isoCenter(ep, 0, origin);
-        scene.add.image(at.x, at.y + 14, propKey).setOrigin(0.5, 1).setDepth(depthOf(ep, 1));
-      });
+      // Two extra subtle edge props framing the upper sides (skip rooftops/swamp where outer edges drop into void/water)
+      if (theme !== 'rooftops' && theme !== 'swamp') {
+        const edges: [Pos, Pos][] = [
+          [{ x: Math.floor(grid.width / 2), y: -1 }, { x: Math.floor(grid.width / 2), y: 0 }],
+          [{ x: -1, y: Math.floor(grid.height / 2) }, { x: 0, y: Math.floor(grid.height / 2) }],
+        ];
+        edges.forEach(([ep, anchor], i) => {
+          if (!solidAt(anchor.x, anchor.y)) return;
+          const propKey = key(`${theme}:wall_${i % 2}`);
+          if (!scene.textures.exists(propKey)) return;
+          crispKey(scene, propKey);
+          const at = isoCenter(ep, 0, origin);
+          scene.add.image(at.x, at.y + 14, propKey).setOrigin(0.5, 1).setDepth(depthOf(ep, 1));
+        });
+      }
     }
   }
 }
