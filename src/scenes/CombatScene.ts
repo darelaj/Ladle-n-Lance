@@ -118,7 +118,7 @@ export class CombatScene extends Phaser.Scene {
 
   /** The map as it is drawn: at the docks, water sits down at sea level. */
   private get ground() {
-    return session.run.theme === 'docks' ? sinkWater(this.combat.grid) : this.combat.grid;
+    return session.run.theme === 'docks' || session.run.theme === 'swamp' ? sinkWater(this.combat.grid) : this.combat.grid;
   }
   private center = (p: Pos) => isoCenter(p, this.ground.heightAt(p), this.origin);
   private actionName = (mode: string) => BASE.find(([m]) => m === mode)?.[1] ?? SKILLS[mode]?.name ?? mode;
@@ -1253,7 +1253,7 @@ export class CombatScene extends Phaser.Scene {
         }
       }),
     );
-    if (theme === 'docks') drawDeckGrounding(this, this.ground, this.origin, this.dynamic);
+    if (theme === 'docks' || theme === 'swamp') drawDeckGrounding(this, this.ground, this.origin, this.dynamic);
     // Highlights lie on their tile; if a raised block in front hides part of one, draw a faint X-ray outline over it.
     const mark = (p: Pos) => layer(p, 1);
     const tileGhost = this.add.graphics().setDepth(TOP - 1);

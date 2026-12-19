@@ -124,7 +124,7 @@ for path, kinds in sheets:
     else:
         sys.exit(f"{path.name} is {sheet.size}, expected 1344x756 (4x2) or 1344x1500 (4x4)")
     kinds = kinds if kinds is not None else layout(path, count)
-    is_water_autotile = path.stem == f"{theme}-water" and count == 16
+    is_water_autotile = path.stem == f"{theme}-water"
     if is_water_autotile:
         found["water"].clear()
     for n, kind in enumerate(kinds):
