@@ -1229,7 +1229,13 @@ export class CombatScene extends Phaser.Scene {
         if (t.kind === 'void') return;
         const p = { x, y };
         const at = this.center(p);
-        if (counts) this.dynamic.push(blockImage(this, theme, blockFrame(t.kind, p, t.height, counts)!, at).setDepth(depthOf(p, 0)));
+        const openWater = t.kind === 'water' && (() => {
+          const nw = c.grid.tiles[y]?.[x - 1];
+          const ne = c.grid.tiles[y - 1]?.[x];
+          const isBank = (n?: { kind: string }) => !!n && n.kind !== 'void' && n.kind !== 'water';
+          return !isBank(nw) && !isBank(ne);
+        })();
+        if (counts) this.dynamic.push(blockImage(this, theme, blockFrame(t.kind, p, t.height, counts, openWater)!, at).setDepth(depthOf(p, 0)));
         else drawBlock(layer(p, 0), at, t.kind, t.kind === 'floor' ? floor : COLOR[t.kind], t.height);
         if (t.kind === 'well' && theme !== 'docks') {
           const well = wellImage(this, at, theme);

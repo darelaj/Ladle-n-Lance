@@ -149,6 +149,12 @@ describe('docks floor', () => {
     }
     expect(new Set(patches.map((p) => stone(p.x, p.y))).size).toBe(2);
   });
+
+  test('two-variant water picks banked variant (0) near land and open variant (1) away from banks', () => {
+    const swampCounts = { floor: 7, detail: 5, water: 2, slick: 1, dirty: 1, well: 1 };
+    expect(blockFrame('water', { x: 3, y: 4 }, 0, swampCounts, false)).toBe(12);
+    expect(blockFrame('water', { x: 3, y: 4 }, 0, swampCounts, true)).toBe(13);
+  });
 });
 
 describe('tall structures', () => {

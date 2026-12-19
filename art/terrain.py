@@ -106,7 +106,7 @@ night = None
 if theme == "docks":
     import docks
     night = docks.night
-others = sorted(q for q in SOURCE.glob(f"{theme}-*") if q.suffix in (".webp", ".png"))
+others = sorted(q for q in SOURCE.glob(f"{theme}-*") if q.suffix in (".webp", ".png") and q.stem != f"{theme}-water-open")
 sheets = [(path, None) for path in [base, *others]]
 if theme == "docks":
     # Task 10: the pier sheet gives the floors, the slick tile and the walls under all blocks;
@@ -127,6 +127,11 @@ for path, kinds in sheets:
     for n, kind in enumerate(kinds):
         if kind and n not in SKIP.get(path.stem, ()):
             found[kind].append(block(sheet, n))
+open_water = SOURCE / f"{theme}-water-open.png"
+if open_water.exists():
+    ow = Image.open(open_water).convert("RGB").resize((W, TOP + 3 * STEP + BASE), Image.Resampling.LANCZOS)
+    ow.info["own_sides"] = True
+    found["water"].append(ow)
 if night:
     night(found)
 
@@ -137,7 +142,8 @@ block_kinds = []
 for kind in KINDS:
     for painted in found[kind]:
         # the docks' own decks keep the pier painted under them: stone on a stone lip, planks on timber
-        b = (painted if night and kind in ("floor", "detail", "stone") else wall).copy()
+        own = painted.info.get("own_sides") or (night and kind in ("floor", "detail", "stone"))
+        b = (painted if own else wall).copy()
         for x in range(W):
             for y in range(top_edge(x), TOP - top_edge(x)):
                 b.putpixel((x, y), painted.getpixel((x, y)))

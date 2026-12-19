@@ -35,7 +35,7 @@ export function placeHash({ x, y }: Pos) {
 export const inStonePatch = (p: Pos) => placeHash({ x: Math.floor(p.x / 3), y: Math.floor(p.y / 3) }) % 3 === 0;
 
 /** Frame in a theme's block atlas (one row per height 0-3), or null for void. */
-export function blockFrame(kind: TileKind, p: Pos, height: number, counts: BlockCounts): number | null {
+export function blockFrame(kind: TileKind, p: Pos, height: number, counts: BlockCounts, openWater?: boolean): number | null {
   if (kind === 'void') return null;
   const h = placeHash(p);
   // about one floor in eight carries a detail; wall borrows floor's side walls
@@ -45,7 +45,8 @@ export function blockFrame(kind: TileKind, p: Pos, height: number, counts: Block
   const group = stone ? 'stone' : base === 'floor' && counts.detail && h % 8 === 0 ? 'detail' : base;
   const first = COLUMNS.slice(0, COLUMNS.indexOf(group)).reduce((n, k) => n + (counts[k] ?? 0), 0);
   const total = COLUMNS.reduce((n, k) => n + (counts[k] ?? 0), 0);
-  return Math.min(height, 3) * total + first + ((h >>> 3) % counts[group]!);
+  const variant = group === 'water' && counts.water === 2 && openWater !== undefined ? (openWater ? 1 : 0) : (h >>> 3) % counts[group]!;
+  return Math.min(height, 3) * total + first + variant;
 }
 
 /** The box the map covers, heights included, when drawn from origin (0, 0). */
