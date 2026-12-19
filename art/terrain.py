@@ -132,6 +132,8 @@ for path, kinds in sheets:
             blk = block(sheet, n)
             if is_water_autotile:
                 blk.info["own_sides"] = True
+                # Despill any dark-purple anti-aliased magenta fringe along the silhouette
+                blk.putdata([(32, 46, 44) if min(r, b) - g > 20 else (r, g, b) for r, g, b in blk.get_flattened_data()])
             found[kind].append(blk)
 open_water = SOURCE / f"{theme}-water-open.png"
 if open_water.exists():
