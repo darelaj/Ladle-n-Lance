@@ -94,10 +94,13 @@ def block(sheet, n, max_down=9):
         for i in range(RIM):
             out.putpixel((x, t + i), out.getpixel((x, t + RIM)))
             out.putpixel((x, bottom - i), out.getpixel((x, bottom - RIM)))
+    # Repeat outermost pixels along the 2:1 isometric slope so horizontal brick/cornice lines never kink at tile seams.
     for y in range(H):
         for i in range(SIDE):
-            out.putpixel((i, y), out.getpixel((SIDE, y)))
-            out.putpixel((W - 1 - i, y), out.getpixel((W - 1 - SIDE, y)))
+            dy = (SIDE - i) // 2
+            sy = min(H - 1, y + dy)
+            out.putpixel((i, y), out.getpixel((SIDE, sy)))
+            out.putpixel((W - 1 - i, y), out.getpixel((W - 1 - SIDE, sy)))
     return out
 
 
