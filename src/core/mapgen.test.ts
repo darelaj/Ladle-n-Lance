@@ -110,6 +110,75 @@ describe('generateMap', () => {
     expect(cliffs('rooftops')).toBeGreaterThanOrEqual(45);
     expect(cliffs('docks')).toBeGreaterThanOrEqual(25);
   });
+
+  test('indoor and ground biomes carve voids from the perimeter rather than punching interior holes', () => {
+    const perimeterThemes: Id[] = ['kitchen', 'alley', 'swamp', 'forest', 'foundry'];
+    for (const id of perimeterThemes) {
+      let voids = 0;
+      let edgeConnected = 0;
+      for (let s = 1; s <= 40; s++) {
+        const { g } = build(id, 14, s);
+        const seen = new Set<string>();
+        const queue: { x: number; y: number }[] = [];
+        for (let y = 0; y < g.height; y++) {
+          for (let x = 0; x < g.width; x++) {
+            if (g.tiles[y][x].kind !== 'void') continue;
+            voids++;
+            if (x === 0 || y === 0 || x === g.width - 1 || y === g.height - 1) {
+              const k = `${x},${y}`;
+              seen.add(k);
+              queue.push({ x, y });
+            }
+          }
+        }
+        while (queue.length) {
+          const p = queue.shift()!;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = p.x + dx;
+            const ny = p.y + dy;
+            const k = `${nx},${ny}`;
+            if (g.tiles[ny]?.[nx]?.kind === 'void' && !seen.has(k)) {
+              seen.add(k);
+              queue.push({ x: nx, y: ny });
+            }
+          }
+        }
+        edgeConnected += seen.size;
+      }
+      expect(voids).toBeGreaterThan(0);
+      expect(edgeConnected / voids, `${id} voids should connect to arena edge`).toBeGreaterThanOrEqual(0.95);
+    }
+  });
+
+  test('wells sit in the contested interior and props avoid awkward adjacent clumping', () => {
+    let wells = 0;
+    let interiorWells = 0;
+    let propPairs = 0;
+    let clumpedPairs = 0;
+    for (const id of ['kitchen', 'alley', 'foundry', 'forest', 'swamp'] as Id[]) {
+      for (let s = 1; s <= 40; s++) {
+        const { m, g } = build(id, 14, s);
+        for (let y = 0; y < g.height; y++) {
+          for (let x = 0; x < g.width; x++) {
+            if (g.tiles[y][x].kind === 'well') {
+              wells++;
+              if (x >= 2 && x <= g.width - 3 && y >= 1 && y <= g.height - 2) interiorWells++;
+            }
+          }
+        }
+        for (let i = 0; i < m.props.length; i++) {
+          for (let j = i + 1; j < m.props.length; j++) {
+            propPairs++;
+            const d = Math.abs(m.props[i].x - m.props[j].x) + Math.abs(m.props[i].y - m.props[j].y);
+            if (d <= 1) clumpedPairs++;
+          }
+        }
+      }
+    }
+    expect(wells).toBeGreaterThan(20);
+    expect(interiorWells / wells).toBeGreaterThanOrEqual(0.9);
+    expect(clumpedPairs / propPairs).toBeLessThan(0.05);
+  });
 });
 
 /** Terrain, heights and props of the core sitting at (x0, y0), maybe flipped top to bottom; spawns read as floor. */

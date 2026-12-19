@@ -91,9 +91,13 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean, core?
     for (let y = clampedY; y < clampedY + d; y++) {
       for (let x = clampedX; x < clampedX + w; x++) raise({ x, y }, level);
     }
-    // Build a connected stepped ramp descending by 1 per tile so units can walk up & down.
-    const dirs = rampDir ? [rampDir] : [DIRS[int(4)]];
-    const dir = dirs[0];
+    // Build a connected stepped ramp descending by 1 per tile, aimed toward the arena center when unspecified.
+    const cx = clampedX + w / 2;
+    const cy = clampedY + d / 2;
+    const autoDir: Pos = Math.abs(cy - size / 2) >= Math.abs(cx - size / 2)
+      ? { x: 0, y: cy < size / 2 ? 1 : -1 }
+      : { x: cx < size / 2 ? 1 : -1, y: 0 };
+    const dir = rampDir ?? autoDir;
     const rx = dir.x > 0 ? clampedX + w - 1 : dir.x < 0 ? clampedX : clampedX + int(w);
     const ry = dir.y > 0 ? clampedY + d - 1 : dir.y < 0 ? clampedY : clampedY + int(d);
     for (let s = 1; s < level; s++) {
@@ -223,41 +227,86 @@ function draft(theme: Theme, size: Size, rng: () => number, boss: boolean, core?
   const free = cells(Array.from({ length: size }, (_, x) => x), 0, size - 1).filter((p) => glyph[p.y][p.x] === '.' && height[p.y][p.x] === 0 && !kept(p));
   const share = (v: number) => Math.round(v * size * size);
 
-  const growCluster = (ch: string, total: number, seeds = 2, stickiness = 0.92) => {
+  const isEdge = (p: Pos) => p.x === 0 || p.y === 0 || p.x === size - 1 || p.y === size - 1;
+  const pickFrom = (pool: Pos[]) => {
+    const chosen = pool[int(pool.length)];
+    free.splice(free.indexOf(chosen), 1);
+    return chosen;
+  };
+
+  // Voids: carve natural bays/notches from the outer perimeter (no awkward floating holes inside rooms).
+  const carveEdgeVoids = (total: number, seeds: number) => {
+    if (total <= 0 || !free.length) return;
+    let placed = 0;
+    const targetSeeds = Math.min(seeds, total);
+    while (placed < total && free.length) {
+      const adjacent = free.filter((p) => DIRS.some((d) => glyph[p.y + d.y]?.[p.x + d.x] === '#'));
+      const edgeFree = free.filter((p) =>
+        theme.layout === 'rooftops' ? p.y === 0 || p.y === size - 1 : isEdge(p),
+      );
+      const canGrow = adjacent.length > 0 && (placed >= targetSeeds || !edgeFree.length || rng() < 0.72);
+      const pool = canGrow ? adjacent : edgeFree.length ? edgeFree : adjacent;
+      if (!pool.length) break;
+      const chosen = pickFrom(pool);
+      glyph[chosen.y][chosen.x] = '#';
+      placed++;
+    }
+  };
+
+  const growCluster = (ch: string, total: number, seeds = 2, stickiness = 0.92, edgeSeed = false) => {
     if (total <= 0 || !free.length) return;
     let placed = 0;
     const targetSeeds = Math.min(seeds, total);
     while (placed < total && free.length) {
       const adjacent = free.filter((p) => DIRS.some((d) => glyph[p.y + d.y]?.[p.x + d.x] === ch));
       const useAdjacent = adjacent.length > 0 && (placed >= targetSeeds ? rng() < stickiness : rng() < 0.45);
-      const chosen = useAdjacent ? adjacent[int(adjacent.length)] : free[int(free.length)];
-      free.splice(free.indexOf(chosen), 1);
+      const edgeFree = edgeSeed ? free.filter(isEdge) : [];
+      const pool = useAdjacent ? adjacent : edgeFree.length ? edgeFree : free;
+      const chosen = pickFrom(pool);
       glyph[chosen.y][chosen.x] = ch;
       placed++;
     }
   };
 
-  // Voids: clustered chasms/drops (preferring cliff edges / rooftop gaps).
-  growCluster('#', share(theme.voids), Math.max(1, Math.round(size / 6)), 0.85);
+  carveEdgeVoids(share(theme.voids), Math.max(1, Math.round(size / 6)));
+
+  // Well: place in the contested interior so both sides can fight over it.
   if (rng() < theme.wellChance && free.length) {
-    const p = take(free);
-    glyph[p.y][p.x] = 'W';
+    const center = free.filter((p) => p.x >= 3 && p.x <= size - 4 && p.y >= 2 && p.y <= size - 3);
+    const interior = free.filter((p) => p.x >= 2 && p.x <= size - 3 && p.y >= 1 && p.y <= size - 2);
+    const chosen = pickFrom(center.length ? center : interior.length ? interior : free);
+    glyph[chosen.y][chosen.x] = 'W';
   }
-  // Water: continuous canals / pools.
-  growCluster('~', share(theme.water), theme.layout === 'docks' || theme.layout === 'swamp' ? 1 : 2, 0.95);
+
+  // Water: edge-anchored bays for docks/swamp, continuous channels/creeks for other biomes.
+  const edgeWater = theme.layout === 'docks' || theme.layout === 'swamp';
+  growCluster('~', share(theme.water), edgeWater || theme.layout === 'forest' || theme.layout === 'foundry' ? 1 : 2, 0.96, edgeWater);
   // Dirty & slick: cohesive spills / gutters / grease pools.
   growCluster(',', share(theme.dirty), Math.max(1, Math.round(share(theme.dirty) / 5)), 0.9);
   growCluster('=', share(theme.slick), Math.max(1, Math.round(share(theme.slick) / 5)), 0.92);
 
+  // Throwable props: prefer tactical skirmish lanes near walls/cliffs/hazards, spaced apart.
   const props: GeneratedMap['props'] = [];
   const kinds = [
     ...Array<'barrel'>(Math.round(theme.barrels * scale)).fill('barrel'),
     ...Array<'bucket'>(Math.round(theme.buckets * scale)).fill('bucket'),
   ];
   const floor = free.filter((p) => glyph[p.y][p.x] === '.');
+  const isTactical = (p: Pos) =>
+    p.x >= 2 && p.x <= size - 3 && DIRS.some((d) => {
+      const g = glyph[p.y + d.y]?.[p.x + d.x];
+      return g === 'B' || g === '~' || g === '#' || g === '=';
+    }) && !DIRS.some((d) => (height[p.y + d.y]?.[p.x + d.x] ?? 0) === 1);
   for (const kind of kinds) {
     if (!floor.length) break;
-    props.push({ kind, ...take(floor) });
+    const allPlaced = [...coreProps, ...props];
+    const spaced = floor.filter((p) => allPlaced.every((o) => Math.abs(o.x - p.x) + Math.abs(o.y - p.y) >= 2));
+    const tactical = spaced.filter(isTactical);
+    const midLane = spaced.filter((p) => p.x >= 2 && p.x <= size - 3);
+    const pool = tactical.length && rng() < 0.75 ? tactical : midLane.length ? midLane : spaced.length ? spaced : floor;
+    const chosen = pool[int(pool.length)];
+    floor.splice(floor.indexOf(chosen), 1);
+    props.push({ kind, ...chosen });
   }
   return {
     rows: glyph.map((r) => r.join('')),
