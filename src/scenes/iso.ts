@@ -46,18 +46,41 @@ export function waterMask(grid: Grid, { x, y }: Pos): number {
   return (bank(x - 1, y) ? 1 : 0) | (bank(x, y - 1) ? 2 : 0) | (bank(x + 1, y) ? 4 : 0) | (bank(x, y + 1) ? 8 : 0);
 }
 
+/** Whether a floor tile spans a chasm gap (e.g. rooftop plank bridge with void on two opposite sides). */
+export function isBridgeTile(grid: Grid, { x, y }: Pos): boolean {
+  const t = grid.tiles[y]?.[x];
+  if (!t || t.kind !== 'floor') return false;
+  const isVoid = (nx: number, ny: number) => grid.tiles[ny]?.[nx]?.kind === 'void';
+  const isSolid = (nx: number, ny: number) => {
+    const n = grid.tiles[ny]?.[nx];
+    return !!n && n.kind !== 'void';
+  };
+  return (isVoid(x, y - 1) && isVoid(x, y + 1) && isSolid(x - 1, y) && isSolid(x + 1, y))
+    || (isVoid(x - 1, y) && isVoid(x + 1, y) && isSolid(x, y - 1) && isSolid(x, y + 1));
+}
+
 /** Frame in a theme's block atlas (one row per height 0-3), or null for void. */
-export function blockFrame(kind: TileKind, p: Pos, height: number, counts: BlockCounts, waterMode?: boolean | number): number | null {
+export function blockFrame(
+  kind: TileKind,
+  p: Pos,
+  height: number,
+  counts: BlockCounts,
+  waterMode?: boolean | number,
+  bridge?: boolean,
+): number | null {
   if (kind === 'void') return null;
   const h = placeHash(p);
   // about one floor in eight carries a detail; wall borrows floor's side walls
   const base = kind === 'wall' ? 'floor' : kind;
   // stone slabs lie in patches, never one stray slab among the planks
   const stone = base === 'floor' && counts.stone && inStonePatch(p);
-  const group = stone ? 'stone' : base === 'floor' && counts.detail && h % 8 === 0 ? 'detail' : base;
+  const useBridge = bridge === true && base === 'floor' && counts.detail > 0;
+  const group = useBridge ? 'detail' : stone ? 'stone' : base === 'floor' && counts.detail && h % 8 === 0 ? 'detail' : base;
   const first = COLUMNS.slice(0, COLUMNS.indexOf(group)).reduce((n, k) => n + (counts[k] ?? 0), 0);
   const total = COLUMNS.reduce((n, k) => n + (counts[k] ?? 0), 0);
   let variant = (h >>> 3) % counts[group]!;
+  if (useBridge) variant = 0;
+  else if (bridge === false && group === 'detail' && counts.detail > 1) variant = 1 + ((h >>> 3) % (counts.detail - 1));
   if (group === 'water' && counts.water === 16 && typeof waterMode === 'number') variant = WATER_SLOT[waterMode & 15];
   else if (group === 'water' && counts.water === 2 && typeof waterMode === 'boolean') variant = waterMode ? 1 : 0;
   return Math.min(height, 3) * total + first + variant;

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseMap } from '../core/grid';
-import { blockFrame, structureHides, facingOf, isCovered, isTileCovered, isoCenter, isoOrigin, pickTile, hpBarWidth, openZoom, sinkWater, waterMask } from './iso';
+import { blockFrame, structureHides, facingOf, isBridgeTile, isCovered, isTileCovered, isoCenter, isoOrigin, pickTile, hpBarWidth, openZoom, sinkWater, waterMask } from './iso';
 
 const o = { x: 0, y: 0 };
 const g = (rows: string[], h?: string[]) => parseMap(rows, { min: 1, max: 11 }, h);
@@ -164,6 +164,19 @@ describe('docks floor', () => {
     expect(blockFrame('water', { x: 1, y: 1 }, 0, autoCounts, 3)).toBe(12 + 5);   // top corner slot 5
     expect(blockFrame('water', { x: 3, y: 3 }, 0, autoCounts, 12)).toBe(12 + 7);  // bottom corner slot 7
     expect(blockFrame('water', { x: 0, y: 0 }, 0, autoCounts, 15)).toBe(12 + 15); // enclosed basin
+  });
+
+  test('rooftops bridge tiles always use detail[0] while normal roof tiles skip detail[0]', () => {
+    const grid = g(['..#..', '.....', '..#..']);
+    expect(isBridgeTile(grid, { x: 2, y: 1 })).toBe(true);
+    expect(isBridgeTile(grid, { x: 1, y: 1 })).toBe(false);
+    const roofCounts = { floor: 7, detail: 5, water: 1, slick: 1, dirty: 1, well: 1 };
+    expect(blockFrame('floor', { x: 2, y: 1 }, 0, roofCounts, undefined, true)).toBe(7); // detail[0]
+    for (let x = 0; x < 16; x++) {
+      for (let y = 0; y < 16; y++) {
+        expect(blockFrame('floor', { x, y }, 0, roofCounts, undefined, false)).not.toBe(7);
+      }
+    }
   });
 });
 
