@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseMap } from '../core/grid';
-import { blockFrame, structureHides, facingOf, isCovered, isTileCovered, isoCenter, isoOrigin, pickTile, hpBarWidth, openZoom, sinkWater } from './iso';
+import { blockFrame, structureHides, facingOf, isCovered, isTileCovered, isoCenter, isoOrigin, pickTile, hpBarWidth, openZoom, sinkWater, waterMask } from './iso';
 
 const o = { x: 0, y: 0 };
 const g = (rows: string[], h?: string[]) => parseMap(rows, { min: 1, max: 11 }, h);
@@ -150,10 +150,20 @@ describe('docks floor', () => {
     expect(new Set(patches.map((p) => stone(p.x, p.y))).size).toBe(2);
   });
 
-  test('two-variant water picks banked variant (0) near land and open variant (1) away from banks', () => {
-    const swampCounts = { floor: 7, detail: 5, water: 2, slick: 1, dirty: 1, well: 1 };
-    expect(blockFrame('water', { x: 3, y: 4 }, 0, swampCounts, false)).toBe(12);
-    expect(blockFrame('water', { x: 3, y: 4 }, 0, swampCounts, true)).toBe(13);
+  test('two-variant and 16-variant auto-tile water map bank masks cleanly', () => {
+    const twoCounts = { floor: 7, detail: 5, water: 2, slick: 1, dirty: 1, well: 1 };
+    expect(blockFrame('water', { x: 3, y: 4 }, 0, twoCounts, false)).toBe(12);
+    expect(blockFrame('water', { x: 3, y: 4 }, 0, twoCounts, true)).toBe(13);
+
+    const grid = g(['.....', '.~~~.', '.~~~.', '.~~~.', '.....']);
+    expect(waterMask(grid, { x: 2, y: 2 })).toBe(0);   // middle: open all 4 sides
+    expect(waterMask(grid, { x: 1, y: 1 })).toBe(3);   // NW + NE top corner
+    expect(waterMask(grid, { x: 3, y: 3 })).toBe(12);  // SE + SW bottom corner
+    const autoCounts = { floor: 7, detail: 5, water: 16, slick: 1, dirty: 1, well: 1 };
+    expect(blockFrame('water', { x: 2, y: 2 }, 0, autoCounts, 0)).toBe(12 + 0);   // open all 4
+    expect(blockFrame('water', { x: 1, y: 1 }, 0, autoCounts, 3)).toBe(12 + 5);   // top corner slot 5
+    expect(blockFrame('water', { x: 3, y: 3 }, 0, autoCounts, 12)).toBe(12 + 7);  // bottom corner slot 7
+    expect(blockFrame('water', { x: 0, y: 0 }, 0, autoCounts, 15)).toBe(12 + 15); // enclosed basin
   });
 });
 

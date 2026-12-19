@@ -34,8 +34,20 @@ export function placeHash({ x, y }: Pos) {
 /** Whether floor at `p` is laid with stone slabs, in a theme that has them. */
 export const inStonePatch = (p: Pos) => placeHash({ x: Math.floor(p.x / 3), y: Math.floor(p.y / 3) }) % 3 === 0;
 
+/** Bitmask (NW=1, NE=2, SE=4, SW=8) -> slot index in a 16-block 4x4 water auto-tile sheet. */
+const WATER_SLOT = [0, 1, 2, 5, 3, 9, 6, 11, 4, 8, 10, 12, 7, 13, 14, 15];
+
+/** 4-bit bank wall mask for a water tile: NW=1 (x-1,y), NE=2 (x,y-1), SE=4 (x+1,y), SW=8 (x,y+1). */
+export function waterMask(grid: Grid, { x, y }: Pos): number {
+  const bank = (nx: number, ny: number) => {
+    const t = grid.tiles[ny]?.[nx];
+    return !!t && t.kind !== 'void' && t.kind !== 'water';
+  };
+  return (bank(x - 1, y) ? 1 : 0) | (bank(x, y - 1) ? 2 : 0) | (bank(x + 1, y) ? 4 : 0) | (bank(x, y + 1) ? 8 : 0);
+}
+
 /** Frame in a theme's block atlas (one row per height 0-3), or null for void. */
-export function blockFrame(kind: TileKind, p: Pos, height: number, counts: BlockCounts, openWater?: boolean): number | null {
+export function blockFrame(kind: TileKind, p: Pos, height: number, counts: BlockCounts, waterMode?: boolean | number): number | null {
   if (kind === 'void') return null;
   const h = placeHash(p);
   // about one floor in eight carries a detail; wall borrows floor's side walls
@@ -45,7 +57,9 @@ export function blockFrame(kind: TileKind, p: Pos, height: number, counts: Block
   const group = stone ? 'stone' : base === 'floor' && counts.detail && h % 8 === 0 ? 'detail' : base;
   const first = COLUMNS.slice(0, COLUMNS.indexOf(group)).reduce((n, k) => n + (counts[k] ?? 0), 0);
   const total = COLUMNS.reduce((n, k) => n + (counts[k] ?? 0), 0);
-  const variant = group === 'water' && counts.water === 2 && openWater !== undefined ? (openWater ? 1 : 0) : (h >>> 3) % counts[group]!;
+  let variant = (h >>> 3) % counts[group]!;
+  if (group === 'water' && counts.water === 16 && typeof waterMode === 'number') variant = WATER_SLOT[waterMode & 15];
+  else if (group === 'water' && counts.water === 2 && typeof waterMode === 'boolean') variant = waterMode ? 1 : 0;
   return Math.min(height, 3) * total + first + variant;
 }
 

@@ -9,7 +9,7 @@ import { SKILLS } from '../data/classes';
 import { WEAK_TO } from '../data/enemies';
 import { THEMES } from '../data/themes';
 import { button, el, meter, mount, panel } from './dom';
-import { blockFrame, depthOf, facingOf, hpBarWidth, isCovered, isTileCovered, isoBounds, openZoom, isoCenter, isoOrigin, pickTile, sinkWater, structureHides } from './iso';
+import { blockFrame, depthOf, facingOf, hpBarWidth, isCovered, isTileCovered, isoBounds, openZoom, isoCenter, isoOrigin, pickTile, sinkWater, structureHides, waterMask } from './iso';
 import type { Facing, Point, Standing } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawShadow, drawUnit } from './isoDraw';
 import { arrow, className, COLOR, RANK_LABEL } from './ui';
@@ -1229,13 +1229,12 @@ export class CombatScene extends Phaser.Scene {
         if (t.kind === 'void') return;
         const p = { x, y };
         const at = this.center(p);
-        const openWater = t.kind === 'water' && (() => {
-          const nw = c.grid.tiles[y]?.[x - 1];
-          const ne = c.grid.tiles[y - 1]?.[x];
-          const isBank = (n?: { kind: string }) => !!n && n.kind !== 'void' && n.kind !== 'water';
-          return !isBank(nw) && !isBank(ne);
-        })();
-        if (counts) this.dynamic.push(blockImage(this, theme, blockFrame(t.kind, p, t.height, counts, openWater)!, at).setDepth(depthOf(p, 0)));
+        const waterMode = t.kind === 'water' && counts
+          ? counts.water === 16
+            ? waterMask(c.grid, p)
+            : (waterMask(c.grid, p) & 3) === 0
+          : undefined;
+        if (counts) this.dynamic.push(blockImage(this, theme, blockFrame(t.kind, p, t.height, counts, waterMode)!, at).setDepth(depthOf(p, 0)));
         else drawBlock(layer(p, 0), at, t.kind, t.kind === 'floor' ? floor : COLOR[t.kind], t.height);
         if (t.kind === 'well' && theme !== 'docks') {
           const well = wellImage(this, at, theme);

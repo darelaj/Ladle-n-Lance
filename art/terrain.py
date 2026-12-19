@@ -124,9 +124,15 @@ for path, kinds in sheets:
     else:
         sys.exit(f"{path.name} is {sheet.size}, expected 1344x756 (4x2) or 1344x1500 (4x4)")
     kinds = kinds if kinds is not None else layout(path, count)
+    is_water_autotile = path.stem == f"{theme}-water" and count == 16
+    if is_water_autotile:
+        found["water"].clear()
     for n, kind in enumerate(kinds):
         if kind and n not in SKIP.get(path.stem, ()):
-            found[kind].append(block(sheet, n))
+            blk = block(sheet, n)
+            if is_water_autotile:
+                blk.info["own_sides"] = True
+            found[kind].append(blk)
 open_water = SOURCE / f"{theme}-water-open.png"
 if open_water.exists():
     ow = Image.open(open_water).convert("RGB").resize((W, TOP + 3 * STEP + BASE), Image.Resampling.LANCZOS)
