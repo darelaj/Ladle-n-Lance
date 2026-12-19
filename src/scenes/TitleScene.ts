@@ -24,6 +24,9 @@ import { blockCounts, blockImage, loadTiles } from './tiles';
 import { buildTitleGrid, cycleHero, TITLE_HERO_SLOTS, titleCameraZoom } from './titleBoard';
 import { universalTreeView } from './tree';
 import { className, masteryLine } from './ui';
+import { startRun } from '../core/run';
+import { THEMES } from '../data/themes';
+import type { ThemeId } from '../data/themes';
 import { describeHaul, newRun, resetSave, saveNow, session } from './session';
 
 type View = 'title' | 'loadout' | 'growth';
@@ -55,6 +58,25 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create() {
+    if (import.meta.env.DEV) {
+      const previewTheme = new URLSearchParams(window.location.search).get('theme');
+      if (previewTheme && Object.hasOwn(THEMES, previewTheme)) {
+        const run = startRun(session.meta.roster, 42, undefined, 'casual');
+        Object.defineProperty(run, 'theme', { get: () => previewTheme as ThemeId, configurable: true });
+        const firstFight = run.options().find((i) => run.nodes[i].kind === 'combat') ?? run.options()[0];
+        if (firstFight !== undefined) run.choose(firstFight);
+        if (run.current().kind === 'camp') {
+          run.leaveCamp();
+          const next = run.options().find((i) => run.nodes[i].kind === 'combat') ?? run.options()[0];
+          if (next !== undefined) run.choose(next);
+        }
+        run.startCombat();
+        session.run = run;
+        session.hasSavedRun = false;
+        this.scene.start('combat');
+        return;
+      }
+    }
     playMusic('calm');
     this.root = mount(this, 'screen');
     this.view = 'title';
