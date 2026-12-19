@@ -130,10 +130,9 @@ for path, kinds in sheets:
     for n, kind in enumerate(kinds):
         if kind and n not in SKIP.get(path.stem, ()):
             blk = block(sheet, n, max_down=32 if is_water_autotile else 9)
-            if theme == "rooftops":
+            if theme == "rooftops" and kind == "detail" and len(found["detail"]) == 0:
                 blk.info["own_sides"] = True
-                if kind == "detail" and len(found["detail"]) == 0:
-                    blk.info["thin_bridge"] = True
+                blk.info["thin_bridge"] = True
             if is_water_autotile:
                 blk.info["own_sides"] = True
                 blk.info["seamless_water"] = True
