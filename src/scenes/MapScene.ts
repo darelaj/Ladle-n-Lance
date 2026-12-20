@@ -206,7 +206,7 @@ export class MapScene extends Phaser.Scene {
     const n = Math.min(6, run.roster.length);
     const spots: [number, number][] = run.roster.slice(0, 6).map((_, i): [number, number] => [50 + (i - (n - 1) / 2) * 11.2, i % 2 ? 52 : 56]);
     return [
-      el('div', { class: 'hall-fire' }, '✦'),
+      el('div', { class: 'hall-fire' }),
       ...run.roster.slice(0, 6).map((c, idx) => {
         const isFallen = run.fallen.has(c.id);
         const injured = (run.injuries[c.id]?.length ?? 0) > 0;
