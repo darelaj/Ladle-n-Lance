@@ -60,6 +60,19 @@ const WHAT_TEXT: Record<What, string> = {
   daze_around: 'daze every adjacent enemy',
   brace: `damage taken is reduced by ${balance.personal.brace} until the party's next turn`,
   quick: "gain back this unit's Move this turn; if it fires in the enemy turn, it waits for the next party turn",
+  mend_ally: `heal the adjacent ally with the lowest HP by ${balance.personal.mendAlly}`,
+  heal_now: `heal this unit ${balance.personal.healNow} HP`,
+  spread_poison: 'poison every adjacent enemy',
+  set_burn: 'set one adjacent enemy on fire',
+  shove_far: `push the adjacent enemy ${balance.personal.shoveFar} tiles away`,
+  pull_nearest: `pull the nearest enemy ${balance.personal.pull} tile toward this unit`,
+  wet_pull: `pull the nearest enemy ${balance.personal.pull} tile toward the nearest water`,
+  step_back: 'move 1 tile away from the nearest enemy, even onto a tile next to water',
+  guard_up: `Status Guard +${balance.personal.guardUp} until the party's next turn`,
+  shield_ally: `the next hit on each adjacent ally deals ${balance.personal.shield} less damage`,
+  hit_harder: `the next attack this turn deals ${balance.personal.hitHarder} more damage`,
+  grant_move: `gain ${balance.personal.grantMove} Move this turn`,
+  free_strike: 'attack the nearest enemy if it is adjacent, without using the action',
 };
 
 /** The 30 personal skills of this stage: 30 of the 36 When x What pairs, each pair one that changes a decision. */

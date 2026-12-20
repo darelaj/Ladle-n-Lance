@@ -126,7 +126,7 @@ export function rollNumbers(c: Combat, u: Unit, e: Effect, v: Unit): { accuracy:
       const isGuarded = guarded(c, v);
       const effective = effectiveOn(u, v);
       const flank = flanks(c, u, v);
-      const bonus = (effective ? balance.effective : 0) + (flank ? balance.flank : 0) + (v.walked ? 0 : (u.backstab ?? 0));
+      const bonus = (effective ? balance.effective : 0) + (flank ? balance.flank : 0) + (v.walked ? 0 : (u.backstab ?? 0)) + (u.hitHarder ?? 0);
       const damage = Math.max(1, e.dmg + stat + power(c, u) + heightMod(c, u.pos, v.pos) + bonus - guard - (isGuarded ? balance.guarded : 0)) * (v.prone && e.proneMult ? e.proneMult : 1);
       return { accuracy: heavy ? h.heavy : h.attack, critBase: h.crit + (heavy ? h.heavyCrit : 0), damage, effective, flank, guarded: isGuarded };
     }

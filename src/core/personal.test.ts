@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { PERSONALS } from '../data/trees';
 import { newCharacter, toUnit } from './character';
+import { balance } from '../data/balance';
 import { createCombat } from './combat';
 import type { Combat } from './combat';
 import { parseMap } from './grid';
@@ -346,5 +347,99 @@ describe('triggers from throws and wells', () => {
     const c = createCombat(grid(['W......', '.......', '.......']), [u('a', 'party', 1, 0, { ...sk('well_used', 'mend'), hp: 5 }), far()]);
     c.act('a', 'use_well', { x: 0, y: 0 });
     expect(notes(c, 'well_used.mend')).toBe(1);
+  });
+});
+
+describe('what: heal, poison, burn, push, pull, step, guard, shield, extra move, strike', () => {
+  // the skill fires at the start of the next party turn, after the enemy turn (so `what` is the only thing it does)
+  const at = (what: What, units: Unit[], rows = open) => createCombat(grid(rows), [u('a', 'party', 0, 0, { ...sk('turn_start', what), hp: 10 }), ...units, far()]);
+
+  test('mend_ally: heals the adjacent ally with the lowest HP', () => {
+    const c = at('mend_ally', [u('b', 'party', 1, 0, { hp: 5 }), u('d', 'party', 0, 1, { hp: 7 })]);
+    c.endPartyTurn();
+    expect([get(c, 'b').hp, get(c, 'd').hp]).toEqual([8, 7]);
+  });
+
+  test('heal_now: heals this unit 4 HP', () => {
+    const c = at('heal_now', []);
+    c.endPartyTurn();
+    expect(get(c, 'a').hp).toBe(14);
+  });
+
+  test('spread_poison: poisons every adjacent enemy', () => {
+    const c = at('spread_poison', [u('e', 'enemy', 1, 0, { move: 0, hp: 999 })]);
+    c.endPartyTurn();
+    expect(get(c, 'e').status?.poison).toBeDefined();
+  });
+
+  test('set_burn: sets one adjacent enemy on fire', () => {
+    const c = at('set_burn', [u('e', 'enemy', 1, 0, { move: 0, hp: 999 })]);
+    c.endPartyTurn();
+    expect(get(c, 'e').status?.burn).toBeDefined();
+  });
+
+  test('shove_far: pushes the adjacent enemy two tiles away', () => {
+    const c = at('shove_far', [u('e', 'enemy', 1, 0, { move: 0, hp: 999 })]);
+    c.endPartyTurn();
+    expect(get(c, 'e').pos).toEqual({ x: 3, y: 0 });
+  });
+
+  test('pull_nearest: pulls the nearest enemy one tile toward this unit', () => {
+    const c = at('pull_nearest', [u('e', 'enemy', 3, 0, { move: 0, hp: 999 })]);
+    c.endPartyTurn();
+    expect(get(c, 'e').pos).toEqual({ x: 2, y: 0 });
+  });
+
+  test('wet_pull: pulls the nearest enemy one tile toward the nearest water', () => {
+    const c = at('wet_pull', [u('e', 'enemy', 3, 1, { move: 0, hp: 999 })], ['.......', '~......', '.......']);
+    c.endPartyTurn();
+    expect(get(c, 'e').pos).toEqual({ x: 2, y: 1 });
+  });
+
+  test('step_back: moves one tile to a free tile farther from the nearest enemy', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 1, 1, { ...sk('turn_start', 'step_back'), hp: 10 }), u('e', 'enemy', 2, 1, { move: 0, hp: 999 }), far()]);
+    c.endPartyTurn();
+    expect(get(c, 'a').pos.x).toBe(0);
+  });
+
+  test('guard_up: one more Status Guard until the next party turn', () => {
+    const c = at('guard_up', []);
+    c.endPartyTurn();
+    c.afflict(get(c, 'a'), 'burn'); // burn lasts 2 turns; the guard shortens it by one
+    expect(get(c, 'a').status?.burn).toBe(1);
+  });
+
+  test('shield_ally: the next hit on an adjacent ally deals 2 less', () => {
+    const c = at('shield_ally', [u('b', 'party', 1, 0, { hp: 10 })]);
+    c.endPartyTurn();
+    c.damage(get(c, 'b'), 5);
+    expect(get(c, 'b').hp).toBe(7);
+    c.damage(get(c, 'b'), 5); // the shield is spent
+    expect(get(c, 'b').hp).toBe(2);
+  });
+
+  test('hit_harder: the next attack this turn deals the bonus more', () => {
+    const hit = (what: What) => {
+      const c = createCombat(grid(open), [u('a', 'party', 0, 0, sk('turn_start', what)), u('e', 'enemy', 1, 0, { hp: 999, move: 0 }), far()]);
+      c.endPartyTurn();
+      const before = get(c, 'e').hp;
+      c.act('a', 'attack', { x: 1, y: 0 });
+      return before - get(c, 'e').hp;
+    };
+    expect(hit('hit_harder')).toBe(hit('mend') + balance.personal.hitHarder);
+  });
+
+  test('grant_move: one more tile of Move this turn', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, { ...sk('turn_start', 'grant_move'), move: 1 }), far()]);
+    c.endPartyTurn();
+    c.move('a', { x: 2, y: 0 });
+    expect(get(c, 'a').pos).toEqual({ x: 2, y: 0 });
+  });
+
+  test('free_strike: attacks the nearest enemy when it is adjacent, without using the action', () => {
+    const c = at('free_strike', [u('e', 'enemy', 1, 0, { move: 0, hp: 999 })]);
+    c.endPartyTurn();
+    expect(get(c, 'e').hp).toBeLessThan(999);
+    expect(get(c, 'a').acted).toBe(false);
   });
 });

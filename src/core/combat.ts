@@ -148,7 +148,7 @@ ending = false;
   afflict(u: Unit, status: StatusId) {
     if (u.hp <= 0) return;
     if (u.side === 'party') this.emit(u.id, 'suffer_status');
-    const turns = balance.status[status].turns - (u.resist ?? 0);
+    const turns = balance.status[status].turns - (u.resist ?? 0) - (u.guardUp ?? 0);
     if (turns <= 0 || u.immune?.includes(status)) return this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'Resisted' });
     u.status = { ...u.status, [status]: turns };
     this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: STATUS_NAME[status] });
@@ -273,6 +273,7 @@ ending = false;
       const effect = this.effectFor(u, action)!;
       if (effect.kind === 'attack') u.attacked = true;
       runEffect(this, u, effect, target);
+      if (effect.kind === 'attack') delete u.hitHarder;
       if (effect.kind === 'attack' && u.hitAndRun && u.moved) {
         u.moved = false;
         u.moveCap = balance.nodes.moveCap;
@@ -309,7 +310,7 @@ ending = false;
   moveTargets(id: string): Pos[] {
     const u = this.partyUnit(id);
     if (typeof u === 'string' || u.moved) return [];
-    let range = (u.move ?? balance.moveRange) + (u.attacked ? 0 : (u.restless ?? 0)) + (u.wetStep && this.wetFeet(u.pos) ? 1 : 0);
+    let range = (u.move ?? balance.moveRange) + (u.attacked ? 0 : (u.restless ?? 0)) + (u.wetStep && this.wetFeet(u.pos) ? 1 : 0) + (u.extraMove ?? 0);
     if (u.moveCap !== undefined) range = Math.min(range, u.moveCap);
     const open = this.grid.reachable(u.pos, range, this.blockers(u));
     return u.avoidsWater ? open.filter((p) => this.grid.tiles[p.y][p.x].kind !== 'water') : open;
@@ -492,6 +493,9 @@ ending = false;
       delete u.moveCap;
       if (u.fired === 'turn') delete u.fired;
       delete u.felled;
+      delete u.guardUp;
+      delete u.hitHarder;
+      delete u.extraMove;
       u.acted = !!u.status?.dazed;
       if (u.side === 'party') delete u.prone;
     });
@@ -579,7 +583,10 @@ ending = false;
   }
 
   damage(u: Unit, dmg: number) {
-    const amount = Math.min(u.hp, u.braced ? Math.max(0, dmg - balance.personal.brace) : dmg);
+    const shield = u.shield ?? 0;
+    if (dmg > 0) delete u.shield;
+    const cut = (u.braced ? balance.personal.brace : 0) + shield;
+    const amount = Math.min(u.hp, cut ? Math.max(0, dmg - cut) : dmg);
     if (amount <= 0) return;
     u.hp -= amount;
     // a rescue: the first downed ally of a fight, while a living Second Chance holder is on the field, stands up

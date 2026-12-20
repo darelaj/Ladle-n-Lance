@@ -113,7 +113,7 @@ export const balance = {
   /** Skills beyond the class core that can be taken into a fight, by kind. */
   slots: { flex: 3, passives: 2 },
   /** Personal skills: HP healed, damage a braced unit ignores, tiles a shove pushes. */
-  personal: { mend: 3, brace: 2, shove: 1 },
+  personal: { mend: 3, brace: 2, shove: 1, mendAlly: 3, healNow: 4, shoveFar: 2, pull: 1, shield: 2, hitHarder: 2, guardUp: 1, grantMove: 1 },
   /** Tree nodes with a combat rule of their own. */
   nodes: { triage: 2, backstab: 2, sloppyStrike: 2, secondWind: 2, restless: 1, moveCap: 1, rescueHp: 1, kickOff: 1, undertow: 1 },
   /** The most the universal tree may add to each stat, and the Renown it takes to start a character's tree over. */

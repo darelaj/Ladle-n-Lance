@@ -12,7 +12,7 @@ export type Condition = 'beside_water' | 'beside_ally' | 'alone' | 'wounded' | '
 /** When a personal skill fires (Task 3 values; Task 7 adds the rest). */
 export type When = 'below_half' | 'takedown' | 'ally_downed' | 'first_hit' | 'end_in_water' | 'end_alone' | 'turn_start' | 'end_beside_foe' | 'at_full_hp' | 'below_quarter' | 'double_takedown' | 'suffer_status' | 'ally_helped' | 'foe_moves_beside' | 'attack_missed' | 'wall_slam' | 'throw_landed' | 'struck_by_throw' | 'well_used';
 /** What a personal skill does (Task 3 values; Task 7 adds the rest). */
-export type What = 'shove_around' | 'mend' | 'again' | 'daze_around' | 'brace' | 'quick';
+export type What = 'shove_around' | 'mend' | 'again' | 'daze_around' | 'brace' | 'quick' | 'mend_ally' | 'heal_now' | 'spread_poison' | 'set_burn' | 'shove_far' | 'pull_nearest' | 'wet_pull' | 'step_back' | 'guard_up' | 'shield_ally' | 'hit_harder' | 'grant_move' | 'free_strike';
 
 export type Unit = {
   id: string;
@@ -135,6 +135,14 @@ export type Unit = {
   felled?: number;
   /** Takes balance.personal.brace less damage until the party's next turn. */
   braced?: boolean;
+  /** Shield Ally: the next hit on this unit deals this much less. */
+  shield?: number;
+  /** Guard Up: one more Status Guard until the party's next turn. */
+  guardUp?: number;
+  /** Hit Harder: the next attack this turn deals this much more. */
+  hitHarder?: number;
+  /** Grant Move: this turn's extra tiles of Move. */
+  extraMove?: number;
   /** Extra action or Move fired in the enemy turn, kept for the party's next turn (at most one of each). */
   banked?: { again?: true; quick?: true };
 };
