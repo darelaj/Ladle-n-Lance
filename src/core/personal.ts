@@ -5,7 +5,7 @@ import { push } from './terrain';
 import type { Unit, What, When } from './types';
 
 /** These fire once a fight; the others once per turn. */
-const ONCE_A_FIGHT: When[] = ['below_half', 'first_hit'];
+const ONCE_A_FIGHT: When[] = ['below_half', 'below_quarter', 'first_hit'];
 const DIRS = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
 
 /** Set while an effect runs, so one personal skill never sets off another. */
@@ -27,7 +27,7 @@ const WHAT: Record<What, (c: Combat, u: Unit) => void> = {
   },
   again: (c, u) => {
     if (c.ending) bank(u, 'again');
-    else u.acted = false;
+    else if (!u.status?.dazed) u.acted = false;
   },
   daze_around: (c, u) => adjacentFoes(c, u).forEach((foe) => c.afflict(foe, 'dazed')),
   brace: (_c, u) => { u.braced = true; },

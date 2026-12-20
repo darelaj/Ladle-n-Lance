@@ -240,3 +240,50 @@ describe('again and quick fired in the enemy turn are banked for the next party 
     expect(get(c, 'a').acted).toBe(true);
   });
 });
+
+describe('more triggers: turn start, enemy beside, full HP, quarter HP, two downs in a turn', () => {
+  test('turn_start: at the start of the next party turn', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, { ...sk('turn_start', 'mend'), hp: 10 }), far()]);
+    c.endPartyTurn();
+    expect(get(c, 'a').hp).toBe(13);
+  });
+
+  test('end_beside_foe: only with an enemy next to the unit', () => {
+    const beside = createCombat(grid(open), [u('a', 'party', 0, 0, sk('end_beside_foe', 'mend')), u('e', 'enemy', 1, 0, { move: 0, hp: 999 }), far()]);
+    beside.endPartyTurn();
+    expect(notes(beside, 'end_beside_foe.mend')).toBe(1);
+    const alone = createCombat(grid(open), [u('a', 'party', 0, 0, sk('end_beside_foe', 'mend')), far()]);
+    alone.endPartyTurn();
+    expect(notes(alone, 'end_beside_foe.mend')).toBe(0);
+  });
+
+  test('at_full_hp: only at full HP at the end of the party turn', () => {
+    const full = createCombat(grid(open), [u('a', 'party', 0, 0, sk('at_full_hp', 'mend')), far()]);
+    full.endPartyTurn();
+    expect(notes(full, 'at_full_hp.mend')).toBe(1);
+    const hurt = createCombat(grid(open), [u('a', 'party', 0, 0, { ...sk('at_full_hp', 'mend'), hp: 19 }), far()]);
+    hurt.endPartyTurn();
+    expect(notes(hurt, 'at_full_hp.mend')).toBe(0);
+  });
+
+  test('below_quarter: once a fight, at a quarter of HP or less', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, sk('below_quarter', 'mend')), far()]);
+    const a = get(c, 'a');
+    c.damage(a, 14); // 6 of 20
+    expect(a.hp).toBe(6);
+    c.damage(a, 2); // 4 of 20: a quarter
+    expect(a.hp).toBe(7);
+    c.damage(a, 1);
+    expect(a.hp).toBe(6);
+  });
+
+  test('double_takedown: two downs in one turn, counted across actions', () => {
+    const foe = (id: string, x: number, y: number) => u(id, 'enemy', x, y, { hp: 1, move: 0 });
+    // encore: a kill gives the unit one more action, so both downs can happen in one turn
+    const c = createCombat(grid(open), [u('a', 'party', 1, 0, { ...sk('double_takedown', 'mend'), rule: 'encore', hp: 10 }), foe('e1', 2, 0), foe('e2', 0, 0), far()]);
+    c.act('a', 'attack', { x: 2, y: 0 });
+    expect(notes(c, 'double_takedown.mend')).toBe(0);
+    c.act('a', 'attack', { x: 0, y: 0 });
+    expect(notes(c, 'double_takedown.mend')).toBe(1);
+  });
+});

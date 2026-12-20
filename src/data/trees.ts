@@ -38,6 +38,11 @@ const WHEN_TEXT: Record<When, string> = {
   first_hit: 'When first hit in a fight and still above 0',
   end_in_water: 'At the end of the party turn, in or next to water',
   end_alone: 'At the end of the party turn, with no ally next to this unit',
+  turn_start: "At the start of this unit's turn",
+  end_beside_foe: 'At the end of the party turn, next to an enemy',
+  at_full_hp: 'At the end of the party turn, at full HP',
+  below_quarter: 'When HP drops to a quarter or less and still above 0',
+  double_takedown: 'When this unit downs two enemies in one turn',
 };
 
 const WHAT_TEXT: Record<What, string> = {

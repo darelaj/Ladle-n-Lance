@@ -288,6 +288,11 @@ ending = false;
     if (u.injuries?.includes('leg')) u.moved = true;
     // after the lines above, so a skill that gives the action or Move back is not overwritten
     if (kills > 0) firePersonal(this, u, 'takedown');
+    if (kills > 0) {
+      const felled = (u.felled ?? 0) + kills;
+      u.felled = felled;
+      if (felled >= 2 && felled - kills < 2) firePersonal(this, u, 'double_takedown');
+    }
     return OK;
   }
 
@@ -454,6 +459,8 @@ ending = false;
     for (const u of party) {
       if (this.wetFeet(u.pos)) firePersonal(this, u, 'end_in_water');
       if (!party.some((o) => o !== u && dist(u.pos, o.pos) === 1)) firePersonal(this, u, 'end_alone');
+      if (this.units.some((o) => o.side === 'enemy' && o.hp > 0 && dist(u.pos, o.pos) === 1)) firePersonal(this, u, 'end_beside_foe');
+      if (u.hp === u.maxHp) firePersonal(this, u, 'at_full_hp');
     }
     const rested = party.filter((u) => u.regen && !u.moved);
     // Before anything can down someone new, so they still get two full turns.
@@ -479,6 +486,7 @@ ending = false;
       u.moved = u.again = u.braced = u.attacked = false;
       delete u.moveCap;
       if (u.fired === 'turn') delete u.fired;
+      delete u.felled;
       u.acted = !!u.status?.dazed;
       if (u.side === 'party') delete u.prone;
     });
@@ -490,6 +498,7 @@ ending = false;
       u.hp += gain;
       this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: `+${gain} HP` });
     }
+    for (const u of this.units) if (u.side === 'party') firePersonal(this, u, 'turn_start');
     this.arrive();
   }
 
@@ -578,6 +587,7 @@ ending = false;
     if (u.hp > 0) {
       firePersonal(this, u, 'first_hit');
       if (u.hp * 2 <= u.maxHp) firePersonal(this, u, 'below_half');
+      if (u.hp * 4 <= u.maxHp) firePersonal(this, u, 'below_quarter');
     } else if (u.downed) {
       for (const o of this.order()) if (o.side === 'party') firePersonal(this, o, 'ally_downed');
     }

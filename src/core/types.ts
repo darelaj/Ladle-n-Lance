@@ -10,7 +10,7 @@ export type EnemyType = 'infantry' | 'armored' | 'beast' | 'ranged';
 /** What must hold for a conditional passive: water next to the unit, an ally next to it, or at most half its HP left, or all of it. */
 export type Condition = 'beside_water' | 'beside_ally' | 'alone' | 'wounded' | 'full_hp';
 /** When a personal skill fires (Task 3 values; Task 7 adds the rest). */
-export type When = 'below_half' | 'takedown' | 'ally_downed' | 'first_hit' | 'end_in_water' | 'end_alone';
+export type When = 'below_half' | 'takedown' | 'ally_downed' | 'first_hit' | 'end_in_water' | 'end_alone' | 'turn_start' | 'end_beside_foe' | 'at_full_hp' | 'below_quarter' | 'double_takedown';
 /** What a personal skill does (Task 3 values; Task 7 adds the rest). */
 export type What = 'shove_around' | 'mend' | 'again' | 'daze_around' | 'brace' | 'quick';
 
@@ -131,6 +131,8 @@ export type Unit = {
   personal?: { name: string; when: When; what: What };
   /** The personal skill already fired this turn, or for the rest of the fight. */
   fired?: 'turn' | 'fight';
+  /** Takedowns so far this party turn (double_takedown). */
+  felled?: number;
   /** Takes balance.personal.brace less damage until the party's next turn. */
   braced?: boolean;
   /** Extra action or Move fired in the enemy turn, kept for the party's next turn (at most one of each). */
