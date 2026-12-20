@@ -10,6 +10,7 @@ import { gainsOf } from './growth';
 import type { Pos } from './grid';
 import { levelOf } from './progress';
 import { universalMods, universalUnit } from './universal';
+import type { TreeIds } from './treegen';
 import { fail, OK } from './types';
 import type { Result, Side, StatKey, StatMods, Stats, Unit, UnitChange } from './types';
 
@@ -31,6 +32,8 @@ export type Character = {
   universal: Record<string, number>;
   /** Unspent universal tree points. */
   universalPoints: number;
+  /** The skill tree this character was given (Task 3): its personal skill, three branches and hidden node. */
+  tree?: TreeIds;
   gear: Partial<Record<GearSlot, string>>;
   // class system (Task 6)
   discovered: string[];

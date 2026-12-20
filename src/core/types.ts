@@ -9,6 +9,10 @@ export type Role = 'charger' | 'hunter' | 'shover' | 'bodyguard';
 export type EnemyType = 'infantry' | 'armored' | 'beast' | 'ranged';
 /** What must hold for a conditional passive: water next to the unit, an ally next to it, or at most half its HP left. */
 export type Condition = 'beside_water' | 'beside_ally' | 'wounded';
+/** When a personal skill fires (Task 3 values; Task 7 adds the rest). */
+export type When = 'below_half' | 'takedown' | 'ally_downed' | 'first_hit' | 'end_in_water' | 'end_alone';
+/** What a personal skill does (Task 3 values; Task 7 adds the rest). */
+export type What = 'shove_around' | 'mend' | 'again' | 'daze_around' | 'brace' | 'quick';
 
 export type Unit = {
   id: string;

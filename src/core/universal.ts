@@ -1,5 +1,6 @@
 import { balance } from '../data/balance';
 import { UNIVERSAL } from '../data/universal';
+import { BRANCHES, FLAWS, HIDDEN } from '../data/trees';
 import type { UniversalNode } from '../data/universal';
 import type { Attr, Character } from './character';
 import { fail, OK } from './types';
@@ -10,9 +11,12 @@ const ATTRS: Attr[] = ['tubuh', 'tenaga', 'kelincahan', 'akal', 'nyali', 'bakat'
 /** The highest attribute; on a tie the first in the usual order. Attributes never change, so neither does this. */
 export const bestAttr = (ch: Character): Attr => ATTRS.reduce((a, b) => (ch.attrs[b] > ch.attrs[a] ? b : a));
 
+/** Nodes of the per-character trees (Task 3). Kept out of the current tree until Task 5 hands them out. */
+const NOT_YET_IN_TREE = new Set([...Object.values(BRANCHES).flatMap((b) => b.nodes), ...HIDDEN, ...Object.values(FLAWS)]);
+
 /** The nodes of this character's own tree. */
 export const universalTree = (ch: Character): UniversalNode[] =>
-  Object.values(UNIVERSAL).filter((n) => !n.signature || n.attr === bestAttr(ch));
+  Object.values(UNIVERSAL).filter((n) => !NOT_YET_IN_TREE.has(n.id) && (!n.signature || n.attr === bestAttr(ch)));
 
 /** Deeds and mastery are never undone, so neither is this. */
 export function isRevealed(ch: Character, node: UniversalNode): boolean {

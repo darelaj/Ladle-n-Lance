@@ -63,7 +63,7 @@ describe('the tree of one character', () => {
 describe('limits', () => {
   test('the tree alone stops at its caps; unknown nodes and too high levels are ignored', () => {
     const bare = effectiveStats(rich());
-    const plain = Object.keys(UNIVERSAL).filter((id) => !UNIVERSAL[id].keystone);
+    const plain = universalTree(rich()).filter((n) => !n.keystone).map((n) => n.id);
     const all = rich({ universal: { ...Object.fromEntries(plain.map((id) => [id, 99])), gone: 5 } });
     const caps = balance.universal.caps;
     // the spokes now add growth, not flat numbers, and Move waits for level 5
