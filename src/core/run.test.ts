@@ -751,6 +751,14 @@ describe('cooking in a run', () => {
     expect(run.cook(chef, [0, 1], book)).toMatchObject({ ok: false, error: 'already cooked here' });
   });
 
+  test('the order of the picks decides what is main and what is extra, not where it lies in the pantry', () => {
+    const run = atCamp();
+    run.pantry = [{ id: 'rock_spice', left: 2 }, { id: 'wild_greens', left: 2 }, { id: 'wild_greens', left: 2 }];
+    const chef = run.roster[0].id;
+    expect(run.cookOdds(chef, [1, 2, 0], {})?.dishId).toBe('salad');
+    expect(run.cookOdds(chef, [0, 1, 2], {})?.dishId).toBe('soup');
+  });
+
   test('a reload does not reroll the pot', () => {
     for (let seed = 1; seed <= 10; seed++) {
       const run = atCamp(seed);

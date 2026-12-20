@@ -197,7 +197,7 @@ test('a full pantry gives up its stalest common ingredient, never a special', ()
 
 Rules:
 - `cook` fails with: `'not at camp'`, `'already cooked here'`, `'nobody to cook'` (unknown or fallen), `'pick two or three ingredients'` (bad count, repeated or out-of-range index).
-- `picks` are pantry indexes in slot order; they are all consumed.
+- `picks` are pantry indexes in pot order (main, main, extra), never sorted; they are all consumed.
 - Random stream: `makeRng(seed * 113 + area * 131 + index)`; first draw decides success, second decides great.
 - `streak` = previous + 1 when the dish equals `lastDish`, else 1; `factor = boredom[min(streak, 3) - 1]`. Porridge sets `lastDish = 'porridge'`.
 - `cookbook[dishId]` is created at 0 on any success (discovery) and increases by 1 only when `streak === 1` or the dish was new. `tier` is `tierOf` of the count before this cook. Porridge writes nothing.

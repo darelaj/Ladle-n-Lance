@@ -606,11 +606,11 @@ export class Run {
     return Math.min(COOKING.pantry.max, this.pantryBase + this.relics.reduce((sum, id) => sum + (RELICS[id]?.pantry ?? 0), 0));
   }
 
-  /** Ingredient ids of the picked pantry slots, in slot order; null unless two or three different slots are picked. */
+  /** Ingredient ids of the picked pantry slots, in the order picked (main, main, extra); null unless two or three different slots are picked. */
   private pickedIds(picks: number[]): string[] | null {
     if (picks.length < 2 || picks.length > 3 || new Set(picks).size !== picks.length) return null;
     if (!picks.every((i) => Number.isInteger(i) && i >= 0 && i < this.pantry.length)) return null;
-    return [...picks].sort((a, b) => a - b).map((i) => this.pantry[i].id);
+    return picks.map((i) => this.pantry[i].id);
   }
 
   /** Dish and odds for cooking these pantry slots with this character; null if the pick cannot make a dish. */
