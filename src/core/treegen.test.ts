@@ -57,6 +57,11 @@ describe('skill tree rolls', () => {
     expect(() => rollTree(mk(1), 1, new Set(allFingerprints()), [])).toThrow();
   });
 
+  test('10,000 characters, 10,000 different trees', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 10_000; i++) seen.add(fingerprint(rollTree(newCharacter(`c${i}`, 'C', { trait: 'brave' }), 1, seen, [])));
+    expect(seen.size).toBe(10_000);
+  }, 60_000);
   test('crew members do not share when or what', () => {
     const crew: Character[] = [];
     for (let i = 0; i < 3; i++) {

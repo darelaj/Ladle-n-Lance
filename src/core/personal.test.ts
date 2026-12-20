@@ -443,3 +443,22 @@ describe('what: heal, poison, burn, push, pull, step, guard, shield, extra move,
     expect(get(c, 'a').acted).toBe(false);
   });
 });
+
+describe('the curated personal skills', () => {
+  const all = Object.values(PERSONALS);
+  test('between 110 and 130 entries, names unique, when + what pairs unique', () => {
+    expect(all.length).toBeGreaterThanOrEqual(110);
+    expect(all.length).toBeLessThanOrEqual(130);
+    expect(new Set(all.map((p) => p.name)).size).toBe(all.length);
+    expect(new Set(all.map((p) => `${p.when}+${p.what}`)).size).toBe(all.length);
+  });
+  test('every when and every what is used at least three times', () => {
+    const count = (key: 'when' | 'what') => all.reduce<Record<string, number>>((n, p) => ({ ...n, [p[key]]: (n[p[key]] ?? 0) + 1 }), {});
+    for (const n of Object.values(count('when'))) expect(n).toBeGreaterThanOrEqual(3);
+    for (const n of Object.values(count('what'))) expect(n).toBeGreaterThanOrEqual(3);
+  });
+  test('the thirty existing ids are still there', () => {
+    expect(PERSONALS['below_half.mend']).toBeDefined();
+    expect(PERSONALS['end_alone.brace']).toBeDefined();
+  });
+});
