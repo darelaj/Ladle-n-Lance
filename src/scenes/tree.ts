@@ -269,10 +269,8 @@ export function wayCard(run: Run, i: number, choose: () => void): HTMLElement {
   const label = n.elite ? `${NODE_LABEL[n.kind]} · Elite` : n.exit ? `${NODE_LABEL[n.kind]} / Exit` : NODE_LABEL[n.kind];
   const card = el('button', { class: 'way-card', onClick: choose },
     el('span', { class: 'way-head' },
-      el('span', { class: 'way-tag' }, label),
-      n.elite ? el('span', { class: 'badge burn' }, 'Elite') : null,
-      n.exit ? el('span', { class: 'badge poison' }, 'Exit') : null),
-    foes ? el('strong', { class: 'way-foes' }, `Lv ${run.enemyLevel()} · ${foes}`) : el('strong', { class: 'way-foes' }, label),
+      el('span', { class: 'way-tag' }, label)),
+    foes ? el('strong', { class: 'way-foes' }, `Lv ${run.enemyLevel()} · ${foes}`) : null,
     goal ? el('span', { class: 'way-meta' }, `Goal: ${goal}`) : null,
     el('span', { class: 'way-reward' }, foes ? `Reward: ${reward}` : reward),
     ...notes.map((note) => el('span', { class: 'way-note' }, note)),

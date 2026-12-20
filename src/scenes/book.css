@@ -602,13 +602,12 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
   .paper .tab-gear .book-crew-pick { flex-direction: column; gap: 2px; text-align: center; }
 }
 
-/* a small window keeps the text size and tightens the space around it */
-/* a narrower window: the map keeps its width and scrolls sideways on its page, so no label runs into another */
+/* a narrower window: the map takes the wider page, so no label runs into another */
 @media (max-width: 1279px) {
-  .paper .tree.route { min-width: 600px; }
-  .paper .book-cover:has(.tree.route) .book-page-l { overflow-x: auto; }
+  .paper .book-cover:has(.tree.route) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 }
 
+/* a small window keeps the text size and tightens the space around it */
 @media (max-width: 1279px) {
   .paper .book-page { gap: 6px; padding: 12px 14px 10px; }
   .paper .book-page-r { padding-left: 28px; }
@@ -665,25 +664,28 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
   font-weight: 400;
 }
 .paper .hud-toggle.on { border-color: var(--red); color: var(--red); font-weight: 700; }
-.paper .book-desk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; border: 3px solid #8a5f33; background: var(--page); box-shadow: 0 3px 0 #2a160b; }
+.paper .book-desk { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 4px 10px; border: 3px solid #8a5f33; background: var(--page); box-shadow: 0 3px 0 #2a160b; }
+/* the desk is paper already: what lies on it needs no label of its own */
+.paper .book-desk .pill { border: 2px solid var(--line); box-shadow: none; padding: 0 8px; }
 .paper .book-desk .pill { font-size: 16px; }
-.paper .book-tray { flex: 1 1 100%; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 8px; }
-.paper .book-tray .book-crew-pick { flex-direction: row; gap: 6px; padding: 2px 6px 2px 2px; text-align: left; font-size: 16px; line-height: 1.1; }
-.paper .book-tray .book-crew-face { width: 40px; height: 40px; }
+.paper .book-tray { flex: 1 1 100%; grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 2px 6px; }
+.paper .book-tray .book-crew-pick { flex-direction: row; gap: 4px; padding: 0; border: 0; text-align: left; font-size: 16px; line-height: 1.05; }
+.paper .book-tray .book-crew-face { width: 34px; height: 44px; }
 .paper .book-tray .book-crew-pick span { min-width: 0; overflow-wrap: break-word; }
 .paper .book-tray small { display: block; font-size: 14px; color: var(--ink-soft); }
 .paper .book-crew-pick.fallen .book-crew-face { filter: grayscale(1); }
 .paper .book-crew-pick.injured strong { color: var(--red); }
 
 /* the left page takes the tint of its area: pale enough for ink */
-.paper.theme-alley .book-page-l { background: #e4dccb; }
-.paper.theme-docks .book-page-l { background: #d6e2df; }
-.paper.theme-rooftops .book-page-l { background: #f0d6c2; }
-.paper.theme-kitchen .book-page-l { background: #efe2b4; }
-.paper.theme-foundry .book-page-l { background: #ecd3bd; }
-.paper.theme-forest .book-page-l { background: #d9e8c8; }
-.paper.theme-magical_forest .book-page-l { background: #e3dcea; }
-.paper.theme-swamp .book-page-l { background: #dde2c4; }
+.paper.theme-alley { --tint: #e4dccb; }
+.paper.theme-docks { --tint: #d6e2df; }
+.paper.theme-rooftops { --tint: #f0d6c2; }
+.paper.theme-kitchen { --tint: #efe2b4; }
+.paper.theme-foundry { --tint: #ecd3bd; }
+.paper.theme-forest { --tint: #d9e8c8; }
+.paper.theme-magical_forest { --tint: #e3dcea; }
+.paper.theme-swamp { --tint: #dde2c4; }
+.paper[class*='theme-'] .book-page-l { background: var(--tint); }
 
 /* the route: ink roads (walked ones red), wax-seal stops in their node colour */
 .paper .tree.route { flex: 1; width: 100%; height: auto; min-height: 300px; margin: 0; border: 3px solid #8a5f33; background: none; box-shadow: none; }
@@ -697,16 +699,16 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .tree.route .skill.closed .dot { background: var(--page); border-style: dashed; box-shadow: none; opacity: 0.5; }
 .paper .tree.route .skill.closed .dot::after { background: var(--ink-soft); }
 .paper .tree.route .skill.here .dot { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--ink); }
-.paper .tree.route .skill span { top: 26px; left: 50%; transform: translateX(-50%); width: auto; padding: 0 3px; white-space: nowrap; background: rgb(243 228 191 / 85%); color: var(--ink); font-size: 14px; line-height: 1.2; text-shadow: none; }
+.paper .tree.route .skill span { top: 26px; left: 50%; transform: translateX(-50%); width: auto; padding: 0 3px; white-space: nowrap; background: var(--tint); color: var(--ink); font-size: 14px; line-height: 1.2; text-shadow: none; }
 .paper .tree.route .skill.big span { top: 32px; }
 .paper .hint { min-height: 0; margin: 0; font-size: 16px; color: var(--ink-soft); }
 .paper .book-hint { margin-top: auto; padding-top: 6px; }
 
 /* choice: one paper card per open way */
-.paper .ways { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+.paper .ways { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; margin-top: 8px; }
 .paper .way-card {
-  gap: 4px;
-  padding: 6px 12px 8px;
+  gap: 2px;
+  padding: 5px 10px 5px;
   border: 3px solid var(--line);
   border-left: 8px solid var(--c, var(--line));
   background: rgb(255 250 225 / 60%);
@@ -728,8 +730,9 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .way-cta { margin-top: 2px; padding: 2px 0 0; border: 0; border-top: 2px dotted var(--line); background: none; color: var(--red); font-size: 16px; font-weight: 700; text-align: right; }
 
 /* a way out, and the news drawer: paper notes over the book */
-.paper .way-out { padding: 10px 14px; border: 3px solid var(--line); background: rgb(255 250 225 / 50%); }
-.paper .way-out h2 { font-size: 19px; }
+.paper .way-out { padding: 6px 12px 8px; border: 3px solid var(--line); background: rgb(255 250 225 / 50%); }
+.paper .way-out h2 { margin: 0; padding: 0; border: 0; font-size: 19px; }
+.paper .way-out p { margin: 0 0 2px; }
 .paper .v2-overlay { background: rgb(58 35 20 / 55%); }
 .paper .v2-news-drawer { max-width: 560px; padding: 18px 22px; background: var(--page); border: 4px solid #8a5f33; box-shadow: 0 6px 0 #2a160b; }
 .paper .v2-news-drawer .news-item { color: var(--ink); font-size: 16px; border-left: 4px solid var(--line); padding: 2px 10px; }

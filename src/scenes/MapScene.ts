@@ -178,7 +178,7 @@ export class MapScene extends Phaser.Scene {
         const state = run.fallen.has(c.id) ? 'Fallen' : (run.injuries[c.id]?.length ?? 0) > 0 ? 'Injured' : run.activeIds.includes(c.id) ? 'Active' : 'Bench';
         return el('div', { class: `book-crew-pick ${state.toLowerCase()}` },
           picture(portraitUrl(c.sprite ?? c.id), 'book-crew-face', c.name),
-          el('span', {}, el('strong', {}, c.name), el('small', {}, `Lv ${levelOf(c)} · ${displayClassName(c)} · ${state}`)));
+          el('span', {}, el('strong', {}, c.name), el('small', {}, `Lv ${levelOf(c)} · ${displayClassName(c)}`), el('small', {}, state)));
       }));
   }
 
