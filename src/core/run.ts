@@ -455,6 +455,15 @@ export class Run {
     return OK;
   }
 
+  /** Buy one Rock Spice into the pantry. A full pantry is turned away before any coin is spent. */
+  buySpice(): Result {
+    if (!this.at('shop')) return fail('not for sale');
+    if (this.pantry.length >= this.pantrySize()) return fail('the pantry is full');
+    const r = this.pay(COOKING.spicePrice);
+    if (r.ok) addStock(this.pantry, 'rock_spice', this.pantrySize());
+    return r;
+  }
+
   buySmokeBomb(): Result {
     if (!this.at('shop') || this.smokeBomb) return fail('not for sale');
     const r = this.pay(balance.shop.smokeBomb);

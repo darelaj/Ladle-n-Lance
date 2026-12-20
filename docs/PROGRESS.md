@@ -25,7 +25,7 @@ Baca task dari berkas rencana itu, bukan `docs/plan.md`. Rancangan: `docs/superp
 | 2 | Aturan memasak | [x] | `src/core/cooking.ts` (`dishFor`, `tierOf`, `odds`, `mealEffect`, `addStock`, `ageStock`). Tes `src/core/cooking.test.ts` lolos (7 tes); build sukses. Angka di tes rencana cocok dengan rumus. |
 | 3 | Dapur dan masakan di dalam run | [x] | `Run.cook`, `cookOdds`, `pantrySize` di `src/core/run.ts`; masakan ikut ke tempur lewat `statOpts().meal`. Urutan `picks` = slot panci (Main, Main, Extra), jangan diurutkan; gagal masak jadi porridge dengan `meal.dishId` masakan yang dicoba. Tes run dan save lolos; build sukses. Save lama tanpa field baru tetap dimuat. |
 | 4 | Buku resep dan bahan antar run | [x] | `takePantry`, `buyPantrySlot` dan `endRun` (pantry: menang = bawa, kabur = umur sehari, lainnya hilang) di `src/core/meta.ts`; `newRun` memanggil `takePantry`. `Meta.cookbook` wajib dan selalu objek (meta baru dan save lama). Tes meta dan save lolos (97 tes gabungan dengan run); build sukses. Tes `extract` memakai flag `extracted` langsung karena `ways` privat. |
-| 5 | Bumbu di toko | [ ] | |
+| 5 | Bumbu di toko | [x] | `Run.buySpice()` di `src/core/run.ts`: hanya di toko, `COOKING.spicePrice` koin, dapur penuh ditolak sebelum koin dipotong. Tes di `run.test.ts` lolos (51 tes); build sukses. Tombol di layar toko belum ada (Task 6). |
 | 6 | Layar masak | [ ] | |
 | 7 | Dokumen | [ ] | |
 

@@ -5,7 +5,7 @@ import { GEAR } from '../data/gear';
 import { RECRUITS, starterRoster } from '../data/recruits';
 import { THEMES } from '../data/themes';
 import { effectiveStats, newCharacter } from './character';
-import { INGREDIENTS } from '../data/cooking';
+import { COOKING, INGREDIENTS } from '../data/cooking';
 import { defaultClassFor } from './classes';
 import { gainsOf } from './growth';
 import { levelOf } from './progress';
@@ -810,5 +810,26 @@ describe('cooking in a run', () => {
     expect(run.pantrySize()).toBe(10);
     run.pantryBase = 12;
     expect(run.pantrySize()).toBe(12);
+  });
+
+  test('the shop sells spice while there is room, and a full pantry or a short purse turns it away', () => {
+    const run = startRun(starterRoster(1), 3);
+    expect(run.buySpice()).toMatchObject({ ok: false, error: 'not for sale' });
+    walkTo(run, 'shop');
+    run.pantry = [];
+    run.coins = COOKING.spicePrice - 1;
+    expect(run.buySpice()).toMatchObject({ ok: false, error: 'not enough coins' });
+    expect(run.coins).toBe(COOKING.spicePrice - 1);
+    expect(run.pantry).toEqual([]);
+    run.coins = 100;
+    expect(run.buySpice().ok).toBe(true);
+    expect(run.coins).toBe(100 - COOKING.spicePrice);
+    expect(run.pantry).toEqual([{ id: 'rock_spice', left: 2 }]);
+    run.pantry = Array.from({ length: run.pantrySize() }, () => ({ id: 'game_meat', left: 2 }));
+    const full = run.pantry.map((s) => ({ ...s }));
+    run.coins = 100;
+    expect(run.buySpice()).toMatchObject({ ok: false, error: 'the pantry is full' });
+    expect(run.coins).toBe(100);
+    expect(run.pantry).toEqual(full);
   });
 });
