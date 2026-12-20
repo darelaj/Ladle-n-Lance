@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<!-- Throwaway sample of the Cook tab as a recipe book. Open through `npm run dev`: /docs/concept/ui/recipe-book-cook.html -->
+<html lang="en"><head><meta charset="utf-8"><title>Cook tab sample</title><style>
+@font-face{font-family:Pixel;src:url(/assets/fonts/pixelify-sans-latin.woff2) format('woff2');font-weight:400 700;unicode-range:U+0000-0027,U+002A-002F,U+003A-00FF,U+2013-201D}
+:root{--ink:#3a2314;--soft:#75553a;--line:#c9a873;--page:#f3e4bf;--page2:#e9d5a6;--red:#a8322a;--green:#4c7a33;--gold:#d99a34}
+*{box-sizing:border-box;margin:0;padding:0}
+body{overflow:hidden;background:#3d2415;color:var(--ink);font:500 17px/1.3 Pixel,'Trebuchet MS',sans-serif;font-variant-ligatures:none}
+button{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+canvas,img{image-rendering:pixelated;display:block}
+#s{position:absolute;width:1440px;height:810px;transform-origin:0 0}
+#desk{position:absolute;inset:0;width:1440px;height:810px}
+h2{font-size:25px;font-weight:700;color:var(--red);display:flex;align-items:baseline;gap:12px;border-bottom:3px double var(--line);padding-bottom:5px;margin-bottom:12px}
+h2 small{margin-left:auto;font-size:17px;color:var(--soft);font-weight:500}
+.top{position:absolute;left:72px;right:72px;top:16px;display:flex;gap:14px;align-items:center}
+.label{background:var(--page);padding:7px 18px;border:3px solid #8a5f33;box-shadow:0 4px 0 #2a160b;font-size:18px}
+.label.big{font-size:24px;font-weight:700;color:var(--red)}
+.go{margin-left:auto;background:var(--red);color:#fff1d2;border:3px solid #6d1a16;box-shadow:0 4px 0 #2a160b;padding:8px 24px;font-size:21px;font-weight:700}
+.go:hover{background:#bd3d33}
+.cover{position:absolute;left:72px;top:122px;width:1296px;height:668px;background:#7b2b22;border:4px solid #3c120e;box-shadow:inset 0 0 0 4px #a5493a,0 12px 0 rgba(25,11,5,.55)}
+.tabs{position:absolute;left:120px;top:78px;display:flex;gap:8px}
+.tabs button{height:52px;padding:8px 24px 0;background:#cfae75;border:4px solid #3c120e;border-bottom:0;font-size:19px;color:#5c3d22;align-self:flex-end;display:block}
+.tabs button:hover{background:#dcbf8b}
+.tabs button.on{background:var(--page);color:var(--red);font-weight:700;height:62px;margin-bottom:0;position:relative;z-index:2}
+.page{position:absolute;top:132px;height:640px;width:630px;padding:24px 34px 20px;background-size:100% 100%;image-rendering:pixelated}
+.page.l{left:90px}.page.r{left:720px}
+.page.l::after,.page.r::after{content:"";position:absolute;top:0;bottom:0;width:36px;pointer-events:none}
+.page.l::after{right:0;background:linear-gradient(90deg,transparent 0 33%,rgba(90,55,20,.1) 33% 66%,rgba(90,55,20,.25) 66%)}
+.page.r::after{left:0;background:linear-gradient(270deg,transparent 0 33%,rgba(90,55,20,.1) 33% 66%,rgba(90,55,20,.25) 66%)}
+.side{position:absolute;left:1354px;top:170px;display:flex;flex-direction:column;gap:10px}
+.side button{writing-mode:vertical-rl;padding:18px 9px;background:#cfae75;border:4px solid #3c120e;border-left:0;font-size:18px;color:#5c3d22}
+.side button.on{background:var(--page);color:var(--red);font-weight:700}
+.pantry{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;height:254px;align-content:start}
+.ing{height:122px;padding:8px 4px 4px;display:flex;flex-direction:column;align-items:center;text-align:center;border:3px solid transparent;font-size:16px;line-height:1.1;position:relative}
+.ing canvas{width:72px;height:72px;margin-bottom:5px}
+.ing:hover:not(:disabled){border-color:var(--line)}
+.ing.on{border-color:var(--red);background:rgba(255,250,225,.65)}
+.ing:disabled:not(.on){opacity:.45}
+.ing em{position:absolute;top:0;right:0;background:var(--red);color:#fff1d2;font-style:normal;font-size:13px;padding:1px 6px}
+.ing.empty{border:3px dashed #d4b98a;height:110px;margin:4px}
+.pot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:18px}
+.slot{height:84px;border:3px solid var(--line);background:rgba(255,250,225,.5);display:flex;align-items:center;gap:10px;padding:6px 10px;font-size:16px;line-height:1.15}
+.slot small{display:block;color:var(--soft);font-size:14px}
+.slot canvas{width:48px;height:48px;flex:none}
+.slot.empty{border-style:dashed}
+.cooks{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.ck{display:flex;align-items:center;gap:6px;height:84px;border:3px solid transparent;font-size:18px;line-height:1.15;padding-right:6px}
+.ck img{width:68px;height:68px;object-fit:cover;object-position:50% 30%}
+.ck small{display:block;font-size:14px;color:var(--soft)}
+.ck:hover:not(:disabled){border-color:var(--line)}
+.ck.on{border-color:var(--red);background:rgba(255,250,225,.65)}
+.dish{display:flex;flex-direction:column;height:100%;align-items:center;text-align:center;position:relative}
+.pic{border:4px solid #8a5f33;box-shadow:inset 0 0 0 4px var(--page),inset 0 0 0 6px var(--line);background:#e0c68f;padding:10px;margin-bottom:14px}
+.pic canvas{width:384px;height:224px}
+.dish h1{font-size:38px;line-height:1.05;color:var(--ink)}
+.stars{font:24px/1.2 'Segoe UI Symbol',sans-serif;color:#b87a16;letter-spacing:4px;height:30px}
+.stars small{font:500 15px Pixel,'Trebuchet MS',sans-serif;letter-spacing:0;color:var(--soft)}
+.eff{display:flex;gap:10px;margin:10px 0 14px;flex-wrap:wrap;justify-content:center;min-height:38px}
+.eff span{padding:5px 14px;background:rgba(255,250,225,.7);border:2px solid var(--line);font-size:19px;font-weight:700;color:var(--green)}
+.eff span.bad{color:var(--red)}.eff span.q{color:var(--soft);font-weight:500}
+.odds{width:100%;display:grid;grid-template-columns:90px 1fr 54px;gap:7px 12px;align-items:center;text-align:left;font-size:18px}
+.bar{height:16px;border:3px solid #8a5f33;background:#dcc08a}.bar i{display:block;height:100%;background:var(--green)}.bar i.g{background:var(--gold)}
+.foot{margin-top:auto;display:flex;width:100%;align-items:center;gap:18px;text-align:left}
+.foot p{flex:1;color:var(--red);font-size:17px}
+.stamp{border:5px solid var(--red);outline:2px solid var(--red);outline-offset:3px;color:var(--red);font-size:30px;font-weight:700;padding:5px 34px;transform:rotate(-3deg);margin:6px 8px}
+.stamp:hover:not(:disabled){background:var(--red);color:var(--page)}
+.stamp:disabled{opacity:.35}
+.inked{position:absolute;top:92px;left:50%;border:8px solid var(--red);color:var(--red);font-size:58px;font-weight:700;padding:4px 30px;white-space:nowrap;background:rgba(243,228,191,.88);transform:translateX(-50%) rotate(-9deg);animation:hit .22s steps(4)}
+@keyframes hit{from{transform:translateX(-50%) rotate(-9deg) scale(1.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.inked{animation:none}}
+.list{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(9,1fr);gap:0 26px;height:430px}
+.list button{display:flex;align-items:center;gap:6px;border-bottom:2px dotted var(--line);font-size:17px}
+.list button b{margin-left:auto;font:15px 'Segoe UI Symbol',sans-serif;color:#b87a16;white-space:nowrap}
+.list button:disabled{color:#a88a62}
+.list button.on,.list button:hover:not(:disabled){color:var(--red)}
+.about{margin-top:14px;border:3px solid var(--line);background:rgba(255,250,225,.5);padding:10px 16px;min-height:74px}
+</style></head><body><div id="s">
+<canvas id="desk" width="360" height="203"></canvas>
+<div class="top"><div class="label big">Camp</div><div class="label">Area 1 / 3</div><div class="label">75 coins</div><button class="go">Continue</button></div>
+<div class="cover"></div>
+<div class="tabs"><button>Party</button><button>Gear</button><button class="on">Cook</button><button>Class</button><button>Skills</button></div>
+<div class="side"><button id="vd">Dish</button><button id="vr">Recipes</button></div>
+<div class="page l" id="L"></div><div class="page r" id="R"></div>
+</div><script type="module">
+import { COOKING, DISHES, INGREDIENTS } from '/src/data/cooking.ts';
+import { dishFor, mealEffect, odds, tierOf } from '/src/core/cooking.ts';
+
+// ---- pixel drawing: flat shapes on a small canvas, then a dark outline
+const N = 24;
+function art(w, h, draw, outline = '#2d170d') {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); const px = new Map();
+  const set = (x, y, col) => { if (x >= 0 && y >= 0 && x < w && y < h) px.set(y * w + x, col); };
+  const p = {
+    ell(cx, cy, rx, ry, col) { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) set(x, y, col); },
+    rect(x0, y0, rw, rh, col) { for (let y = y0; y < y0 + rh; y++) for (let x = x0; x < x0 + rw; x++) set(x, y, col); },
+    line(x0, y0, x1, y1, t, col) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) p.rect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), t, t, col); },
+    stamp(other, dx, dy) { const d = other.getContext('2d').getImageData(0, 0, other.width, other.height).data; for (let y = 0; y < other.height; y++) for (let x = 0; x < other.width; x++) { const i = (y * other.width + x) * 4; if (d[i + 3]) set(x + dx, y + dy, `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`); } },
+  };
+  draw(p);
+  if (outline) for (const k of [...px.keys()]) { const x = k % w, y = (k - x) / w; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = (y + b) * w + x + a; if (x + a >= 0 && x + a < w && !px.has(q)) { g.fillStyle = outline; g.fillRect(x + a, y + b, 1, 1); } } }
+  for (const [k, col] of px) { g.fillStyle = col; g.fillRect(k % w, Math.floor(k / w), 1, 1); }
+  return c;
+}
+const ICON = {
+  game_meat: (p) => { p.line(8, 14, 4, 18, 2, '#f3e6c8'); p.ell(3.5, 18, 1.8, 1.8, '#f3e6c8'); p.ell(6, 20, 1.8, 1.8, '#f3e6c8'); p.ell(14, 9, 7.3, 6.3, '#8e3a22'); p.ell(13.5, 8.2, 6.2, 5, '#b9562f'); p.ell(12, 6.5, 3, 1.8, '#e39258'); },
+  harbor_fish: (p) => { for (let i = 0; i < 6; i++) p.rect(16 + i, 12 - i, 1, 1 + i * 2, '#3f6f93'); p.ell(10.5, 12, 8, 5, '#5b94b9'); p.ell(10, 14.4, 6, 2.4, '#d5e6e6'); p.ell(11, 9, 4, 1.2, '#8fc0d8'); p.rect(5, 11, 2, 2, '#1d1410'); p.line(9, 11, 9, 14, 1, '#3f6f93'); },
+  wild_greens: (p) => { p.ell(6.5, 9, 3.4, 6, '#3f7a35'); p.ell(17, 9, 3.4, 6, '#3f7a35'); p.ell(11.8, 7.5, 4, 6.5, '#69a845'); p.line(11, 3, 11, 13, 1, '#a9d16f'); p.line(6, 6, 9, 15, 1, '#8dbb59'); p.line(17, 6, 14, 15, 1, '#8dbb59'); p.rect(9, 14, 6, 7, '#b9d58a'); p.rect(8, 16, 8, 2, '#b23a2e'); },
+  rock_spice: (p) => { p.rect(6, 8, 12, 13, '#e6d8b4'); p.rect(7, 12, 10, 8, '#c6532a'); p.rect(7, 12, 10, 1, '#ea8a4a'); p.rect(9, 15, 2, 1, '#f3b36b'); p.rect(13, 17, 2, 1, '#f3b36b'); p.rect(7, 4, 10, 4, '#8a5a2c'); p.rect(7, 4, 10, 1, '#c08b4a'); },
+  odd_scrap: (p) => { for (const [x, y] of [[10, 2], [10, 18], [2, 10], [18, 10], [4, 4], [16, 4], [4, 16], [16, 16]]) p.rect(x, y, 4, 4, '#7d838c'); p.ell(11.5, 11.5, 7.5, 7.5, '#9aa1aa'); p.ell(10.5, 10, 5, 4.5, '#c3c9cf'); p.ell(11.5, 11.5, 2.8, 2.8, '#4a3426'); },
+  golden_stock: (p) => { p.ell(11.5, 14, 8, 7, '#b5761b'); p.ell(10.5, 13, 6.4, 5.4, '#e5a935'); p.ell(8.5, 11, 2, 2, '#ffe08a'); p.rect(7, 4, 10, 4, '#f3e6c8'); p.rect(7, 7, 10, 1, '#a8322a'); },
+  deep_pearl: (p) => { p.ell(11.5, 15, 9, 5.5, '#6a5a86'); p.ell(11.5, 13.6, 7, 3, '#b7a4cf'); p.ell(11.5, 9.5, 5, 5, '#dfeaf0'); p.ell(10, 8, 1.8, 1.8, '#ffffff'); },
+  ember_pepper: (p) => { p.line(6, 6, 8, 12, 5, '#b32a1c'); p.line(8, 12, 16, 18, 4, '#b32a1c'); p.line(16, 18, 20, 18, 2, '#e5682c'); p.line(7, 8, 10, 13, 1, '#f39a52'); p.rect(6, 3, 5, 3, '#4c7a33'); p.rect(8, 1, 2, 2, '#4c7a33'); },
+};
+const icons = Object.fromEntries(Object.entries(ICON).map(([id, f]) => [id, art(N, N, f)]));
+const copy = (c) => { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); return o; };
+const SOUP = { meat: '#a8582f', fish: '#d9a860', veg: '#86a848', spice: '#cf5f2c', odd: '#7f7a94' };
+/** A bowl with the chosen ingredients in it. */
+function bowl(ids) {
+  return art(96, 56, (p) => {
+    if (!ids.length) { p.ell(48, 34, 30, 7, '#c9a873'); p.ell(48, 33, 26, 5, '#b08a55'); }
+    ids.forEach((id, i) => p.stamp(icons[id], [24, 47, 36][i], [10, 9, 2][i]));
+    const soup = ids.length ? SOUP[INGREDIENTS[ids[0]].category] : '#b08a55';
+    for (let y = 30; y < 52; y++) { const r = 32 * Math.sqrt(Math.max(0, 1 - ((y - 30) / 23) ** 2)); for (let x = Math.ceil(48 - r); x <= 48 + r; x++) p.rect(x, y, 1, 1, x < 48 - r * 0.45 ? '#e9c58a' : x > 48 + r * 0.5 ? '#9a6332' : '#c58a4c'); }
+    for (let x = 17; x < 80; x += 8) p.rect(x, 36, 4, 2, '#a8322a');
+    p.rect(16, 29, 65, 3, '#f0d6a0'); if (ids.length) p.rect(19, 28, 59, 2, soup);
+    p.rect(38, 52, 21, 3, '#9a6332');
+  });
+}
+
+// ---- desk and paper
+const noise = (s) => { let a = s; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; };
+{
+  const g = desk.getContext('2d'), r = noise(7);
+  for (let y = 0; y < 203; y++) { const pl = Math.floor(y / 29); for (let x = 0; x < 360; x++) { const v = Math.sin(x / 31 + pl * 2.4 + Math.sin(y / 3 + pl) * 1.1) * 5 + (pl % 3) * 5; const L = y % 29 === 0 ? -22 : y % 29 === 1 ? 14 : 0; g.fillStyle = `rgb(${112 + v + L},${68 + v * 0.7 + L * 0.7},${38 + v * 0.5 + L * 0.5})`; g.fillRect(x, y, 1, 1); } }
+  for (let i = 0; i < 90; i++) { g.fillStyle = 'rgba(58,30,14,.35)'; g.fillRect(r() * 360, r() * 203, 4 + r() * 16, 1); }
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 12; x++) if (x - y > 1 || y > 4) { g.fillStyle = (x + y) % 2 ? '#f0e2c4' : '#b8423a'; g.fillRect(270 + x * 8, 150 + y * 8, 8, 8); }
+}
+function paper(seed) {
+  const c = document.createElement('canvas'); c.width = 158; c.height = 160; const g = c.getContext('2d'), r = noise(seed);
+  g.fillStyle = '#f3e4bf'; g.fillRect(0, 0, 158, 160);
+  for (let i = 0; i < 420; i++) { g.fillStyle = r() > 0.5 ? 'rgba(255,248,224,.5)' : 'rgba(201,168,115,.16)'; g.fillRect(Math.floor(r() * 158), Math.floor(r() * 160), 1 + Math.floor(r() * 3), 1); }
+  g.fillStyle = 'rgba(190,148,88,.28)'; for (let i = 0; i < 158; i++) { g.fillRect(i, 0, 1, 1 + r() * 2); g.fillRect(i, 158 - r() * 2, 1, 3); }
+  for (let i = 0; i < 160; i++) { const w = 1 + r() * 2; g.fillRect(seed % 2 ? 0 : 158 - w, i, w, 1); }
+  return `url(${c.toDataURL()})`;
+}
+L.style.backgroundImage = paper(11); R.style.backgroundImage = paper(24);
+
+// ---- sample state
+const CREW = [{ id: 'mia', name: 'Mia', dex: 5, lck: 3 }, { id: 'bob', name: 'Bob', dex: 2, lck: 6 }, { id: 'mech', name: 'Mech', dex: 4, lck: 2 }];
+const st = { pantry: ['game_meat', 'wild_greens', 'harbor_fish', 'rock_spice', 'odd_scrap', 'wild_greens', 'ember_pepper'].map((id, i) => ({ id, left: i === 2 || i === 4 ? 1 : 2 })),
+  picks: [0, 1], cook: 'mia', book: { stew: 4, salad: 7, roast: 11, chowder: 0 }, last: 'stew', meal: null, used: [], view: 'dish', look: 'salad' };
+const LABEL = { maxHp: 'Max HP', str: 'Str', mag: 'Mag', dex: 'Dex', spd: 'Spd', lck: 'Lck', def: 'Def', res: 'Res', move: 'Move', damage: 'Damage', throwBonus: 'Throw', resist: 'Status Guard' };
+const words = (e) => [...Object.entries(e.mods ?? {}).filter(([, v]) => v).map(([k, v]) => [`${LABEL[k]} ${v > 0 ? '+' : ''}${v}`, v < 0]), ...(e.koHeal ? [[`KO heal +${e.koHeal}`]] : []), ...(e.wallSlamBonus ? [[`Wall slam +${e.wallSlamBonus}`]] : []), ...(e.coinMult ? [[`Coins +${Math.round(e.coinMult * 100)}%`]] : [])];
+const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
+const h = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in e ? (e[k] = v) : e.setAttribute(k, v); e.append(...kids.filter((x) => x != null)); return e; };
+
+function draw() {
+  const done = !!st.meal, ids = done ? st.used : st.picks.map((i) => st.pantry[i].id);
+  const cook = CREW.find((c) => c.id === st.cook);
+  const toggle = (i) => { const at = st.picks.indexOf(i); st.picks = at >= 0 ? st.picks.slice(0, at) : [...st.picks, i]; st.view = 'dish'; draw(); };
+  L.replaceChildren(
+    h('h2', {}, 'Pantry', h('small', {}, `${st.pantry.length} / 8`)),
+    h('div', { className: 'pantry' }, ...Array.from({ length: 8 }, (_, i) => {
+      const s = st.pantry[i]; if (!s) return h('div', { className: 'ing empty' });
+      const on = st.picks.includes(i);
+      return h('button', { className: `ing${on ? ' on' : ''}`, disabled: done || (!on && st.picks.length === 3), onclick: () => toggle(i) }, copy(icons[s.id]), INGREDIENTS[s.id].name, s.left === 1 ? h('em', {}, 'last area') : null);
+    })),
+    h('h2', { style: 'margin-top:14px' }, 'In the pot'),
+    h('div', { className: 'pot' }, ...['Main', 'Main', 'Extra'].map((t, i) => {
+      const id = ids[i];
+      return h('button', { className: `slot${id ? '' : ' empty'}`, disabled: done || !id, onclick: () => { st.picks = st.picks.slice(0, i); draw(); } }, id ? copy(icons[id]) : null, h('span', {}, h('small', {}, t), id ? INGREDIENTS[id].name : i === 2 ? 'Optional' : 'Empty'));
+    })),
+    h('div', { className: 'cooks' }, ...CREW.map((c) => h('button', { className: `ck${c.id === st.cook ? ' on' : ''}`, disabled: done, onclick: () => { st.cook = c.id; draw(); } }, h('img', { src: `/assets/sprites/${c.id}/rotations/south-east.png`, alt: '' }), h('span', {}, c.name, h('small', {}, `Dex ${c.dex}`), h('small', {}, `Lck ${c.lck}`))))));
+  vd.className = st.view === 'dish' ? 'on' : ''; vr.className = st.view === 'dish' ? '' : 'on';
+  R.replaceChildren(st.view === 'dish' ? dishPage(ids, cook, done) : recipes());
+}
+function dishPage(ids, cook, done) {
+  const d = dishFor(ids), known = d && d.dishId in st.book, porridge = done && st.meal.quality === 'porridge';
+  const tier = d && known ? tierOf(st.book[d.dishId]) : 0, o = d ? odds(cook.dex, cook.lck, known, tier) : null;
+  const bored = !done && known && d.dishId === st.last;
+  const eff = done ? words(mealEffect(st.meal)) : known ? words(mealEffect({ ...d, quality: 'good', tier, factor: bored ? COOKING.boredom[1] : 1 })) : null;
+  return h('div', { className: 'dish' },
+    h('div', { className: 'pic' }, bowl(ids)),
+    h('h1', {}, !d ? 'Empty pot' : porridge ? 'Odd Porridge' : known ? DISHES[d.dishId].name : 'Unknown dish'),
+    h('div', { className: 'stars' }, known && !porridge ? stars(tier) : h('small', {}, d ? (porridge ? 'It is edible, mostly.' : 'Cook it once to write it down.') : 'Pick two ingredients.')),
+    h('div', { className: 'eff' }, ...(eff ? eff.map(([t, bad]) => h('span', { className: bad ? 'bad' : '' }, t)) : d ? [h('span', { className: 'q' }, '? ? ?')] : [])),
+    o && !done ? h('div', { className: 'odds' }, h('span', {}, 'Success'), h('div', { className: 'bar' }, h('i', { style: `width:${o.success}%` })), h('span', {}, `${o.success}%`), h('span', {}, 'Great'), h('div', { className: 'bar' }, h('i', { className: 'g', style: `width:${o.great}%` })), h('span', {}, `${o.great}%`)) : null,
+    done ? h('div', { className: 'inked' }, { great: 'Great!', good: 'Done', porridge: 'Oh no' }[st.meal.quality]) : null,
+    h('div', { className: 'foot' }, h('p', {}, done ? 'Lasts until the next camp.' : bored ? 'Same dish as last time: bored, 75% effect.' : ''),
+      done ? h('button', { className: 'stamp', style: 'font-size:18px', onclick: () => { Object.assign(st, { meal: null, picks: [] }); draw(); } }, 'Reset sample') : h('button', { className: 'stamp', disabled: !d, onclick: () => cookIt(d, known, tier, o, bored) }, 'Cook')));
+}
+function cookIt(d, known, tier, o, bored) {
+  const ok = Math.random() * 100 < o.success, great = Math.random() * 100 < o.great;
+  st.used = st.picks.map((i) => st.pantry[i].id);
+  st.meal = { ...d, tier, factor: bored ? 0.75 : 1, quality: ok ? (great ? 'great' : 'good') : 'porridge' };
+  if (ok) st.book[d.dishId] = (st.book[d.dishId] ?? 0) + (bored ? 0 : 1);
+  draw();
+}
+function recipes() {
+  const ids = Object.keys(DISHES), n = ids.filter((i) => i in st.book).length, look = DISHES[st.look];
+  return h('div', {}, h('h2', {}, 'Recipes', h('small', {}, `${n} of ${ids.length} found`)),
+    h('div', { className: 'list' }, ...ids.map((id) => h('button', { className: id === st.look ? 'on' : '', disabled: !(id in st.book), onclick: () => { st.look = id; draw(); } }, id in st.book ? DISHES[id].name : '? ? ?', id in st.book ? h('b', {}, stars(tierOf(st.book[id]))) : null))),
+    h('div', { className: 'about' }, h('strong', {}, look.name), h('div', {}, look.main ? `${look.main.join(' + ')}: ` : '', words(look.effect).map((w) => w[0]).join(', ')), h('div', { style: 'color:var(--soft)' }, `Cooked ${st.book[st.look]} times`)));
+}
+vd.onclick = () => { st.view = 'dish'; draw(); }; vr.onclick = () => { st.view = 'recipes'; draw(); };
+const fit = () => { const k = Math.min(innerWidth / 1440, innerHeight / 810); s.style.transform = `translate(${(innerWidth - 1440 * k) / 2}px,${(innerHeight - 810 * k) / 2}px) scale(${k})`; };
+addEventListener('resize', fit); fit(); draw(); window.st = st; window.redraw = draw;
+</script></body></html>
