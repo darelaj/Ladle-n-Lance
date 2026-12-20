@@ -43,6 +43,10 @@ Baca task dari berkas rencana itu, bukan `docs/plan.md`. Rancangan: `docs/superp
 - Node tersembunyi baru (24) memakai efek yang sudah ada dan syarat event/mastery yang di-`emit`. Mekanik baru: `alone`, `holdLine`, `kickOff`, `wetStep`, `undertow`, `rescue`, `hitAndRun`, `luckyBreak`, `throwDamage`, dan Def dari pohon (tanpa batas).
 - Yang belum: Bulwark tanpa syarat dinding (tidak ada efek dinding untuk Def). Undertow menarik musuh ke air tanpa luka (api padam, `douseUnit`). Pemain sekarang mencatat takedown, skill_used, dan maimed di `ch.events` (sebelumnya takedown dilewati) supaya node tersembunyi bisa terbuka. Def dari pohon ditambah lewat `universalMods` saja; meal `def` (cooking.ts) tetap dihitung satu kali oleh loop meal.
 
+- [x] Task 7, 124 skill pribadi di `data/trees.ts` (30 id lama tetap; 19 KAPAN x 19 APA). Aksi lagi dan gerak lagi dari giliran musuh disimpan (`Unit.banked`, `takeBank`, undo mengembalikan token). Commit 84f2eaf sampai e205b05. Tes: `core/personal.test.ts`, `core/treegen.test.ts` (10.000 karakter). Build sukses.
+- Menunggu pemilik: daftar di `side-session-notes/…/pohon-task7-daftar-skill.md`. `mastery_learned` dan `ready_throw` dibuang (tidak bisa terpicu di pertarungan / tidak ada jatah lemparan), perlu pengganti. Iron Gut dan Hit and Run masih menunggu usulan efek.
+- Asumsi: `again` tersimpan tidak membatalkan daze. Giliran pertama pertarungan tidak memicu `turn_start`. Lemparan hanya memicu `struck_by_throw` dari pelempar musuh.
+
 ## v2 (rencana: `docs/superpowers/plans/2026-12-10-v2-fase1-2-tinggi-isometrik.md`)
 
 Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
