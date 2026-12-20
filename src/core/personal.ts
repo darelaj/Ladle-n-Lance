@@ -25,11 +25,29 @@ const WHAT: Record<What, (c: Combat, u: Unit) => void> = {
     u.hp += gain;
     if (gain > 0) c.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: `+${gain} HP` });
   },
-  again: (_c, u) => { u.acted = false; },
+  again: (c, u) => {
+    if (c.ending) bank(u, 'again');
+    else u.acted = false;
+  },
   daze_around: (c, u) => adjacentFoes(c, u).forEach((foe) => c.afflict(foe, 'dazed')),
   brace: (_c, u) => { u.braced = true; },
-  quick: (_c, u) => { u.moved = false; },
+  quick: (c, u) => {
+    if (c.ending) bank(u, 'quick');
+    else u.moved = false;
+  },
 };
+
+const bank = (u: Unit, what: 'again' | 'quick') => {
+  u.banked ??= {};
+  u.banked[what] = true;
+};
+
+/** Spends a banked extra action or Move, if the unit has one. */
+export function takeBank(u: Unit, what: 'again' | 'quick'): boolean {
+  if (!u.banked?.[what]) return false;
+  delete u.banked[what];
+  return true;
+}
 
 export function firePersonal(c: Combat, u: Unit, when: When): void {
   const p = u.personal;

@@ -133,6 +133,8 @@ export type Unit = {
   fired?: 'turn' | 'fight';
   /** Takes balance.personal.brace less damage until the party's next turn. */
   braced?: boolean;
+  /** Extra action or Move fired in the enemy turn, kept for the party's next turn (at most one of each). */
+  banked?: { again?: true; quick?: true };
 };
 
 /** The stats that grow at a level up, in the order they are rolled. */

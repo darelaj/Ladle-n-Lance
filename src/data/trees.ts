@@ -43,10 +43,10 @@ const WHEN_TEXT: Record<When, string> = {
 const WHAT_TEXT: Record<What, string> = {
   shove_around: `push every adjacent enemy ${balance.personal.shove} tile away`,
   mend: `heal this unit ${balance.personal.mend} HP`,
-  again: 'gain one more action this turn',
+  again: 'gain one more action this turn; if it fires in the enemy turn, it waits for the next party turn',
   daze_around: 'daze every adjacent enemy',
   brace: `damage taken is reduced by ${balance.personal.brace} until the party's next turn`,
-  quick: "gain back this unit's Move this turn",
+  quick: "gain back this unit's Move this turn; if it fires in the enemy turn, it waits for the next party turn",
 };
 
 /** The 30 personal skills of this stage: 30 of the 36 When x What pairs, each pair one that changes a decision. */

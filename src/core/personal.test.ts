@@ -167,3 +167,76 @@ test('a shover felled by the counter shove does not push anyone', () => {
   expect(get(c, 's').hp).toBe(0);
   expect(get(c, 'a').pos).toEqual({ x: 1, y: 1 });
 });
+
+describe('again and quick fired in the enemy turn are banked for the next party turn', () => {
+  // a is alone when the party turn ends, so end_alone fires inside endPartyTurn (the enemy window)
+  const setup = (what: What, over: Partial<Unit> = {}) => createCombat(grid(open), [
+    u('a', 'party', 0, 0, { ...sk('end_alone', what), move: 3, ...over }),
+    u('b', 'party', 5, 0),
+    u('e', 'enemy', 1, 0, { hp: 999, move: 0 }),
+    far(),
+  ]);
+
+  test('again: one extra action at the next party turn, then the turn is spent', () => {
+    const c = setup('again');
+    c.endPartyTurn();
+    const a = get(c, 'a');
+    c.act('a', 'attack', { x: 1, y: 0 });
+    expect(a.acted).toBe(false);
+    c.act('a', 'attack', { x: 1, y: 0 });
+    expect(a.acted).toBe(true);
+  });
+
+  test('again from a hit taken in the enemy turn (poison tick) is banked too', () => {
+    const c = createCombat(grid(open), [
+      u('a', 'party', 0, 0, { ...sk('first_hit', 'again'), status: { poison: 3 } }),
+      u('e', 'enemy', 1, 0, { hp: 999, move: 0 }),
+      far(),
+    ]);
+    c.endPartyTurn(); // the poison tick is the first hit of the fight, in the enemy window
+    c.act('a', 'attack', { x: 1, y: 0 });
+    expect(get(c, 'a').acted).toBe(false);
+    c.act('a', 'attack', { x: 1, y: 0 });
+    expect(get(c, 'a').acted).toBe(true);
+  });
+
+  test('quick: one extra move at the next party turn', () => {
+    const c = setup('quick');
+    c.endPartyTurn();
+    c.move('a', { x: 0, y: 1 });
+    expect(get(c, 'a').moved).toBe(false);
+    c.move('a', { x: 0, y: 2 });
+    expect(get(c, 'a').pos).toEqual({ x: 0, y: 2 });
+    expect(get(c, 'a').moved).toBe(true);
+  });
+
+  test('undoing the move that used the banked quick gives it back', () => {
+    const c = setup('quick');
+    c.endPartyTurn();
+    c.move('a', { x: 0, y: 1 });
+    expect(c.undoMove('a').ok).toBe(true);
+    expect(get(c, 'a').banked?.quick).toBe(true);
+    c.move('a', { x: 0, y: 1 });
+    expect(get(c, 'a').moved).toBe(false);
+  });
+
+  test('a dazed unit stays dazed: the banked action does not let it act', () => {
+    const c = createCombat(grid(open), [
+      u('a', 'party', 0, 0, { ...sk('end_alone', 'again'), status: { dazed: 2 } }),
+      u('e', 'enemy', 1, 0, { hp: 999, move: 0 }),
+      far(),
+    ]);
+    c.endPartyTurn();
+    expect(c.act('a', 'attack', { x: 1, y: 0 }).ok).toBe(false);
+    expect(get(c, 'a').acted).toBe(true);
+  });
+
+  test('a banked action not used by the next party turn expires', () => {
+    const c = setup('again');
+    c.endPartyTurn(); // banks 'again' for the next party turn
+    get(c, 'b').pos = { x: 0, y: 1 }; // now a has an ally beside it, so end_alone does not fire again
+    c.endPartyTurn(); // the unused 'again' expires here
+    c.act('a', 'attack', { x: 1, y: 0 });
+    expect(get(c, 'a').acted).toBe(true);
+  });
+});

@@ -4,7 +4,7 @@ import { Grid } from './grid';
 import type { Pos } from './grid';
 import type { Prop } from './objects';
 import { critChance, doubles, hitChance, trueHit } from './odds';
-import { firePersonal } from './personal';
+import { firePersonal, takeBank } from './personal';
 import { makeRng } from './rng';
 import { SKILLS } from '../data/classes';
 import { BASE_EFFECTS, checkEffect, rollNumbers, runEffect } from './skillfx';
@@ -58,7 +58,9 @@ export class Combat {
   private fx: Fx[] = [];
   private readonly rng?: () => number;
   /** Where each unit moved from, while that move can still be taken back. */
-  private readonly undoable = new Map<string, { from: Pos; acted: boolean }>();
+  private readonly undoable = new Map<string, { from: Pos; acted: boolean; refund: boolean }>();
+/** True while endPartyTurn runs (the enemy turn): again and quick fired then are banked. */
+ending = false;
   readonly goal: Goal;
   /** Reinforcements not yet on the board; they join `units` at the start of their turn. */
   private pending: { turn: number; units: Unit[] }[];
@@ -221,9 +223,11 @@ export class Combat {
     if (!this.moveTargets(id).some((p) => same(p, to))) {
       return fail('tile not reachable');
     }
-    this.undoable.set(id, { from: { ...u.pos }, acted: u.acted });
+    const refund = !!u.banked?.quick;
+    this.undoable.set(id, { from: { ...u.pos }, acted: u.acted, refund });
     u.pos = { ...to };
     u.moved = true;
+    if (refund && takeBank(u, 'quick')) u.moved = false;
     if (u.injuries?.includes('leg')) u.acted = true;
     return OK;
   }
@@ -241,6 +245,7 @@ export class Combat {
     u.pos = last.from;
     u.moved = false;
     u.acted = last.acted;
+    if (last.refund) u.banked = { ...u.banked, quick: true };
     this.undoable.delete(id);
     return OK;
   }
@@ -279,7 +284,7 @@ export class Combat {
     if (kills > 0 && u.rule === 'encore' && !u.again) {
       u.again = true;
       this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'Again!' });
-    } else u.acted = true;
+    } else if (!takeBank(u, 'again')) u.acted = true;
     if (u.injuries?.includes('leg')) u.moved = true;
     // after the lines above, so a skill that gives the action or Move back is not overwritten
     if (kills > 0) firePersonal(this, u, 'takedown');
@@ -438,6 +443,9 @@ export class Combat {
   endPartyTurn(): void {
     if (this.outcome() !== 'ongoing') return;
     this.undoable.clear();
+    // banked in the last enemy turn: this party turn is the one they were kept for, so they expire with it
+    for (const u of this.units) delete u.banked;
+    this.ending = true;
     const party = this.order().filter((u) => u.side === 'party');
     for (const u of party) {
       if (this.grid.tiles[u.pos.y][u.pos.x].kind === 'dirty') this.emit(u.id, 'turn_on_dirty');
@@ -474,6 +482,7 @@ export class Combat {
       u.acted = !!u.status?.dazed;
       if (u.side === 'party') delete u.prone;
     });
+    this.ending = false;
     this.turn++;
     for (const u of rested) {
       const gain = Math.min(u.maxHp - u.hp, u.regen!);
