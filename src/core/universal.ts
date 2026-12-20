@@ -59,7 +59,7 @@ export const universalClassExp = (ch: Character): number => taken(ch).reduce((n,
 
 /** Stat changes from the whole tree for a character of this level, held to the caps. */
 export function universalMods(ch: Character, charLevel: number): StatMods {
-  const sum = { maxHp: 0, move: 0, damage: 0, shove: 0, throwBonus: 0, resist: 0, masteryWins: 0 };
+  const sum = { maxHp: 0, move: 0, damage: 0, shove: 0, throwBonus: 0, resist: 0, masteryWins: 0, def: 0 };
   let reflect = false;
   for (const { node, level } of taken(ch)) {
     reflect ||= !!node.perLevel?.reflect;
@@ -77,7 +77,7 @@ export function universalMods(ch: Character, charLevel: number): StatMods {
 /** How the tree changes the character's unit in a fight. */
 export function universalUnit(ch: Character) {
   const units = taken(ch).map((t) => t.node.unit ?? {});
-  const sum = (key: 'aid' | 'wellBonus' | 'frail' | 'backstab' | 'triage' | 'regen' | 'restless') => units.reduce((n, u) => n + (u[key] ?? 0), 0);
+  const sum = (key: 'aid' | 'wellBonus' | 'frail' | 'backstab' | 'triage' | 'regen' | 'restless' | 'throwDamage') => units.reduce((n, u) => n + (u[key] ?? 0), 0);
   return {
     backstab: sum('backstab'),
     triage: sum('triage'),
@@ -85,6 +85,14 @@ export function universalUnit(ch: Character) {
     restless: sum('restless'),
     rooted: units.some((u) => u.rooted),
     dryFeet: units.some((u) => u.dryFeet),
+    holdLine: units.some((u) => u.holdLine),
+    kickOff: units.some((u) => u.kickOff),
+    wetStep: units.some((u) => u.wetStep),
+    undertow: units.some((u) => u.undertow),
+    rescue: units.some((u) => u.rescue),
+    hitAndRun: units.some((u) => u.hitAndRun),
+    luckyBreak: units.some((u) => u.luckyBreak),
+    throwDamage: sum('throwDamage'),
     tactics: units.flatMap((u) => u.tactics ?? []),
     immune: units.flatMap((u) => u.immune ?? []),
     aid: sum('aid'),

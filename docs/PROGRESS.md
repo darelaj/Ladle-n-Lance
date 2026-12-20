@@ -38,6 +38,11 @@ Baca task dari berkas rencana itu, bukan `docs/plan.md`. Rancangan: `docs/superp
 - [x] Task 5, pohon per karakter di game: `ensureTrees` (`core/treegen.ts`) di `newMeta`/`load`/`bury`, `Run.prints` = `meta.treePrints`, layar kartu resep (`universalTreeView`, `cardTree`), kartu rekrut menampilkan skill pribadi dan tiga cabang. `SAVE_VERSION` tetap 1; save lama mendapat pohon dan poinnya kembali. Id tidak dikenal = seluruh pohon diacak ulang.
 - Untuk Task 6: node universal lama dihapus. Enam cabang belum punya `classExp` (Quick Study), `early: reach` (Long Arms), `slots` (Open Mind), `atLevels` (Light Feet dkk.); tesnya jadi `test.todo` (4). Kemampuan mesinnya masih ada.
 
+- [x] Task 6, 15 cabang (`data/trees.ts`), 45 node cabang dan 30 node tersembunyi (`data/universal.ts`), tes `core/tree-task6.test.ts`. Keempat `test.todo` (Light Feet, Long Arms, Open Mind, Quick Study) jadi tes.
+- Penyimpangan dari daftar isi (karena batas `balance.universal.caps` dan aturan engine): Hit and Run = "setelah menyerang, boleh jalan 1 petak lagi bila sudah jalan" (`moveCap`); Wrecking Ball = 1 petak (total shove dibatasi 2); Bulwark = Def +2 tanpa syarat dinding; All In = Damage +4 saat HP penuh (bukan datar, karena batas Damage 2); Iron Gut sama dengan Iron Liver (keduanya kebal racun); Status Guard = `resist`; Diver = satu atribut, `kelincahan`.
+- Node tersembunyi baru (24) memakai efek yang sudah ada dan syarat event/mastery yang di-`emit`. Mekanik baru: `alone`, `holdLine`, `kickOff`, `wetStep`, `undertow`, `rescue`, `hitAndRun`, `luckyBreak`, `throwDamage`, dan Def dari pohon (tanpa batas).
+- Yang belum: Bulwark tanpa syarat dinding (tidak ada efek dinding untuk Def). Undertow menarik musuh ke air tanpa luka (api padam, `douseUnit`). Pemain sekarang mencatat takedown, skill_used, dan maimed di `ch.events` (sebelumnya takedown dilewati) supaya node tersembunyi bisa terbuka. Def dari pohon ditambah lewat `universalMods` saja; meal `def` (cooking.ts) tetap dihitung satu kali oleh loop meal.
+
 ## v2 (rencana: `docs/superpowers/plans/2026-12-10-v2-fase1-2-tinggi-isometrik.md`)
 
 Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.

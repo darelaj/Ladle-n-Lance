@@ -63,7 +63,7 @@ const ICON = {
 const KIND_ICON: Record<Effect['kind'], string> = { attack: ICON.attack, heal: ICON.heart, push: ICON.push, pull: ICON.pull, throw: ICON.throw, mop: ICON.mop, channel: ICON.channel, use_well: ICON.channel, passive: ICON.heart };
 const ATTR_ICON: Record<string, string> = { tubuh: ICON.heart, tenaga: ICON.attack, kelincahan: ICON.feet, akal: ICON.eye, nyali: ICON.shield, bakat: ICON.star };
 
-const WHEN: Record<Condition, string> = { beside_water: 'next to water', beside_ally: 'next to an ally', wounded: 'at half HP or less', full_hp: 'at full HP' };
+const WHEN: Record<Condition, string> = { beside_water: 'next to water', beside_ally: 'next to an ally', alone: 'with no ally next to it', wounded: 'at half HP or less', full_hp: 'at full HP' };
 
 const unitText = (u: UnitChange = {}) => [
   u.immune && `cannot be ${u.immune.map((s) => ({ burn: 'set on fire', dazed: 'dazed', poison: 'poisoned' })[s]).join(' or ')}`,

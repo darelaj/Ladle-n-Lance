@@ -1,11 +1,12 @@
 // The per-character tree nodes that need a combat rule of their own. Each goes through Character -> toUnit -> Combat.
 import { describe, expect, test } from 'vitest';
-import { newCharacter, toUnit } from './character';
+import { effectiveStats, newCharacter, toUnit } from './character';
 import { createCombat } from './combat';
 import type { Combat } from './combat';
-import { FLAWS } from '../data/trees';
+import { BRANCHES, FLAWS } from '../data/trees';
 import { parseMap } from './grid';
 import type { Unit } from './types';
+import { universalPartySlam, universalTree } from './universal';
 
 const grid = (rows: string[]) => parseMap(rows, { min: 1, max: 11 });
 const open = ['.......', '.......', '.......'];
@@ -151,5 +152,133 @@ describe('Restless', () => {
     const c = createCombat(grid(['..........']), [hero(['flaw_restless'], 1, 0, 'a', { move: 3 }), foe('e', 0, 0)]);
     c.act('a', 'attack', { x: 0, y: 0 });
     expect(reach(c)).toBe(4); // 1 + 3
+  });
+});
+
+describe('Task 6 nodes', () => {
+  /** A character whose branches are the ones its node ids name; its hidden node is the one asked for, if any. */
+  const charIn = (nodes: string[], id = 'a') => {
+    const branches = [...new Set(nodes.map((n) => n.split('_')[0]).filter((b) => BRANCHES[b]))];
+    for (const b of Object.keys(BRANCHES)) if (branches.length < 3 && !branches.includes(b)) branches.push(b);
+    const hidden = nodes.find((n) => n.startsWith('h_')) ?? 'h_iron_liver';
+    return newCharacter(id, 'A', {
+      trait: 'brave',
+      tree: { personal: 'takedown.mend', branches: branches.slice(0, 3).sort() as [string, string, string], hidden },
+      universal: Object.fromEntries(nodes.map((n) => [n, 1])),
+    });
+  };
+  /** A party unit of `charIn`. */
+  const heroIn = (nodes: string[], x: number, y: number, id = 'a', over: Partial<Unit> = {}): Unit => ({ ...toUnit(charIn(nodes, id), { x, y }), ...over });
+  const rows5 = ['.......', '.......', '.......', '.......', '.......'];
+
+  test('Last Stand: +2 damage while no ally is beside you', () => {
+    const plain = createCombat(grid(open), [heroIn([], 2, 0), foe('e', 3, 0)]);
+    const lone = createCombat(grid(open), [heroIn(['stoic_3'], 2, 0), foe('e', 3, 0)]);
+    const crowded = createCombat(grid(open), [heroIn(['stoic_3'], 2, 0), heroIn([], 1, 0, 'b'), foe('e', 3, 0)]);
+    const dmg = (c: Combat) => c.odds('a', 'attack', { x: 3, y: 0 })!.damage;
+    expect(dmg(lone)).toBe(dmg(plain) + 2);
+    expect(dmg(crowded)).toBe(dmg(plain));
+  });
+
+  test('Hold the Line: an ally beside the holder cannot be pushed', () => {
+    // the holder at (2,2), its ally at (3,2), a shover south of the ally: without the node the ally goes north
+    const held = createCombat(grid(rows5), [heroIn(['warden_1'], 2, 2), heroIn([], 3, 2, 'b'), foe('s', 3, 3, { role: 'shover', str: 1 })]);
+    held.endPartyTurn();
+    expect(get(held, 'b').pos).toEqual({ x: 3, y: 2 });
+    const free = createCombat(grid(rows5), [heroIn([], 2, 2), heroIn([], 3, 2, 'b'), foe('s', 3, 3, { role: 'shover', str: 1 })]);
+    free.endPartyTurn();
+    expect(get(free, 'b').pos).toEqual({ x: 3, y: 1 });
+  });
+
+  test('Kick Off: a landed hit shoves the foe one tile further', () => {
+    const plain = createCombat(grid(open), [heroIn([], 1, 0), foe('e', 2, 0, { hp: 99, maxHp: 99 })]);
+    const kick = createCombat(grid(open), [heroIn(['diver_1'], 1, 0), foe('e', 2, 0, { hp: 99, maxHp: 99 })]);
+    plain.act('a', 'attack', { x: 2, y: 0 });
+    kick.act('a', 'attack', { x: 2, y: 0 });
+    expect(get(plain, 'e').pos).toEqual({ x: 2, y: 0 });
+    expect(get(kick, 'e').pos).toEqual({ x: 3, y: 0 });
+  });
+
+  test('Wet Step: +1 Move while next to water', () => {
+    const tiles = (nodes: string[]) => {
+      const c = createCombat(grid(['.~.......', '.........', '.........']), [heroIn(nodes, 0, 0, 'a', { move: 2 }), foe('e', 8, 2)]);
+      return c.moveTargets('a').length;
+    };
+    expect(tiles(['diver_2'])).toBeGreaterThan(tiles([]));
+  });
+
+  test('Undertow: a foe beside water is pulled toward it at the end of the party turn', () => {
+    const c = createCombat(grid(['~......']), [heroIn(['diver_3'], 6, 0), foe('e', 1, 0, { move: 0 })]);
+    c.endPartyTurn();
+    expect(get(c, 'e').pos).toEqual({ x: 0, y: 0 });
+  });
+
+  test('Lucky Break: a miss gives back one tile of Move, not more', () => {
+    // seed 0 with dex 0 against spd 99: the attack misses
+    const fight = (nodes: string[]) => {
+      const c = createCombat(grid(['..........']), [heroIn(nodes, 3, 0, 'a', { move: 4, dex: 0 }), foe('e', 1, 0, { spd: 99 })], [], { seed: 0 });
+      c.move('a', { x: 2, y: 0 });
+      c.act('a', 'attack', { x: 1, y: 0 });
+      return c.moveTargets('a');
+    };
+    expect(fight([])).toEqual([]);
+    const after = fight(['gambler_1']);
+    expect(after.some((p) => p.x === 3 && p.y === 0)).toBe(true);
+    expect(after.every((p) => Math.abs(p.x - 2) + Math.abs(p.y) <= 1)).toBe(true);
+  });
+
+  test('Hit and Run: after a hit, a unit that already moved may walk 1 more tile', () => {
+    const after = (nodes: string[]) => {
+      const c = createCombat(grid(['..........']), [heroIn(nodes, 3, 0, 'a', { move: 4 }), foe('e', 1, 0, { hp: 99, maxHp: 99 })]);
+      c.move('a', { x: 2, y: 0 });
+      c.act('a', 'attack', { x: 1, y: 0 });
+      return c.moveTargets('a');
+    };
+    expect(after([])).toEqual([]);
+    const tiles = after(['runner_2']);
+    expect(tiles.some((p) => p.x === 3 && p.y === 0)).toBe(true);
+    expect(tiles.every((p) => Math.abs(p.x - 2) + Math.abs(p.y) <= 1)).toBe(true);
+  });
+
+  test('Second Chance: once per fight, a downed ally stands up with 1 HP', () => {
+    const c = createCombat(grid(open), [heroIn(['gambler_2'], 0, 0), heroIn([], 1, 0, 'b'), foe('e', 3, 0)]);
+    c.damage(get(c, 'b'), 99);
+    expect(get(c, 'b').hp).toBe(1);
+    expect(get(c, 'b').downed).toBeUndefined();
+    c.damage(get(c, 'b'), 99);
+    expect(get(c, 'b').hp).toBe(0);
+    expect(get(c, 'b').downed).toBeGreaterThan(0);
+  });
+
+  test('Scrap Sense: a thrown barrel deals 1 more damage', () => {
+    // the thrower at (0,0) throws the barrel on (1,0) at the foe on (3,0)
+    const hurt = (nodes: string[]) => {
+      const c = createCombat(grid(['........']), [heroIn(nodes, 0, 0), foe('e', 3, 0, { hp: 99, maxHp: 99 })], [{ id: 'b', kind: 'barrel', pos: { x: 1, y: 0 } }]);
+      expect(c.act('a', 'throw', { x: 3, y: 0 }).ok).toBe(true);
+      return 99 - get(c, 'e').hp;
+    };
+    expect(hurt(['tinker_2'])).toBe(hurt([]) + 1);
+  });
+
+  test('a meal\'s Def is counted once, next to a Def node', () => {
+    const meal = { meal: { mods: { def: 1 } } } as never;
+    expect(effectiveStats(charIn([]), meal).def - effectiveStats(charIn([])).def).toBe(1);
+    expect(effectiveStats(charIn(['warden_2']), meal).def - effectiveStats(charIn(['warden_2'])).def).toBe(1);
+  });
+
+  test('Wall Cracker: the whole party\'s wall slams hurt 1 more', () => {
+    expect(universalPartySlam(charIn(['wrecker_1']))).toBe(1);
+    expect(universalPartySlam(charIn([]))).toBe(0);
+  });
+
+  test('Bulwark adds 2 Def and Thick Skin 1 Def, and nothing else changes', () => {
+    const def = (nodes: string[]) => toUnit(newCharacter('x', 'X', {
+      tree: { personal: 'takedown.mend', branches: ['warden', 'tank', 'guard'], hidden: 'h_iron_liver' },
+      universal: Object.fromEntries(nodes.map((n) => [n, 1])),
+    }), { x: 0, y: 0 });
+    expect(def(['warden_2']).def).toBe(def([]).def! + 2);
+    expect(def(['tank_2']).def).toBe(def([]).def! + 1);
+    expect(def(['warden_2']).maxHp).toBe(def([]).maxHp);
+    expect(universalTree(charIn(['warden_2'])).map((n) => n.id)).toContain('warden_2');
   });
 });

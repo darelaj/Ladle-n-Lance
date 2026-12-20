@@ -43,7 +43,19 @@ describe('the pool', () => {
     expect(masteryPool(butcher({ classExp: { butcher: 30 }, ...heavy }))).toEqual(['heavy_swing']);
     expect(masteryPool(butcher({ classExp: { courier: 30 }, ...heavy }))).toEqual([]);
   });
-  test.todo('a node with early: reach brings reach classes forward');
+  test('a node with early: reach brings reach classes forward', () => {
+    const reachClass = Object.values(CLASSES).find((c) => c.tags.includes('reach') && c.mastery.active)!;
+    const need = (nodes: string[]) => {
+      const tree = { personal: 'takedown.mend', branches: ['scholar', 'guard', 'fisher'] as [string, string, string], hidden: 'h_iron_liver' };
+      const universal = Object.fromEntries(nodes.map((n) => [n, 1]));
+      for (let exp = 0; exp <= 5000; exp += 5) {
+        const ch = butcher({ classExp: { [reachClass.id]: exp }, tree, universal });
+        if (masteryPool(ch).includes(reachClass.mastery.active)) return exp;
+      }
+      return Infinity;
+    };
+    expect(need(['scholar_1'])).toBeLessThan(need([]));
+  });
   test('a learned passive of an Advanced or Master form joins it, asleep in its own class', () => {
     const ch = butcher({ learned: ['cleave', 'cold_blood'] });
     expect(SKILLS.cold_blood.effect.kind).toBe('passive');
@@ -98,8 +110,18 @@ describe('slots', () => {
     expect(toggleMastery(ch, 'iron_gut').ok).toBe(true); // taken out
     expect(chosenMastery(ch)).toEqual(['heavy_swing', 'skillet_fling']);
   });
-  // no branch adds a mastery slot yet (Task 6 may bring Open Mind back)
-  test.todo('after a respec the fourth choice is kept but does not work');
+  test('after a respec the fourth choice is kept but does not work', () => {
+    const ch = veteran({ tree: { personal: 'takedown.mend', branches: ['scholar', 'guard', 'fisher'], hidden: 'h_iron_liver' }, universal: { scholar_2: 1 } });
+    const fourth = ['heavy_swing', 'iron_gut', 'skillet_fling', 'light_feet'];
+    fourth.forEach((id) => expect(toggleMastery(ch, id).ok).toBe(true));
+    const working = (n: number) => chosenMastery(ch).slice(0, n).filter((id) => masteryHome(id) !== ch.classId);
+    expect(loadout(ch).mastery).toEqual(working(4));
+    ch.universal = {}; // what a respec does
+    expect(chosenMastery(ch)).toHaveLength(4);
+    expect(loadout(ch).mastery).toEqual(working(3));
+    ch.universal = { scholar_2: 1 };
+    expect(loadout(ch).mastery).toEqual(working(4));
+  });
 });
 
 describe('during a run', () => {

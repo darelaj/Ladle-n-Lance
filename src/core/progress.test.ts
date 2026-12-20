@@ -33,8 +33,16 @@ test('character EXP catches up with the enemy level, within limits', () => {
   expect(charGain(80, 1, 8)).toBe(128);
 });
 
-// no branch adds class EXP yet (Task 6 may bring Quick Study back)
-test.todo('a node with classExp adds to class EXP');
+test('a node with classExp adds to class EXP', () => {
+  const gained = (over: object) => {
+    const c = ch(over);
+    awardFight(c, 1, { takedowns: 0, skillUses: 4 });
+    return c.classExp?.[c.classId] ?? 0;
+  };
+  const earned = balance.classExp.fight + balance.classExp.use * Math.min(balance.classExp.useCap, 4);
+  expect(gained({})).toBe(earned);
+  expect(gained({ tree: { personal: 'takedown.mend', branches: ['tinker', 'guard', 'fisher'], hidden: 'h_iron_liver' }, universal: { tinker_1: 1 } })).toBe(Math.floor((earned * 115) / 100));
+});
 
 test('awardFight scales character EXP by expPct when leader is sniped', () => {
   const full = ch();

@@ -4,6 +4,7 @@ import type { Character } from './character';
 import { gainsOf, growthChance, growthNote, levelUp, snapshotOf } from './growth';
 import type { Snapshot } from './growth';
 import { classRankProgress, gainExp, levelOf } from './progress';
+import { universalMods } from './universal';
 import { STAT_KEYS } from './types';
 
 const attrs = (n: number) => ({ tubuh: n, tenaga: n, kelincahan: n, akal: n, nyali: n, bakat: n });
@@ -81,8 +82,12 @@ describe('level up', () => {
 });
 
 describe('universal nodes by level', () => {
-  // none of the six branches has a node that waits for a level (Task 6 may bring one back)
-  test.todo('a node with atLevels waits for them');
+  test('a node with atLevels waits for them', () => {
+    // Light Feet: +1 Move, but only from character level 5
+    const runner = newCharacter('r', 'R', { tree: { personal: 'takedown.mend', branches: ['runner', 'guard', 'fisher'], hidden: 'h_iron_liver' }, universal: { runner_1: 1 } });
+    expect(universalMods(runner, 4).move).toBe(0);
+    expect(universalMods(runner, 5).move).toBe(1);
+  });
 });
 
 describe('growth note', () => {

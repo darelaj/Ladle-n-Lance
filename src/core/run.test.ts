@@ -553,7 +553,8 @@ describe('experience', () => {
     expect(got(of(gone.id))).toEqual([0, 0]);
     expect(got(bench[0])).toEqual([40, 10]);
     expect(got(bench[1])).toEqual([0, 0]);
-    expect(of(keen.id).events.takedown).toBeUndefined();
+    // takedowns count toward hidden nodes too (Task 6), so the record has every one of them
+    expect(of(keen.id).events.takedown).toBe(3);
   });
 
   test('a lost fight pays nothing', () => {

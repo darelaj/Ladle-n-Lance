@@ -40,6 +40,7 @@ function holds(c: Combat, u: Unit, when: Condition): boolean {
   switch (when) {
     case 'beside_water': return near(c, u.pos).some((p) => kindAt(c, p) === 'water');
     case 'beside_ally': return near(c, u.pos).some((p) => c.at(p)?.side === u.side);
+    case 'alone': return !near(c, u.pos).some((p) => c.at(p)?.side === u.side);
     case 'wounded': return u.hp * 2 <= u.maxHp;
     case 'full_hp': return u.hp >= u.maxHp;
   }
@@ -163,6 +164,14 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
         if (victim.hp === 0) c.emit(u.id, 'final_blow');
         if (e.inflicts === 'burn') igniteAt(c, target);
       }
+      // a missed attack gives back Move, once for the whole attack
+      if (!landed && u.luckyBreak && u.moved) {
+        u.moved = false;
+        u.moveCap = balance.nodes.moveCap;
+      }
+      if (u.kickOff && landed && victim.hp > 0 && dist(u.pos, victim.pos) === 1) {
+        push(c, victim.id, { x: victim.pos.x - u.pos.x, y: victim.pos.y - u.pos.y }, balance.nodes.kickOff);
+      }
       return;
     }
     case 'heal': {
@@ -194,7 +203,7 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
       const prop = adjacentProp(c, u.pos)!;
       c.show({ type: 'shot', from: { ...prop.pos }, to: { ...target } });
       const spared = !!victim && victim.side !== u.side && c.attempt(u, victim, balance.hit.throw) === 'miss';
-      throwProp(c, prop.id, target, spared);
+      throwProp(c, prop.id, target, spared, u.throwDamage ?? 0);
       c.emit(u.id, 'throw_prop');
       return;
     }

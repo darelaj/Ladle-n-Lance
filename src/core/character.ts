@@ -160,7 +160,9 @@ export function effectiveStats(ch: Character, opts: StatOptions = {}): Stats {
     masteryWins: balance.masteryWins - Math.floor(a.bakat / 4),
     reflect: false,
   };
-  add(s, universalMods(ch, levelOf(ch)));
+  const uni = universalMods(ch, levelOf(ch));
+  add(s, uni);
+  s.def += uni.def ?? 0;
   add(s, CLASSES[ch.classId].mods);
   if (ch.evolvedClass === ch.classId) add(s, CLASSES[ch.classId].evolution?.mods);
   for (const f of formChain(ch)) add(s, f.mods);
@@ -195,12 +197,15 @@ export function toUnit(ch: Character, pos: Pos, side: Side = 'party', opts: Stat
   const passives = own.concat(carried).map((eff): UnitChange =>
     'when' in eff ? { tactics: [{ when: eff.when, dmg: eff.dmg }] } : (eff.unit ?? {}));
   const changes: UnitChange[] = [...passives, ...formChain(ch).map((f) => f.unit ?? {}), universalUnit(ch), trait ?? {}];
-  const sum = (key: 'aid' | 'wellBonus' | 'frail' | 'backstab' | 'triage' | 'regen' | 'restless') => changes.reduce((n, u) => n + (u[key] ?? 0), 0);
+  const sum = (key: 'aid' | 'wellBonus' | 'frail' | 'backstab' | 'triage' | 'regen' | 'restless' | 'throwDamage') => changes.reduce((n, u) => n + (u[key] ?? 0), 0);
   const personal = ch.tree && PERSONALS[ch.tree.personal];
   return {
     ...(personal && { personal: { name: personal.name, when: personal.when, what: personal.what } }),
     backstab: sum('backstab'), triage: sum('triage'), regen: sum('regen'), restless: sum('restless'),
     rooted: changes.some((u) => u.rooted), dryFeet: changes.some((u) => u.dryFeet),
+    holdLine: changes.some((u) => u.holdLine), kickOff: changes.some((u) => u.kickOff), wetStep: changes.some((u) => u.wetStep),
+    undertow: changes.some((u) => u.undertow), rescue: changes.some((u) => u.rescue), hitAndRun: changes.some((u) => u.hitAndRun),
+    luckyBreak: changes.some((u) => u.luckyBreak), throwDamage: sum('throwDamage'),
     id: ch.id, sprite: ch.sprite ?? ch.id, side, pos, hp: s.maxHp, maxHp: s.maxHp, moved: false, acted: false,
     level: levelOf(ch), str: s.str, mag: s.mag, dex: s.dex, spd: s.spd, lck: s.lck, def: s.def, res: s.res,
     skills: activeSkills(ch), tactics: changes.flatMap((u) => u.tactics ?? []), aid: sum('aid'), immune: changes.flatMap((u) => u.immune ?? []), move: s.move, damage: s.damage, shove: s.shove, throwBonus: s.throwBonus,

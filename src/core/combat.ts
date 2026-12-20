@@ -9,7 +9,7 @@ import { makeRng } from './rng';
 import { SKILLS } from '../data/classes';
 import { BASE_EFFECTS, checkEffect, rollNumbers, runEffect } from './skillfx';
 import type { Effect } from './skillfx';
-import { floodTile, igniteAt, push, pushResult } from './terrain';
+import { floodTile, igniteAt, pull, push, pushResult } from './terrain';
 import { fail, OK } from './types';
 import type { CombatEvent, Fx, Result, Side, StatusId, Unit } from './types';
 
@@ -263,6 +263,10 @@ export class Combat {
       const effect = this.effectFor(u, action)!;
       if (effect.kind === 'attack') u.attacked = true;
       runEffect(this, u, effect, target);
+      if (effect.kind === 'attack' && u.hitAndRun && u.moved) {
+        u.moved = false;
+        u.moveCap = balance.nodes.moveCap;
+      }
     }
     const kills = enemyAliveBefore - this.units.filter((x) => x.side === 'enemy' && x.hp > 0).length;
     if (kills > 0 && this.mods.koHeal && u.hp > 0 && u.hp < u.maxHp) {
@@ -290,7 +294,8 @@ export class Combat {
   moveTargets(id: string): Pos[] {
     const u = this.partyUnit(id);
     if (typeof u === 'string' || u.moved) return [];
-    const range = (u.move ?? balance.moveRange) + (u.attacked ? 0 : (u.restless ?? 0));
+    let range = (u.move ?? balance.moveRange) + (u.attacked ? 0 : (u.restless ?? 0)) + (u.wetStep && this.wetFeet(u.pos) ? 1 : 0);
+    if (u.moveCap !== undefined) range = Math.min(range, u.moveCap);
     const open = this.grid.reachable(u.pos, range, this.blockers(u));
     return u.avoidsWater ? open.filter((p) => this.grid.tiles[p.y][p.x].kind !== 'water') : open;
   }
@@ -445,6 +450,13 @@ export class Combat {
     const rested = party.filter((u) => u.regen && !u.moved);
     // Before anything can down someone new, so they still get two full turns.
     for (const u of this.units) if (u.downed && --u.downed === 0) delete u.downed;
+    // undertow: foes beside water are pulled one tile toward it before they act
+    if (party.some((u) => u.undertow && u.hp > 0)) {
+      for (const e of this.units.filter((x) => x.side === 'enemy' && x.hp > 0)) {
+        const shore = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: e.pos.x + dx, y: e.pos.y + dy })).find((p) => this.grid.tiles[p.y]?.[p.x]?.kind === 'water');
+        if (shore) pull(this, e.id, shore, balance.nodes.undertow);
+      }
+    }
     const dazedEnemies = new Set(this.order().filter((u) => u.side === 'enemy' && u.status?.dazed).map((u) => u.id));
     this.tickStatuses();
     const targeted = new Map<string, number>();
@@ -457,6 +469,7 @@ export class Combat {
     // a party member knocked down by a push gets up when its next turn starts, so it has no lasting cost
     this.units.forEach((u) => {
       u.moved = u.again = u.braced = u.attacked = false;
+      delete u.moveCap;
       if (u.fired === 'turn') delete u.fired;
       u.acted = !!u.status?.dazed;
       if (u.side === 'party') delete u.prone;
@@ -546,7 +559,12 @@ export class Combat {
     const amount = Math.min(u.hp, u.braced ? Math.max(0, dmg - balance.personal.brace) : dmg);
     if (amount <= 0) return;
     u.hp -= amount;
-    if (u.hp <= 0 && u.side === 'party' && !u.fragile) u.downed = balance.downed.turns;
+    // a rescue: the first downed ally of a fight, while a living Second Chance holder is on the field, stands up
+    const saver = u.hp <= 0 && u.side === 'party' && !u.fragile ? this.units.find((o) => o !== u && o.side === 'party' && o.rescue && !o.rescued && o.hp > 0) : undefined;
+    if (saver) {
+      saver.rescued = true;
+      u.hp = balance.nodes.rescueHp;
+    } else if (u.hp <= 0 && u.side === 'party' && !u.fragile) u.downed = balance.downed.turns;
     this.show({ type: 'hit', id: u.id, pos: { ...u.pos }, amount });
     if (u.hp > 0) {
       firePersonal(this, u, 'first_hit');

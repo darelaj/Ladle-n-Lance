@@ -912,11 +912,9 @@ export class Run {
       const ch = this.roster.find((x) => x.id === e.unitId);
       if (!ch) continue;
       if (e.event === 'skill_used' && e.skillId) recordSkillUse(ch, e.skillId);
-      else if (e.event === 'maimed') {
-        if (!casualWin) this.injure(ch.id);
-      }
-      else if (e.event === 'takedown') continue; // only counts toward EXP
-      else this.discovered.push(...recordEvent(ch, e.event).map((classId) => ({ charId: ch.id, classId })));
+      if (e.event === 'maimed' && !casualWin) this.injure(ch.id);
+      // every deed counts in ch.events, so the hidden nodes can open on it
+      this.discovered.push(...recordEvent(ch, e.event).map((classId) => ({ charId: ch.id, classId })));
     }
     this.combat = null;
     if (outcome === 'lost') {

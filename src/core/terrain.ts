@@ -1,5 +1,6 @@
 import type { Combat } from './combat';
 import type { Pos } from './grid';
+import type { Unit } from './types';
 import { balance } from '../data/balance';
 
 const sign = (n: number) => Math.sign(n);
@@ -80,7 +81,7 @@ function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number,
  */
 export function pushResult(c: Combat, id: string, dir: Pos, dist: number, safe = false): { to: Pos; damage: number; water: boolean } {
   const u = c.order().find((x) => x.id === id)!;
-  if (u.rooted) return { to: { ...u.pos }, damage: 0, water: false };
+  if (u.rooted || held(c, u)) return { to: { ...u.pos }, damage: 0, water: false };
   const extra = c.grid.tiles[u.pos.y][u.pos.x].kind === 'slick' ? 1 : 0;
   const w = walk(c, u.pos, u.hp, () => ({ x: sign(dir.x), y: sign(dir.y) }), dist + extra, safe, u.dryFeet);
   if (w.lost) return { to: w.to, damage: u.hp, water: false };
@@ -89,9 +90,13 @@ export function pushResult(c: Combat, id: string, dir: Pos, dist: number, safe =
 }
 
 /** Push along `dir` (a unit vector). A unit that starts on a slick tile slides one tile extra. Returns whether it hit a wall. */
+/** A party unit beside a living ally that holds the line cannot be pushed. */
+export const held = (c: Combat, u: Unit): boolean =>
+  u.side === 'party' && c.order().some((o) => o !== u && o.side === 'party' && o.holdLine && o.hp > 0 && Math.abs(o.pos.x - u.pos.x) + Math.abs(o.pos.y - u.pos.y) === 1);
+
 export function push(c: Combat, id: string, dir: Pos, dist: number, safe = false): boolean {
   const u = c.order().find((x) => x.id === id);
-  if (!u || u.rooted) return false;
+  if (!u || u.rooted || held(c, u)) return false;
   const extra = c.grid.tiles[u.pos.y][u.pos.x].kind === 'slick' ? 1 : 0;
   const slammed = slide(c, id, () => ({ x: sign(dir.x), y: sign(dir.y) }), dist + extra, safe);
   if (extra) {

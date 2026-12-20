@@ -10,14 +10,23 @@ const branch = (id: string, name: string, attr: Attr, traits: string[]): [string
   { id, name, attr, traits, nodes: [`${id}_1`, `${id}_2`, `${id}_3`] },
 ];
 
-/** The six branches of Task 3; `traits` raise a branch's weight for characters with that trait. */
+/** The 15 branches of Task 6; `traits` raise a branch's weight for characters with that trait. */
 export const BRANCHES: Record<string, Branch> = Object.fromEntries([
   branch('brawler', 'Brawler', 'tenaga', ['careless', 'lazy']),
+  branch('wrecker', 'Wrecker', 'tenaga', ['easily bored']),
   branch('guard', 'Guard', 'nyali', ['brave']),
+  branch('stoic', 'Stoic', 'nyali', ['brave', 'afraid of water']),
   branch('fisher', 'Fisher', 'akal', ['afraid of water']),
+  branch('scholar', 'Scholar', 'akal', ['meticulous', 'easily bored']),
   branch('cook', 'Cook', 'tubuh', ['glutton']),
+  branch('tank', 'Tank', 'tubuh', ['lazy']),
+  branch('runner', 'Runner', 'kelincahan', ['easily bored']),
   branch('thief', 'Thief', 'kelincahan', ['careless', 'meticulous']),
   branch('medic', 'Medic', 'bakat', ['brave']),
+  branch('tinker', 'Tinker', 'bakat', ['meticulous', 'glutton']),
+  branch('warden', 'Warden', 'nyali', ['lazy']),
+  branch('diver', 'Diver', 'kelincahan', ['afraid of water']),
+  branch('gambler', 'Gambler', 'bakat', ['easily bored']),
 ]);
 
 export type Personal = { id: string; name: string; text: string; when: When; what: What };
@@ -82,7 +91,9 @@ export const PERSONALS: Record<string, Personal> = Object.fromEntries(
 );
 
 /** Hidden nodes: ids in UNIVERSAL, each opened by an event or a mastery (see `reveal` there). */
-export const HIDDEN: string[] = ['h_iron_liver', 'h_demolition', 'h_comfort_food', 'h_killing_edge', 'h_well_fed', 'h_mud_walker'];
+export const HIDDEN: string[] = [
+  'h_iron_liver', 'h_demolition', 'h_comfort_food', 'h_killing_edge', 'h_well_fed', 'h_mud_walker', 'h_pack_mule', 'h_hard_skin', 'h_lookout', 'h_splash_fighter', 'h_high_ground', 'h_throw_master', 'h_stubborn', 'h_practiced', 'h_quick_draw', 'h_rearguard', 'h_sweepers_stamina', 'h_regrowth', 'h_clean_cut', 'h_supportive_drive', 'h_field_notes', 'h_cool_circuits', 'h_juggernaut_frame', 'h_field_care', 'h_quiet_mind', 'h_bloodlust', 'h_grounded', 'h_clear_head', 'h_buddy_system', 'h_veteran_nerves',
+];
 
 /** Flaw node of each trait: one per trait in `traits.ts`. */
 export const FLAWS: Record<string, string> = {
