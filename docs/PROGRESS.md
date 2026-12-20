@@ -22,7 +22,7 @@ Baca task dari berkas rencana itu, bukan `docs/plan.md`. Rancangan: `docs/superp
 | Task | Isi | Selesai | Catatan |
 | --- | --- | --- | --- |
 | 1 | Data bahan dan masakan | [x] | `src/data/cooking.ts` (bahan, 15 masakan berpasangan kategori, drop tema/musuh/bos, `COOKING`). Tes `src/core/cooking.test.ts` lolos; build sukses. Angka masakan masih usulan. |
-| 2 | Aturan memasak | [ ] | |
+| 2 | Aturan memasak | [x] | `src/core/cooking.ts` (`dishFor`, `tierOf`, `odds`, `mealEffect`, `addStock`, `ageStock`). Tes `src/core/cooking.test.ts` lolos (7 tes); build sukses. Angka di tes rencana cocok dengan rumus. |
 | 3 | Dapur dan masakan di dalam run | [ ] | |
 | 4 | Buku resep dan bahan antar run | [ ] | |
 | 5 | Bumbu di toko | [ ] | |
