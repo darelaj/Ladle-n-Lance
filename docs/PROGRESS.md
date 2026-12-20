@@ -29,6 +29,24 @@ Baca task dari berkas rencana itu, bukan `docs/plan.md`. Rancangan: `docs/superp
 | 6 | Layar masak | [x] | `src/scenes/cookPanel.ts` (tab Cook di camp), kartu Cook di camp peta, Rock Spice di toko (ikon mortar), tombol slot dapur di judul, catatan "Found: ...". Snapshot pertumbuhan di `session.finishCombat` tanpa masakan. Diuji di browser 1024x768 dan 1440x810. |
 | 7 | Dokumen | [x] | `spec.md` dan `repo_map.md` diperbarui. Tahap 1 selesai; 131 tes terkait lolos, bot greedy menang 59% (bot tidak memasak). Berikutnya tahap 2 (tampilan buku resep), belum ada rencananya. |
 
+## Tampilan buku resep (rencana: `docs/superpowers/plans/2026-12-20-tampilan-buku-resep.md`)
+
+Baca task dari berkas rencana itu. Rancangan: `docs/superpowers/specs/2026-12-20-tampilan-buku-resep-design.md`. Contoh tampilan: `docs/concept/ui/recipe-book-cook.html` (hanya contoh, kodenya tidak dipakai). Satu sesi, satu task.
+
+| Task | Isi | Selesai | Catatan |
+| --- | --- | --- | --- |
+| 1 | Ikon bahan dan mangkuk masakan | [x] | `art/ingredient_icons.py` (Pillow) menulis `assets/ingredients/`: 8 ikon 24x24 dan 6 mangkuk 96x56 (`bowl-empty` tanpa strip sup, `bowl-<kategori>` dengan strip sup). `src/scenes/ingredients.ts`: `ingredientUrl`, `bowlUrl`. Tes `src/scenes/ingredients.test.ts` lolos (2); build sukses. Dicek lewat pratinjau PNG yang diperbesar, belum dibandingkan berdampingan dengan contoh di browser. |
+| 2 | Book base dan tab Cook | [ ] | `book.css`, `book.ts`, `dish.ts`; tab Cook pertama. |
+| 3 | Tab Party dan Gear | [ ] | |
+| 4 | Peta rute, halaman lawan, dan laci | [ ] | |
+| 5 | Event, rekrut, harta, relik, dan naik level | [ ] | |
+| 6 | Api unggun dan toko | [ ] | |
+| 7 | Layar judul, Loadout, dan Growth | [ ] | |
+| 8 | Tab Class dan Skills | [ ] | |
+| 9 | Bersihkan gaya menu lama | [ ] | |
+| 10 | Ilustrasi camp (butuh pemilik) | [ ] | |
+| 11 | Ilustrasi lainnya (butuh pemilik) | [ ] | |
+
 ## Pohon skill per karakter (rencana: `docs/superpowers/plans/2026-12-18-pohon-skill-per-karakter.md`)
 
 - [x] Task 4, mesin skill pribadi (`core/personal.ts`) dan tujuh node beraturan sendiri (`core/nodes.test.ts`, angka di `balance.personal` / `balance.nodes`). Task 3 sudah di 82c3280; berikutnya Task 5 (nyalakan di game).
