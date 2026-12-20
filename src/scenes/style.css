@@ -1172,3 +1172,25 @@
 @media (prefers-reduced-motion: reduce) {
   .skill.ready .dot { animation: none; box-shadow: 0 0 10px var(--c); }
 }
+
+/* Camp > Cook: pantry and pot on the left, recipe book on the right */
+.cook-layout { @apply grid grid-cols-1 gap-3.5 items-start; }
+@media (min-width: 1024px) { .cook-layout { grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); } }
+.cook-list { @apply flex flex-wrap gap-1.5; }
+.cook-item { @apply flex flex-col items-start gap-0 text-left px-2 py-1; }
+.cook-item.active .muted { color: inherit; opacity: 0.8; }
+.cook-spoil { @apply text-ember; }
+.cook-item.active .cook-spoil { color: inherit; }
+.pot-slots { @apply grid grid-cols-3 gap-2; }
+.pot-slot { @apply flex flex-col items-start gap-0.5 rounded border border-brass-dark/60 bg-[#1a130f] px-2 py-1.5 text-left; }
+.pot-slot:not(:disabled) { @apply cursor-pointer; }
+.pot-slot.filled { @apply border-brass; }
+.pot-slot:disabled { @apply opacity-60; }
+.cook-preview, .cook-result, .cook-pot .stack { @apply mt-2; }
+.cook-preview, .cook-result { @apply flex flex-col gap-1; }
+.cook-effect { @apply text-sm text-brass-bright; }
+.cook-bored { @apply text-ember; }
+.cook-book-list { @apply flex flex-col gap-1.5; }
+.cb-row { @apply flex flex-col gap-0.5 rounded border border-brass-dark/40 bg-[#1a130f] px-2 py-1; }
+.cb-row.unknown { @apply text-muted; }
+.cb-stars { @apply text-brass-bright text-sm; }

@@ -58,7 +58,9 @@ export function newRun(mode: RunMode) {
 export function finishCombat(outcome: 'won' | 'lost') {
   const run = session.run;
   const before = structuredClone(run.injuries);
-  const shots = new Map(run.roster.map((c) => [c.id, snapshotOf(c, run.statOpts())]));
+  // the meal is left out of both growth snapshots, so a dish used up at camp is not a stat that fell
+  const noMeal = () => ({ ...run.statOpts(), meal: undefined });
+  const shots = new Map(run.roster.map((c) => [c.id, snapshotOf(c, noMeal())]));
   run.finishCombat(outcome);
   for (const { id } of run.roster) {
     const [was, now] = [before[id] ?? [], run.injuries[id] ?? []];
@@ -67,10 +69,11 @@ export function finishCombat(outcome: 'won' | 'lost') {
   }
   if (outcome === 'won') {
     for (const m of recordWinners(session.meta, run)) session.notes.push(`${nameOf(m.charId)} mastered ${m.classId}! (+1 universal point)`);
+    if (run.lastDrops.length) session.notes.push(`Found: ${run.lastDrops.join(', ')}`);
   }
   // after the masteries, so what they open is told too
   for (const c of run.roster) {
-    const [was, now] = [shots.get(c.id)!, snapshotOf(c, run.statOpts())];
+    const [was, now] = [shots.get(c.id)!, snapshotOf(c, noMeal())];
     const note = growthNote(c.name, was, now);
     if (note) session.notes.push(note);
     if (outcome === 'won' && now.level > was.level) session.levelUps.push({ name: c.name, before: was, after: now });

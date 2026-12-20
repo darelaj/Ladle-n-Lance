@@ -4,7 +4,8 @@ import { effectiveStats } from '../core/character';
 import { spendUniversalPoint } from '../core/universal';
 import { unlockProgress } from '../core/classes';
 import { formsOfClass } from '../core/forms';
-import { respecUniversal, unlockRecipe } from '../core/meta';
+import { buyPantrySlot, respecUniversal, unlockRecipe } from '../core/meta';
+import { COOKING } from '../data/cooking';
 import { readPlan, startBudget } from '../core/start';
 import type { Character } from '../core/character';
 import type { Grid } from '../core/grid';
@@ -279,6 +280,9 @@ export class TitleScene extends Phaser.Scene {
       this.scene.start('map');
     }, { class: ongoing ? '' : 'primary' });
 
+    // the next pantry slot's price; undefined once the pantry is as big as it gets
+    const slotCost: number | undefined = COOKING.pantry.upgradeCost[meta.pantryUpgrades ?? 0];
+
     const nav = el('nav', { class: 'title-nav' },
       ongoing
         ? button(`Continue run (Area ${session.run.area + 1}/${session.run.totalAreas})`, () => {
@@ -294,6 +298,9 @@ export class TitleScene extends Phaser.Scene {
       }),
       button(points ? `Growth of ${ch.name} (${points} pts)` : `Growth of ${ch.name}`, () => this.open('growth'), {
         title: 'Permanent upgrades, recipes and classes.',
+      }),
+      slotCost === undefined ? null : button(`Bigger pantry (+1 slot) · ${slotCost} Renown`, this.act(() => buyPantrySlot(meta)), {
+        title: 'One more pantry slot, kept between runs. Costs more each time.',
       }));
 
     const footerMeta = [

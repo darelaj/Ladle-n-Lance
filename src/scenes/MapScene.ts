@@ -4,6 +4,7 @@ import { displayClassName } from '../core/classes';
 import type { Result } from '../core/types';
 import { balance } from '../data/balance';
 import { ENCOUNTERS } from '../data/encounters';
+import { COOKING } from '../data/cooking';
 import { GEAR } from '../data/gear';
 import { RELICS } from '../data/relics';
 import { THEMES } from '../data/themes';
@@ -196,6 +197,7 @@ export class MapScene extends Phaser.Scene {
     const fallenCount = run.fallen.size;
     const nextElite = (node.next ?? []).some((i) => run.nodes[i]?.elite);
     const goCamp = () => { playSfx('click'); this.scene.start('camp'); };
+    const goCook = () => { playSfx('click'); this.scene.start('camp', { tab: 'Cook' }); };
 
     const actionCard = (title: string, badge: string, desc: string, tone: string, onClick: () => void, primary = false) =>
       el('button', { class: `hearth-card ${tone}${primary ? ' primary' : ''}`, onClick },
@@ -214,6 +216,7 @@ export class MapScene extends Phaser.Scene {
       el('div', { class: 'hearth-layout' },
         el('div', { class: 'hearth-side' },
           actionCard('Party & Bag', `${run.bag.length} item${run.bag.length === 1 ? '' : 's'} in bag`, 'Swap active crew & equip gear', 'brass', goCamp),
+          actionCard('Cook', run.meal ? 'Cooked here' : `${run.pantry.length}/${run.pantrySize()} in pantry`, 'Pot, pantry & recipe book', 'herb', goCook),
           infEl
             ? el('div', { class: 'hearth-infirmary' }, infEl)
             : actionCard(
@@ -289,6 +292,10 @@ export class MapScene extends Phaser.Scene {
         cat: 'supplies' as const, name: 'Smoke Bomb', tag: 'Escape', desc: 'Safe exit after any won fight.', price: smokeBomb,
         icon: iconImg('smoke_flask', 34, 'Smoke Bomb'), tip: 'Use after a won fight to end the run safely.', accent: '#5ba8e8', onClick: buy(() => run.buySmokeBomb()),
       }] : []),
+      {
+        cat: 'supplies' as const, name: 'Rock Spice', tag: 'Cooking', desc: `Pantry ingredient, lasts ${COOKING.shelfAreas} areas.`, price: COOKING.spicePrice,
+        icon: picture(gearIconUrl('mortar')!, 'bz-px', 'Rock Spice'), tip: 'Adds one Rock Spice to the pantry for the pot.', accent: '#c9783a', onClick: buy(() => run.buySpice()),
+      },
       ...(run.saltsForSale && !run.salts ? [{
         cat: 'supplies' as const, name: 'Smelling Salts', tag: 'Revive', desc: 'Revive 1 fallen ally (Fragile).', price: salts,
         icon: iconImg('bell_salts', 34, 'Smelling Salts'), tip: 'Brings one fallen crew member back.', accent: '#df5643', onClick: buy(() => run.buySalts()),

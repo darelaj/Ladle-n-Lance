@@ -379,7 +379,7 @@ test('the shop sells spice while there is room', () => {
 - Produces: `cookPanel(run: Run, cookbook: Record<string, number>, state: { cook: string; picks: number[] }, redraw: () => void): HTMLElement`.
 
 What the player sees:
-- Camp tab **Cook**: pantry as buttons (name, category, "spoils after next area" when `left` is 1) with `n/size`; three pot slots labelled "Main", "Main", "Extra (optional)"; a cook picker listing living members with Dex and Lck.
+- Camp tab **Cook**: pantry as buttons (name, category, "spoils after this area" when `left` is 1) with `n/size`; three pot slots labelled "Main", "Main", "Extra (optional)"; a cook picker listing living members with Dex and Lck.
 - Under the pot: the dish name and effect if known, else "Unknown dish"; "Success 60% · Great 6%"; "Bored: 75%" when it repeats `lastDish`; button **Cook**.
 - After cooking: the result ("Great!", "Done", "Odd Porridge") and the active effect. A second visit at the same camp shows the active dish and no button.
 - Recipe book list below: every discovered dish with mastery stars (0-3); undiscovered ones as "???".

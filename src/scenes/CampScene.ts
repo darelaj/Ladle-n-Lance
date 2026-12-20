@@ -19,9 +19,10 @@ import { infirmary, woundBadges } from './infirmary';
 import { characterSheet, gearIconUrl, gearModsText, picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { className } from './ui';
+import { cookPanel } from './cookPanel';
 import { saveNow, session } from './session';
 
-const TABS = ['Party', 'Gear', 'Class', 'Skills'] as const;
+const TABS = ['Party', 'Gear', 'Cook', 'Class', 'Skills'] as const;
 type Tab = (typeof TABS)[number];
 
 export class CampScene extends Phaser.Scene {
@@ -32,13 +33,15 @@ export class CampScene extends Phaser.Scene {
   private skillView = '';
   private stopPreview = () => {};
   private message = '';
+  /** Who cooks and which pantry slots are in the pot, for this visit only. */
+  private cookState: { cook: string; picks: number[] } = { cook: '', picks: [] };
   private root!: HTMLElement;
 
   constructor() {
     super('camp');
   }
 
-  create() {
+  create(data?: { tab?: Tab }) {
     playMusic('calm');
     this.root = mount(this, 'screen camp');
     this.selected = session.run.roster[0].id;
@@ -46,7 +49,8 @@ export class CampScene extends Phaser.Scene {
     this.skillView = '';
     this.stopPreview = () => {};
     this.message = '';
-    this.tab = 'Party';
+    this.cookState = { cook: '', picks: [] };
+    this.tab = data?.tab ?? 'Party';
 
     const onKey = (e: KeyboardEvent) => {
       const ch = session.run.roster.find((c) => c.id === this.selected);
@@ -237,7 +241,9 @@ export class CampScene extends Phaser.Scene {
       return panels;
     };
 
-    const body = { Party: partyTab, Gear: sheet, Class: classTab, Skills: skillsTab }[this.tab]();
+    const cookTab = () => [cookPanel(run, session.meta.cookbook, this.cookState, () => this.refresh())];
+
+    const body = { Party: partyTab, Gear: sheet, Cook: cookTab, Class: classTab, Skills: skillsTab }[this.tab]();
     // a rebuild of the same tab keeps each column where it was scrolled to
     const old = this.root.querySelector(`.camp-body.tab-${this.tab.toLowerCase()}`);
     const scrolls = old ? [...old.children].map((n) => n.scrollTop) : [];
