@@ -10,7 +10,7 @@ import { RELICS } from '../data/relics';
 import { THEMES } from '../data/themes';
 import { button, el, mount, panel } from './dom';
 import type { Child } from './dom';
-import { bookPages, stamp } from './book';
+import { bookPages, bookWide, illustrationUrl, stamp } from './book';
 import { STAT_LABEL } from '../core/growth';
 import { levelOf } from '../core/progress';
 import { STAT_KEYS } from '../core/types';
@@ -65,6 +65,8 @@ export class MapScene extends Phaser.Scene {
       this.levelUpScreen(root);
       return;
     }
+    // camp and shop keep the old look until Task 6
+    if (!isStage || node.kind === 'event') root.classList.add('paper', `theme-${run.theme}`);
     const news = this.formatNews();
     const tierName = balance.threat.tiers[threat.tier].name;
     const tierCls = threat.tier >= 2 ? 'high' : threat.tier >= 1 ? 'mid' : 'low';
@@ -136,7 +138,22 @@ export class MapScene extends Phaser.Scene {
 
     const wayOutNode = this.wayOut();
 
-    // V2 Stage screens: Hearth Camp, Sprite Bazaar Shop, Story Tome Event
+    // the book header, shared by the route, event and stop screens
+    const bookHead = el('header', { class: 'book-head' },
+      el('h1', {}, THEMES[run.theme].name),
+      el('span', { class: 'pill' }, subtitle),
+      run.mode ? el('span', { class: 'pill', title: 'Chosen at the start of the run.' }, run.mode === 'classic' ? 'Classic' : 'Casual') : null,
+      el('span', {
+        class: `pill threat ${tierCls}`,
+        title: `Party Power ${threat.power} + Journey ${threat.journey} = ${threat.total}/${balance.threat.max}.`,
+      }, `Threat ${threat.total}/${balance.threat.max} · ${tierName}`),
+      el('span', { class: 'pill hero-coin' }, `${run.coins} coins`),
+      el('span', { class: 'pill haul', title: 'Earned by this run; kept in full only if you win or get out.' }, describeHaul(run)),
+      mapToggleBtn,
+      newsToggleBtn);
+    const desk = el('div', { class: 'book-desk' }, ...extras, this.crewTray());
+
+    // V2 Stage screens: Hearth Camp, Sprite Bazaar Shop
     if (isStage && node.kind === 'camp') {
       root.append(el('div', { class: 'sheet v2-sheet' }, header, extrasBar, this.campHearth(), mapDrawer, newsDrawer));
       return;
@@ -146,28 +163,33 @@ export class MapScene extends Phaser.Scene {
       return;
     }
     if (isStage && node.kind === 'event') {
-      root.append(el('div', { class: 'sheet v2-sheet' }, header, extrasBar, this.eventTome(), this.spriteTray(), mapDrawer, newsDrawer));
+      const page = this.eventPage();
+      root.append(mapBook(bookHead, page.art, page.story, [desk, mapDrawer, newsDrawer]));
       return;
     }
 
-    // Route, fight, treasure, recruit, relic and run-over screens: the route on the left page, the choice or the fight on the right
+    // Route, fight, treasure, recruit, relic and run-over screens: the route on the left page (a recruit's portrait or the chest at their stop), the choice or the fight on the right
     const [routeTree, hint] = runMapView(run, (i) => this.choose(i));
-    root.classList.add('paper', `theme-${run.theme}`);
-    root.append(mapBook(
-      el('header', { class: 'book-head' },
-        el('h1', {}, THEMES[run.theme].name),
-        el('span', { class: 'pill' }, subtitle),
-        run.mode ? el('span', { class: 'pill', title: 'Chosen at the start of the run.' }, run.mode === 'classic' ? 'Classic' : 'Casual') : null,
-        el('span', {
-          class: `pill threat ${tierCls}`,
-          title: `Party Power ${threat.power} + Journey ${threat.journey} = ${threat.total}/${balance.threat.max}.`,
-        }, `Threat ${threat.total}/${balance.threat.max} · ${tierName}`),
-        el('span', { class: 'pill hero-coin' }, `${run.coins} coins`),
-        el('span', { class: 'pill haul', title: 'Earned by this run; kept in full only if you win or get out.' }, describeHaul(run)),
-        newsToggleBtn),
-      [el('h2', {}, 'Route map'), routeTree],
+    root.append(mapBook(bookHead,
+      this.stopArt() ?? [el('h2', {}, 'Route map'), routeTree],
       [this.nextStep(), wayOutNode, el('div', { class: 'book-hint' }, hint)],
-      [el('div', { class: 'book-desk' }, ...extras, this.crewTray()), newsDrawer]));
+      [desk, newsDrawer]));
+  }
+
+  /** Left page of a treasure or recruit stop: the chest, or the recruit's portrait. None when the route stays there. */
+  private stopArt(): HTMLElement[] | null {
+    const run = session.run;
+    if (run.status() !== 'ongoing' || run.relicChoices.length > 0 || run.options().length > 0) return null;
+    const node = run.current();
+    if (node.kind === 'treasure') {
+      const chest = el('div', { class: 'book-chest' });
+      chest.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10c0-4 3-5 9-5s9 1 9 5v9H3zM3 11h18M12 10v4"/></svg>';
+      return [el('div', { class: 'book-art' }, chest)];
+    }
+    const next = node.kind === 'recruit' ? run.peekRecruit() : null;
+    return next
+      ? [el('div', { class: 'book-art' }, picture(portraitUrl(next.sprite ?? next.id), 'book-art-face', next.name))]
+      : null;
   }
 
   /** The crew on the desk under the book: portrait, name, and level, class and state. */
@@ -412,57 +434,55 @@ export class MapScene extends Phaser.Scene {
           }))));
   }
 
-  /** V2 Event Story Tome: tall diorama plate with leader sprite on the left, story + risk-coded choices on the right. */
-  private eventTome(): HTMLElement {
+  /** Event: the picture on the left page (or a framed plate with the leader), the story and equal choices on the right. */
+  private eventPage(): { art: Child[]; story: Child[] } {
     const run = session.run;
     const ev = run.currentEvent();
+    if (!ev) return { art: [], story: [panel('', 'Event', el('p', {}, 'The alley is quiet.'))] };
     const message = el('p', { class: 'error' });
-    if (!ev) return panel('', 'Event', el('p', {}, 'The alley is quiet.'));
     const leader = run.roster.find((c) => !run.fallen.has(c.id)) ?? run.roster[0];
     const hurtCount = run.roster.filter((c) => run.fallen.has(c.id) || (run.injuries[c.id]?.length ?? 0) > 0).length;
+    const url = illustrationUrl(ev.id);
 
-    return el('div', { class: 'tome-wrap' },
-      el('div', { class: 'tome' },
-        el('div', { class: 'tome-plate' },
-          el('div', { class: 'tome-glow' }),
-          el('span', { class: 'tome-emblem' }, '?'),
-          leader ? el('div', { class: 'tome-hero' },
-            el('div', { class: 'hearth-shadow' }),
-            picture(portraitUrl(leader.sprite ?? leader.id), 'tome-sprite', leader.name)) : null,
-          el('span', { class: 'pill event-tag tome-cap' }, ev.title)),
-        el('div', { class: 'tome-story' },
-          el('span', { class: 'pill event-tag' }, 'Event Encounter · Choice'),
-          el('h2', { class: 'tome-title' }, ev.title),
-          el('p', { class: 'tome-text' }, ev.text),
-          el('div', { class: 'event-choices' },
-            ...ev.choices.map((c, idx) => {
-              const cantAfford = !!c.costCoins && run.coins < c.costCoins;
-              const tone = cantAfford ? 'short' : idx === 0 ? 'safe' : c.costCoins ? 'risky' : 'neutral';
-              const tag = c.costCoins ? `${c.costCoins}c` : idx === 0 ? 'Choice' : 'Other';
-              return el('button', {
-                class: `event-choice ${tone}`,
-                disabled: cantAfford,
-                onClick: () => {
-                  const res = run.resolveEvent(idx);
-                  if (res.ok) {
-                    playSfx('coin');
-                    if (res.note) session.notes.push(res.note);
-                    saveNow();
-                    this.scene.restart();
-                  } else {
-                    message.textContent = res.error;
-                  }
-                },
+    return {
+      art: [url
+        ? picture(url, 'event-pic', ev.title)
+        : el('div', { class: 'event-plate' },
+            el('span', { class: 'event-emblem' }, '?'),
+            leader ? picture(portraitUrl(leader.sprite ?? leader.id), 'event-sprite', leader.name) : null)],
+      story: [
+        el('span', { class: 'pill' }, 'Event Encounter · Choice'),
+        el('h2', {}, ev.title),
+        el('p', { class: 'book-text' }, ev.text),
+        el('div', { class: 'event-choices' },
+          ...ev.choices.map((c, idx) => {
+            const cantAfford = !!c.costCoins && run.coins < c.costCoins;
+            const tag = c.costCoins ? `${c.costCoins}c` : idx === 0 ? 'Choice' : 'Other';
+            return el('button', {
+              class: 'event-choice',
+              disabled: cantAfford,
+              onClick: () => {
+                const res = run.resolveEvent(idx);
+                if (res.ok) {
+                  playSfx('coin');
+                  if (res.note) session.notes.push(res.note);
+                  saveNow();
+                  this.scene.restart();
+                } else {
+                  message.textContent = res.error;
+                }
               },
-                el('span', { class: 'event-choice-info' },
-                  el('strong', {}, c.label),
-                  el('span', { class: 'event-choice-desc' }, c.desc)),
-                el('span', { class: `event-choice-badge ${tone}` }, tag));
-            })),
-          el('div', { class: 'tome-react' },
-            leader ? el('span', { class: 'meta-tag' }, `In front: ${leader.name}`) : null,
-            hurtCount > 0 ? el('span', { class: 'pill threat high' }, `${hurtCount} crew hurt/fallen`) : null),
-          message)));
+            },
+              el('span', { class: 'event-choice-info' },
+                el('strong', {}, c.label),
+                el('span', { class: 'event-choice-desc' }, c.desc)),
+              el('span', { class: `event-choice-badge${cantAfford ? ' short' : ''}` }, tag));
+          })),
+        el('div', { class: 'tome-react' },
+          leader ? el('span', { class: 'meta-tag' }, `In front: ${leader.name}`) : null,
+          hurtCount > 0 ? el('span', { class: 'pill threat high' }, `${hurtCount} crew hurt/fallen`) : null),
+        message],
+    };
   }
 
   private formatNews(): { text: string; kind: 'discover' | 'level' | 'note' }[] {
@@ -489,24 +509,29 @@ export class MapScene extends Phaser.Scene {
   }
 
   /** One window for each member who levelled up in the fight just won. */
+  /** Level up: one note card per member over an empty book, with Continue as the stamp. */
   private levelUpScreen(root: HTMLElement) {
     playSfx('win');
-    root.append(
-      el('div', { class: 'sheet menu items-center' },
-        el('div', { class: 'flex flex-wrap justify-center gap-3' },
+    root.classList.add('paper', `theme-${session.run.theme}`);
+    root.append(el('div', { class: 'book-wrap' },
+      el('header', { class: 'book-head' }, el('h1', {}, 'Level Up')),
+      bookWide([
+        el('div', { class: 'level-list' },
           ...session.levelUps.map(({ name, before, after }) =>
-            panel('w-[220px]', 'LEVEL UP',
+            el('article', { class: 'note-card' },
+              el('span', { class: 'note-tag' }, 'LEVEL UP'),
               el('strong', {}, name),
-              el('p', { class: 'note font-bold mb-2' }, `Lv ${before.level} → ${after.level}`),
-              el('dl', { class: 'stats' }, ...STAT_KEYS.flatMap((key) => {
+              el('p', { class: 'note-lv' }, `Lv ${before.level} → ${after.level}`),
+              el('dl', { class: 'note-stats' }, ...STAT_KEYS.flatMap((key) => {
                 const up = after.stats[key] > before.stats[key];
-                return [el('dt', {}, STAT_LABEL[key]), el('dd', { class: up ? 'note' : '' }, `${after.stats[key]}${up ? ' ▲' : ''}`)];
+                return [el('dt', {}, STAT_LABEL[key]), el('dd', { class: up ? 'up' : '' }, `${after.stats[key]}${up ? ' ▲' : ''}`)];
               }))))),
-        button('Continue', () => {
+        stamp('Continue', () => {
           playSfx('click');
           session.levelUps = [];
           this.scene.restart();
-        }, { class: 'primary big' })));
+        }),
+      ], 'level-up')));
   }
 
   private choose(index: number) {
@@ -551,7 +576,7 @@ export class MapScene extends Phaser.Scene {
     if (run.relicChoices.length > 0) {
       return panel('', 'Boss Victory — Choose 1 Relic',
         el('p', { class: 'muted text-sm mb-2' }, 'Pick one permanent run Relic before continuing into the next area:'),
-        el('div', { class: 'stack' },
+        el('div', { class: 'relic-list' },
           ...run.relicChoices.map((id) => {
             const r = RELICS[id];
             return button(`${r.name} — ${r.desc}`, () => {
@@ -560,7 +585,7 @@ export class MapScene extends Phaser.Scene {
               session.notes.push(`Relic gained: ${r.name}`);
               saveNow();
               this.scene.restart();
-            }, { class: 'primary' });
+            }, { class: 'relic-card' });
           })));
     }
     if (run.options().length) {
@@ -575,13 +600,13 @@ export class MapScene extends Phaser.Scene {
     if (node.kind === 'treasure') {
       return panel('', NODE_LABEL.treasure,
         el('p', {}, 'A chest nobody is watching.'),
-        button('Open it', () => {
+        stamp('Open it', () => {
           playSfx('coin');
           const loot = run.openTreasure()!;
           session.notes.push(`The chest held ${loot.coins} coins${loot.gear ? ` and a ${GEAR[loot.gear].name}` : ''}.`);
           saveNow();
           this.scene.restart();
-        }, { class: 'primary big' }));
+        }));
     }
     if (node.kind === 'recruit') {
       const next = run.peekRecruit();
@@ -591,16 +616,15 @@ export class MapScene extends Phaser.Scene {
         saveNow();
         this.scene.restart();
       };
-      if (!next) return panel('', 'Recruit', el('p', {}, 'No one else to recruit.'), button('Continue', answer(false), { class: 'primary' }));
+      if (!next) return panel('', 'Recruit', el('p', {}, 'No one else to recruit.'), stamp('Continue', answer(false)));
       return panel('', `${next.name} wants to join`,
         el('div', { class: 'unit-head' },
-          picture(portraitUrl(next.sprite ?? next.id), 'unit-face', next.name),
           el('div', { class: 'unit-title' },
             el('strong', {}, next.name),
             el('span', {}, `Trait: ${describeTrait(next.trait)}`))),
         el('p', { class: 'muted text-sm' }, attrLine(next.attrs)),
         ...recruitTree(next),
-        el('div', { class: 'row' }, button('Accept', answer(true), { class: 'primary' }), button('Decline', answer(false))));
+        el('div', { class: 'row' }, stamp('Accept', answer(true)), button('Decline', answer(false))));
     }
     const enc = ENCOUNTERS[node.encounter!];
     const reward = run.rewardAt(run.index);

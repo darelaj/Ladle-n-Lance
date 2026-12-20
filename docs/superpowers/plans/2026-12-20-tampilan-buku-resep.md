@@ -177,11 +177,11 @@ it('lists a dish effect piece by piece and marks losses', () => {
 **Interfaces:**
 - Consumes: `mapBook`, `bookPages`, `stamp`, `illustrationUrl`.
 
-- [ ] **Step 1: Event.** Left: the picture `illustrationUrl(ev.id)`; without a file, a framed plain page with the leader's sprite, as now. Right: title, text, choices with their cost, who is in front, hurt crew, error line. Choices are equal, so none is a stamp. The Route Map and News drawers use the paper style.
-- [ ] **Step 2: Recruit, treasure, relic.** Left: the recruit's portrait, the treasure icon, or for relics the route as now (relics have no art). Right: the same text and buttons as today. Stamps: `Accept`, `Open it`. Relic choices are equal paper cards.
-- [ ] **Step 3: Level up.** One note card per person over an empty book, with `Continue` as the stamp. At most 8 cards must fit at 1024x768; the list scrolls if it has to, not the stamp.
-- [ ] **Step 4: Check in the browser** with: an event choice that is too expensive, a recruit with a long trait and tree, a recruit when nobody is left, three relics, and level-ups for 1 and 4 people.
-- [ ] **Step 5: `npm run build`, then commit** `feat: event, rekrut, harta, dan naik level bergaya buku resep`.
+- [x] **Step 1: Event.** Left: the picture `illustrationUrl(ev.id)`; without a file, a framed plain page with the leader's sprite, as now. Right: title, text, choices with their cost, who is in front, hurt crew, error line. Choices are equal, so none is a stamp. The Route Map and News drawers use the paper style.
+- [x] **Step 2: Recruit, treasure, relic.** Left: the recruit's portrait, the treasure icon, or for relics the route as now (relics have no art). Right: the same text and buttons as today. Stamps: `Accept`, `Open it`. Relic choices are equal paper cards.
+- [x] **Step 3: Level up.** One note card per person over an empty book, with `Continue` as the stamp. At most 8 cards must fit at 1024x768; the list scrolls if it has to, not the stamp.
+- [x] **Step 4: Check in the browser** with: an event choice that is too expensive, a recruit with a long trait and tree, a recruit when nobody is left, three relics, and level-ups for 1 and 4 people.
+- [x] **Step 5: `npm run build`, then commit** `feat: event, rekrut, harta, dan naik level bergaya buku resep`.
 
 ### Task 6: Campfire and shop
 
