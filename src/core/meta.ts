@@ -10,6 +10,7 @@ import { fillMastery, masteryPool } from './classes';
 import { currentForm, recipePrice } from './forms';
 import type { Run, RunMode } from './run';
 import type { StartPlan } from './start';
+import { ensureTrees } from './treegen';
 import { fail, OK } from './types';
 import type { Result } from './types';
 
@@ -34,13 +35,20 @@ export type Meta = {
   mode?: RunMode;
   /** Dishes learned and how often each was made. Always an object: `Run.cook` writes into it directly. */
   cookbook: Record<string, number>;
+  /** Fingerprints of every skill tree handed out in this save, the lost ones included. */
+  treePrints?: string[];
   /** Ingredients kept between runs; `takePantry` moves them into the run that starts. */
   pantry?: Stock[];
   /** Pantry slots bought with Renown, on top of the base. */
   pantryUpgrades?: number;
 };
 
-export const newMeta = (seed?: number): Meta => ({ version: SAVE_VERSION, roster: starterRoster(seed), runs: 0, renown: 0, materials: {}, bestThreat: 0, cookbook: {} });
+export const newMeta = (seed?: number): Meta => {
+  const roster = starterRoster(seed);
+  const treePrints: string[] = [];
+  ensureTrees(roster, treePrints);
+  return { version: SAVE_VERSION, roster, runs: 0, renown: 0, materials: {}, bestThreat: 0, cookbook: {}, treePrints };
+};
 
 /** Moves the saved pantry into the run that is starting. Only a safe end brings ingredients back (see `endRun`). */
 export function takePantry(meta: Meta, run: Run): void {
@@ -150,6 +158,7 @@ export function bury(meta: Meta, run: Run): void {
     taken.push(recruit);
     kept.push(recruit);
   }
+  ensureTrees(kept, (meta.treePrints ??= []));
   meta.roster = kept;
 }
 

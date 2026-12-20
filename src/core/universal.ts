@@ -1,22 +1,17 @@
 import { balance } from '../data/balance';
 import { UNIVERSAL } from '../data/universal';
-import { BRANCHES, FLAWS, HIDDEN } from '../data/trees';
+import { BRANCHES, FLAWS } from '../data/trees';
 import type { UniversalNode } from '../data/universal';
-import type { Attr, Character } from './character';
+import type { Character } from './character';
 import { fail, OK } from './types';
 import type { Result, StatKey, StatMods } from './types';
 
-const ATTRS: Attr[] = ['tubuh', 'tenaga', 'kelincahan', 'akal', 'nyali', 'bakat'];
-
-/** The highest attribute; on a tie the first in the usual order. Attributes never change, so neither does this. */
-export const bestAttr = (ch: Character): Attr => ATTRS.reduce((a, b) => (ch.attrs[b] > ch.attrs[a] ? b : a));
-
-/** Nodes of the per-character trees (Task 3). Kept out of the current tree until Task 5 hands them out. */
-const NOT_YET_IN_TREE = new Set([...Object.values(BRANCHES).flatMap((b) => b.nodes), ...HIDDEN, ...Object.values(FLAWS)]);
-
-/** The nodes of this character's own tree. */
-export const universalTree = (ch: Character): UniversalNode[] =>
-  Object.values(UNIVERSAL).filter((n) => !NOT_YET_IN_TREE.has(n.id) && (!n.signature || n.attr === bestAttr(ch)));
+/** The nodes of this character's own tree: its three branches, the flaw of its trait and its hidden node. */
+export function universalTree(ch: Character): UniversalNode[] {
+  if (!ch.tree) return [];
+  const ids = [...ch.tree.branches.flatMap((id) => BRANCHES[id]?.nodes ?? []), FLAWS[ch.trait], ch.tree.hidden];
+  return ids.flatMap((id) => (UNIVERSAL[id] ? [UNIVERSAL[id]] : []));
+}
 
 /** Deeds and mastery are never undone, so neither is this. */
 export function isRevealed(ch: Character, node: UniversalNode): boolean {
@@ -24,10 +19,14 @@ export function isRevealed(ch: Character, node: UniversalNode): boolean {
   return 'mastered' in node.reveal ? ch.mastered.includes(node.reveal.mastered) : (ch.events[node.reveal.event] ?? 0) >= node.reveal.count;
 }
 
-/** Levels taken; nothing for a node this version does not know. */
-export const universalLevel = (ch: Character, id: string): number => Math.min(ch.universal[id] ?? 0, UNIVERSAL[id]?.maxLevel ?? 0);
-const taken = (ch: Character) =>
-  Object.keys(ch.universal).map((id) => ({ node: UNIVERSAL[id], level: universalLevel(ch, id) })).filter((t) => t.level > 0);
+const levelIn = (ch: Character, node: UniversalNode) => Math.min(ch.universal[node.id] ?? 0, node.maxLevel);
+const taken = (ch: Character) => universalTree(ch).map((node) => ({ node, level: levelIn(ch, node) })).filter((t) => t.level > 0);
+
+/** Levels taken; nothing for a node outside the character's tree. */
+export function universalLevel(ch: Character, id: string): number {
+  const node = universalTree(ch).find((n) => n.id === id);
+  return node ? levelIn(ch, node) : 0;
+}
 
 /** The state of the node's next level, as `SkillState`; 'learned' once every level is taken. */
 export function universalState(ch: Character, id: string): 'learned' | 'ready' | 'open' | 'locked' | 'closed' {

@@ -12,6 +12,7 @@ import { progressOf } from './classes';
 import { formsOfClass } from './forms';
 import type { Character } from './character';
 import { restoreRun, RUN_SNAPSHOT_VERSION } from './run';
+import { ensureTrees } from './treegen';
 import type { Run, RunSnapshot } from './run';
 import { generateAreaRoute, TOTAL_AREAS } from './routegen';
 
@@ -136,6 +137,9 @@ export function load(raw: string | null): Meta {
     const full = isObj(data) ? { renown: 0, materials: {}, bestThreat: 0, cookbook: {}, ...data } : data;
     if (!validMeta(full)) return newMeta();
     full.roster.forEach(tidyProgress);
+    // saves from before the per-character trees; a broken list is started again rather than losing the save
+    if (!strings(full.treePrints, () => true)) full.treePrints = [];
+    ensureTrees(full.roster, full.treePrints);
     return full;
   } catch {
     return newMeta();

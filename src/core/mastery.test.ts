@@ -38,11 +38,12 @@ describe('the pool', () => {
   test('a class mastered across runs has both from the start', () => {
     expect(masteryPool(butcher({ mastered: ['butcher'] }))).toEqual(['heavy_swing', 'iron_gut']);
   });
-  test('Strong Back and Long Arms bring their classes one rank forward', () => {
-    expect(masteryPool(butcher({ classExp: { butcher: 30 }, universal: { strong_back: 1 } }))).toEqual(['heavy_swing']);
-    expect(masteryPool(butcher({ classExp: { courier: 30 }, universal: { strong_back: 1 } }))).toEqual([]);
-    expect(masteryPool(butcher({ classExp: { fisherman: 30 }, universal: { long_arms: 1 } }))).toEqual(['longcast']);
+  test('Heavy Hands brings heavy classes one rank forward', () => {
+    const heavy = { tree: { personal: 'takedown.mend', branches: ['brawler', 'guard', 'medic'] as [string, string, string], hidden: 'h_iron_liver' }, universal: { brawler_2: 1 } };
+    expect(masteryPool(butcher({ classExp: { butcher: 30 }, ...heavy }))).toEqual(['heavy_swing']);
+    expect(masteryPool(butcher({ classExp: { courier: 30 }, ...heavy }))).toEqual([]);
   });
+  test.todo('a node with early: reach brings reach classes forward');
   test('a learned passive of an Advanced or Master form joins it, asleep in its own class', () => {
     const ch = butcher({ learned: ['cleave', 'cold_blood'] });
     expect(SKILLS.cold_blood.effect.kind).toBe('passive');
@@ -97,17 +98,8 @@ describe('slots', () => {
     expect(toggleMastery(ch, 'iron_gut').ok).toBe(true); // taken out
     expect(chosenMastery(ch)).toEqual(['heavy_swing', 'skillet_fling']);
   });
-  test('after a respec the fourth choice is kept but does not work', () => {
-    const meta = newMeta(1);
-    const ch = meta.roster[0];
-    Object.assign(ch, { classId: 'civilian', mastered: ['butcher', 'courier'], universal: { talent: 1, open_mind: 1 } });
-    expect(masterySlots(ch)).toBe(balance.mastery.slots + 1);
-    ['heavy_swing', 'iron_gut', 'skillet_fling', 'light_feet'].forEach((id) => expect(toggleMastery(ch, id).ok).toBe(true));
-    meta.renown = balance.universal.respec;
-    expect(respecUniversal(meta, ch.id).ok).toBe(true);
-    expect(loadout(ch).mastery).toEqual(['heavy_swing', 'iron_gut', 'skillet_fling']);
-    expect(chosenMastery(ch)).toContain('light_feet');
-  });
+  // no branch adds a mastery slot yet (Task 6 may bring Open Mind back)
+  test.todo('after a respec the fourth choice is kept but does not work');
 });
 
 describe('during a run', () => {

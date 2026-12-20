@@ -28,6 +28,11 @@ const nameOf = (id: string) => session.meta.roster.find((c) => c.id === id)?.nam
 export const describeHaul = (h: Pick<Meta, 'renown' | 'materials'>) =>
   [`${h.renown} Renown`, ...Object.entries(h.materials).map(([id, n]) => `${n} ${MATERIALS[id].name}`)].join(', ');
 
+/** The run adds to the same list the save keeps. */
+function usePrints() {
+  session.run.prints = session.meta.treePrints ??= [];
+}
+
 export function saveNow() {
   writeSave(session.meta);
   if (session.hasSavedRun && session.run) {
@@ -41,6 +46,7 @@ export function newRun(mode: RunMode) {
   if (session.hasSavedRun && session.run.status() === 'ongoing') bury(session.meta, session.run);
   session.meta.mode = mode;
   session.run = startRun(session.meta.roster, undefined, readPlan(session.meta), mode);
+  usePrints();
   takePantry(session.meta, session.run);
   session.notes = [];
   session.levelUps = [];
@@ -99,6 +105,7 @@ export function resetSave() {
   session.hasSavedRun = false;
   writeSave(session.meta);
   session.run = startRun(session.meta.roster);
+  usePrints();
   session.notes = [];
   session.levelUps = [];
 }
@@ -112,3 +119,4 @@ if (restored) {
   session.run = startRun(session.meta.roster, undefined, readPlan(session.meta));
   session.hasSavedRun = false;
 }
+usePrints();

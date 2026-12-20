@@ -3,6 +3,7 @@ import { balance } from '../data/balance';
 import { ENCOUNTERS, RUN_NODES } from '../data/encounters';
 import { GEAR } from '../data/gear';
 import { RECRUITS, starterRoster } from '../data/recruits';
+import { fingerprint } from './treegen';
 import { THEMES } from '../data/themes';
 import { effectiveStats, newCharacter } from './character';
 import { COOKING, INGREDIENTS } from '../data/cooking';
@@ -606,6 +607,16 @@ describe('grown stats', () => {
     expect(levelOf(seen)).toBe(3);
     expect(gainsOf(seen).hp).toBeGreaterThanOrEqual(2);
     expect(run.resolveRecruit(true)).toEqual(seen);
+  });
+
+  test('a recruit looks the same every time and only joining uses up the tree', () => {
+    const run = startRun(starterRoster(4), 11);
+    walkTo(run, 'recruit');
+    const a = run.peekRecruit()!;
+    expect(run.peekRecruit()!.tree).toEqual(a.tree);
+    expect(run.prints).not.toContain(fingerprint(a.tree!));
+    run.resolveRecruit(true);
+    expect(run.prints).toContain(fingerprint(a.tree!));
   });
 
   /** A run two fights in, as saved by a version without grown stats. */

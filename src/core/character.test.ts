@@ -7,32 +7,33 @@ import { growthChance } from './growth';
 import { spendUniversalPoint } from './universal';
 import { learnSkill } from './classes';
 
-const withPoints = (n: number, over = {}) => newCharacter('c', 'Sally', { universalPoints: n, ...over });
+const tree = { personal: 'takedown.mend', branches: ['brawler', 'guard', 'medic'] as [string, string, string], hidden: 'h_iron_liver' };
+const withPoints = (n: number, over = {}) => newCharacter('c', 'Sally', { universalPoints: n, tree, ...over });
 const attrs = (o: Partial<ReturnType<typeof newCharacter>['attrs']>) => ({ tubuh: 1, tenaga: 1, kelincahan: 1, akal: 1, nyali: 1, bakat: 1, ...o });
 
 describe('universal tree', () => {
   test('an upgrade adds a small value, costs a point, and stops at its level cap', () => {
     const ch = withPoints(10);
-    const before = growthChance(ch, 'def');
-    expect(spendUniversalPoint(ch, 'body').ok).toBe(true);
-    expect(growthChance(ch, 'def')).toBe(before + 10);
+    const before = growthChance(ch, 'str');
+    expect(spendUniversalPoint(ch, 'brawler_1').ok).toBe(true);
+    expect(growthChance(ch, 'str')).toBe(before + 10);
     expect(ch.universalPoints).toBe(9);
-    for (let i = 1; i < UNIVERSAL.body.maxLevel; i++) expect(spendUniversalPoint(ch, 'body').ok).toBe(true);
+    for (let i = 1; i < UNIVERSAL.brawler_1.maxLevel; i++) expect(spendUniversalPoint(ch, 'brawler_1').ok).toBe(true);
     const spent = ch.universalPoints;
-    expect(spendUniversalPoint(ch, 'body').ok).toBe(false);
+    expect(spendUniversalPoint(ch, 'brawler_1').ok).toBe(false);
     expect(ch.universalPoints).toBe(spent); // a refused upgrade costs nothing
-    expect(ch.universal.body).toBe(UNIVERSAL.body.maxLevel);
+    expect(ch.universal.brawler_1).toBe(UNIVERSAL.brawler_1.maxLevel);
   });
   test('needs a point, and a real node', () => {
-    expect(spendUniversalPoint(withPoints(0), 'body').ok).toBe(false);
+    expect(spendUniversalPoint(withPoints(0), 'brawler_1').ok).toBe(false);
     expect(spendUniversalPoint(withPoints(1), 'nope').ok).toBe(false);
   });
   test('the same upgrade leaves characters with different starting attributes different', () => {
     const sally = withPoints(1, { attrs: attrs({ akal: 4, tubuh: 1 }) });
-    const bob = withPoints(1, { attrs: attrs({ tubuh: 4 }) });
-    spendUniversalPoint(sally, 'body');
-    spendUniversalPoint(bob, 'body');
-    expect(growthChance(bob, 'def')).toBeGreaterThan(growthChance(sally, 'def'));
+    const bob = withPoints(1, { attrs: attrs({ tenaga: 4 }) });
+    spendUniversalPoint(sally, 'brawler_1');
+    spendUniversalPoint(bob, 'brawler_1');
+    expect(growthChance(bob, 'str')).toBeGreaterThan(growthChance(sally, 'str'));
   });
   test('every attribute has a node', () => {
     expect(new Set(Object.values(UNIVERSAL).map((n) => n.attr))).toEqual(new Set(['tubuh', 'tenaga', 'kelincahan', 'akal', 'nyali', 'bakat']));

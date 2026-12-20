@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { balance } from '../data/balance';
 import { buyPantrySlot, bury, endRun, newMeta, recordCombatWin, recordWinners, takePantry } from './meta';
 import { starterRoster } from '../data/recruits';
+import { fingerprint } from './treegen';
 import { startRun } from './run';
 import { changeClass, defaultClassFor } from './classes';
 
@@ -152,6 +153,16 @@ describe('classic and casual at the end of a run', () => {
     expect(newcomers).toHaveLength(1);
     expect(newcomers[0].mastered).toEqual([]);
     expect(newcomers[0].universalPoints).toBe(0);
+  });
+  test('whoever replaces the fallen does not get the dead one’s tree', () => {
+    const meta = newMeta(5);
+    const dead = fingerprint(meta.roster[0].tree!);
+    const run = over(meta, 'classic');
+    run.fallen.add(meta.roster[0].id);
+    endRun(meta, run);
+    const prints = meta.roster.map((c) => fingerprint(c.tree!));
+    expect(prints).not.toContain(dead);
+    expect(meta.treePrints).toEqual(expect.arrayContaining([dead, ...prints]));
   });
   test('classic: someone brought back before the end stays', () => {
     const meta = newMeta(5);

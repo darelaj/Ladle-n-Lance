@@ -345,7 +345,18 @@
   .sub-head .portrait .face { @apply w-12 h-9; }
   .growth-body { @apply grid gap-3.5 items-start grid-cols-1 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]; }
   .growth-body > :last-child { @apply max-lg:order-first; } /* stacked: the tree comes first */
-  .growth-body .tree.universal { max-width: min(640px, calc(100vh - 270px)); min-width: min(100%, 420px); }
+  /* One character's tree, in the bright recipe-book look */
+  .tree.recipe { @apply max-w-[720px]; height: clamp(560px, calc(100vh - 210px), 660px); background: #e9d8b0; border-color: #8a6a3e; box-shadow: none; }
+  .tree.recipe .rcard { @apply absolute flex flex-col justify-start items-center rounded-md border-2 px-2 py-1 text-center text-sm; background: #fbf3dd; border-color: #8a6a3e; color: #5a4228; box-shadow: 0 3px 0 rgb(59 42 26 / 25%); }
+  .tree.recipe .rcard h3 { @apply m-0 text-base font-bold; }
+  .tree.recipe .rcard p { @apply m-0 mt-auto leading-tight; }
+  .tree.recipe > svg { @apply pointer-events-none; }
+  .tree.recipe > svg path { stroke: #8a6a3e; stroke-dasharray: 5 6; }
+  .tree.recipe > svg path.lit { stroke: var(--c); stroke-dasharray: none; filter: none; }
+  .tree.recipe .skill .dot { background: #fbf3dd; }
+  .tree.recipe .skill.locked .dot { background: #e3d3ad; border-color: #9c8660; color: #7a6a4c; }
+  .tree.recipe .skill.learned .dot { background: var(--c); color: #fbf3dd; box-shadow: none; }
+  .tree.recipe .skill span { @apply text-xs whitespace-nowrap; color: #3b2a1a; text-shadow: none; background: #fbf3dd; }
 
   /* The route map: a clean header, the route, then the active stop/shop on the left and crew/news on the right */
   .map-screen { @apply px-4 pt-12 pb-4; }

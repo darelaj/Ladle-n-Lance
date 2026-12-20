@@ -1,7 +1,7 @@
 // Skill trees as round nodes joined by lines (class tree at camp, universal tree on the title screen).
 import { displayClassName, loadout, skillState } from '../core/classes';
 import type { SkillState } from '../core/classes';
-import { isRevealed, universalLevel, universalState, universalTree } from '../core/universal';
+import { isRevealed, universalState, universalTree } from '../core/universal';
 import { toUnit } from '../core/character';
 import type { Character } from '../core/character';
 import type { Effect } from '../core/skillfx';
@@ -18,9 +18,10 @@ import { iconImg } from './icons';
 import { picture } from './sheet';
 import { previewMotion, skillChecklist } from './skillPreview';
 import { portraitUrl } from './sprites';
-import { classTree, radialTree, runLayout } from './treeLayout';
+import { cardTree, classTree, runLayout } from './treeLayout';
 import type { Layout } from './treeLayout';
-import { ATTR_LABEL } from '../data/universal';
+import { BRANCHES, FLAWS, PERSONALS } from '../data/trees';
+import { UNIVERSAL } from '../data/universal';
 import { className, RANK_LABEL } from './ui';
 
 export const CLASS_COLOR: Record<string, string> = {
@@ -37,7 +38,6 @@ export const CLASS_COLOR: Record<string, string> = {
   mech: '#e69f4c',
   juggernaut: '#c85a3a',
 };
-const ATTR_COLOR: Record<string, string> = { tubuh: '#ff6b5c', tenaga: '#ff9d42', kelincahan: '#5fd47a', akal: '#55a8ff', nyali: '#b48cff', bakat: '#e8c14a' };
 
 /** 24x24 line icons. */
 const ICON = {
@@ -167,28 +167,59 @@ export function classTreeView(ch: Character, classId: string, learn: (skillId: s
   return [drawTree('class', classTree(skills), spots, hint), hint];
 }
 
-/** The permanent upgrades around the character, one node per level; hidden ones show only a clue. */
+const CARD_COLOR = ['#a8322a', '#3d6b3a', '#2f5f7a'];
+
+/** A sheet of the recipe book behind part of the tree; percentages of the box. */
+function recipeCard(left: number, top: number, width: number, height: number, ...children: HTMLElement[]) {
+  const card = el('div', { class: 'rcard' }, ...children);
+  Object.assign(card.style, { left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` });
+  return card;
+}
+
+/** The character's own tree as recipe cards: personal skill, three branches, flaw and hidden node. */
 export function universalTreeView(ch: Character, spend: (nodeId: string) => void): HTMLElement[] {
   const hint = el('p', { class: 'muted hint' }, 'Permanent upgrades. Point at one to read it.');
-  const upgrades = universalTree(ch);
-  const NOTE: Record<SkillState, string> = { learned: 'Taken.', ready: 'Click to take it.', open: 'Needs a universal point.', locked: 'Take a node leading to it first.', closed: 'Closed: you hold another keystone.' };
-  const spots = Object.fromEntries(upgrades.flatMap((u) => Array.from({ length: u.maxLevel }, (_, level) => {
-    const have = universalLevel(ch, u.id);
-    const state: SkillState = level < have ? 'learned' : level > have ? 'locked' : universalState(ch, u.id);
+  const tree = ch.tree;
+  if (!tree) return [hint];
+  const skill = PERSONALS[tree.personal];
+  const branches = tree.branches.map((id) => BRANCHES[id]);
+  const nodes = universalTree(ch);
+  const flaw = FLAWS[ch.trait];
+  const NOTE: Record<SkillState, string> = { learned: 'Taken.', ready: 'Click to take it.', open: 'Needs a universal point.', locked: 'Take the one above first.', closed: 'Closed: you hold another keystone.' };
+  const spots: Record<string, Spot> = {
+    personal: { state: 'learned', color: '#d8a23a', big: true, icon: ICON.star, label: skill.name, tip: `${skill.name} (personal skill, always on): ${skill.text}` },
+  };
+  for (const u of nodes) {
+    const col = branches.findIndex((b) => b.nodes.includes(u.id));
+    const state = universalState(ch, u.id);
     const hidden = !isRevealed(ch, u);
-    return [`${u.id}:${level}`, {
-      state, color: ATTR_COLOR[u.attr], big: u.keystone,
+    const kind = u.keystone ? 'keystone' : u.id === flaw ? 'flaw' : u.id === tree.hidden ? 'hidden' : branches[col].name;
+    spots[u.id] = {
+      state, big: u.keystone, color: col < 0 ? '#7c5120' : CARD_COLOR[col],
       icon: hidden ? ICON.unknown : u.keystone ? ICON.key : ATTR_ICON[u.attr],
-      iconId: hidden ? undefined : u.id,
-      label: hidden ? '???' : u.spot ? u.name : level === u.maxLevel - 1 ? ATTR_LABEL[u.attr] : undefined,
-      tip: hidden
-        ? `Hidden. ${u.clue}`
-        : `${u.name}${u.maxLevel > 1 ? ` ${level + 1}/${u.maxLevel}` : ''} (${u.keystone ? 'keystone' : ATTR_LABEL[u.attr]}): ${u.text} ${NOTE[state]}`,
+      label: hidden ? '???' : u.name,
+      tip: hidden ? `Hidden. ${u.clue}` : `${u.name} (${kind}): ${u.text} ${NOTE[state]}`,
       onClick: state === 'ready' ? () => spend(u.id) : undefined,
-    }];
-  })));
-  const hub = el('div', { class: 'hub' }, picture(portraitUrl(ch.sprite ?? ch.id), 'face', ch.name));
-  return [drawTree('universal', radialTree(upgrades), spots, hint, { hub, lit: (from, to) => [from, to].every((id) => id === 'hub' || spots[id].state === 'learned') }), hint];
+    };
+  }
+
+  const secret = UNIVERSAL[tree.hidden];
+  const deed = secret.reveal && 'event' in secret.reveal ? secret.reveal : undefined;
+  const clue = isRevealed(ch, secret) ? '' : `${secret.clue}${deed ? ` (${ch.events[deed.event] ?? 0}/${deed.count})` : ''}`;
+  const cards = [
+    recipeCard(14, 1, 72, 23, el('p', {}, skill.text)),
+    ...branches.map((b, i) => {
+      const title = el('h3', {}, b.name);
+      title.style.color = CARD_COLOR[i];
+      return recipeCard(i * 33.33 + 1.5, 25.5, 30.33, 48.5, title);
+    }),
+    recipeCard(8, 75.5, 40, 24, el('h3', {}, 'Flaw')),
+    recipeCard(52, 75.5, 40, 24, el('h3', {}, 'Hidden'), el('p', {}, clue)),
+  ];
+  const lit = (from: string, to: string) => [from, to].every((id) => spots[id].state === 'learned');
+  const box = drawTree('recipe', cardTree(branches.map((b) => b.nodes), flaw, tree.hidden), spots, hint, { lit });
+  box.prepend(...cards);
+  return [box, hint];
 }
 
 export const NODE_LABEL: Record<RunNode['kind'], string> = { camp: 'Camp', combat: 'Fight', recruit: 'Recruit', shop: 'Shop', treasure: 'Treasure', event: 'Event', boss: 'Boss' };

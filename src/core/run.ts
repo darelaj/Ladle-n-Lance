@@ -21,6 +21,7 @@ import { GEAR } from '../data/gear';
 import { effectiveStats, equip, toUnit } from './character';
 import type { GearSlot, StatOptions } from './character';
 import type { Character } from './character';
+import { fingerprint, rollTree } from './treegen';
 import { universalPartySlam } from './universal';
 import { changeClass, chosenMastery, defaultClassFor, fillMastery, masteryPool, recordEvent, recordSkillUse, startSkills, toggleMastery, toggleSkill } from './classes';
 import { createCombat } from './combat';
@@ -186,6 +187,9 @@ export class Run {
 
   /** Distinct look and feel for each area of this run. */
   readonly themes: ThemeId[];
+
+  /** Tree fingerprints already used; the session points this at `meta.treePrints`. */
+  prints: string[] = [];
 
   constructor(readonly roster: Character[], readonly seed = Math.floor(Math.random() * 2 ** 31)) {
     const rng = makeRng(seed);
@@ -779,7 +783,10 @@ export class Run {
   /** Preview the randomized recruit waiting at this node, or null if not at a recruit node. */
   peekRecruit(): Character | null {
     if (!this.at('recruit')) return null;
-    const recruit = generateRecruit(this.roster, this.seed * 53 + this.area * 1009 + this.index * 19 + this.roster.length);
+    const seed = this.seed * 53 + this.area * 1009 + this.index * 19 + this.roster.length;
+    const recruit = generateRecruit(this.roster, seed);
+    // only joining uses the tree up, so looking or declining costs no fingerprint
+    recruit.tree = rollTree(recruit, seed, new Set(this.prints), this.roster);
     const party = this.roster.filter((c) => this.activeIds.includes(c.id) && !this.fallen.has(c.id));
     const average = Math.floor(party.reduce((n, c) => n + levelOf(c), 0) / (party.length || 1));
     this.growTo(recruit, Math.max(1, average - 1));
@@ -812,6 +819,7 @@ export class Run {
     this.advance();
     if (!accept) return null;
     this.roster.push(candidate);
+    this.prints.push(fingerprint(candidate.tree!));
     return candidate;
   }
 

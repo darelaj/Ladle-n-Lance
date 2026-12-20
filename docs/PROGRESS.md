@@ -35,6 +35,8 @@ Baca task dari berkas rencana itu, bukan `docs/plan.md`. Rancangan: `docs/superp
 - Asumsi: Backstab = sasaran tidak berjalan di giliran musuh terakhir; Triage menyembuhkan yang dibantu berdiri; Restless = +1 Move selama belum menyerang giliran ini (jalan dulu lalu menyerang tetap dapat bonusnya); Second Wind pulih di awal giliran sesudah giliran tanpa bergerak; Stand Firm/Dry Feet berlaku juga di ramalan dan AI Shover.
 - Untuk Task 7/pemilik: `again` dan `quick` yang terpicu di giliran musuh (`first_hit`, `below_half`, `ally_downed`) terhapus oleh reset akhir giliran, jadi Stubborn Reply, Quick Dodge, Cornered Dash, Adrenaline, Fleet Rescue sering tidak berefek. Tes anti-rantai sudah hijau sejak awal (belum ada jalur rantai); penjaganya untuk Task 7.
 - Sudah gagal sebelum task ini (juga di HEAD bersih): `status.test.ts` "steps back into range" dan `strategy.test.ts` "8 tactical relics" (sekarang 9).
+- [x] Task 5, pohon per karakter di game: `ensureTrees` (`core/treegen.ts`) di `newMeta`/`load`/`bury`, `Run.prints` = `meta.treePrints`, layar kartu resep (`universalTreeView`, `cardTree`), kartu rekrut menampilkan skill pribadi dan tiga cabang. `SAVE_VERSION` tetap 1; save lama mendapat pohon dan poinnya kembali. Id tidak dikenal = seluruh pohon diacak ulang.
+- Untuk Task 6: node universal lama dihapus. Enam cabang belum punya `classExp` (Quick Study), `early: reach` (Long Arms), `slots` (Open Mind), `atLevels` (Light Feet dkk.); tesnya jadi `test.todo` (4). Kemampuan mesinnya masih ada.
 
 ## v2 (rencana: `docs/superpowers/plans/2026-12-10-v2-fase1-2-tinggi-isometrik.md`)
 

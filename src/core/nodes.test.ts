@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { newCharacter, toUnit } from './character';
 import { createCombat } from './combat';
 import type { Combat } from './combat';
+import { FLAWS } from '../data/trees';
 import { parseMap } from './grid';
 import type { Unit } from './types';
 
@@ -13,8 +14,13 @@ const foe = (id: string, x: number, y: number, over: Partial<Unit> = {}): Unit =
 });
 const far = () => foe('far', 6, 2, { move: 0 });
 /** A party unit of a character holding just these nodes. */
-const hero = (nodes: string[], x: number, y: number, id = 'a', over: Partial<Unit> = {}): Unit => ({
-  ...toUnit(newCharacter(id, 'A', { universal: Object.fromEntries(nodes.map((n) => [n, 1])) }), { x, y }),
+const hero = (nodes: string[], x: number, y: number, id = 'a', over: Partial<Unit> = {}, trait?: string): Unit => ({
+  ...toUnit(newCharacter(id, 'A', {
+    // the trait whose flaw is asked for, so the node is in the tree
+    trait: trait ?? Object.keys(FLAWS).find((t) => nodes.includes(FLAWS[t])) ?? 'brave',
+    tree: { personal: 'takedown.mend', branches: ['brawler', 'medic', 'thief'], hidden: 'h_iron_liver' },
+    universal: Object.fromEntries(nodes.map((n) => [n, 1])),
+  }), { x, y }),
   ...over,
 });
 const get = (c: Combat, id: string) => c.units.find((x) => x.id === id)!;
@@ -66,7 +72,7 @@ describe('Backstab', () => {
 
 test('Sloppy Strike: +2 while at full HP only', () => {
   const hit = (nodes: string[], hurt: number) => {
-    const c = createCombat(grid(open), [hero(nodes, 2, 0), foe('e', 3, 0)]);
+    const c = createCombat(grid(open), [hero(nodes, 2, 0, 'a', {}, 'careless'), foe('e', 3, 0)]);
     c.damage(get(c, 'a'), hurt);
     return dealt(c);
   };

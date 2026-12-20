@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CLASSES } from '../data/classes';
-import { UNIVERSAL } from '../data/universal';
 import { RUN_NODES } from '../data/encounters';
-import { classTree, radialTree, runLayout } from './treeLayout';
+import { classTree, cardTree, runLayout } from './treeLayout';
 
 describe('class tree layout', () => {
   const tree = classTree(CLASSES.civilian.skills);
@@ -35,20 +34,23 @@ describe('class tree layout', () => {
   });
 });
 
-describe('universal tree layout', () => {
-  const tree = radialTree(Object.values(UNIVERSAL));
-
-  test('one node per level, chained outward from the middle', () => {
-    const levels = Object.values(UNIVERSAL).reduce((n, u) => n + u.maxLevel, 0);
-    expect(tree.nodes).toHaveLength(levels);
-    const radius = (id: string) => {
-      const n = tree.nodes.find((x) => x.id === id)!;
-      return Math.hypot(n.x - 0.5, n.y - 0.5);
-    };
-    expect(radius('body:1')).toBeGreaterThan(radius('body:0'));
-    expect(tree.links).toContainEqual({ from: 'hub', to: 'body:0' });
-    expect(tree.links).toContainEqual({ from: 'body:0', to: 'body:1' });
+describe('recipe card layout', () => {
+  const tree = cardTree([['a1', 'a2', 'a3'], ['b1', 'b2', 'b3'], ['c1', 'c2', 'c3']], 'flaw', 'hidden');
+  const at = (id: string) => tree.nodes.find((n) => n.id === id)!;
+  test('the personal skill on top, one column per branch, flaw and hidden below', () => {
+    expect(at('personal').x).toBe(0.5);
+    for (const col of ['a', 'b', 'c']) {
+      expect(new Set([1, 2, 3].map((i) => at(`${col}${i}`).x)).size).toBe(1);
+      expect(at('personal').y).toBeLessThan(at(`${col}1`).y);
+      expect(at(`${col}1`).y).toBeLessThan(at(`${col}2`).y);
+      expect(at(`${col}2`).y).toBeLessThan(at(`${col}3`).y);
+      expect(at(`${col}3`).y).toBeLessThan(at('flaw').y);
+    }
+    expect(at('a1').x).toBeLessThan(at('b1').x);
+    expect(at('b1').x).toBeLessThan(at('c1').x);
     expect(tree.nodes.every((n) => n.x > 0 && n.x < 1 && n.y > 0 && n.y < 1)).toBe(true);
+    expect(tree.links).toHaveLength(6); // only inside a branch
+    expect(tree.links).toContainEqual({ from: 'a1', to: 'a2' });
   });
 });
 

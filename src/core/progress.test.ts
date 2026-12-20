@@ -33,12 +33,8 @@ test('character EXP catches up with the enemy level, within limits', () => {
   expect(charGain(80, 1, 8)).toBe(128);
 });
 
-test('Quick Study adds to class EXP', () => {
-  const plain = ch();
-  const quick = ch({ universal: { talent: 1 } });
-  for (const c of [plain, quick]) awardFight(c, 1, { takedowns: 0, skillUses: 0 });
-  expect([plain.classExp!.civilian, quick.classExp!.civilian]).toEqual([20, 23]);
-});
+// no branch adds class EXP yet (Task 6 may bring Quick Study back)
+test.todo('a node with classExp adds to class EXP');
 
 test('awardFight scales character EXP by expPct when leader is sniped', () => {
   const full = ch();

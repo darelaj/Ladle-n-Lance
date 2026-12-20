@@ -9,6 +9,8 @@ import { STAT_KEYS } from './types';
 const attrs = (n: number) => ({ tubuh: n, tenaga: n, kelincahan: n, akal: n, nyali: n, bakat: n });
 const butcher = (over: Partial<Character> = {}) => newCharacter('b', 'B', { classId: 'butcher', attrs: attrs(2), ...over });
 
+const tree = { personal: 'takedown.mend', branches: ['brawler', 'guard', 'medic'] as [string, string, string], hidden: 'h_iron_liver' };
+
 describe('stats', () => {
   test('attributes and class make the starting stats', () => {
     expect(effectiveStats(butcher())).toMatchObject({ maxHp: 10, str: 4, mag: 2, dex: 2, spd: 1, lck: 2, def: 1, res: 1 });
@@ -22,7 +24,7 @@ describe('stats', () => {
     }
   });
   test('Strength and Pushing Power no longer add flat damage', () => {
-    expect(effectiveStats(newCharacter('c', 'C', { attrs: attrs(6), universal: { force: 2 } })).damage).toBe(0);
+    expect(effectiveStats(newCharacter('c', 'C', { attrs: attrs(6), tree, universal: { brawler_1: 1 } })).damage).toBe(0);
   });
   test('the unit carries the stats', () => {
     expect(toUnit(butcher(), { x: 0, y: 0 })).toMatchObject({ str: 4, mag: 2, dex: 2, spd: 1, lck: 2, def: 1, res: 1 });
@@ -41,7 +43,7 @@ describe('growth chance', () => {
     expect([growthChance(ch, 'hp'), growthChance(ch, 'def'), growthChance(ch, 'res')]).toEqual([20, 30, 20]);
   });
   test('the universal tree adds to it', () => {
-    expect(growthChance(butcher({ universal: { force: 2 } }), 'str')).toBe(growthChance(butcher(), 'str') + 20);
+    expect(growthChance(butcher({ tree, universal: { brawler_1: 1 } }), 'str')).toBe(growthChance(butcher(), 'str') + 10);
   });
 });
 
@@ -79,19 +81,8 @@ describe('level up', () => {
 });
 
 describe('universal nodes by level', () => {
-  const at = (level: number, universal: Record<string, number>) => effectiveStats(newCharacter('c', 'C', { exp: (level - 1) * 100, universal }));
-  test('Light Feet adds Move from level 5', () => {
-    expect(at(4, { agility: 1 }).move).toBe(at(4, {}).move);
-    expect(at(5, { agility: 1 }).move).toBe(at(5, {}).move + 1);
-  });
-  test('Sharp Eyes and Nerves of Steel add theirs from level 4', () => {
-    expect(at(3, { wit: 2, nerve: 2 })).toMatchObject({ throwBonus: 0, resist: 0 });
-    expect(at(4, { wit: 2, nerve: 2 })).toMatchObject({ throwBonus: 2, resist: 2 });
-  });
-  test('the ids and level caps stay', async () => {
-    const { UNIVERSAL } = await import('../data/universal');
-    expect(['body', 'force', 'agility', 'wit', 'nerve', 'talent'].map((id) => UNIVERSAL[id].maxLevel)).toEqual([3, 2, 1, 2, 2, 1]);
-  });
+  // none of the six branches has a node that waits for a level (Task 6 may bring one back)
+  test.todo('a node with atLevels waits for them');
 });
 
 describe('growth note', () => {

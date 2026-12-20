@@ -25,27 +25,19 @@ export function classTree(skills: SkillDef[]): Layout {
   return { nodes, links: skills.flatMap((s) => parents(s).map((from) => ({ from, to: s.id }))) };
 }
 
-type Upgrade = { id: string; maxLevel: number; requires?: string[]; spot?: { angle: number; r: number } };
-
-/** One spoke per upgrade around a hub, one node per level going outward; the rest sit at their own spot. Node ids are '<upgrade>:<level>'. */
-export function radialTree(upgrades: Upgrade[]): Layout {
-  const spokes = upgrades.filter((u) => !u.spot);
-  const deepest = Math.max(...spokes.map((u) => u.maxLevel));
-  const nodes: TreeNode[] = [];
+/**
+ * The recipe cards of one character: the personal skill on top, a column per branch, the flaw and the hidden node
+ * on two small cards below. Only the nodes of a branch are joined, so no line runs across the cards' text.
+ */
+export function cardTree(branches: string[][], flaw: string, hidden: string): Layout {
+  const nodes: TreeNode[] = [{ id: 'personal', x: 0.5, y: 0.075 }];
   const links: Link[] = [];
-  const place = (id: string, angle: number, r: number) => nodes.push({ id, x: 0.5 + r * Math.cos(angle), y: 0.5 + r * Math.sin(angle) });
-  spokes.forEach((u, i) => {
-    const angle = (i / spokes.length) * Math.PI * 2 - Math.PI / 2;
-    for (let level = 0; level < u.maxLevel; level++) {
-      place(`${u.id}:${level}`, angle, 0.17 + (level * 0.25) / Math.max(1, deepest - 1));
-      links.push({ from: level ? `${u.id}:${level - 1}` : 'hub', to: `${u.id}:${level}` });
-    }
-  });
-  for (const u of upgrades) {
-    if (!u.spot) continue;
-    place(`${u.id}:0`, (u.spot.angle * Math.PI) / 180, u.spot.r);
-    for (const from of u.requires ?? []) links.push({ from: `${from}:0`, to: `${u.id}:0` });
-  }
+  branches.forEach((ids, col) =>
+    ids.forEach((id, row) => {
+      nodes.push({ id, x: (col * 2 + 1) / 6, y: 0.355 + row * 0.135 });
+      if (row) links.push({ from: ids[row - 1], to: id });
+    }));
+  nodes.push({ id: flaw, x: 0.28, y: 0.845 }, { id: hidden, x: 0.72, y: 0.845 });
   return { nodes, links };
 }
 

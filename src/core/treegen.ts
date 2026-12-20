@@ -12,6 +12,37 @@ export function fingerprint(t: TreeIds): string {
   return `${t.personal}|${[...t.branches].sort().join(',')}|${t.hidden}`;
 }
 
+const isTree = (t: unknown): t is TreeIds => {
+  if (typeof t !== 'object' || t === null) return false;
+  const { personal, branches, hidden } = t as Record<string, unknown>;
+  return typeof personal === 'string' && Object.hasOwn(PERSONALS, personal)
+    && Array.isArray(branches) && branches.length === 3 && new Set(branches).size === 3
+    && branches.every((b) => typeof b === 'string' && Object.hasOwn(BRANCHES, b))
+    && typeof hidden === 'string' && HIDDEN.includes(hidden);
+};
+
+/**
+ * Gives a tree to whoever lacks a valid one, refunds their spent points, registers the fingerprints. Idempotent.
+ * Seeded from the character id.
+ */
+export function ensureTrees(roster: Character[], prints: string[]): void {
+  const register = (t: TreeIds) => {
+    const print = fingerprint(t);
+    if (!prints.includes(print)) prints.push(print);
+  };
+  // the trees already there come first, so nobody is given one of them
+  const crew = roster.filter((c) => isTree(c.tree));
+  for (const c of crew) register(c.tree!);
+  for (const ch of roster) {
+    if (isTree(ch.tree)) continue;
+    ch.universalPoints += Object.values(ch.universal).reduce((a, b) => a + b, 0);
+    ch.universal = {};
+    ch.tree = rollTree(ch, 0, new Set(prints), crew);
+    register(ch.tree);
+    crew.push(ch);
+  }
+}
+
 const BRANCH_IDS = Object.keys(BRANCHES);
 const PERSONAL_IDS = Object.keys(PERSONALS);
 const RANDOM_TRIES = 200;

@@ -18,7 +18,19 @@ import { describeGear, gearIconUrl, gearModsText, picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { CLASS_COLOR, foeNames, NODE_LABEL, runMapView, wayCard } from './tree';
 import { attrLine, className } from './ui';
+import { BRANCHES, PERSONALS } from '../data/trees';
+import type { Character } from '../core/character';
 import { describeHaul, extract, saveNow, session } from './session';
+
+/** What sets a recruit's skill tree apart: the personal skill and the three branches. */
+const recruitTree = ({ tree }: Character): HTMLElement[] => {
+  if (!tree) return [];
+  const skill = PERSONALS[tree.personal];
+  return [
+    el('p', { class: 'text-sm' }, el('strong', {}, `${skill.name}: `), skill.text),
+    el('p', { class: 'muted text-sm' }, `Branches: ${tree.branches.map((id) => BRANCHES[id].name).join(', ')}`),
+  ];
+};
 
 export class MapScene extends Phaser.Scene {
   private shopFilter: 'all' | 'gear' | 'supplies' | 'training' | 'forge' = 'all';
@@ -787,6 +799,7 @@ export class MapScene extends Phaser.Scene {
             el('strong', {}, next.name),
             el('span', {}, `Trait: ${describeTrait(next.trait)}`))),
         el('p', { class: 'muted text-sm' }, attrLine(next.attrs)),
+        ...recruitTree(next),
         el('div', { class: 'row' }, button('Accept', answer(true), { class: 'primary' }), button('Decline', answer(false))));
     }
     const enc = ENCOUNTERS[node.encounter!];

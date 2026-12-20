@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { newMeta } from './meta';
 import { CREW_SPRITES, generateRecruit } from '../data/recruits';
+import { fingerprint } from './treegen';
 import { load, loadRun, readRunSave, readSave, RUN_SAVE_KEY, serialize, writeRunSave, writeSave } from './save';
 import { startRun } from './run';
 import { readPlan } from './start';
@@ -42,6 +43,39 @@ describe('load', () => {
     meta.roster[1].gear = { tool: 'cleaver' };
     meta.runs = 3;
     expect(load(serialize(meta))).toEqual(meta);
+  });
+});
+
+describe('skill trees', () => {
+  /** A save from before trees: the old node levels, no tree and no prints. */
+  const oldSave = () => {
+    const meta = newMeta(1);
+    delete meta.treePrints;
+    for (const c of meta.roster) delete c.tree;
+    meta.roster[0].universal = { body: 3, force: 1 };
+    meta.roster[0].universalPoints = 2;
+    return serialize(meta);
+  };
+  test('an old save gets trees and its spent points back, once', () => {
+    const raw = oldSave();
+    const once = load(raw);
+    expect(once.roster[0]).toMatchObject({ universal: {}, universalPoints: 6 });
+    expect(once.treePrints).toContain(fingerprint(once.roster[0].tree!));
+    expect(new Set(once.treePrints).size).toBe(once.roster.length);
+    expect(load(serialize(once))).toEqual(once);
+    expect(load(raw).roster[0].tree).toEqual(once.roster[0].tree);
+  });
+  test('an unknown id or a broken tree rerolls the tree and keeps the save', () => {
+    for (const tree of [{ personal: 'takedown.mend', branches: ['gone', 'guard', 'medic'], hidden: 'h_iron_liver' }, { branches: null }, 'x']) {
+      const meta = newMeta(1);
+      meta.roster[0].name = 'Kept';
+      meta.roster[0].tree = tree as never;
+      meta.treePrints = 'broken' as never;
+      const got = load(JSON.stringify(meta));
+      expect(got.roster[0].name).toBe('Kept');
+      expect(got.roster[0].tree!.branches).not.toContain('gone');
+      expect(got.treePrints).toContain(fingerprint(got.roster[0].tree!));
+    }
   });
 });
 
