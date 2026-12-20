@@ -1,6 +1,6 @@
 import { INJURIES } from '../data/injuries';
 import { MATERIALS } from '../data/materials';
-import { bury, endRun, newMeta, recordWinners, runHaul } from '../core/meta';
+import { bury, endRun, newMeta, recordWinners, runHaul, takePantry } from '../core/meta';
 import type { Meta } from '../core/meta';
 import { startRun } from '../core/run';
 import type { RunMode } from '../core/run';
@@ -41,6 +41,7 @@ export function newRun(mode: RunMode) {
   if (session.hasSavedRun && session.run.status() === 'ongoing') bury(session.meta, session.run);
   session.meta.mode = mode;
   session.run = startRun(session.meta.roster, undefined, readPlan(session.meta), mode);
+  takePantry(session.meta, session.run);
   session.notes = [];
   session.levelUps = [];
   session.hasSavedRun = true;

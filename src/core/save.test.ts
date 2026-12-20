@@ -199,6 +199,50 @@ describe('mid-run auto-save', () => {
   });
 });
 
+describe('cookbook and pantry in the save', () => {
+  const memoryStore = () => {
+    const m = new Map<string, string>();
+    return {
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => void m.set(k, v),
+      removeItem: (k: string) => void m.delete(k),
+    };
+  };
+
+  test('cookbook, pantry and pantry upgrades round-trip', () => {
+    const store = memoryStore();
+    const meta = newMeta();
+    meta.cookbook = { salad: 2 };
+    meta.pantry = [{ id: 'harbor_fish', left: 2 }];
+    meta.pantryUpgrades = 1;
+    writeSave(meta, store);
+    const back = readSave(store);
+    expect(back.cookbook).toEqual({ salad: 2 });
+    expect(back.pantry).toEqual([{ id: 'harbor_fish', left: 2 }]);
+    expect(back.pantryUpgrades).toBe(1);
+  });
+
+  test('a save without the three fields loads with an empty cookbook and keeps its progress', () => {
+    const raw = JSON.parse(serialize(newMeta()));
+    delete raw.cookbook;
+    raw.runs = 3;
+    raw.renown = 7;
+    const back = load(JSON.stringify(raw));
+    expect(back.runs).toBe(3);
+    expect(back.renown).toBe(7);
+    expect(back.cookbook).toEqual({});
+    expect(back.pantry).toBeUndefined();
+    expect(back.pantryUpgrades).toBeUndefined();
+  });
+
+  test('a pantry with an unknown ingredient, or a cookbook with an unknown dish, is rejected', () => {
+    const raw = JSON.parse(serialize(newMeta()));
+    raw.runs = 3; // a rejected save falls back to a fresh game, which has no runs
+    expect(load(JSON.stringify({ ...raw, pantry: [{ id: 'nope', left: 1 }] })).runs).toBe(0);
+    expect(load(JSON.stringify({ ...raw, cookbook: { nope: 1 } })).runs).toBe(0);
+  });
+});
+
 describe('cooking in the save', () => {
   const memoryStore = () => {
     const m = new Map<string, string>();

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { balance } from '../data/balance';
-import { bury, endRun, newMeta, recordCombatWin, recordWinners } from './meta';
+import { buyPantrySlot, bury, endRun, newMeta, recordCombatWin, recordWinners, takePantry } from './meta';
 import { starterRoster } from '../data/recruits';
 import { startRun } from './run';
 import { changeClass, defaultClassFor } from './classes';
@@ -11,6 +11,53 @@ const wins = (meta: ReturnType<typeof newMeta>, id: string, n: number) => {
   for (let i = 0; i < n; i++) out.push(recordCombatWin(meta, ch));
   return out;
 };
+
+describe('cookbook and pantry between runs', () => {
+  test('the pantry comes along, and only a safe end brings it back', () => {
+    const meta = newMeta(1);
+    meta.pantry = [{ id: 'harbor_fish', left: 2 }];
+    meta.pantryUpgrades = 1;
+    const run = startRun(meta.roster, 1);
+    takePantry(meta, run);
+    expect(run.pantry).toEqual([{ id: 'harbor_fish', left: 2 }]);
+    expect(run.pantrySize()).toBe(9);
+    expect(meta.pantry).toEqual([]);
+    // extract() needs a way out on the map; only the outcome matters here, so the flag is set directly
+    (run as unknown as { extracted: boolean }).extracted = true;
+    expect(run.status()).toBe('extracted');
+    endRun(meta, run);
+    expect(meta.pantry).toEqual([{ id: 'harbor_fish', left: 1 }]);
+  });
+
+  test('a run left unfinished does not give its pantry back', () => {
+    const meta = newMeta(1);
+    meta.pantry = [{ id: 'harbor_fish', left: 2 }];
+    takePantry(meta, startRun(meta.roster, 1));
+    const next = startRun(meta.roster, 2);
+    takePantry(meta, next);
+    expect(meta.pantry).toEqual([]);
+    expect(next.pantry.map((s) => s.id)).toEqual(['wild_greens', 'rock_spice']);
+  });
+
+  test('an empty pantry gets the starter pair', () => {
+    const meta = newMeta(1);
+    const run = startRun(meta.roster, 1);
+    takePantry(meta, run);
+    expect(run.pantry.map((s) => s.id)).toEqual(['wild_greens', 'rock_spice']);
+  });
+
+  test('pantry slots cost more each time and stop at four', () => {
+    const meta = newMeta(1);
+    meta.renown = 100;
+    for (let i = 0; i < 4; i++) expect(buyPantrySlot(meta).ok).toBe(true);
+    expect(meta.renown).toBe(30);
+    expect(buyPantrySlot(meta).ok).toBe(false);
+  });
+
+  test('a new meta has an empty cookbook', () => {
+    expect(newMeta(1).cookbook).toEqual({});
+  });
+});
 
 describe('mastery', () => {
   test('five wins with one class master it once, and give a universal point to that character only', () => {

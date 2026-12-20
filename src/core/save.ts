@@ -26,6 +26,7 @@ const numbers = (x: unknown, ok: (k: string) => boolean): boolean =>
   isObj(x) && Object.entries(x).every(([k, v]) => ok(k) && isCount(v));
 
 const isMaterial = (id: string) => Object.hasOwn(MATERIALS, id);
+const validStock = (x: unknown): boolean => Array.isArray(x) && x.every((s) => isObj(s) && typeof s.id === 'string' && Object.hasOwn(INGREDIENTS, s.id) && isCount(s.left));
 
 function validCharacter(c: unknown): boolean {
   if (!isObj(c)) return false;
@@ -55,6 +56,10 @@ function validCharacter(c: unknown): boolean {
 function validMeta(m: unknown): m is Meta {
   if (!isObj(m) || m.version !== SAVE_VERSION || !isCount(m.runs)) return false;
   if (!isCount(m.renown) || !isCount(m.bestThreat) || !numbers(m.materials, isMaterial)) return false;
+  // `load` fills in an empty cookbook when the save has none; the other two may be missing
+  if (!numbers(m.cookbook, (id) => Object.hasOwn(DISHES, id))) return false;
+  if (m.pantry !== undefined && !validStock(m.pantry)) return false;
+  if (m.pantryUpgrades !== undefined && !isCount(m.pantryUpgrades)) return false;
   if (!Array.isArray(m.roster) || m.roster.length === 0 || !m.roster.every(validCharacter)) return false;
   const ids = (m.roster as { id: string }[]).map((c) => c.id);
   return new Set(ids).size === ids.length;
@@ -128,7 +133,7 @@ export function load(raw: string | null): Meta {
     // a mode this version does not know reads as none, so the player picks again
     if (isObj(data) && data.mode !== 'classic' && data.mode !== 'casual') delete data.mode;
     // saves from before these existed
-    const full = isObj(data) ? { renown: 0, materials: {}, bestThreat: 0, ...data } : data;
+    const full = isObj(data) ? { renown: 0, materials: {}, bestThreat: 0, cookbook: {}, ...data } : data;
     if (!validMeta(full)) return newMeta();
     full.roster.forEach(tidyProgress);
     return full;
@@ -191,7 +196,7 @@ function validRunSnapshot(x: unknown, roster: Character[]): x is RunSnapshot {
   if (x.feats !== undefined && (!isObj(x.feats) || !Object.entries(x.feats).every(([id, list]) => inRoster(id) && strings(list, () => true)))) return false;
   for (const n of [x.risk, x.peakThreat]) if (n !== undefined && !isCount(n)) return false;
   // saves from before cooking have none of these; each is checked only when present
-  if (x.pantry !== undefined && !(Array.isArray(x.pantry) && x.pantry.every((s) => isObj(s) && typeof s.id === 'string' && Object.hasOwn(INGREDIENTS, s.id) && isCount(s.left)))) return false;
+  if (x.pantry !== undefined && !validStock(x.pantry)) return false;
   if (x.pantryBase !== undefined && !isCount(x.pantryBase)) return false;
   if (x.meal !== undefined && x.meal !== null && !validMeal(x.meal)) return false;
   if (x.lastDish !== undefined && typeof x.lastDish !== 'string') return false;

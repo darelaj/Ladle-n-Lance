@@ -1,8 +1,11 @@
 import { balance } from '../data/balance';
+import { COOKING } from '../data/cooking';
 import { FORMS } from '../data/forms';
 import { generateRecruit, starterRoster } from '../data/recruits';
 import type { Character } from './character';
 import { effectiveStats } from './character';
+import { ageStock } from './cooking';
+import type { Stock } from './cooking';
 import { fillMastery, masteryPool } from './classes';
 import { currentForm, recipePrice } from './forms';
 import type { Run, RunMode } from './run';
@@ -29,9 +32,34 @@ export type Meta = {
   startExtra?: number;
   /** The mode picked last; the next run starts with it. None until the player picks one. */
   mode?: RunMode;
+  /** Dishes learned and how often each was made. Always an object: `Run.cook` writes into it directly. */
+  cookbook: Record<string, number>;
+  /** Ingredients kept between runs; `takePantry` moves them into the run that starts. */
+  pantry?: Stock[];
+  /** Pantry slots bought with Renown, on top of the base. */
+  pantryUpgrades?: number;
 };
 
-export const newMeta = (seed?: number): Meta => ({ version: SAVE_VERSION, roster: starterRoster(seed), runs: 0, renown: 0, materials: {}, bestThreat: 0 });
+export const newMeta = (seed?: number): Meta => ({ version: SAVE_VERSION, roster: starterRoster(seed), runs: 0, renown: 0, materials: {}, bestThreat: 0, cookbook: {} });
+
+/** Moves the saved pantry into the run that is starting. Only a safe end brings ingredients back (see `endRun`). */
+export function takePantry(meta: Meta, run: Run): void {
+  run.pantryBase = COOKING.pantry.base + (meta.pantryUpgrades ?? 0);
+  run.pantry = (meta.pantry ?? []).slice(0, run.pantrySize()).map((s) => ({ ...s }));
+  meta.pantry = [];
+  if (run.pantry.length === 0) run.pantry = COOKING.starter.map((id) => ({ id, left: 2 }));
+}
+
+/** Adds one pantry slot for Renown. Each costs more than the last, up to the cap. */
+export function buyPantrySlot(meta: Meta): Result {
+  const owned = meta.pantryUpgrades ?? 0;
+  if (owned >= COOKING.pantry.upgradeCost.length) return fail('pantry is as big as it gets');
+  const cost = COOKING.pantry.upgradeCost[owned];
+  if (meta.renown < cost) return fail('not enough Renown');
+  meta.renown -= cost;
+  meta.pantryUpgrades = owned + 1;
+  return OK;
+}
 
 /**
  * A combat won with the character's current class and form. Returns the class id if this win just mastered it
@@ -130,6 +158,9 @@ export function endRun(meta: Meta, run: Run): Meta {
   if (run.status() === 'ongoing' || run.settled) return meta;
   run.settled = true;
   bury(meta, run);
+  // a won run keeps its pantry; leaving early keeps it a day older; a lost one or an abandoned one keeps none
+  const status = run.status();
+  meta.pantry = status === 'won' ? run.pantry : status === 'extracted' ? ageStock(run.pantry) : [];
   for (const ch of meta.roster) ch.universalPoints += Math.floor((run.wins[ch.id] ?? 0) / 3);
   const haul = runHaul(run);
   meta.renown += haul.renown;
