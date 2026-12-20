@@ -117,6 +117,7 @@ ending = false;
     const die = () => Math.floor(rng() * 100);
     if (die() + die() >= 2 * hitChance(accuracy, a, d)) {
       this.show({ type: 'note', id: d.id, pos: { ...d.pos }, text: 'Miss' });
+      firePersonal(this, d, 'attack_missed');
       return 'miss';
     }
     if (critBase === undefined || die() >= critChance(critBase, a, d)) return 'hit';
@@ -151,6 +152,7 @@ ending = false;
     if (turns <= 0 || u.immune?.includes(status)) return this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'Resisted' });
     u.status = { ...u.status, [status]: turns };
     this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: STATUS_NAME[status] });
+    if (u.side === 'party') firePersonal(this, u, 'suffer_status');
   }
 
   /** Tiles that will flood at the end of the next turn. */
@@ -263,7 +265,10 @@ ending = false;
       if (civ) {
         this.props.splice(this.props.indexOf(civ), 1);
         this.show({ type: 'note', id: u.id, pos: { ...target }, text: 'Rescued' });
-      } else this.revive(this.downedAt(target)!, u.aid, u.triage);
+      } else {
+        this.revive(this.downedAt(target)!, u.aid, u.triage);
+        firePersonal(this, u, 'ally_helped');
+      }
     } else {
       const effect = this.effectFor(u, action)!;
       if (effect.kind === 'attack') u.attacked = true;
@@ -651,6 +656,7 @@ ending = false;
       e.walked = true;
       this.show({ type: 'move', id: e.id, path: [{ ...e.pos }, ...this.grid.path(e.pos, stand, this.blockers(e))] });
       e.pos = { ...stand };
+      for (const p of this.units) if (p.side === 'party' && p.hp > 0 && dist(p.pos, e.pos) === 1) firePersonal(this, p, 'foe_moves_beside');
     }
     if (dazed || !victim) return;
     if (targeted) targeted.set(victim.id, (targeted.get(victim.id) ?? 0) + 1);
@@ -679,7 +685,11 @@ ending = false;
   /** `aims` already saw a clear line; a reflecting unit sends the throw back. */
   private shoot(e: Unit, hit: Unit) {
     this.show({ type: 'shot', from: { ...e.pos }, to: { ...hit.pos } });
-    if (!hit.reflect) return this.strike(e, hit);
+    if (!hit.reflect) {
+      this.strike(e, hit);
+      firePersonal(this, hit, 'struck_by_throw');
+      return;
+    }
     this.show({ type: 'note', id: hit.id, pos: { ...hit.pos }, text: 'Reflected' });
     this.show({ type: 'shot', from: { ...hit.pos }, to: { ...e.pos } });
     this.damage(e, Math.max(1, foePower(e)));

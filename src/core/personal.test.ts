@@ -287,3 +287,64 @@ describe('more triggers: turn start, enemy beside, full HP, quarter HP, two down
     expect(notes(c, 'double_takedown.mend')).toBe(1);
   });
 });
+
+describe('triggers from contact: a status, a helped ally, a foe walking up, a miss, a wall slam', () => {
+  test('suffer_status: when a status is put on the unit', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, { ...sk('suffer_status', 'mend'), hp: 10 }), far()]);
+    c.afflict(get(c, 'a'), 'burn');
+    expect(get(c, 'a').hp).toBe(13);
+  });
+
+  test('ally_helped: when this unit helps an ally up', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, { ...sk('ally_helped', 'mend'), hp: 10 }), u('b', 'party', 1, 0), far()]);
+    c.damage(get(c, 'b'), 20);
+    c.act('a', 'help', { x: 1, y: 0 });
+    expect(get(c, 'a').hp).toBe(13);
+  });
+
+  test('foe_moves_beside: when an enemy walks next to the unit', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, sk('foe_moves_beside', 'mend')), u('e', 'enemy', 3, 0, { move: 3, hp: 999 }), far()]);
+    c.endPartyTurn();
+    expect(notes(c, 'foe_moves_beside.mend')).toBe(1);
+  });
+
+  test('attack_missed: when an attack on the unit misses', () => {
+    let missed = 0;
+    let fired = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const c = createCombat(grid(open), [u('a', 'party', 0, 0, sk('attack_missed', 'mend')), u('e', 'enemy', 1, 0, { move: 0, hp: 999 }), far()], [], { seed });
+      c.endPartyTurn();
+      const fx = c.takeFx();
+      missed += fx.filter((f) => f.type === 'note' && f.text === 'Miss').length;
+      fired += fx.filter((f) => f.type === 'note' && f.text === 'attack_missed.mend').length;
+    }
+    expect(missed).toBeGreaterThan(0);
+    expect(fired).toBeGreaterThan(0);
+  });
+
+  test('wall_slam: when this unit’s push slams someone into a wall', () => {
+    const c = createCombat(grid(['..B....', '.......', '.......']), [u('a', 'party', 0, 0, { ...sk('wall_slam', 'mend'), hp: 10 }), u('e', 'enemy', 1, 0, { hp: 999, move: 0 }), far()]);
+    c.act('a', 'push', { x: 1, y: 0 });
+    expect(notes(c, 'wall_slam.mend')).toBe(1);
+  });
+});
+
+describe('triggers from throws and wells', () => {
+  test('throw_landed: when this unit’s throw lands', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, sk('throw_landed', 'mend')), far()], [{ id: 'bar', kind: 'barrel', pos: { x: 0, y: 1 } }]);
+    c.act('a', 'throw', { x: 2, y: 0 });
+    expect(notes(c, 'throw_landed.mend')).toBe(1);
+  });
+
+  test('struck_by_throw: when an enemy throws something at the unit and hits', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, { ...sk('struck_by_throw', 'mend'), hp: 10 }), u('t', 'enemy', 3, 0, { range: 4, move: 0, hp: 999 }), far()]);
+    c.endPartyTurn();
+    expect(notes(c, 'struck_by_throw.mend')).toBe(1);
+  });
+
+  test('well_used: when this unit uses a well', () => {
+    const c = createCombat(grid(['W......', '.......', '.......']), [u('a', 'party', 1, 0, { ...sk('well_used', 'mend'), hp: 5 }), far()]);
+    c.act('a', 'use_well', { x: 0, y: 0 });
+    expect(notes(c, 'well_used.mend')).toBe(1);
+  });
+});

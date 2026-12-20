@@ -3,6 +3,7 @@ import { balance } from '../data/balance';
 import type { Combat } from './combat';
 import type { Pos } from './grid';
 import { throwProp } from './objects';
+import { firePersonal } from './personal';
 import { doubles } from './odds';
 import { floodTile, igniteAt, pull, push } from './terrain';
 import type { Condition, StatusId, Unit, UnitChange } from './types';
@@ -190,7 +191,9 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
     case 'push': {
       const n = rollNumbers(c, u, e, victim!)!;
       if (c.attempt(u, victim!, n.accuracy) === 'miss') return;
-      if (push(c, victim!.id, { x: target.x - u.pos.x, y: target.y - u.pos.y }, e.dist + (u.shove ?? 0)) && u.rule === 'stun') c.afflict(victim!, 'dazed');
+      const slammed = push(c, victim!.id, { x: target.x - u.pos.x, y: target.y - u.pos.y }, e.dist + (u.shove ?? 0));
+      if (slammed) firePersonal(c, u, 'wall_slam');
+      if (slammed && u.rule === 'stun') c.afflict(victim!, 'dazed');
       if (n.damage) c.damage(victim!, n.damage);
       return;
     }
@@ -204,6 +207,7 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
       c.show({ type: 'shot', from: { ...prop.pos }, to: { ...target } });
       const spared = !!victim && victim.side !== u.side && c.attempt(u, victim, balance.hit.throw) === 'miss';
       throwProp(c, prop.id, target, spared, u.throwDamage ?? 0);
+      if (!spared) firePersonal(c, u, 'throw_landed');
       c.emit(u.id, 'throw_prop');
       return;
     }
@@ -218,6 +222,7 @@ export function runEffect(c: Combat, u: Unit, e: Effect, target: Pos): void {
       u.status = {};
       c.show({ type: 'splash', pos: { ...target } });
       c.emit(u.id, 'use_well');
+      firePersonal(c, u, 'well_used');
       return;
     case 'passive':
       return;

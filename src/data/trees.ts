@@ -43,6 +43,14 @@ const WHEN_TEXT: Record<When, string> = {
   at_full_hp: 'At the end of the party turn, at full HP',
   below_quarter: 'When HP drops to a quarter or less and still above 0',
   double_takedown: 'When this unit downs two enemies in one turn',
+  suffer_status: 'When this unit gets a status effect',
+  ally_helped: 'When this unit helps an ally up',
+  foe_moves_beside: 'When an enemy moves next to this unit',
+  attack_missed: 'When an attack on this unit misses',
+  wall_slam: "When this unit's push slams someone into a wall",
+  throw_landed: "When this unit's throw lands",
+  struck_by_throw: 'When hit by a thrown object',
+  well_used: 'When this unit uses a well',
 };
 
 const WHAT_TEXT: Record<What, string> = {
