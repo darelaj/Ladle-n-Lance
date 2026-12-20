@@ -101,6 +101,8 @@
 }
 .paper .book-go:hover { background: #bd3d33; }
 .paper .error { color: var(--red); font-weight: 700; min-height: 0; }
+/* on the desk the error needs paper under it */
+.paper .book-head .error { padding: 4px 12px; border: 3px solid var(--red); background: var(--page); font-size: 17px; }
 
 /* top tabs, standing on the cover */
 .paper .book-tabs {
@@ -151,13 +153,16 @@
 .paper .book-page {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-height: 0;
-  padding: 18px 24px 16px;
+  padding: 14px 24px 12px;
   box-sizing: border-box;
   overflow-y: auto;
   background: var(--page);
+  scrollbar-color: #8a5f33 var(--page);
 }
+.paper .book-page::-webkit-scrollbar-track { background: var(--page); }
+.paper .book-page::-webkit-scrollbar-thumb { border-color: var(--page); background: #8a5f33; }
 .paper .book-page-l { box-shadow: inset -26px 0 30px -26px rgb(90 55 20 / 55%); }
 .paper .book-page-r { box-shadow: inset 26px 0 30px -26px rgb(90 55 20 / 55%); }
 .paper .book-page-wide { grid-column: 1 / -1; }
@@ -265,13 +270,13 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  min-height: 110px;
+  min-height: 92px;
   padding: 6px 4px 4px;
   text-align: center;
   font-size: 16px;
   line-height: 1.1;
 }
-.paper .book-item img { width: 72px; height: 72px; image-rendering: pixelated; }
+.paper .book-item img { width: 60px; height: 60px; image-rendering: pixelated; }
 .paper .book-item .book-tag {
   position: absolute;
   top: 0;
@@ -282,7 +287,8 @@
   font-size: 14px;
 }
 .paper .book-empty {
-  height: 110px;
+  height: 92px;
+  box-sizing: border-box;
   border: 3px dashed #d4b98a;
 }
 
@@ -292,8 +298,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 84px;
-  padding: 6px 10px;
+  height: 68px;
+  padding: 4px 10px;
   border-color: var(--line);
   background: rgb(255 250 225 / 50%);
   font-size: 16px;
@@ -307,7 +313,7 @@
 
 /* cooks */
 .paper .book-crew,
-.paper .book-cooks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.paper .book-cooks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 3px 8px; }
 .paper .book-cook,
 .paper .book-crew-pick {
   display: flex;
@@ -319,7 +325,7 @@
 }
 .paper .book-cook small { display: block; font-size: 14px; color: var(--ink-soft); }
 .paper .book-cook .book-face,
-.paper .book-crew-face { width: 52px; height: 52px; flex: none; object-fit: cover; object-position: 50% 30%; image-rendering: pixelated; }
+.paper .book-crew-face { width: 44px; height: 44px; flex: none; object-fit: cover; object-position: 50% 30%; image-rendering: pixelated; }
 .paper .book-crew-pick { flex-direction: column; text-align: center; }
 
 /* dish page: the picture, the name, the effects and the odds */
@@ -411,7 +417,8 @@
 }
 .paper .book-foot p { flex: 1; }
 
-/* recipes */
+/* recipes: they fill the page, where the dish page is centred */
+.paper .book-recipes-view { align-items: stretch; text-align: left; }
 .paper .book-recipes {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -423,7 +430,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 2px;
+  padding: 9px 2px;
   border: 0;
   border-bottom: 2px dotted var(--line);
   font-size: 17px;
@@ -452,6 +459,20 @@ body:has(#ui > .paper) .top-controls .corner-btn {
 body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
   border-color: #a8322a;
   background: #fff6e0;
+}
+
+/* a small window keeps the text size and tightens the space around it */
+@media (max-width: 1279px) {
+  .paper .book-page { gap: 6px; padding: 12px 14px 10px; }
+  .paper .book-page-r { padding-left: 28px; }
+  .paper .book-item { min-height: 84px; padding: 4px 2px 2px; }
+  .paper .book-item img { width: 48px; height: 48px; }
+  .paper .book-empty { height: 84px; }
+  .paper .book-rec { padding: 6px 2px; font-size: 16px; }
+  .paper .book-recipes { column-gap: 14px; }
+  .paper .book-pot { gap: 6px; }
+  .paper .book-slot { gap: 4px; padding: 4px; }
+  .paper .book-slot img { width: 36px; height: 36px; }
 }
 
 /* under 1024 wide the two pages stack, and the page scrolls with the book */

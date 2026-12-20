@@ -18,7 +18,7 @@ import { portraitUrl } from './sprites';
 
 export type CookState = { cook: string; picks: number[]; view: 'dish' | 'recipes'; look: string };
 
-const SLOT_NAME = ['Main', 'Main', 'Extra (optional)'];
+const SLOT_NAME = ['Main', 'Main', 'Extra'];
 const pct = (n: number) => `${Math.round(n)}%`;
 const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
 /** Where each picked icon sits in the bowl, in bowl pixels (the mockup's bowl()). */
@@ -116,7 +116,7 @@ export function cookPanel(run: Run, cookbook: Record<string, number>, state: Coo
       },
     },
       picture(portraitUrl(c.sprite ?? c.id), 'book-face', c.name),
-      el('span', {}, c.name, el('small', {}, `Dex ${s.dex}`), el('small', {}, `Lck ${s.lck}`)));
+      el('span', {}, c.name, el('small', {}, `Dex ${s.dex} · Lck ${s.lck}`)));
   });
 
   const pantryFull = el('div', { class: 'book-pantry' },
