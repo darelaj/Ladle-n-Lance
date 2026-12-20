@@ -60,6 +60,9 @@ export function characterSheet(ch: Character, bag: string[], actions: Actions, o
             g.fits ? el('span', { class: `gp-fit${fits ? ' on' : ''}` }, fits ? `★ Fits ${className(g.fits)}` : `Bonus: ${className(g.fits)}`) : null))),
       el('p', { class: 'gp-stats' }, gearModsText(id, lvl)),
     ];
+    // what is worn in the slot this item would go into
+    const worn = ch.gear[g.slot];
+    nodes.push(el('p', { class: 'gp-now' }, worn ? `Now: ${GEAR[worn].name} (${gearModsText(worn, opts.gearLevels?.[worn] ?? 0)})` : 'Now: nothing'));
     if (g.fits) nodes.push(el('p', { class: 'gp-bonus' }, `As ${className(g.fits)}: ${mods(g.bonus)}`));
     preview.replaceChildren(...nodes);
   };

@@ -2,13 +2,16 @@ import Phaser from 'phaser';
 import { describeTrait } from '../data/traits';
 import { displayClassName, chosenMastery, learnSkill, loadout, masteryHome, masteryPool, masterySlots, skillState, startSkills } from '../core/classes';
 import { levelOf } from '../core/progress';
+import type { Character } from '../core/character';
 import { balance } from '../data/balance';
 import { CLASSES, SKILLS } from '../data/classes';
 import { GEAR } from '../data/gear';
 import { INJURIES } from '../data/injuries';
 import { RELICS } from '../data/relics';
 import { button, el, mount, panel } from './dom';
+import type { Child } from './dom';
 import { playMusic, playSfx } from './audio';
+import { bookPages, crewStrip, stamp } from './book';
 import { groupedClasses, stepClassId } from './classCompare';
 import { classScreen } from './classMap';
 import { formSkillPanels } from './forms';
@@ -26,7 +29,7 @@ import { saveNow, session } from './session';
 const TABS = ['Party', 'Gear', 'Cook', 'Class', 'Skills'] as const;
 type Tab = (typeof TABS)[number];
 /** Tabs drawn as the recipe book (book.css). Other tabs keep the old look until their task moves them. */
-const BOOK_TABS: readonly Tab[] = ['Cook'];
+const BOOK_TABS: readonly Tab[] = ['Cook', 'Party', 'Gear'];
 
 export class CampScene extends Phaser.Scene {
   private selected = '';
@@ -130,33 +133,35 @@ export class CampScene extends Phaser.Scene {
     }, run.statOpts());
     const sick = infirmary(() => this.refresh());
 
-    const partyTab = () => {
+    // Party: the crew on the left page, the chosen person's sheet on the right
+    const partyTab = (): HTMLElement => {
       const hurt = run.injuries[ch.id] ?? [];
       const rest = run.rested[ch.id];
       const isFallen = run.fallen.has(ch.id);
       const inParty = run.activeIds.includes(ch.id);
-      const clsColor = CLASS_COLOR[ch.classId] ?? '#e3a845';
-      const toggle = () => err(run.setActiveParty(inParty ? run.activeIds.filter((id) => id !== ch.id) : [...run.activeIds, ch.id]));
+      const togglePartyOf = (c: Character) => err(run.setActiveParty(run.activeIds.includes(c.id) ? run.activeIds.filter((id) => id !== c.id) : [...run.activeIds, c.id]));
 
-      const heroStage = el('section', { class: `window party-stage${isFallen ? ' fallen' : ''}` },
-        el('div', { class: 'ps-glow' }),
-        el('div', { class: 'ps-head' },
-          el('span', { class: 'meta-tag' }, `Lv ${levelOf(ch)} · ${displayClassName(ch)}`),
-          !isFallen && ch.classPoints > 0 ? el('span', { class: 'st-cp' }, `${ch.classPoints} CP`) : null),
-        el('div', { class: 'ps-pedestal' },
-          el('div', { class: 'hearth-shadow ps-shadow' }),
-          picture(portraitUrl(ch.sprite ?? ch.id), 'ps-sprite', ch.name)),
-        el('strong', { class: 'ps-name' }, ch.name),
-        el('div', { class: 'ps-actions' },
-          button(
-            isFallen ? 'Fallen' : inParty ? 'In Active Party' : 'Add to Party',
-            act(toggle),
-            { class: isFallen ? 'danger' : inParty ? 'active' : 'primary', disabled: isFallen },
-          ),
-          button('Manage Gear →', () => { playSfx('click'); this.tab = 'Gear'; this.refresh(); }, {})));
-      heroStage.style.setProperty('--c', clsColor);
+      const card = (c: Character) => {
+        const down = run.fallen.has(c.id);
+        const inP = run.activeIds.includes(c.id);
+        const wounds = woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id), run.rested[c.id]);
+        const node = el('div', { class: `book-card${c.id === this.selected ? ' on' : ''}${down ? ' fallen' : ''}` },
+          el('button', { class: 'book-card-pick', onClick: act(() => { this.selected = c.id; this.view = c.classId; }) },
+            picture(portraitUrl(c.sprite ?? c.id), 'book-card-face', c.name),
+            el('span', { class: 'book-card-meta' },
+              el('strong', {}, c.name, !down && c.classPoints > 0 ? el('span', { class: 'st-cp' }, `${c.classPoints} CP`) : null),
+              el('small', {}, `Lv ${levelOf(c)} · ${displayClassName(c)}`),
+              wounds.length ? el('span', { class: 'badges' }, ...wounds) : null)),
+          button(down ? 'Fallen' : inP ? 'In' : 'Out', act(() => togglePartyOf(c)), {
+            class: `book-toggle ${down ? 'danger' : inP ? 'in' : 'out'}`,
+            disabled: down,
+            title: down ? 'Fallen' : inP ? 'Remove from active party' : 'Add to active party',
+          }));
+        node.style.setProperty('--c', CLASS_COLOR[c.classId] ?? '#e3a845');
+        return node;
+      };
 
-      const gearSummary = (['tool', 'clothes', 'charm'] as const).map((slot) => {
+      const gearRows = (['tool', 'clothes', 'charm'] as const).map((slot) => {
         const id = ch.gear[slot];
         if (!id) {
           return el('div', { class: 'pg-row empty-row' },
@@ -172,27 +177,51 @@ export class CampScene extends Phaser.Scene {
           el('span', { class: 'pg-slot' }, slot));
       });
 
-      const rightCol = el('div', { class: 'stack' },
-        panel('cond-panel', null,
-          el('div', { class: 'panel-head-row' },
-            el('h2', {}, 'Condition'),
-            el('span', { class: `pill threat ${isFallen ? 'high' : hurt.length ? 'mid' : 'low'}` },
-              isFallen ? 'Fallen' : hurt.length ? `${hurt.length} Injury` : 'Healthy')),
-          el('div', { class: 'cond-trait' },
-            el('strong', { class: 'cond-k' }, 'Trait'),
-            el('span', { class: 'cond-v' }, describeTrait(ch.trait))),
-          ...hurt.map((id) => el('p', { class: 'cond-alert' }, el('strong', { class: 'text-ember' }, `${INJURIES[id].name}: `), INJURIES[id].desc)),
-          run.fragile.has(ch.id) ? el('p', { class: 'cond-alert' }, el('strong', { class: 'text-ember' }, 'Fragile: '), 'dies at 0 HP instead of being downed, for the rest of this run.') : null,
-          rest ? el('p', { class: 'cond-note' }, `Resting ${rest}/${balance.restFights}: won fights sat out in a row.`) : null,
-          isFallen ? el('p', { class: 'cond-alert text-tomato' }, 'Fallen — revive with Smelling Salts in the Infirmary.') : !hurt.length ? el('p', { class: 'cond-ok' }, 'No injuries. Ready for battle.') : null),
-        panel('pg-panel', null,
-          el('div', { class: 'panel-head-row' },
-            el('h2', {}, 'Equipped Gear'),
-            button('Edit', () => { playSfx('click'); this.tab = 'Gear'; this.refresh(); }, { class: 'corner-btn' })),
-          el('div', { class: 'pg-list' }, ...gearSummary)),
-        sick ?? null);
+      const [stats] = sheet();
+      const right = [
+        el('div', { class: 'book-cols' },
+          stats,
+          el('div', { class: 'book-stack' },
+            el('section', { class: 'book-sec cond-panel' },
+              el('h2', {}, 'Condition', el('small', {}, isFallen ? 'Fallen' : hurt.length ? `${hurt.length} Injury` : 'Healthy')),
+              el('div', { class: 'cond-trait' },
+                el('strong', { class: 'cond-k' }, 'Trait'),
+                el('span', { class: 'cond-v' }, describeTrait(ch.trait))),
+              ...hurt.map((id) => el('p', { class: 'cond-alert' }, el('strong', {}, `${INJURIES[id].name}: `), INJURIES[id].desc)),
+              run.fragile.has(ch.id) ? el('p', { class: 'cond-alert' }, el('strong', {}, 'Fragile: '), 'dies at 0 HP instead of being downed, for the rest of this run.') : null,
+              rest ? el('p', { class: 'cond-note' }, `Resting ${rest}/${balance.restFights}: won fights sat out in a row.`) : null,
+              isFallen ? el('p', { class: 'cond-alert' }, 'Fallen — revive with Smelling Salts in the Infirmary.') : !hurt.length ? el('p', { class: 'cond-ok' }, 'No injuries. Ready for battle.') : null),
+            el('section', { class: 'book-sec pg-panel' },
+              el('h2', {}, 'Equipped Gear'),
+              el('div', { class: 'pg-list' }, ...gearRows)))),
+        el('div', { class: 'book-foot' },
+          isFallen
+            ? stamp('Fallen', () => {}, { disabled: true })
+            : inParty
+              ? button('In Active Party', act(() => togglePartyOf(ch)), { class: 'active' })
+              : stamp('Add to Party', act(() => togglePartyOf(ch))),
+          button('Manage Gear →', () => { playSfx('click'); this.tab = 'Gear'; this.refresh(); })),
+      ];
 
-      return [sheet()[0], heroStage, rightCol];
+      const left: Child[] = [
+        el('h2', {}, 'Party', el('small', {}, `${active} / 4 active`)),
+        el('div', { class: 'book-list' }, ...run.roster.map(card)),
+        sick,
+      ];
+      return bookPages(left, right, { cls: 'camp-body tab-party' });
+    };
+
+    // Gear: the crew strip and the figure with its stats on the left, the bag on the right
+    const gearTab = (): HTMLElement => {
+      const [stats, equip, bag] = sheet();
+      return bookPages([
+        crewStrip(run.roster, this.selected, (id) => act(() => {
+          this.selected = id;
+          this.view = run.roster.find((c) => c.id === id)!.classId;
+        })()),
+        equip,
+        stats,
+      ], [bag], { cls: 'camp-body tab-gear' });
     };
 
     const classTab = () => {
@@ -246,7 +275,7 @@ export class CampScene extends Phaser.Scene {
 
     const cookTab = () => [cookPanel(run, session.meta.cookbook, this.cookState, () => this.refresh())];
 
-    const body = { Party: partyTab, Gear: sheet, Cook: cookTab, Class: classTab, Skills: skillsTab }[this.tab]();
+    const body = { Party: () => [partyTab()], Gear: () => [gearTab()], Cook: cookTab, Class: classTab, Skills: skillsTab }[this.tab]();
     // a rebuild of the same tab keeps each column where it was scrolled to
     const old = this.root.querySelector(`.camp-body.tab-${this.tab.toLowerCase()}`);
     const scrolls = old ? [...old.children].map((n) => n.scrollTop) : [];

@@ -31,7 +31,7 @@ export function infirmary(refresh: () => void): HTMLElement | null {
     saveNow();
     refresh();
   };
-  return panel('', 'Infirmary',
+  return panel('infirm-panel', 'Infirmary',
     el('p', { class: 'muted text-sm mb-2' }, `Banked: ${meta.renown} Renown. Smelling Salts: ${run.salts ? 1 : 0}. Splint Kit: ${run.splint ? 1 : 0}.${place === 'camp' ? ` Medic: ${run.medicReady ? 'ready' : 'none free'}.` : ''}`),
     el('div', { class: 'stack' }, ...run.roster.filter((c) => run.fallen.has(c.id)).flatMap((c) => {
       const can = run.canRevive(c.id);

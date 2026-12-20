@@ -37,7 +37,7 @@ Baca task dari berkas rencana itu. Rancangan: `docs/superpowers/specs/2026-12-20
 | --- | --- | --- | --- |
 | 1 | Ikon bahan dan mangkuk masakan | [x] | `art/ingredient_icons.py` (Pillow) menulis `assets/ingredients/`: 8 ikon 24x24 dan 6 mangkuk 96x56 (`bowl-empty` tanpa strip sup, `bowl-<kategori>` dengan strip sup). `src/scenes/ingredients.ts`: `ingredientUrl`, `bowlUrl`. Tes `src/scenes/ingredients.test.ts` lolos (2); build sukses. Dicek lewat pratinjau PNG yang diperbesar, belum dibandingkan berdampingan dengan contoh di browser. |
 | 2 | Book base dan tab Cook | [x] | `book.css` (semua di bawah `.paper`, tanpa `@layer`), `book.ts` (`bookPages`, `bookWide`, `stamp`, `crewStrip`, `illustrationUrl`), `dish.ts` (`effectParts`, `describeEffect`). `BOOK_TABS = ['Cook']` di `CampScene.ts`; tab lain tidak berubah. Foto hasil masak memakai mangkuk kategori resep tanpa ikon, karena `meal` tidak menyimpan bahan. `bowl-empty.png`: tonjolan satu piksel dihapus (plate `ry` 6.5). Tes lolos (11), build sukses; cek browser 1440x810 dan 1024x768 tanpa potongan dan kontras lolos. |
-| 3 | Tab Party dan Gear | [ ] | |
+| 3 | Tab Party dan Gear | [x] | Party kiri kartu kru 2 kolom, kanan lembar + `Add to Party` (stempel). Gear kiri: kru satu baris, figur, statistik dua kolom (`.tab-gear .cs-panel`); kanan tas + `Now:`. Di 1440x810, 3 kru sehat tanpa gulir; 8 kru di Gear menggulir (kru 189px). Infirmary menggulir di Party. Seret dan klik sudah diuji; `Now: <nama>` belum diuji di browser (hanya `Now: nothing`). |
 | 4 | Peta rute, halaman lawan, dan laci | [ ] | |
 | 5 | Event, rekrut, harta, relik, dan naik level | [ ] | |
 | 6 | Api unggun dan toko | [ ] | |
