@@ -20,5 +20,6 @@ export default defineConfig({
       },
     },
   },
-  test: { reporters: ['dot'] },
+  // Vitest does not load CSS by default, so `?raw` of a stylesheet would be empty
+  test: { reporters: ['dot'], css: { include: [/book\.css/] } },
 });

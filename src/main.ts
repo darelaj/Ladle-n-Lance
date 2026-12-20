@@ -5,6 +5,7 @@ import { addFullscreenButton } from './scenes/dom';
 import { MapScene } from './scenes/MapScene';
 import { TitleScene } from './scenes/TitleScene';
 import './scenes/style.css';
+import './scenes/book.css';
 
 new Phaser.Game({
   type: Phaser.AUTO,

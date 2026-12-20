@@ -2,7 +2,7 @@
 import type Phaser from 'phaser';
 import { isMuted, playSfx, toggleMute } from './audio';
 
-type Child = Node | string | null | false | undefined;
+export type Child = Node | string | null | false | undefined;
 type Attrs = { class?: string; title?: string; onClick?: () => void; disabled?: boolean };
 
 export function el(tag: string, attrs: Attrs = {}, ...children: Child[]): HTMLElement {

@@ -20,10 +20,13 @@ import { characterSheet, gearIconUrl, gearModsText, picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { className } from './ui';
 import { cookPanel } from './cookPanel';
+import type { CookState } from './cookPanel';
 import { saveNow, session } from './session';
 
 const TABS = ['Party', 'Gear', 'Cook', 'Class', 'Skills'] as const;
 type Tab = (typeof TABS)[number];
+/** Tabs drawn as the recipe book (book.css). Other tabs keep the old look until their task moves them. */
+const BOOK_TABS: readonly Tab[] = ['Cook'];
 
 export class CampScene extends Phaser.Scene {
   private selected = '';
@@ -33,8 +36,8 @@ export class CampScene extends Phaser.Scene {
   private skillView = '';
   private stopPreview = () => {};
   private message = '';
-  /** Who cooks and which pantry slots are in the pot, for this visit only. */
-  private cookState: { cook: string; picks: number[] } = { cook: '', picks: [] };
+  /** Who cooks, which pantry slots are in the pot, and the book's page, for this visit only. */
+  private cookState: CookState = { cook: '', picks: [], view: 'dish', look: '' };
   private root!: HTMLElement;
 
   constructor() {
@@ -49,7 +52,7 @@ export class CampScene extends Phaser.Scene {
     this.skillView = '';
     this.stopPreview = () => {};
     this.message = '';
-    this.cookState = { cook: '', picks: [] };
+    this.cookState = { cook: '', picks: [], view: 'dish', look: '' };
     this.tab = data?.tab ?? 'Party';
 
     const onKey = (e: KeyboardEvent) => {
@@ -248,26 +251,45 @@ export class CampScene extends Phaser.Scene {
     const old = this.root.querySelector(`.camp-body.tab-${this.tab.toLowerCase()}`);
     const scrolls = old ? [...old.children].map((n) => n.scrollTop) : [];
 
-    this.root.replaceChildren(
-      el('div', { class: 'sheet camp-sheet' },
+    const book = BOOK_TABS.includes(this.tab);
+    this.root.classList.toggle('paper', book);
+    const goTab = (t: Tab) => () => {
+      playSfx('click');
+      this.tab = t;
+      this.message = '';
+      this.refresh();
+    };
+    const tabLabel = (t: Tab) => (t === 'Party' && sick ? 'Party (!)' : t);
+    const cont = () => {
+      const r = run.leaveCamp();
+      if (r.ok) {
+        saveNow();
+        this.scene.start('map');
+      } else {
+        this.message = r.error;
+        this.refresh();
+      }
+    };
+    const tag = (cls: string, text: string, title?: string) => el('span', { class: book ? 'book-label' : cls, title }, text);
+    const labels = [
+      el('h1', {}, 'Camp'),
+      tag('meta-tag', `Area ${run.area + 1} / ${run.totalAreas}`),
+      tag('pill threat low', `Active ${active} / 4`),
+      tag('pill coins hero-coin', `${run.coins} coins`),
+      ...run.relics.map((id) => tag('pill points', RELICS[id]?.name ?? id, RELICS[id]?.desc)),
+      this.message ? el('span', { class: 'error' }, this.message) : null,
+    ];
+
+    const shell = book
+      ? el('div', { class: 'book-wrap' },
+        el('header', { class: 'book-head' }, ...labels, el('button', { class: 'book-go', onClick: cont }, 'Continue →')),
+        el('nav', { class: 'book-tabs' },
+          ...TABS.map((t) => el('button', { class: `book-tab${t === this.tab ? ' on' : ''}`, onClick: goTab(t) }, tabLabel(t)))),
+        body[0] as HTMLElement)
+      : el('div', { class: 'sheet camp-sheet' },
         el('header', { class: 'v2-hud camp-hud' },
-          el('div', { class: 'v2-hud-left' },
-            el('h1', {}, 'Camp'),
-            el('span', { class: 'meta-tag' }, `Area ${run.area + 1} / ${run.totalAreas}`),
-            el('span', { class: 'pill threat low' }, `Active ${active} / 4`),
-            el('span', { class: 'pill coins hero-coin' }, `${run.coins} coins`),
-            ...run.relics.map((id) => el('span', { class: 'pill points', title: RELICS[id]?.desc }, RELICS[id]?.name ?? id)),
-            this.message ? el('span', { class: 'error' }, this.message) : null),
-          button('Continue →', () => {
-            const r = run.leaveCamp();
-            if (r.ok) {
-              saveNow();
-              this.scene.start('map');
-            } else {
-              this.message = r.error;
-              this.refresh();
-            }
-          }, { class: 'primary big' })),
+          el('div', { class: 'v2-hud-left' }, ...labels),
+          button('Continue →', cont, { class: 'primary big' })),
         el('div', { class: 'camp-nav' },
           el('div', { class: 'camp-crew' },
             ...run.roster.map((c) => {
@@ -295,15 +317,11 @@ export class CampScene extends Phaser.Scene {
               return wounds.length ? el('div', { class: 'cc-wrap' }, chip, el('div', { class: 'badges' }, ...wounds)) : chip;
             })),
           el('nav', { class: 'tabs' },
-            ...TABS.map((t) => button(t === 'Party' && sick ? 'Party (!)' : t, () => {
-              playSfx('click');
-              this.tab = t;
-              this.message = '';
-              this.refresh();
-            }, { class: t === this.tab ? 'active' : '' })))),
+            ...TABS.map((t) => button(tabLabel(t), goTab(t), { class: t === this.tab ? 'active' : '' })))),
         el('div', { class: `camp-body tab-${this.tab.toLowerCase()}` }, ...body),
-      ),
-    );
+      );
+
+    this.root.replaceChildren(shell);
     [...this.root.querySelector('.camp-body')!.children].forEach((n, i) => { n.scrollTop = scrolls[i] ?? 0; });
   }
 }

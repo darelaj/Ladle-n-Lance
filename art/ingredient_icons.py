@@ -143,7 +143,7 @@ def bowl_draw(soup: str | None):
 
     def draw(p: Canvas) -> None:
         if soup is None:
-            p.ell(48, 34, 30, 7, rgba("#c9a873")); p.ell(48, 33, 26, 5, rgba("#b08a55"))
+            p.ell(48, 34, 30, 6.5, rgba("#c9a873")); p.ell(48, 33, 26, 5, rgba("#b08a55"))
         for y in range(30, 52):
             r = 32 * math.sqrt(max(0, 1 - ((y - 30) / 23) ** 2))
             for x in range(math.ceil(48 - r), math.floor(48 + r) + 1):
