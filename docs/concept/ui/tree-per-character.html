@@ -50,6 +50,7 @@ nav a.on{color:#3b2a1a;border-color:#a8322a}
     <div class="pts" style="margin-left:32px">Points <button id="less">−</button><b id="pts"></b><button id="more">+</button><button class="wide" id="reset">Reset</button></div>
   </div>
   <div class="who a" id="who" style="left:48px;top:108px"></div>
+  <p class="a" style="left:470px;top:124px;font-size:15px;color:#7a5f3e">Pilihan pemilik: C · Recipe cards (kartu resep). Daftar isi disetujui.</p>
   <div id="map"><svg id="svg" viewBox="0 0 880 668"></svg></div>
   <div class="side" id="info"><div class="title"><b id="iname"></b><span id="ikind"></span></div>
     <div class="body"><p id="itext"></p><p id="istate"></p><p id="msg"></p></div></div>
@@ -115,7 +116,7 @@ const SHAPES = {
   }
 };
 
-let ci = 0, shape = 'A', pts = 3, sel = 'personal', msg = '';
+let ci = 0, shape = 'C', pts = 3, sel = 'personal', msg = '';
 const SAVE = {};
 const T = () => (SAVE[CH[ci].name] ||= new Set());
 const keystoneTaken = except => CH[ci].branches.some((_, b) => b !== except && T().has(`${b}-2`));
