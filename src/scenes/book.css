@@ -701,7 +701,7 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .tree.route .skill.here .dot { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--ink); }
 .paper .tree.route .skill span { top: 26px; left: 50%; transform: translateX(-50%); width: auto; padding: 0 3px; white-space: nowrap; background: var(--tint); color: var(--ink); font-size: 14px; line-height: 1.2; text-shadow: none; }
 .paper .tree.route .skill.big span { top: 32px; }
-.paper .hint { min-height: 0; margin: 0; padding: 0; background: none; font-size: 16px; color: var(--ink-soft); }
+.paper .hint { min-height: 0; border: 0; margin: 0; padding: 0; background: none; font-size: 16px; color: var(--ink-soft); }
 .paper .book-hint { margin-top: auto; padding-top: 6px; }
 
 /* choice: one paper card per open way */
@@ -739,20 +739,21 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .v2-news-drawer .news-item.discover { border-left-color: var(--green); }
 .paper .v2-news-drawer .news-item.level { border-left-color: var(--gold); }
 .paper .news-list { gap: 8px; }
-.paper .v2-map-drawer { display: flex; flex-direction: column; gap: 8px; width: min(1180px, 100%); max-height: 100%; box-sizing: border-box; padding: 14px 18px; background: var(--page); border: 4px solid #8a5f33; box-shadow: 0 6px 0 #2a160b; }
+.paper .v2-map-drawer { --tint: var(--page); display: flex; flex-direction: column; gap: 8px; width: min(1180px, 100%); max-height: 100%; box-sizing: border-box; padding: 14px 18px; background: var(--page); border: 4px solid #8a5f33; box-shadow: 0 6px 0 #2a160b; }
 
 /* the left page of a stop: a picture, a plate, a chest or a portrait */
-.paper .book-art { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 0; }
-.paper .book-art-face { width: 192px; height: 192px; object-fit: cover; object-position: 50% 20%; image-rendering: pixelated; border: 4px solid #8a5f33; background: #e0c68f; box-shadow: inset 0 0 0 4px var(--page), inset 0 0 0 6px var(--line); }
-.paper .book-chest { flex: none; box-sizing: border-box; width: 220px; height: 220px; padding: 28px; border: 4px solid #8a5f33; background: rgb(255 250 225 / 50%); box-shadow: inset 0 0 0 4px var(--page), inset 0 0 0 6px var(--line); }
+.paper .book-chest { flex: none; width: 220px; height: 220px; }
 .paper .book-chest svg { width: 100%; height: 100%; fill: none; stroke: var(--gold-ink); stroke-width: 1.4; stroke-linejoin: round; }
+.paper .book-page-r .window > p { font-size: 17px; }
+.paper .book-page-r .window > .stamp,
+.paper .book-page-r .window > .row { margin-top: 18px; }
 .paper .book-text { margin: 0; font-size: 18px; line-height: 1.35; }
 
-/* event: the picture, or a framed plate with the leader; choices are equal paper cards */
+/* event: the picture, or a framed plate with the leader; choices and relics are equal paper cards */
 .paper .event-pic { width: 100%; height: auto; border: 4px solid #8a5f33; box-shadow: inset 0 0 0 4px var(--page), inset 0 0 0 6px var(--line); image-rendering: pixelated; }
 .paper .event-plate { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 260px; border: 4px solid #8a5f33; background: rgb(255 250 225 / 45%); box-shadow: inset 0 0 0 4px var(--page), inset 0 0 0 6px var(--line); }
 .paper .event-emblem { font-size: 72px; font-weight: 700; line-height: 1; color: var(--red); }
-.paper .event-sprite { width: 192px; height: 192px; object-fit: cover; object-position: 50% 20%; image-rendering: pixelated; border: 4px solid #8a5f33; background: #e0c68f; }
+.paper .event-sprite { box-sizing: content-box; width: 256px; height: 256px; image-rendering: pixelated; border: 4px solid #8a5f33; background: #e0c68f; }
 .paper .event-choices { display: flex; flex-direction: column; gap: 8px; }
 .paper .event-choice,
 .paper .event-choice:hover:not(:disabled),
@@ -771,25 +772,20 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
   white-space: normal;
 }
 .paper .event-choice:hover:not(:disabled) { border-color: var(--red); color: var(--red); background: rgb(255 250 225 / 90%); }
-.paper .event-choice:disabled { border-color: var(--line); color: var(--ink-soft); background: rgb(255 250 225 / 30%); }
+.paper .event-choice:disabled { border-style: dashed; color: var(--ink-soft); background: none; }
 .paper .event-choice-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.paper .event-choice-info strong { font-size: 18px; }
+.paper .event-choice-info strong { font-size: 18px; color: inherit; }
 .paper .event-choice-desc { font-size: 16px; color: var(--ink-soft); }
 .paper .event-choice:hover:not(:disabled) .event-choice-desc { color: var(--ink); }
 .paper .event-choice-badge { flex: none; padding: 2px 10px; border: 2px solid var(--ink-soft); background: var(--page); color: var(--ink); font-size: 16px; font-weight: 700; }
-.paper .event-choice-badge.short { border-color: var(--red); color: var(--red); }
+.paper .event-choice:disabled .event-choice-badge { border-color: var(--red); color: var(--red); }
 .paper .tome-react { display: flex; flex-wrap: wrap; gap: 6px; }
-
-/* relic: equal paper cards */
-.paper .relic-list { display: flex; flex-direction: column; gap: 8px; }
-.paper .relic-card { display: block; width: 100%; padding: 8px 12px; font-size: 17px; line-height: 1.25; white-space: normal; }
 
 /* level up: note cards on the open book; the list scrolls, the stamp stays */
 .paper .level-up .book-page { gap: 10px; }
-.paper .level-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); align-content: start; gap: 10px; padding: 2px 4px 6px 2px; }
+.paper .level-list { flex: 1 1 auto; align-self: center; width: 100%; max-width: 940px; box-sizing: border-box; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; justify-content: center; align-content: safe center; gap: 10px; padding: 2px 4px 6px 2px; }
 .paper .level-up .stamp { align-self: center; }
-.paper .note-card { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 8px 12px 10px; border: 3px solid var(--line); border-top: 8px solid var(--red); background: rgb(255 250 225 / 70%); }
-.paper .note-tag { align-self: flex-start; padding: 0 8px; border: 2px solid var(--red); color: var(--red); font-size: 14px; font-weight: 700; }
+.paper .note-card { width: 222px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 8px 12px 10px; border: 3px solid var(--line); border-top: 8px solid var(--red); background: rgb(255 250 225 / 70%); }
 .paper .note-card strong { font-size: 20px; line-height: 1.1; overflow-wrap: anywhere; }
 .paper .note-lv { margin: 0; font-size: 16px; font-weight: 700; color: var(--gold-ink); }
 .paper .note-stats { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 2px 8px; margin: 0; }

@@ -80,7 +80,7 @@ export class MapScene extends Phaser.Scene {
     const subtitle = status !== 'ongoing'
       ? 'Run Complete'
       : isStage
-        ? (node.kind === 'camp' ? 'Nightfall · Safe Sanctuary' : node.kind === 'shop' ? 'Outpost · Merchant Stall' : 'Random Event · Choice')
+        ? (node.kind === 'camp' ? 'Nightfall · Safe Sanctuary' : node.kind === 'shop' ? 'Outpost · Merchant Stall' : 'Random Event')
         : `Area ${run.area + 1} / ${run.totalAreas}`;
 
     const mapToggleBtn = isStage
@@ -170,9 +170,10 @@ export class MapScene extends Phaser.Scene {
 
     // Route, fight, treasure, recruit, relic and run-over screens: the route on the left page (a recruit's portrait or the chest at their stop), the choice or the fight on the right
     const [routeTree, hint] = runMapView(run, (i) => this.choose(i));
+    const art = this.stopArt();
     root.append(mapBook(bookHead,
-      this.stopArt() ?? [el('h2', {}, 'Route map'), routeTree],
-      [this.nextStep(), wayOutNode, el('div', { class: 'book-hint' }, hint)],
+      art ?? [el('h2', {}, 'Route map'), routeTree],
+      [this.nextStep(), wayOutNode, art ? null : el('div', { class: 'book-hint' }, hint)],
       [desk, newsDrawer]));
   }
 
@@ -184,11 +185,11 @@ export class MapScene extends Phaser.Scene {
     if (node.kind === 'treasure') {
       const chest = el('div', { class: 'book-chest' });
       chest.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10c0-4 3-5 9-5s9 1 9 5v9H3zM3 11h18M12 10v4"/></svg>';
-      return [el('div', { class: 'book-art' }, chest)];
+      return [el('div', { class: 'event-plate' }, chest)];
     }
     const next = node.kind === 'recruit' ? run.peekRecruit() : null;
     return next
-      ? [el('div', { class: 'book-art' }, picture(portraitUrl(next.sprite ?? next.id), 'book-art-face', next.name))]
+      ? [el('div', { class: 'event-plate' }, picture(portraitUrl(next.sprite ?? next.id), 'event-sprite', next.name))]
       : null;
   }
 
@@ -451,13 +452,11 @@ export class MapScene extends Phaser.Scene {
             el('span', { class: 'event-emblem' }, '?'),
             leader ? picture(portraitUrl(leader.sprite ?? leader.id), 'event-sprite', leader.name) : null)],
       story: [
-        el('span', { class: 'pill' }, 'Event Encounter · Choice'),
         el('h2', {}, ev.title),
         el('p', { class: 'book-text' }, ev.text),
         el('div', { class: 'event-choices' },
           ...ev.choices.map((c, idx) => {
             const cantAfford = !!c.costCoins && run.coins < c.costCoins;
-            const tag = c.costCoins ? `${c.costCoins}c` : idx === 0 ? 'Choice' : 'Other';
             return el('button', {
               class: 'event-choice',
               disabled: cantAfford,
@@ -476,7 +475,7 @@ export class MapScene extends Phaser.Scene {
               el('span', { class: 'event-choice-info' },
                 el('strong', {}, c.label),
                 el('span', { class: 'event-choice-desc' }, c.desc)),
-              el('span', { class: `event-choice-badge${cantAfford ? ' short' : ''}` }, tag));
+              c.costCoins ? el('span', { class: 'event-choice-badge' }, `${c.costCoins} coins`) : null);
           })),
         el('div', { class: 'tome-react' },
           leader ? el('span', { class: 'meta-tag' }, `In front: ${leader.name}`) : null,
@@ -508,7 +507,6 @@ export class MapScene extends Phaser.Scene {
     return items;
   }
 
-  /** One window for each member who levelled up in the fight just won. */
   /** Level up: one note card per member over an empty book, with Continue as the stamp. */
   private levelUpScreen(root: HTMLElement) {
     playSfx('win');
@@ -519,7 +517,6 @@ export class MapScene extends Phaser.Scene {
         el('div', { class: 'level-list' },
           ...session.levelUps.map(({ name, before, after }) =>
             el('article', { class: 'note-card' },
-              el('span', { class: 'note-tag' }, 'LEVEL UP'),
               el('strong', {}, name),
               el('p', { class: 'note-lv' }, `Lv ${before.level} → ${after.level}`),
               el('dl', { class: 'note-stats' }, ...STAT_KEYS.flatMap((key) => {
@@ -576,16 +573,19 @@ export class MapScene extends Phaser.Scene {
     if (run.relicChoices.length > 0) {
       return panel('', 'Boss Victory — Choose 1 Relic',
         el('p', { class: 'muted text-sm mb-2' }, 'Pick one permanent run Relic before continuing into the next area:'),
-        el('div', { class: 'relic-list' },
+        el('div', { class: 'event-choices' },
           ...run.relicChoices.map((id) => {
             const r = RELICS[id];
-            return button(`${r.name} — ${r.desc}`, () => {
+            return el('button', { class: 'event-choice', onClick: () => {
               playSfx('coin');
               run.pickRelic(id);
               session.notes.push(`Relic gained: ${r.name}`);
               saveNow();
               this.scene.restart();
-            }, { class: 'relic-card' });
+            } },
+              el('span', { class: 'event-choice-info' },
+                el('strong', {}, r.name),
+                el('span', { class: 'event-choice-desc' }, r.desc)));
           })));
     }
     if (run.options().length) {
@@ -618,10 +618,7 @@ export class MapScene extends Phaser.Scene {
       };
       if (!next) return panel('', 'Recruit', el('p', {}, 'No one else to recruit.'), stamp('Continue', answer(false)));
       return panel('', `${next.name} wants to join`,
-        el('div', { class: 'unit-head' },
-          el('div', { class: 'unit-title' },
-            el('strong', {}, next.name),
-            el('span', {}, `Trait: ${describeTrait(next.trait)}`))),
+        el('p', { class: 'text-sm' }, el('strong', {}, 'Trait: '), describeTrait(next.trait)),
         el('p', { class: 'muted text-sm' }, attrLine(next.attrs)),
         ...recruitTree(next),
         el('div', { class: 'row' }, stamp('Accept', answer(true)), button('Decline', answer(false))));
