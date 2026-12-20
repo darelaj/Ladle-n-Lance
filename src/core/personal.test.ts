@@ -1,0 +1,169 @@
+import { describe, expect, test } from 'vitest';
+import { PERSONALS } from '../data/trees';
+import { newCharacter, toUnit } from './character';
+import { createCombat } from './combat';
+import type { Combat } from './combat';
+import { parseMap } from './grid';
+import type { Unit, What, When } from './types';
+
+const grid = (rows: string[]) => parseMap(rows, { min: 1, max: 11 });
+const open = ['.......', '.......', '.......'];
+const u = (id: string, side: Unit['side'], x: number, y: number, over: Partial<Unit> = {}): Unit => ({
+  id, side, pos: { x, y }, hp: 20, maxHp: 20, moved: false, acted: false, ...over,
+});
+const sk = (when: When, what: What) => ({ personal: { name: `${when}.${what}`, when, what } });
+const get = (c: Combat, id: string) => c.units.find((x) => x.id === id)!;
+const notes = (c: Combat, text: string) => c.takeFx().filter((f) => f.type === 'note' && f.text === text).length;
+/** A foe far in the corner that never walks, so it only keeps the fight going. */
+const far = () => u('far', 'enemy', 6, 2, { move: 0 });
+
+describe('when a personal skill fires', () => {
+  test('below_half: once a fight, when HP drops to half or less', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, sk('below_half', 'mend')), far()]);
+    const a = get(c, 'a');
+    c.damage(a, 9); // 11 of 20
+    expect(a.hp).toBe(11);
+    c.damage(a, 1); // 10 -> mend 3
+    expect(a.hp).toBe(13);
+    c.endPartyTurn();
+    c.damage(a, 8);
+    expect(a.hp).toBe(5);
+  });
+
+  test('first_hit: once a fight', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, sk('first_hit', 'mend')), far()]);
+    const a = get(c, 'a');
+    c.damage(a, 5);
+    expect(a.hp).toBe(18);
+    c.damage(a, 5);
+    expect(a.hp).toBe(13);
+  });
+
+  test('takedown: once per turn and again the next turn', () => {
+    const foe = (id: string, x: number, y: number) => u(id, 'enemy', x, y, { hp: 1, move: 0 });
+    const c = createCombat(grid(open), [u('a', 'party', 1, 0, sk('takedown', 'again')), foe('e1', 2, 0), foe('e2', 0, 0), foe('e3', 1, 1), far()]);
+    const a = get(c, 'a');
+    c.act('a', 'attack', { x: 2, y: 0 });
+    expect(a.acted).toBe(false);
+    expect(notes(c, 'takedown.again')).toBe(1);
+    c.act('a', 'attack', { x: 0, y: 0 });
+    expect(a.acted).toBe(true);
+    expect(notes(c, 'takedown.again')).toBe(0);
+    c.endPartyTurn();
+    c.act('a', 'attack', { x: 1, y: 1 });
+    expect(a.acted).toBe(false);
+  });
+
+  test('ally_downed: when another party unit is downed', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, { ...sk('ally_downed', 'mend'), hp: 10 }), u('b', 'party', 1, 0), far()]);
+    c.damage(get(c, 'b'), 20);
+    expect(get(c, 'a').hp).toBe(13);
+  });
+
+  test('end_in_water: standing next to water at the end of the party turn', () => {
+    const c = createCombat(grid(['.~.....', '.......', '.......']), [u('a', 'party', 0, 0, { ...sk('end_in_water', 'mend'), hp: 10 }), far()]);
+    c.endPartyTurn();
+    expect(get(c, 'a').hp).toBe(13);
+  });
+
+  test('end_in_water: standing in water counts too, dry ground does not', () => {
+    const rows = ['~......', '.......', '.......'];
+    const wet = createCombat(grid(rows), [u('a', 'party', 0, 0, { ...sk('end_in_water', 'mend'), hp: 10 }), far()]);
+    wet.endPartyTurn();
+    expect(get(wet, 'a').hp).toBe(13);
+    const dry = createCombat(grid(rows), [u('a', 'party', 3, 0, { ...sk('end_in_water', 'mend'), hp: 10 }), far()]);
+    dry.endPartyTurn();
+    expect(get(dry, 'a').hp).toBe(10);
+  });
+
+  test('end_alone: only with no ally beside', () => {
+    const c = createCombat(grid(open), [
+      u('a', 'party', 0, 0, { ...sk('end_alone', 'mend'), hp: 10 }),
+      u('b', 'party', 3, 0, { ...sk('end_alone', 'mend'), hp: 10 }),
+      u('pal', 'party', 4, 0),
+      far(),
+    ]);
+    c.endPartyTurn();
+    expect([get(c, 'a').hp, get(c, 'b').hp]).toEqual([13, 10]);
+  });
+
+  test('nothing fires from a unit at 0 HP', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, sk('below_half', 'mend')), u('b', 'party', 1, 0), far()]);
+    const a = get(c, 'a');
+    c.damage(a, a.hp);
+    expect(a.hp).toBe(0);
+    expect(notes(c, 'below_half.mend')).toBe(0);
+  });
+});
+
+describe('what a personal skill does', () => {
+  const hit = (what: What, units: Unit[], rows = open) => {
+    const c = createCombat(grid(rows), [u('a', 'party', 1, 1, sk('first_hit', what)), ...units]);
+    c.damage(get(c, 'a'), 1);
+    return c;
+  };
+
+  test('shove_around pushes every adjacent enemy one tile away, not allies', () => {
+    const c = hit('shove_around', [u('e1', 'enemy', 2, 1), u('e2', 'enemy', 1, 0), u('pal', 'party', 0, 1), far()]);
+    expect(get(c, 'e1').pos).toEqual({ x: 3, y: 1 });
+    expect(get(c, 'e2').pos).toEqual({ x: 1, y: 0 }); // map edge: a push off the board is deadly
+    expect(get(c, 'e2').hp).toBe(0);
+    expect(get(c, 'pal').pos).toEqual({ x: 0, y: 1 });
+  });
+
+  test('daze_around dazes adjacent enemies', () => {
+    const c = hit('daze_around', [u('e1', 'enemy', 2, 1), far()]);
+    expect(get(c, 'e1').status?.dazed).toBe(1);
+    expect(get(c, 'far').status?.dazed).toBeUndefined();
+  });
+
+  test('brace takes 2 off damage until the next party turn', () => {
+    const c = hit('brace', [far()]);
+    const a = get(c, 'a');
+    c.damage(a, 5);
+    expect(a.hp).toBe(16); // 20 - 1 - (5 - 2)
+    c.endPartyTurn();
+    c.damage(a, 5);
+    expect(a.hp).toBe(11);
+  });
+
+  test('brace shows in the enemy forecast', () => {
+    const c = hit('brace', [u('e', 'enemy', 3, 1, { str: 5 })]);
+    expect(c.foeOdds('e', 'a')!.damage).toBe(3);
+  });
+
+  test('quick gives the move back after a takedown', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 1, 0, sk('takedown', 'quick')), u('e', 'enemy', 3, 0, { hp: 1 }), far()]);
+    c.move('a', { x: 2, y: 0 });
+    c.act('a', 'attack', { x: 3, y: 0 });
+    expect(get(c, 'a').moved).toBe(false);
+  });
+});
+
+test('a personal effect cannot set off another personal skill', () => {
+  // green from the start: none of these effects can reach another trigger yet; the guard is for Task 7
+  const c = createCombat(grid(open), [
+    u('a', 'party', 1, 0, sk('takedown', 'shove_around')),
+    u('b', 'party', 3, 1, { ...sk('takedown', 'mend'), hp: 10 }),
+    u('e1', 'enemy', 0, 0, { hp: 1 }),
+    u('e2', 'enemy', 2, 0, { hp: 2 }),
+    u('wall', 'enemy', 4, 0),
+    far(),
+  ]);
+  c.act('a', 'attack', { x: 0, y: 0 });
+  expect(get(c, 'b').hp).toBe(10);
+});
+
+test('toUnit carries the personal skill', () => {
+  const p = PERSONALS['takedown.mend'];
+  const ch = newCharacter('x', 'X', { tree: { personal: p.id, branches: ['brawler', 'guard', 'cook'], hidden: 'h_well_fed' } });
+  expect(toUnit(ch, { x: 0, y: 0 }).personal).toEqual({ name: p.name, when: p.when, what: p.what });
+  expect(toUnit(newCharacter('y', 'Y'), { x: 0, y: 0 }).personal).toBeUndefined();
+});
+
+test('a shover felled by the counter shove does not push anyone', () => {
+  const c = createCombat(grid(open), [u('a', 'party', 1, 1, sk('first_hit', 'shove_around')), u('s', 'enemy', 1, 2, { role: 'shover', str: 1, move: 0 }), far()]);
+  c.endPartyTurn(); // the counter shove throws the shover off the south edge
+  expect(get(c, 's').hp).toBe(0);
+  expect(get(c, 'a').pos).toEqual({ x: 1, y: 1 });
+});

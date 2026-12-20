@@ -29,6 +29,13 @@ Baca task dari berkas rencana itu, bukan `docs/plan.md`. Rancangan: `docs/superp
 | 6 | Layar masak | [ ] | |
 | 7 | Dokumen | [ ] | |
 
+## Pohon skill per karakter (rencana: `docs/superpowers/plans/2026-12-18-pohon-skill-per-karakter.md`)
+
+- [x] Task 4, mesin skill pribadi (`core/personal.ts`) dan tujuh node beraturan sendiri (`core/nodes.test.ts`, angka di `balance.personal` / `balance.nodes`). Task 3 sudah di 82c3280; berikutnya Task 5 (nyalakan di game).
+- Asumsi: Backstab = sasaran tidak berjalan di giliran musuh terakhir; Triage menyembuhkan yang dibantu berdiri; Restless = +1 Move selama belum menyerang giliran ini (jalan dulu lalu menyerang tetap dapat bonusnya); Second Wind pulih di awal giliran sesudah giliran tanpa bergerak; Stand Firm/Dry Feet berlaku juga di ramalan dan AI Shover.
+- Untuk Task 7/pemilik: `again` dan `quick` yang terpicu di giliran musuh (`first_hit`, `below_half`, `ally_downed`) terhapus oleh reset akhir giliran, jadi Stubborn Reply, Quick Dodge, Cornered Dash, Adrenaline, Fleet Rescue sering tidak berefek. Tes anti-rantai sudah hijau sejak awal (belum ada jalur rantai); penjaganya untuk Task 7.
+- Sudah gagal sebelum task ini (juga di HEAD bersih): `status.test.ts` "steps back into range" dan `strategy.test.ts` "8 tactical relics" (sekarang 9).
+
 ## v2 (rencana: `docs/superpowers/plans/2026-12-10-v2-fase1-2-tinggi-isometrik.md`)
 
 Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.

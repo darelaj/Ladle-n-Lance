@@ -1,4 +1,5 @@
 import type { Attr } from '../core/character';
+import { balance } from './balance';
 import type { SkillTag } from '../core/classes';
 import type { StatKey, StatMods, UnitChange } from '../core/types';
 
@@ -92,11 +93,9 @@ export const UNIVERSAL: Record<string, UniversalNode> = Object.fromEntries(
     { id: 'cook_3', name: 'Head Chef', attr: 'tubuh', keystone: true, maxLevel: 1, text: 'Allies helped up get 50% more of their HP. Damage -1.', perLevel: { damage: -1 }, unit: { aid: 0.5 }, requires: ['cook_2'] },
     { id: 'thief_1', name: 'Quick Hands', attr: 'kelincahan', maxLevel: 1, text: 'Dex growth +10%.', growth: { dex: 10 } },
     { id: 'thief_2', name: 'Pickpocket', attr: 'kelincahan', maxLevel: 1, text: 'Throw one tile further.', perLevel: { throwBonus: 1 }, requires: ['thief_1'] },
-    // not wired yet: needs a backstab check in combat
-    { id: 'thief_3', name: 'Backstab', attr: 'kelincahan', keystone: true, maxLevel: 1, text: 'Damage +2 against a foe that has not moved this turn.', requires: ['thief_2'] },
+    { id: 'thief_3', name: 'Backstab', attr: 'kelincahan', keystone: true, maxLevel: 1, text: `Damage +${balance.nodes.backstab} against a foe that has not moved this turn.`, unit: { backstab: balance.nodes.backstab }, requires: ['thief_2'] },
     { id: 'medic_1', name: 'First Aid', attr: 'bakat', maxLevel: 1, text: 'Allies helped up get 30% more of their HP.', unit: { aid: 0.3 } },
-    // not wired yet: needs a heal on help in combat
-    { id: 'medic_2', name: 'Triage', attr: 'bakat', maxLevel: 1, text: 'Helping an ally up also heals 2 HP.', requires: ['medic_1'] },
+    { id: 'medic_2', name: 'Triage', attr: 'bakat', maxLevel: 1, text: `Helping an ally up also heals ${balance.nodes.triage} HP.`, unit: { triage: balance.nodes.triage }, requires: ['medic_1'] },
     { id: 'medic_3', name: 'Born Healer', attr: 'bakat', keystone: true, maxLevel: 1, text: 'Allies helped up get 70% more of their HP. HP -3.', perLevel: { maxHp: -3 }, unit: { aid: 0.7 }, requires: ['medic_2'] },
     // hidden (Task 3): iron_liver, demolition and comfort_food copied from above
     { id: 'h_iron_liver', name: 'Iron Liver', attr: 'nyali', maxLevel: 1, text: 'Cannot be poisoned.', unit: { immune: ['poison'] }, reveal: { event: 'suffer_status', count: 10 }, clue: 'Suffer a bad status 10 times.' },
@@ -105,13 +104,13 @@ export const UNIVERSAL: Record<string, UniversalNode> = Object.fromEntries(
     { id: 'h_killing_edge', name: 'Killing Edge', attr: 'tenaga', maxLevel: 1, text: 'Damage +1.', perLevel: { damage: 1 }, reveal: { event: 'final_blow', count: 10 }, clue: 'Land the final blow 10 times.' },
     { id: 'h_well_fed', name: 'Well Fed', attr: 'tubuh', maxLevel: 1, text: 'Wells heal 1 more.', unit: { wellBonus: 1 }, reveal: { event: 'use_well', count: 10 }, clue: 'Use a well 10 times.' },
     { id: 'h_mud_walker', name: 'Mud Walker', attr: 'kelincahan', maxLevel: 1, text: 'Move +1.', perLevel: { move: 1 }, reveal: { event: 'turn_on_dirty', count: 5 }, clue: 'End a turn on dirty ground 5 times.' },
-    // flaws (Task 3): one per trait; the ones marked not wired need new combat rules
-    { id: 'flaw_dry_feet', name: 'Dry Feet', attr: 'kelincahan', maxLevel: 1, text: 'Cannot be pushed into water.' },
+    // flaws (Task 3): one per trait
+    { id: 'flaw_dry_feet', name: 'Dry Feet', attr: 'kelincahan', maxLevel: 1, text: 'Cannot be pushed into water.', unit: { dryFeet: true } },
     { id: 'flaw_second_helping', name: 'Second Helping', attr: 'tubuh', maxLevel: 1, text: 'Each well use heals 1 more.', unit: { wellBonus: 1 } },
-    { id: 'flaw_sloppy_strike', name: 'Sloppy Strike', attr: 'tenaga', maxLevel: 1, text: 'Damage +2 while at full HP.' },
-    { id: 'flaw_second_wind', name: 'Second Wind', attr: 'tubuh', maxLevel: 1, text: 'Restore 2 HP at the start of each turn this unit did not move.' },
-    { id: 'flaw_stand_firm', name: 'Stand Firm', attr: 'nyali', maxLevel: 1, text: 'Cannot be pushed or pulled.' },
-    { id: 'flaw_restless', name: 'Restless', attr: 'kelincahan', maxLevel: 1, text: 'Gain 1 Move if this unit did not attack this turn.' },
+    { id: 'flaw_sloppy_strike', name: 'Sloppy Strike', attr: 'tenaga', maxLevel: 1, text: `Damage +${balance.nodes.sloppyStrike} while at full HP.`, unit: { tactics: [{ when: 'full_hp', dmg: balance.nodes.sloppyStrike }] } },
+    { id: 'flaw_second_wind', name: 'Second Wind', attr: 'tubuh', maxLevel: 1, text: `Restore ${balance.nodes.secondWind} HP at the start of each turn this unit did not move.`, unit: { regen: balance.nodes.secondWind } },
+    { id: 'flaw_stand_firm', name: 'Stand Firm', attr: 'nyali', maxLevel: 1, text: 'Cannot be pushed or pulled.', unit: { rooted: true } },
+    { id: 'flaw_restless', name: 'Restless', attr: 'kelincahan', maxLevel: 1, text: `Gain ${balance.nodes.restless} Move if this unit did not attack this turn.`, unit: { restless: balance.nodes.restless } },
     { id: 'flaw_long_throw', name: 'Long Throw', attr: 'akal', maxLevel: 1, text: 'Throws two tiles further.', perLevel: { throwBonus: 2 } },
   ] as UniversalNode[]).map((n) => [n.id, n]),
 );

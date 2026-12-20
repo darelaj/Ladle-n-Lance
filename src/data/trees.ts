@@ -1,4 +1,5 @@
 import type { Attr } from '../core/character';
+import { balance } from './balance';
 import type { What, When } from '../core/types';
 
 /** A branch: three chained nodes of UNIVERSAL; the last one is its keystone. */
@@ -31,11 +32,11 @@ const WHEN_TEXT: Record<When, string> = {
 };
 
 const WHAT_TEXT: Record<What, string> = {
-  shove_around: 'push every adjacent enemy 1 tile away',
-  mend: 'heal this unit 3 HP',
+  shove_around: `push every adjacent enemy ${balance.personal.shove} tile away`,
+  mend: `heal this unit ${balance.personal.mend} HP`,
   again: 'gain one more action this turn',
   daze_around: 'daze every adjacent enemy',
-  brace: "damage taken is reduced by 2 until the party's next turn",
+  brace: `damage taken is reduced by ${balance.personal.brace} until the party's next turn`,
   quick: "gain back this unit's Move this turn",
 };
 

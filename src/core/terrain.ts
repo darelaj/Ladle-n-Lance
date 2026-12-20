@@ -20,7 +20,7 @@ function douseUnit(c: Combat, u: { id: string; pos: Pos; hp: number; wet?: boole
  * Higher ground, a unit or a prop stops it; drops add `fall`; a wall sets `slam`; a void or the map edge sets `lost`
  * unless `safe`, when it just stops like a unit does.
  */
-function walk(c: Combat, from: Pos, hp: number, stepOf: (from: Pos) => Pos, steps: number, safe: boolean): { to: Pos; fall: number; slam: boolean; lost: boolean } {
+function walk(c: Combat, from: Pos, hp: number, stepOf: (from: Pos) => Pos, steps: number, safe: boolean, dry = false): { to: Pos; fall: number; slam: boolean; lost: boolean } {
   let at = { ...from };
   let fall = 0;
   let slam = false;
@@ -37,7 +37,7 @@ function walk(c: Combat, from: Pos, hp: number, stepOf: (from: Pos) => Pos, step
       slam = true;
       break;
     }
-    if (!c.isFree(next)) break;
+    if (!c.isFree(next) || (dry && c.grid.tiles[next.y][next.x].kind === 'water')) break;
     const drop = c.grid.heightAt(at) - c.grid.heightAt(next);
     if (drop < 0) break;
     at = next;
@@ -52,7 +52,7 @@ function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number,
   const u = c.order().find((x) => x.id === id);
   if (!u) return false;
   const from = { ...u.pos };
-  const w = walk(c, u.pos, u.hp, stepOf, steps, safe);
+  const w = walk(c, u.pos, u.hp, stepOf, steps, safe, u.dryFeet);
   u.pos = w.to;
   const slam = w.slam ? balance.wallSlamDamage + (c.mods.wallSlamBonus ?? 0) : 0;
   if (u.pos.x !== from.x || u.pos.y !== from.y) c.show({ type: 'slide', id, from, to: { ...u.pos } });
@@ -80,8 +80,9 @@ function slide(c: Combat, id: string, stepOf: (from: Pos) => Pos, steps: number,
  */
 export function pushResult(c: Combat, id: string, dir: Pos, dist: number, safe = false): { to: Pos; damage: number; water: boolean } {
   const u = c.order().find((x) => x.id === id)!;
+  if (u.rooted) return { to: { ...u.pos }, damage: 0, water: false };
   const extra = c.grid.tiles[u.pos.y][u.pos.x].kind === 'slick' ? 1 : 0;
-  const w = walk(c, u.pos, u.hp, () => ({ x: sign(dir.x), y: sign(dir.y) }), dist + extra, safe);
+  const w = walk(c, u.pos, u.hp, () => ({ x: sign(dir.x), y: sign(dir.y) }), dist + extra, safe, u.dryFeet);
   if (w.lost) return { to: w.to, damage: u.hp, water: false };
   const damage = w.fall + (w.slam ? balance.wallSlamDamage + (c.mods.wallSlamBonus ?? 0) : 0);
   return { to: w.to, damage, water: damage < u.hp && c.grid.tiles[w.to.y][w.to.x].kind === 'water' };
@@ -90,7 +91,7 @@ export function pushResult(c: Combat, id: string, dir: Pos, dist: number, safe =
 /** Push along `dir` (a unit vector). A unit that starts on a slick tile slides one tile extra. Returns whether it hit a wall. */
 export function push(c: Combat, id: string, dir: Pos, dist: number, safe = false): boolean {
   const u = c.order().find((x) => x.id === id);
-  if (!u) return false;
+  if (!u || u.rooted) return false;
   const extra = c.grid.tiles[u.pos.y][u.pos.x].kind === 'slick' ? 1 : 0;
   const slammed = slide(c, id, () => ({ x: sign(dir.x), y: sign(dir.y) }), dist + extra, safe);
   if (extra) {
@@ -102,6 +103,7 @@ export function push(c: Combat, id: string, dir: Pos, dist: number, safe = false
 
 /** Pull toward `toward`, stopping on it or before whatever blocks the way. */
 export function pull(c: Combat, id: string, toward: Pos, dist: number): void {
+  if (c.order().find((x) => x.id === id)?.rooted) return;
   slide(c, id, (p) => {
     const dx = toward.x - p.x;
     const dy = toward.y - p.y;

@@ -4,6 +4,7 @@ import { Grid } from './grid';
 import type { Pos } from './grid';
 import type { Prop } from './objects';
 import { critChance, doubles, hitChance, trueHit } from './odds';
+import { firePersonal } from './personal';
 import { makeRng } from './rng';
 import { SKILLS } from '../data/classes';
 import { BASE_EFFECTS, checkEffect, rollNumbers, runEffect } from './skillfx';
@@ -257,8 +258,12 @@ export class Combat {
       if (civ) {
         this.props.splice(this.props.indexOf(civ), 1);
         this.show({ type: 'note', id: u.id, pos: { ...target }, text: 'Rescued' });
-      } else this.revive(this.downedAt(target)!, u.aid);
-    } else runEffect(this, u, this.effectFor(u, action)!, target);
+      } else this.revive(this.downedAt(target)!, u.aid, u.triage);
+    } else {
+      const effect = this.effectFor(u, action)!;
+      if (effect.kind === 'attack') u.attacked = true;
+      runEffect(this, u, effect, target);
+    }
     const kills = enemyAliveBefore - this.units.filter((x) => x.side === 'enemy' && x.hp > 0).length;
     if (kills > 0 && this.mods.koHeal && u.hp > 0 && u.hp < u.maxHp) {
       const gain = Math.min(u.maxHp - u.hp, this.mods.koHeal * kills);
@@ -272,6 +277,8 @@ export class Combat {
       this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'Again!' });
     } else u.acted = true;
     if (u.injuries?.includes('leg')) u.moved = true;
+    // after the lines above, so a skill that gives the action or Move back is not overwritten
+    if (kills > 0) firePersonal(this, u, 'takedown');
     return OK;
   }
 
@@ -283,7 +290,8 @@ export class Combat {
   moveTargets(id: string): Pos[] {
     const u = this.partyUnit(id);
     if (typeof u === 'string' || u.moved) return [];
-    const open = this.grid.reachable(u.pos, u.move ?? balance.moveRange, this.blockers(u));
+    const range = (u.move ?? balance.moveRange) + (u.attacked ? 0 : (u.restless ?? 0));
+    const open = this.grid.reachable(u.pos, range, this.blockers(u));
     return u.avoidsWater ? open.filter((p) => this.grid.tiles[p.y][p.x].kind !== 'water') : open;
   }
 
@@ -396,7 +404,7 @@ export class Combat {
     const v = this.order().find((u) => u.id === partyId && u.side === 'party');
     const stand = e && v && strikeFrom(this, e, v);
     if (!e || !v || !stand) return null;
-    const damage = foeDamage(this, e, stand, v);
+    const damage = Math.max(0, foeDamage(this, e, stand, v) - (v.braced ? balance.personal.brace : 0));
     const dir = { x: Math.sign(v.pos.x - stand.x), y: Math.sign(v.pos.y - stand.y) };
     return {
       hit: Math.round(trueHit(hitChance(balance.hit.enemy, e, v)) * 10000) / 100,
@@ -430,6 +438,11 @@ export class Combat {
       if (this.grid.tiles[u.pos.y][u.pos.x].kind === 'dirty') this.emit(u.id, 'turn_on_dirty');
       if (party.some((o) => o !== u && dist(u.pos, o.pos) === 1)) this.emit(u.id, 'end_turn_beside_ally');
     }
+    for (const u of party) {
+      if (this.wetFeet(u.pos)) firePersonal(this, u, 'end_in_water');
+      if (!party.some((o) => o !== u && dist(u.pos, o.pos) === 1)) firePersonal(this, u, 'end_alone');
+    }
+    const rested = party.filter((u) => u.regen && !u.moved);
     // Before anything can down someone new, so they still get two full turns.
     for (const u of this.units) if (u.downed && --u.downed === 0) delete u.downed;
     const dazedEnemies = new Set(this.order().filter((u) => u.side === 'enemy' && u.status?.dazed).map((u) => u.id));
@@ -443,11 +456,18 @@ export class Combat {
     this.tickTides();
     // a party member knocked down by a push gets up when its next turn starts, so it has no lasting cost
     this.units.forEach((u) => {
-      u.moved = u.again = false;
+      u.moved = u.again = u.braced = u.attacked = false;
+      if (u.fired === 'turn') delete u.fired;
       u.acted = !!u.status?.dazed;
       if (u.side === 'party') delete u.prone;
     });
     this.turn++;
+    for (const u of rested) {
+      const gain = Math.min(u.maxHp - u.hp, u.regen!);
+      if (u.hp <= 0 || gain <= 0) continue;
+      u.hp += gain;
+      this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: `+${gain} HP` });
+    }
     this.arrive();
   }
 
@@ -513,20 +533,32 @@ export class Combat {
   }
 
   /** Back on their feet, but too shaken to do anything until the next turn. */
-  private revive(u: Unit, aid = 0) {
+  private revive(u: Unit, aid = 0, heal = 0) {
     delete u.downed;
     delete u.status;
     u.prone = false;
-    u.hp = Math.ceil(u.maxHp * Math.min(1, balance.downed.helpHp + aid));
+    u.hp = Math.min(u.maxHp, Math.ceil(u.maxHp * Math.min(1, balance.downed.helpHp + aid)) + heal);
     u.moved = u.acted = true;
     this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'Back up' });
   }
 
   damage(u: Unit, dmg: number) {
-    const amount = Math.min(u.hp, dmg);
+    const amount = Math.min(u.hp, u.braced ? Math.max(0, dmg - balance.personal.brace) : dmg);
+    if (amount <= 0) return;
     u.hp -= amount;
-    if (amount > 0 && u.hp <= 0 && u.side === 'party' && !u.fragile) u.downed = balance.downed.turns;
-    if (amount > 0) this.show({ type: 'hit', id: u.id, pos: { ...u.pos }, amount });
+    if (u.hp <= 0 && u.side === 'party' && !u.fragile) u.downed = balance.downed.turns;
+    this.show({ type: 'hit', id: u.id, pos: { ...u.pos }, amount });
+    if (u.hp > 0) {
+      firePersonal(this, u, 'first_hit');
+      if (u.hp * 2 <= u.maxHp) firePersonal(this, u, 'below_half');
+    } else if (u.downed) {
+      for (const o of this.order()) if (o.side === 'party') firePersonal(this, o, 'ally_downed');
+    }
+  }
+
+  /** In water or next to it. */
+  private wetFeet(p: Pos): boolean {
+    return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, y]) => this.grid.tiles[p.y + y]?.[p.x + x]?.kind === 'water');
   }
 
   /** Poison and fire bite at the end of the party's turn; water puts fire out. */
@@ -572,12 +604,14 @@ export class Combat {
   }
 
   private enemyStep(e: Unit, dazed = false, targeted?: Map<string, number>) {
+    e.walked = false;
     if (e.prone) {
       e.prone = false; // spends the turn getting up
       return;
     }
     const { stand, victim } = choose(this, e, targeted);
     if (!same(stand, e.pos)) {
+      e.walked = true;
       this.show({ type: 'move', id: e.id, path: [{ ...e.pos }, ...this.grid.path(e.pos, stand, this.blockers(e))] });
       e.pos = { ...stand };
     }
@@ -600,7 +634,7 @@ export class Combat {
       if (e.inflicts === 'burn') igniteAt(this, victim.pos);
     }
     // a Shover's blow that lands also pushes its victim away from it, off the same rules as a push
-    if (landed && e.role === 'shover' && victim.hp > 0) {
+    if (landed && e.role === 'shover' && victim.hp > 0 && e.hp > 0) {
       push(this, victim.id, { x: Math.sign(victim.pos.x - e.pos.x), y: Math.sign(victim.pos.y - e.pos.y) }, balance.shoverPush, true);
     }
   }

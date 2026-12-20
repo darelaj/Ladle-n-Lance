@@ -7,8 +7,8 @@ export type StatusId = 'poison' | 'burn' | 'dazed';
 export type Role = 'charger' | 'hunter' | 'shover' | 'bodyguard';
 /** What kind of body an enemy has; each kind is weak to one skill tag (see data/enemies.ts). */
 export type EnemyType = 'infantry' | 'armored' | 'beast' | 'ranged';
-/** What must hold for a conditional passive: water next to the unit, an ally next to it, or at most half its HP left. */
-export type Condition = 'beside_water' | 'beside_ally' | 'wounded';
+/** What must hold for a conditional passive: water next to the unit, an ally next to it, or at most half its HP left, or all of it. */
+export type Condition = 'beside_water' | 'beside_ally' | 'wounded' | 'full_hp';
 /** When a personal skill fires (Task 3 values; Task 7 adds the rest). */
 export type When = 'below_half' | 'takedown' | 'ally_downed' | 'first_hit' | 'end_in_water' | 'end_alone';
 /** What a personal skill does (Task 3 values; Task 7 adds the rest). */
@@ -91,6 +91,28 @@ export type Unit = {
   /** The action was already given back this turn. */
   again?: boolean;
   avoidsWater?: boolean;
+  // rules of single tree nodes
+  /** Extra attack damage against a foe that did not walk in its last turn. */
+  backstab?: number;
+  /** HP an ally gets on top when this unit helps them up. */
+  triage?: number;
+  /** HP restored at the start of a turn after one without moving. */
+  regen?: number;
+  /** Extra Move while not having attacked this turn. */
+  restless?: number;
+  /** Cannot be pushed or pulled. */
+  rooted?: boolean;
+  /** Cannot be pushed or pulled into water. */
+  dryFeet?: boolean;
+  attacked?: boolean;
+  /** Enemies: walked in their last turn. */
+  walked?: boolean;
+  // personal skill (see personal.ts)
+  personal?: { name: string; when: When; what: What };
+  /** The personal skill already fired this turn, or for the rest of the fight. */
+  fired?: 'turn' | 'fight';
+  /** Takes balance.personal.brace less damage until the party's next turn. */
+  braced?: boolean;
 };
 
 /** The stats that grow at a level up, in the order they are rolled. */
@@ -135,4 +157,4 @@ export const OK: Result = { ok: true };
 export const fail = (error: string): Result => ({ ok: false, error });
 
 /** What upgrades, traits, skills and forms may change about a unit besides its stats. */
-export type UnitChange = Partial<Pick<Unit, 'tactics' | 'aid' | 'immune' | 'wellBonus' | 'frail' | 'reflect' | 'rule'>>;
+export type UnitChange = Partial<Pick<Unit, 'tactics' | 'aid' | 'immune' | 'wellBonus' | 'frail' | 'reflect' | 'rule' | 'backstab' | 'triage' | 'regen' | 'restless' | 'rooted' | 'dryFeet'>>;

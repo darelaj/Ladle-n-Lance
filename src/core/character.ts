@@ -4,6 +4,7 @@ import { GEAR } from '../data/gear';
 import { RELICS } from '../data/relics';
 import type { DishEffect } from '../data/cooking';
 import { TRAITS } from '../data/traits';
+import { PERSONALS } from '../data/trees';
 import { activeSkills, defaultClassFor, loadout, startSkills } from './classes';
 import { formChain } from './forms';
 import { gainsOf } from './growth';
@@ -194,8 +195,12 @@ export function toUnit(ch: Character, pos: Pos, side: Side = 'party', opts: Stat
   const passives = own.concat(carried).map((eff): UnitChange =>
     'when' in eff ? { tactics: [{ when: eff.when, dmg: eff.dmg }] } : (eff.unit ?? {}));
   const changes: UnitChange[] = [...passives, ...formChain(ch).map((f) => f.unit ?? {}), universalUnit(ch), trait ?? {}];
-  const sum = (key: 'aid' | 'wellBonus' | 'frail') => changes.reduce((n, u) => n + (u[key] ?? 0), 0);
+  const sum = (key: 'aid' | 'wellBonus' | 'frail' | 'backstab' | 'triage' | 'regen' | 'restless') => changes.reduce((n, u) => n + (u[key] ?? 0), 0);
+  const personal = ch.tree && PERSONALS[ch.tree.personal];
   return {
+    ...(personal && { personal: { name: personal.name, when: personal.when, what: personal.what } }),
+    backstab: sum('backstab'), triage: sum('triage'), regen: sum('regen'), restless: sum('restless'),
+    rooted: changes.some((u) => u.rooted), dryFeet: changes.some((u) => u.dryFeet),
     id: ch.id, sprite: ch.sprite ?? ch.id, side, pos, hp: s.maxHp, maxHp: s.maxHp, moved: false, acted: false,
     level: levelOf(ch), str: s.str, mag: s.mag, dex: s.dex, spd: s.spd, lck: s.lck, def: s.def, res: s.res,
     skills: activeSkills(ch), tactics: changes.flatMap((u) => u.tactics ?? []), aid: sum('aid'), immune: changes.flatMap((u) => u.immune ?? []), move: s.move, damage: s.damage, shove: s.shove, throwBonus: s.throwBonus,

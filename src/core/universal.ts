@@ -78,8 +78,14 @@ export function universalMods(ch: Character, charLevel: number): StatMods {
 /** How the tree changes the character's unit in a fight. */
 export function universalUnit(ch: Character) {
   const units = taken(ch).map((t) => t.node.unit ?? {});
-  const sum = (key: 'aid' | 'wellBonus' | 'frail') => units.reduce((n, u) => n + (u[key] ?? 0), 0);
+  const sum = (key: 'aid' | 'wellBonus' | 'frail' | 'backstab' | 'triage' | 'regen' | 'restless') => units.reduce((n, u) => n + (u[key] ?? 0), 0);
   return {
+    backstab: sum('backstab'),
+    triage: sum('triage'),
+    regen: sum('regen'),
+    restless: sum('restless'),
+    rooted: units.some((u) => u.rooted),
+    dryFeet: units.some((u) => u.dryFeet),
     tactics: units.flatMap((u) => u.tactics ?? []),
     immune: units.flatMap((u) => u.immune ?? []),
     aid: sum('aid'),
