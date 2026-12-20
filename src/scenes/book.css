@@ -483,7 +483,11 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 
 /* sheet panels (sheet.ts, infirmary.ts) lose their brass frame on paper */
 .paper .window { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.paper .cs-panel, .paper .eq-panel, .paper .bag-panel, .paper .infirm-panel { font-family: inherit; gap: 8px; }
+.paper .cs-panel, .paper .eq-panel, .paper .bag-panel, .paper .infirm-panel { gap: 8px; }
+.paper .cs-panel, .paper .eq-panel, .paper .bag-panel, .paper .infirm-panel, .paper .cond-panel, .paper .pg-panel, .paper .gear-preview { font-family: inherit; }
+/* a heading with a tag beside it: the row carries the double line, not the h2 too */
+.paper .panel-head-row { margin: 0; padding: 0 0 4px; border: 0; border-bottom: 4px double var(--line); }
+.paper .panel-head-row h2 { padding: 0; border: 0; }
 .paper .book-sec { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .paper .book-cols { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: 14px 22px; align-items: start; }
 .paper .book-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -571,8 +575,8 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .tab-gear .book-page-l { padding-top: 10px; padding-bottom: 8px; }
 .paper .tab-gear .cs-bar .meter { margin: 1px 0 2px; }
 .paper .tab-gear .book-crew { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 3px 6px; }
-.paper .tab-gear .book-crew-pick { flex-direction: row; gap: 6px; padding: 2px 6px 2px 2px; text-align: left; font-size: 16px; }
-.paper .tab-gear .book-crew-face { width: 36px; height: 36px; }
+.paper .tab-gear .book-crew-pick { flex-direction: row; gap: 4px; padding: 2px; text-align: left; font-size: 15px; }
+.paper .tab-gear .book-crew-face { width: 28px; height: 34px; }
 .paper .tab-gear .book-crew-pick > span { min-width: 0; overflow-wrap: anywhere; }
 .paper .tab-gear .eq-panel { gap: 4px; }
 .paper .tab-gear .eq-stage { padding: 4px 10px; }
@@ -589,7 +593,7 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .tab-gear .cs-panel > :nth-child(6) { grid-column: 2; grid-row: 3; }
 .paper .tab-gear .cs-panel > :nth-child(7) { grid-column: 2; grid-row: 4; }
 .paper .tab-gear .cs-panel > :nth-child(8) { grid-column: 1; grid-row: 5; }
-.paper .tab-gear .cs-panel > :nth-child(9) { grid-column: 1; grid-row: 6; }
+.paper .tab-gear .cs-panel > :nth-child(9) { grid-column: 1 / -1; grid-row: 6; }
 
 @media (max-width: 1279px) {
   .paper .book-cols { grid-template-columns: minmax(0, 1fr); }
