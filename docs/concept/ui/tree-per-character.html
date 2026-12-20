@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Skill tree per character</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+/* Recipe-book look (option B, bright): cream pages, ink lines, red wax seals, red ribbon. */
+body{background:#e9d8b0;color:#3b2a1a}
+#s{background:#e9d8b0}
+.top{border-bottom-color:#8a6a3e}
+.top h1{color:#3b2a1a;font-size:34px}
+nav a{color:#7a5f3e;background:none;border:0;font:inherit;border-bottom:4px solid transparent;cursor:pointer}
+nav a.on{color:#3b2a1a;border-color:#a8322a}
+.pts{color:#3b2a1a}
+.pts button{font:inherit;width:34px;height:34px;background:#fbf3dd;color:#3b2a1a;border:2px solid #8a6a3e;border-radius:4px;cursor:pointer}
+.pts .wide{width:auto;padding:0 12px}
+.mate{cursor:pointer;width:200px;padding:10px 12px;display:block;background:#fbf3dd;border:2px solid #8a6a3e;color:#3b2a1a;box-shadow:0 4px 0 rgba(59,42,26,.25)}
+.mate.on{border-color:#a8322a;box-shadow:inset 6px 0 0 #a8322a,0 4px 0 rgba(59,42,26,.25)}
+.mate small{display:block;font-size:14px;color:#7a5f3e}
+#map{position:absolute;left:48px;top:178px;width:880px;height:618px}
+#map svg{width:100%;height:100%;display:block}
+.n{cursor:pointer}
+.n:hover circle{stroke:#3b2a1a}
+.lbl{font-size:14px;text-anchor:middle;fill:#5a4228;font-family:Pixel,sans-serif;paint-order:stroke;stroke:#fbf3dd;stroke-width:4px}
+.lbl.taken{fill:#3b2a1a;font-weight:700}
+.lbl.locked{fill:#9c8660}
+.bl{font-size:20px;text-anchor:middle;font-family:Pixel,sans-serif;font-weight:700}
+.side{position:absolute;left:952px;width:440px;background:#fbf3dd;border:2px solid #8a6a3e;border-radius:6px;box-shadow:0 6px 0 rgba(59,42,26,.25)}
+.side .title{background:#a8322a;color:#f4e8cc;border-bottom:2px solid #8a6a3e}
+.side .title span{color:#f4e8cc;opacity:.85}
+.side .body{padding:58px 22px 20px;color:#3b2a1a}
+#info{top:118px;height:206px}
+#build{top:336px;height:450px}
+#istate{margin-top:14px;font-size:16px;line-height:1.4;color:#5a4228}
+#msg{color:#a8322a;font-size:16px;margin-top:10px;min-height:22px}
+.sec{margin-bottom:6px}
+.sec p{font-size:16px;line-height:1.3}
+.sec small{color:#7a5f3e}
+.br{margin-bottom:6px}
+.br b{font-size:19px}
+.br .muted{font-size:15px;color:#7a5f3e}
+.pill{display:inline-block;padding:1px 8px;border:2px solid #9c8660;margin:2px 6px 0 0;font-size:15px;color:#9c8660;border-radius:12px;background:#f4e8cc}
+.pill.taken{background:#a8322a;border-color:#a8322a;color:#f4e8cc}
+.pill.open{color:#3b2a1a;border-color:#a8322a}
+.pill small{font-size:12px;opacity:.8}
+</style>
+
+<div id="s">
+  <div class="top"><h1>Skill tree</h1>
+    <nav id="tabs"></nav>
+    <div class="pts" style="margin-left:32px">Points <button id="less">−</button><b id="pts"></b><button id="more">+</button><button class="wide" id="reset">Reset</button></div>
+  </div>
+  <div class="who a" id="who" style="left:48px;top:108px"></div>
+  <div id="map"><svg id="svg" viewBox="0 0 880 668"></svg></div>
+  <div class="side" id="info"><div class="title"><b id="iname"></b><span id="ikind"></span></div>
+    <div class="body"><p id="itext"></p><p id="istate"></p><p id="msg"></p></div></div>
+  <div class="side" id="build"><div class="title"><b id="bname"></b><span>build overview</span></div>
+    <div class="body" id="bbody"></div></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const COL = ['#a8322a', '#3d6b3a', '#2f5f7a'];
+const INK = '#3b2a1a', PAPER = '#fbf3dd', RED = '#a8322a', LINE = '#8a6a3e';
+
+// Sample data: Buster from the spec, plus Pip so the character switch can be tried.
+const CH = [{
+  name: 'Buster', trait: 'afraid of water',
+  when: 'When below half HP', what: 'shove every adjacent enemy.',
+  personal: 'Last Orders',
+  branches: [
+    { n: 'Brawler', nodes: [['Knuckles', 'Unarmed hits +1 damage.'], ['Heavy Swing', 'Push 1 tile further.'], ['Wall Cracker', 'Pushing an enemy into a wall deals 5 damage. Move -1.']] },
+    { n: 'Guard', nodes: [['Brace', 'Take 1 less damage from the front.'], ['Shield Wall', 'Adjacent allies take 1 less damage.'], ['Human Shield', 'Take hits aimed at an adjacent ally once per turn. Move -1.']] },
+    { n: 'Fisher', nodes: [['Cast Far', 'Throw range +1.'], ['Line Reel', 'Thrown items return to hand.'], ['Big Catch', 'Enemies pulled from water take 3 more damage.']] }
+  ],
+  flaw: ['Get Off Me', 'Break free from any grab. Afraid of water: the first push into water each battle does nothing.'],
+  hidden: { n: 'Soaked Dog', fx: 'Start each fight with 1 extra move.', clue: 'Survive 5 falls into water', need: 5, have: 2 }
+}, {
+  name: 'Pip', trait: 'greedy',
+  when: 'When an ally is hit', what: 'drop a crumb: that enemy skips its next move.',
+  personal: 'Crumb Trail',
+  branches: [
+    { n: 'Thief', nodes: [['Quick Hands', 'Pick up items without stopping.'], ['Light Foot', 'Move +1 on turns you did not attack.'], ['Ghost Step', 'Ignore enemy zone of control once per turn.']] },
+    { n: 'Cook', nodes: [['Stir Pot', 'Heal 2 HP after each battle.'], ['Season', 'Thrown food deals +1 damage.'], ['Feast', 'Heal the lowest-HP ally 3 HP each turn. Move -1.']] },
+    { n: 'Scout', nodes: [['Keen Eye', 'Sight range +1.'], ['Lookout', 'Allies see enemies before they move.'], ['Spot Trap', 'Reveal traps within 3 tiles.']] }
+  ],
+  flaw: ['Sweet Tooth', 'Greedy: stop to loot for 1 point.'],
+  hidden: { n: 'Full Plate', fx: 'Start each fight with 2 extra HP.', clue: 'Win 3 fights without taking damage', need: 3, have: 1 }
+}];
+
+// Shared slots per shape (viewBox 880x668). lay.n[branch][node 0..2]; P = personal seal.
+const PAGE = (extra = '') => `<rect width="880" height="668" fill="#f4e8cc"/>
+  <rect x="6" y="6" width="868" height="656" rx="10" fill="none" stroke="${LINE}" stroke-width="2" stroke-dasharray="2 6"/>${extra}`;
+const SHAPES = {
+  A: {
+    label: 'A · Route',
+    lay: { P: [440, 334], n: [[[440, 224], [440, 154], [440, 84]], [[535, 389], [596, 424], [656, 459]], [[345, 389], [284, 424], [224, 459]]], flaw: [120, 250], hid: [760, 200], lab: [[440, 40], [716, 512], [164, 512]] },
+    bg: L => PAGE(`<path d="M440 334 L440 84" stroke="#e3cfa0" stroke-width="30" stroke-linecap="round" opacity=".6"/>`),
+    cards: () => ''
+  },
+  B: {
+    label: 'B · Wax ring',
+    lay: { P: [440, 334], n: [[[440, 224], [440, 144], [440, 64]], [[535, 389], [604, 429], [674, 469]], [[345, 389], [276, 429], [206, 469]]], flaw: [241, 219], hid: [694, 242], lab: [[440, 30], [736, 520], [144, 520]] },
+    bg: L => PAGE(`${[110, 190, 270].map(r => `<circle cx="${L.P[0]}" cy="${L.P[1]}" r="${r}" fill="none" stroke="${LINE}" stroke-width="2" stroke-dasharray="3 6"/>`).join('')}
+      <circle cx="${L.P[0]}" cy="${L.P[1]}" r="86" fill="#e9d8b0" opacity=".7"/>`),
+    cards: () => ''
+  },
+  C: {
+    label: 'C · Recipe cards',
+    lay: { P: [440, 84], n: [[[150, 222], [150, 322], [150, 422]], [[440, 222], [440, 322], [440, 422]], [[730, 222], [730, 322], [730, 422]]], flaw: [250, 572], hid: [630, 572], lab: [[150, 186], [440, 186], [730, 186]] },
+    bg: L => PAGE(''),
+    cards: L => [150, 440, 730].map(x => `<rect x="${x - 100}" y="160" width="200" height="320" rx="6" fill="${PAPER}" stroke="${LINE}" stroke-width="2"/>`).join('')
+      + `<rect x="290" y="40" width="300" height="120" rx="6" fill="${PAPER}" stroke="${LINE}" stroke-width="2"/>`
+      + `<rect x="170" y="530" width="160" height="110" rx="6" fill="${PAPER}" stroke="${LINE}" stroke-width="2"/>`
+      + `<rect x="550" y="530" width="160" height="110" rx="6" fill="${PAPER}" stroke="${LINE}" stroke-width="2"/>`
+  }
+};
+
+let ci = 0, shape = 'A', pts = 3, sel = 'personal', msg = '';
+const SAVE = {};
+const T = () => (SAVE[CH[ci].name] ||= new Set());
+const keystoneTaken = except => CH[ci].branches.some((_, b) => b !== except && T().has(`${b}-2`));
+
+// Node state: 'taken' | 'open' | 'locked', with the reason when locked.
+function st(k) {
+  const t = T(), c = CH[ci];
+  if (t.has(k)) return { s: 'taken' };
+  if (k === 'flaw') return { s: 'open' };
+  if (k === 'hid') return c.hidden.have >= c.hidden.need ? { s: 'open' } : { s: 'locked', why: `Locked: ${c.hidden.clue} (${c.hidden.have}/${c.hidden.need}).` };
+  const [b, n] = k.split('-').map(Number);
+  if (n > 0 && !t.has(`${b}-${n - 1}`)) return { s: 'locked', why: 'Take the node before it first.' };
+  if (n === 2 && keystoneTaken(b)) return { s: 'locked', why: 'Another keystone is already taken. Only one per character.' };
+  return { s: 'open' };
+}
+
+function click(k) {
+  const t = T(), s = st(k);
+  sel = k; msg = '';
+  if (k === 'personal') return;
+  if (s.s === 'taken') {
+    const [b, n] = k.includes('-') ? k.split('-').map(Number) : [0, -1];
+    if (n >= 0 && n < 2 && t.has(`${b}-${n + 1}`)) msg = 'Remove the nodes after it first.';
+    else { t.delete(k); pts++; }
+  } else if (s.s === 'open') {
+    if (pts > 0) { t.add(k); pts--; } else msg = 'No points left.';
+  } else msg = s.why;
+}
+
+// A wax seal: filled red when taken, outlined when open, grey when locked. Keystones get a double ring.
+function nodeG(x, y, k, label, key, glyph) {
+  const s = st(k).s, on = sel === k;
+  const fill = s === 'taken' ? RED : s === 'open' ? PAPER : '#e3d3ad';
+  const stroke = s === 'locked' ? '#9c8660' : RED;
+  const gcol = s === 'taken' ? PAPER : s === 'open' ? INK : '#7a6a4c';
+  const seal = key
+    ? `<circle r="24" fill="${fill}" stroke="${stroke}" stroke-width="3"/><circle r="18" fill="none" stroke="${stroke}" stroke-width="2"/>`
+    : `<circle r="18" fill="${fill}" stroke="${stroke}" stroke-width="3"/>`;
+  const ring = on ? `<circle r="31" fill="none" stroke="${INK}" stroke-dasharray="4 4" stroke-width="2"/>` : '';
+  const g = glyph ? `<text y="6" text-anchor="middle" font-size="16" fill="${gcol}" font-family="Pixel">${glyph}</text>` : '';
+  return `<g class="n ${s}" data-k="${k}" transform="translate(${x},${y})">${ring}${seal}${g}<text y="46" class="lbl ${s}">${label}</text></g>`;
+}
+
+function draw() {
+  const L = SHAPES[shape].lay, c = CH[ci], t = T(), P = L.P;
+  let g = SHAPES[shape].bg(L) + SHAPES[shape].cards(L);
+  c.branches.forEach((_, b) => {
+    const pts = [P, ...L.n[b]];
+    for (let i = 0; i < 3; i++) {
+      const a = pts[i], z = pts[i + 1], lit = t.has(`${b}-${i}`);
+      g += `<line x1="${a[0]}" y1="${a[1]}" x2="${z[0]}" y2="${z[1]}" stroke="${lit ? COL[b] : LINE}" stroke-width="${lit ? 4 : 2.5}" stroke-dasharray="6 7"/>`;
+    }
+    g += `<text x="${L.lab[b][0]}" y="${L.lab[b][1]}" class="bl" fill="${COL[b]}">${c.branches[b].n}</text>`;
+  });
+  g += `<line x1="${P[0]}" y1="${P[1]}" x2="${L.flaw[0]}" y2="${L.flaw[1]}" stroke="${RED}" stroke-opacity=".5" stroke-dasharray="2 6" stroke-width="2"/>`;
+  g += `<line x1="${P[0]}" y1="${P[1]}" x2="${L.hid[0]}" y2="${L.hid[1]}" stroke="${LINE}" stroke-dasharray="2 6" stroke-width="2"/>`;
+  c.branches.forEach((br, b) => br.nodes.forEach((nd, n) => {
+    const p = L.n[b][n];
+    g += nodeG(p[0], p[1], `${b}-${n}`, nd[0], n === 2, n === 2 ? 'K' : String(n + 1));
+  }));
+  g += nodeG(L.flaw[0], L.flaw[1], 'flaw', c.flaw[0], false, '!');
+  const hidLocked = st('hid').s === 'locked';
+  g += nodeG(L.hid[0], L.hid[1], 'hid', hidLocked ? '???' : c.hidden.n, false, hidLocked ? '?' : '');
+  g += `<g class="n" data-k="personal" transform="translate(${P[0]},${P[1]})">${sel === 'personal' ? `<circle r="37" fill="none" stroke="${INK}" stroke-dasharray="4 4" stroke-width="2"/>` : ''}<circle r="28" fill="#d8a23a" stroke="${INK}" stroke-width="3"/><circle r="21" fill="none" stroke="${INK}" stroke-width="1.5"/><text y="48" class="lbl taken">${c.personal}</text></g>`;
+  $('svg').innerHTML = g;
+}
+
+function info() {
+  const c = CH[ci];
+  let name, kind, text, state = '';
+  if (sel === 'personal') {
+    name = c.personal; kind = 'Personal skill'; text = `${c.when}, ${c.what}`; state = 'Always active. Not part of the points.';
+  } else if (sel === 'flaw') {
+    name = c.flaw[0]; kind = 'Flaw'; text = c.flaw[1];
+  } else if (sel === 'hid') {
+    const h = c.hidden; const locked = st('hid').s === 'locked';
+    name = locked ? '???' : h.n; kind = 'Hidden'; text = locked ? `Requires: ${h.clue}.` : h.fx;
+  } else {
+    const [b, n] = sel.split('-').map(Number), nd = c.branches[b].nodes[n];
+    name = nd[0]; kind = `${c.branches[b].n} · ${n === 2 ? 'Keystone' : 'Node ' + (n + 1)}`; text = nd[1];
+  }
+  if (sel !== 'personal') {
+    const s = st(sel);
+    state = s.s === 'taken' ? 'Taken. Click again to return the point.' : s.s === 'open' ? 'Available. Costs 1 point.' : s.why;
+  }
+  $('iname').textContent = name; $('ikind').textContent = kind;
+  $('itext').textContent = text; $('istate').textContent = state;
+  $('msg').textContent = msg;
+}
+
+function build() {
+  const c = CH[ci], t = T();
+  let h = `<div class="sec"><small>PERSONAL SKILL</small><br><b>${c.personal}</b><p>${c.when}, ${c.what}</p></div>`;
+  c.branches.forEach((br, b) => {
+    const cnt = [0, 1, 2].filter(n => t.has(`${b}-${n}`)).length;
+    h += `<div class="br"><b style="color:${COL[b]}">${br.n}</b> <span class="muted">${cnt}/3</span><div>` +
+      br.nodes.map((nd, n) => { const s = st(`${b}-${n}`).s; return `<span class="pill ${s === 'taken' ? 'taken' : s === 'open' ? 'open' : ''}">${nd[0]}${n === 2 ? ' <small>key</small>' : ''}</span>`; }).join('') +
+      `</div></div>`;
+  });
+  const fs = st('flaw').s === 'taken' ? 'taken' : 'open';
+  h += `<div class="br"><b style="color:${RED}">Flaw</b> <div><span class="pill ${fs}">${c.flaw[0]}</span></div></div>`;
+  const hs = st('hid'); const hidLocked = hs.s === 'locked';
+  h += `<div class="br"><b>Hidden</b> <span class="muted">${hidLocked ? c.hidden.have + '/' + c.hidden.need : 'open'}</span><div><span class="pill ${hs.s === 'taken' ? 'taken' : hs.s === 'open' ? 'open' : ''}">${hidLocked ? '???' : c.hidden.n}</span> <span class="muted">${c.hidden.clue}</span></div></div>`;
+  $('bbody').innerHTML = h;
+  $('bname').textContent = c.name;
+}
+
+function render() {
+  draw(); info(); build();
+  $('pts').textContent = pts;
+  $('who').innerHTML = CH.map((c, i) => `<div class="mate ${i === ci ? 'on' : ''}" data-i="${i}"><b>${c.name}</b><small>${c.trait}</small></div>`).join('');
+  $('tabs').innerHTML = Object.entries(SHAPES).map(([k, v]) => `<a data-s="${k}" class="${k === shape ? 'on' : ''}">${v.label}</a>`).join('');
+}
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  const ch = t.closest('[data-i]'); if (ch) { ci = +ch.dataset.i; sel = 'personal'; msg = ''; return render(); }
+  const tab = t.closest('[data-s]'); if (tab) { shape = tab.dataset.s; return render(); }
+  const n = t.closest('.n'); if (n) { click(n.dataset.k); return render(); }
+  if (t.id === 'more') pts++;
+  if (t.id === 'less' && pts > 0) pts--;
+  if (t.id === 'reset') { pts += T().size; T().clear(); msg = ''; }
+  render();
+});
+
+render();
+</script>
