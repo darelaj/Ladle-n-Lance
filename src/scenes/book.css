@@ -75,7 +75,7 @@
   border: 3px solid #8a5f33;
   background: var(--page);
   box-shadow: 0 3px 0 #2a160b;
-  font-size: 26px;
+  font-size: 24px;
   color: var(--red);
 }
 .paper .book-label {
@@ -603,6 +603,12 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 }
 
 /* a small window keeps the text size and tightens the space around it */
+/* a narrower window: the map keeps its width and scrolls sideways on its page, so no label runs into another */
+@media (max-width: 1279px) {
+  .paper .tree.route { min-width: 600px; }
+  .paper .book-cover:has(.tree.route) .book-page-l { overflow-x: auto; }
+}
+
 @media (max-width: 1279px) {
   .paper .book-page { gap: 6px; padding: 12px 14px 10px; }
   .paper .book-page-r { padding-left: 28px; }
@@ -626,3 +632,107 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
   .paper .book-mark { writing-mode: horizontal-tb; border: 4px solid #3c120e; }
   .paper .book-recipes { grid-template-rows: none; grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+
+/* Route, fight and result screens: the route on the left page, the choice or the fight on the right */
+.paper { font-family: var(--font-display); }
+.paper:has(.tree.route) { scrollbar-color: #8a5f33 var(--page); }
+.paper * { font-family: inherit; }
+
+/* header labels and the desk under the book: paper labels, no dark pills */
+.paper .pill {
+  padding: 2px 8px;
+  border: 3px solid #8a5f33;
+  border-radius: 0;
+  background: var(--page);
+  box-shadow: 0 3px 0 #2a160b;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 400;
+}
+.paper .pill.hero-coin, .paper .pill.coins { color: var(--gold-ink); }
+.paper .pill.threat.high { color: var(--red); }
+.paper .pill.threat.mid { color: var(--gold-ink); }
+.paper .pill.threat.low { color: var(--green); }
+.paper .pill.haul { color: var(--ink); }
+.paper .hud-toggle {
+  padding: 3px 12px;
+  border: 3px solid #8a5f33;
+  border-radius: 0;
+  background: var(--page);
+  box-shadow: 0 3px 0 #2a160b;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 400;
+}
+.paper .hud-toggle.on { border-color: var(--red); color: var(--red); font-weight: 700; }
+.paper .book-desk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; border: 3px solid #8a5f33; background: var(--page); box-shadow: 0 3px 0 #2a160b; }
+.paper .book-desk .pill { font-size: 16px; }
+.paper .book-tray { flex: 1 1 100%; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 8px; }
+.paper .book-tray .book-crew-pick { flex-direction: row; gap: 6px; padding: 2px 6px 2px 2px; text-align: left; font-size: 16px; line-height: 1.1; }
+.paper .book-tray .book-crew-face { width: 40px; height: 40px; }
+.paper .book-tray .book-crew-pick span { min-width: 0; overflow-wrap: break-word; }
+.paper .book-tray small { display: block; font-size: 14px; color: var(--ink-soft); }
+.paper .book-crew-pick.fallen .book-crew-face { filter: grayscale(1); }
+.paper .book-crew-pick.injured strong { color: var(--red); }
+
+/* the left page takes the tint of its area: pale enough for ink */
+.paper.theme-alley .book-page-l { background: #e4dccb; }
+.paper.theme-docks .book-page-l { background: #d6e2df; }
+.paper.theme-rooftops .book-page-l { background: #f0d6c2; }
+.paper.theme-kitchen .book-page-l { background: #efe2b4; }
+.paper.theme-foundry .book-page-l { background: #ecd3bd; }
+.paper.theme-forest .book-page-l { background: #d9e8c8; }
+.paper.theme-magical_forest .book-page-l { background: #e3dcea; }
+.paper.theme-swamp .book-page-l { background: #dde2c4; }
+
+/* the route: ink roads (walked ones red), wax-seal stops in their node colour */
+.paper .tree.route { flex: 1; width: 100%; height: auto; min-height: 300px; margin: 0; border: 3px solid #8a5f33; background: none; box-shadow: none; }
+.paper .tree.route > svg path { stroke: var(--ink); stroke-width: 3px; }
+.paper .tree.route > svg path.lit { stroke: var(--red); stroke-width: 6px; filter: none; }
+.paper .tree.route > svg path.closed { stroke: var(--ink-soft); stroke-dasharray: 6 6; }
+.paper .tree.route .skill .dot { background: var(--c); border: 3px solid var(--ink); color: var(--ink); box-shadow: 0 3px 0 #2a160b; }
+.paper .tree.route .skill.big .dot { border-width: 4px; }
+.paper .tree.route .skill.ready .dot { animation: none; outline: 3px solid var(--red); outline-offset: 3px; }
+.paper .tree.route .skill.open .dot { opacity: 1; }
+.paper .tree.route .skill.closed .dot { background: var(--page); border-style: dashed; box-shadow: none; opacity: 0.5; }
+.paper .tree.route .skill.closed .dot::after { background: var(--ink-soft); }
+.paper .tree.route .skill.here .dot { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--ink); }
+.paper .tree.route .skill span { top: 26px; left: 50%; transform: translateX(-50%); width: auto; padding: 0 3px; white-space: nowrap; background: rgb(243 228 191 / 85%); color: var(--ink); font-size: 14px; line-height: 1.2; text-shadow: none; }
+.paper .tree.route .skill.big span { top: 32px; }
+.paper .hint { min-height: 0; margin: 0; font-size: 16px; color: var(--ink-soft); }
+.paper .book-hint { margin-top: auto; padding-top: 6px; }
+
+/* choice: one paper card per open way */
+.paper .ways { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+.paper .way-card {
+  gap: 4px;
+  padding: 6px 12px 8px;
+  border: 3px solid var(--line);
+  border-left: 8px solid var(--c, var(--line));
+  background: rgb(255 250 225 / 60%);
+  color: var(--ink);
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.2;
+  text-align: left;
+}
+.paper .way-card:hover, .paper .way-card:focus-visible { border-color: var(--red); border-left-color: var(--c, var(--red)); background: rgb(255 250 225 / 90%); box-shadow: none; }
+.paper .way-head { gap: 6px; }
+.paper .way-tag { padding: 0 8px; border: 2px solid var(--ink); border-radius: 0; background: var(--c, var(--line)); color: var(--ink); font-size: 14px; font-weight: 700; }
+.paper .badge.burn { border-color: var(--red); background: var(--page); color: var(--red); }
+.paper .badge.poison { border-color: var(--green); background: var(--page); color: var(--green); }
+.paper .way-foes { margin: 0; font-size: 17px; color: var(--ink); }
+.paper .way-meta, .paper .way-note { font-size: 15px; color: var(--ink-soft); }
+.paper .way-reward { font-size: 15px; color: var(--gold-ink); font-weight: 700; }
+.paper .way-cta { margin-top: 2px; padding: 2px 0 0; border: 0; border-top: 2px dotted var(--line); background: none; color: var(--red); font-size: 16px; font-weight: 700; text-align: right; }
+
+/* a way out, and the news drawer: paper notes over the book */
+.paper .way-out { padding: 10px 14px; border: 3px solid var(--line); background: rgb(255 250 225 / 50%); }
+.paper .way-out h2 { font-size: 19px; }
+.paper .v2-overlay { background: rgb(58 35 20 / 55%); }
+.paper .v2-news-drawer { max-width: 560px; padding: 18px 22px; background: var(--page); border: 4px solid #8a5f33; box-shadow: 0 6px 0 #2a160b; }
+.paper .v2-news-drawer .news-item { color: var(--ink); font-size: 16px; border-left: 4px solid var(--line); padding: 2px 10px; }
+.paper .v2-news-drawer .news-item.discover { border-left-color: var(--green); }
+.paper .v2-news-drawer .news-item.level { border-left-color: var(--gold); }
+.paper .news-list { gap: 8px; }

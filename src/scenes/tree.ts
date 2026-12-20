@@ -100,9 +100,11 @@ type DrawOptions = {
   /** Links run left to right rather than up the tree. */
   across?: boolean;
   lit?: (from: string, to: string) => boolean;
+  /** Focusing a node shows its text in the hint too, not only pointing at it. */
+  focusHint?: boolean;
 };
 
-function drawTree(cls: string, layout: Layout, spots: Record<string, Spot>, hint: HTMLElement, { hub, across, lit: isLit }: DrawOptions = {}) {
+function drawTree(cls: string, layout: Layout, spots: Record<string, Spot>, hint: HTMLElement, { hub, across, lit: isLit, focusHint }: DrawOptions = {}) {
   const at = (id: string) => layout.nodes.find((n) => n.id === id) ?? { x: 0.5, y: 0.5 };
   const lines = svg('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none' });
   for (const link of layout.links) {
@@ -132,6 +134,7 @@ function drawTree(cls: string, layout: Layout, spots: Record<string, Spot>, hint
     node.style.top = `${n.y * 100}%`;
     node.style.setProperty('--c', s.color);
     node.addEventListener('mouseenter', () => { hint.textContent = s.tip; });
+    if (focusHint) dot.addEventListener('focus', () => { hint.textContent = s.tip; });
     return node;
   });
 
@@ -290,14 +293,14 @@ export function runMapView(run: Run, choose: (index: number) => void): HTMLEleme
     const walked = run.path.includes(i);
     const state: SkillState = options.includes(i) ? 'ready' : walked ? 'learned' : ahead.has(i) ? 'open' : 'closed';
     return [String(i), {
-      state, color: NODE_COLOR[n.kind], icon: NODE_ICON[n.kind], label: n.exit ? `${NODE_LABEL[n.kind]} / Exit` : n.elite ? 'Elite' : n.encounter ? `${NODE_LABEL[n.kind]}: ${fightGoal(ENCOUNTERS[n.encounter]?.goal)}` : NODE_LABEL[n.kind], big: n.kind === 'boss',
+      state, color: NODE_COLOR[n.kind], icon: NODE_ICON[n.kind], label: n.exit ? 'Exit' : n.elite ? 'Elite' : NODE_LABEL[n.kind], big: n.kind === 'boss',
       here: i === run.index && !options.length,
       tip: describeNode(run, i),
       onClick: state === 'ready' ? () => choose(i) : undefined,
     }];
   }));
   const lit = (from: string, to: string) => run.path.indexOf(Number(from)) >= 0 && run.path[run.path.indexOf(Number(from)) + 1] === Number(to);
-  return [drawTree('route', runLayout(run.nodes), spots, hint, { across: true, lit }), hint];
+  return [drawTree('route', runLayout(run.nodes), spots, hint, { across: true, lit, focusHint: true }), hint];
 }
 
 export type SkillScreenOpts = {
