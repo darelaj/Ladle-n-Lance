@@ -11,10 +11,14 @@ import type { EventDef } from '../data/events';
 import { generateRecruit } from '../data/recruits';
 import { INJURIES } from '../data/injuries';
 import { RELICS } from '../data/relics';
+import { BOSS_DROP, COOKING, FOE_DROP, INGREDIENTS, THEME_DROP } from '../data/cooking';
+import type { DishEffect } from '../data/cooking';
+import { addStock, ageStock, dishFor, mealEffect, odds, tierOf } from './cooking';
+import type { Meal, Stock } from './cooking';
 import { THEMES } from '../data/themes';
 import type { ThemeId } from '../data/themes';
 import { GEAR } from '../data/gear';
-import { equip, toUnit } from './character';
+import { effectiveStats, equip, toUnit } from './character';
 import type { GearSlot, StatOptions } from './character';
 import type { Character } from './character';
 import { universalPartySlam } from './universal';
@@ -90,6 +94,11 @@ export type RunSnapshot = {
   peakThreat?: number;
   feats?: Record<string, string[]>;
   mode?: RunMode;
+  pantry?: Stock[];
+  pantryBase?: number;
+  meal?: Meal | null;
+  lastDish?: string;
+  streak?: number;
 };
 
 export const RUN_SNAPSHOT_VERSION = 1;
@@ -154,13 +163,22 @@ export class Run {
   discovered: { charId: string; classId: string }[] = [];
   relics: string[] = [];
   relicChoices: string[] = [];
+  /** Ingredients in stock, each with meals of life left; `pantrySize()` caps them. */
+  pantry: Stock[] = [];
+  pantryBase: number = COOKING.pantry.base;
+  /** The dish cooked at this camp, or null: entering a camp clears it, so there is one pot per camp. */
+  meal: Meal | null = null;
+  lastDish = '';
+  streak = 0;
+  /** Names of the ingredients a settled won fight gave. Not saved. */
+  lastDrops: string[] = [];
   gearLevels: Record<string, number> = {};
   eventId: string | null = null;
   combat: Combat | null = null;
   /** The signature structure of the current fight's place, for the scene. Rebuilt with the map, never saved. */
   landmark: { id: string; pos: Pos } | null = null;
   /** What the fight was like when it began, for paying it out: losses in it may lower the Threat. */
-  private fight = { threat: 0, tier: 0, curio: false, elite: false };
+  private fight = { threat: 0, tier: 0, curio: false, elite: false, foes: [] as string[] };
   /** Set once `endRun` has paid out this run. */
   settled = false;
   private lost = false;
@@ -213,6 +231,7 @@ export class Run {
     this.saltsForSale = this.splintForSale = this.current().kind === 'shop';
     // checked on arrival, so nobody turns medic just for the treatment
     this.medicReady = this.current().kind === 'camp' && this.roster.some((c) => this.activeIds.includes(c.id) && !this.fallen.has(c.id) && CLASSES[c.classId].medic);
+    if (this.current().kind === 'camp') this.meal = null;
     if (this.current().kind === 'event') {
       const rng = makeRng(this.seed * 41 + this.area * 101 + index);
       this.eventId = EVENTS[Math.floor(rng() * EVENTS.length)].id;
@@ -225,6 +244,7 @@ export class Run {
   private advance(): void {
     const next = this.current().next ?? [];
     if (next.length === 0) {
+      this.pantry = ageStock(this.pantry);
       if (this.area + 1 < balance.run.areas) {
         this.area += 1;
         this.nodes = this.areas[this.area];
@@ -572,12 +592,69 @@ export class Run {
   }
 
   statOpts(): StatOptions {
-    return { gearLevels: this.gearLevels, relics: this.relics };
+    return { gearLevels: this.gearLevels, relics: this.relics, meal: this.meal ? mealEffect(this.meal) : undefined };
   }
 
   private coinBonus(base: number): number {
-    const mult = 1 + this.relics.reduce((sum, id) => sum + (RELICS[id]?.coinMult ?? 0), 0);
+    const meal = this.meal ? mealEffect(this.meal).coinMult ?? 0 : 0;
+    const mult = 1 + meal + this.relics.reduce((sum, id) => sum + (RELICS[id]?.coinMult ?? 0), 0);
     return Math.round(base * mult);
+  }
+
+  /** Pantry slots: the base plus pantry relics, never more than the cap. */
+  pantrySize(): number {
+    return Math.min(COOKING.pantry.max, this.pantryBase + this.relics.reduce((sum, id) => sum + (RELICS[id]?.pantry ?? 0), 0));
+  }
+
+  /** Ingredient ids of the picked pantry slots, in slot order; null unless two or three different slots are picked. */
+  private pickedIds(picks: number[]): string[] | null {
+    if (picks.length < 2 || picks.length > 3 || new Set(picks).size !== picks.length) return null;
+    if (!picks.every((i) => Number.isInteger(i) && i >= 0 && i < this.pantry.length)) return null;
+    return [...picks].sort((a, b) => a - b).map((i) => this.pantry[i].id);
+  }
+
+  /** Dish and odds for cooking these pantry slots with this character; null if the pick cannot make a dish. */
+  cookOdds(cookId: string, picks: number[], cookbook: Record<string, number>): { success: number; great: number; dishId: string; known: boolean } | null {
+    const ch = this.roster.find((c) => c.id === cookId);
+    const dish = dishFor(this.pickedIds(picks) ?? []);
+    if (!ch || !dish) return null;
+    const known = dish.dishId in cookbook;
+    const s = effectiveStats(ch, this.statOpts());
+    return { ...odds(s.dex, s.lck, known, tierOf(cookbook[dish.dishId] ?? 0)), dishId: dish.dishId, known };
+  }
+
+  /**
+   * Cook once at this camp. Picked ingredients are used up either way; a failed pot is porridge.
+   * `cookbook` (saved with the player's progress) learns each new dish and counts how often it is made.
+   */
+  cook(cookId: string, picks: number[], cookbook: Record<string, number>): Result & { meal?: Meal } {
+    if (!this.at('camp')) return fail('not at camp');
+    if (this.meal) return fail('already cooked here');
+    if (!this.roster.some((c) => c.id === cookId) || this.fallen.has(cookId)) return fail('nobody to cook');
+    const o = this.cookOdds(cookId, picks, cookbook);
+    const dish = dishFor(this.pickedIds(picks) ?? []);
+    if (!o || !dish) return fail('pick two or three ingredients');
+    const rng = makeRng(this.seed * 113 + this.area * 131 + this.index);
+    const success = rng() * 100 < o.success;
+    const great = rng() * 100 < o.great;
+    for (const i of [...picks].sort((a, b) => b - a)) this.pantry.splice(i, 1);
+    // the same dish again and again gets boring; porridge is a dish of its own
+    const key = success ? dish.dishId : 'porridge';
+    this.streak = key === this.lastDish ? this.streak + 1 : 1;
+    this.lastDish = key;
+    const factor = COOKING.boredom[Math.min(this.streak, 3) - 1];
+    let meal: Meal;
+    if (success) {
+      const tier = tierOf(cookbook[dish.dishId] ?? 0);
+      const isNew = !o.known;
+      if (isNew) cookbook[dish.dishId] = 0;
+      if (this.streak === 1 || isNew) cookbook[dish.dishId] += 1;
+      meal = { dishId: dish.dishId, extra: dish.extra, quality: great ? 'great' : 'good', tier, factor };
+    } else {
+      meal = { dishId: dish.dishId, quality: 'porridge', tier: 0, factor };
+    }
+    this.meal = meal;
+    return { ok: true, meal };
   }
 
   private grantRandomRelic(seedOffset: number): string | null {
@@ -760,7 +837,7 @@ export class Run {
     const opts = this.statOpts();
     const foes = this.foes();
     const threat = this.threat();
-    this.fight = { threat: threat.total, tier: threat.tier, curio: threat.tier >= balance.threat.minibossTier, elite: foes.some((f) => f.rank) };
+    this.fight = { threat: threat.total, tier: threat.tier, curio: threat.tier >= balance.threat.minibossTier, elite: foes.some((f) => f.rank), foes: foes.map((f) => f.type) };
     const level = this.enemyLevel();
     const units: Unit[] = [
       ...party.map((ch, i): Unit => {
@@ -783,9 +860,10 @@ export class Run {
       ...map.props.map((p, i) => ({ id: `prop${i}`, kind: p.kind, pos: { x: p.x, y: p.y } })),
       ...civilians.map((pos, i): Prop => ({ id: `civilian${i + 1}`, kind: 'civilian', pos })),
     ];
+    const meal: DishEffect = this.meal ? mealEffect(this.meal) : {};
     const combatMods = {
-      wallSlamBonus: this.relics.reduce((sum, id) => sum + (RELICS[id]?.wallSlamBonus ?? 0), 0) + party.reduce((sum, ch) => sum + universalPartySlam(ch), 0),
-      koHeal: this.relics.reduce((sum, id) => sum + (RELICS[id]?.koHeal ?? 0), 0),
+      wallSlamBonus: this.relics.reduce((sum, id) => sum + (RELICS[id]?.wallSlamBonus ?? 0), 0) + party.reduce((sum, ch) => sum + universalPartySlam(ch), 0) + (meal.wallSlamBonus ?? 0),
+      koHeal: this.relics.reduce((sum, id) => sum + (RELICS[id]?.koHeal ?? 0), 0) + (meal.koHeal ?? 0),
     };
     this.combat = createCombat(grid, units, props, { ...combatMods, goal, waves, seed: this.seed * 97 + this.area * 1009 + this.index * 13 + 3 });
     if (enc.tideIn) {
@@ -804,6 +882,7 @@ export class Run {
 
   /** Settle the fight: who fell, who learned what, then move on (or end the run). */
   finishCombat(outcome: 'won' | 'lost'): void {
+    this.lastDrops = [];
     const c = this.combat;
     if (!c) throw new Error('no fight to finish');
     if (c.outcome() !== outcome) throw new Error(`fight is ${c.outcome()}, not ${outcome}`);
@@ -865,6 +944,11 @@ export class Run {
     if (this.current().elite) this.risk += balance.threat.eliteRisk;
     this.peakThreat = Math.max(this.peakThreat, threat);
     this.coins += this.coinBonus(balance.coins[this.current().encounter!] ?? 0);
+    // the theme's ingredient, the first foe's that has one, and the boss's in a boss fight
+    const foeDrop = this.fight.foes.map((f) => FOE_DROP[f]).find(Boolean);
+    for (const id of [THEME_DROP[this.theme], foeDrop, wasBoss ? BOSS_DROP[this.area] : undefined]) {
+      if (id && addStock(this.pantry, id, this.pantrySize())) this.lastDrops.push(INGREDIENTS[id].name);
+    }
     if (wasBoss && this.area + 1 < balance.run.areas) {
       const pool = Object.keys(RELICS).filter((id) => !this.relics.includes(id));
       const rng = makeRng(this.seed * 89 + this.area * 307 + this.relics.length);
@@ -917,6 +1001,11 @@ export class Run {
       peakThreat: this.peakThreat,
       feats: structuredClone(this.feats),
       mode: this.mode,
+      pantry: this.pantry.map((s) => ({ ...s })),
+      pantryBase: this.pantryBase,
+      meal: this.meal ? { ...this.meal } : null,
+      lastDish: this.lastDish,
+      streak: this.streak,
     };
   }
 
@@ -955,6 +1044,11 @@ export class Run {
     this.peakThreat = snap.peakThreat ?? 0;
     this.feats = structuredClone(snap.feats ?? {});
     this.mode = snap.mode === 'classic' || snap.mode === 'casual' ? snap.mode : undefined;
+    this.pantry = (snap.pantry ?? []).map((s) => ({ ...s }));
+    this.pantryBase = snap.pantryBase ?? COOKING.pantry.base;
+    this.meal = snap.meal ? { ...snap.meal } : null;
+    this.lastDish = snap.lastDish ?? '';
+    this.streak = snap.streak ?? 0;
     this.combat = null;
     this.lost = false;
     this.extracted = false;

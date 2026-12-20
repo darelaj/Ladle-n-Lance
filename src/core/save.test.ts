@@ -199,6 +199,51 @@ describe('mid-run auto-save', () => {
   });
 });
 
+describe('cooking in the save', () => {
+  const memoryStore = () => {
+    const m = new Map<string, string>();
+    return {
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => void m.set(k, v),
+      removeItem: (k: string) => void m.delete(k),
+    };
+  };
+
+  test('a run save naming an unknown ingredient or dish does not load', () => {
+    const meta = newMeta();
+    const snap = JSON.parse(JSON.stringify(startRun(meta.roster, 7).snapshot()));
+    expect(loadRun(JSON.stringify({ ...snap, pantry: [{ id: 'nope', left: 1 }] }), meta.roster)).toBeNull();
+    expect(loadRun(JSON.stringify({ ...snap, meal: { dishId: 'nope', quality: 'good', tier: 0, factor: 1 } }), meta.roster)).toBeNull();
+    expect(loadRun(JSON.stringify(snap), meta.roster)).not.toBeNull();
+  });
+
+  test('a save from before cooking loads with an empty pantry and no meal', () => {
+    const meta = newMeta();
+    const snap = JSON.parse(JSON.stringify(startRun(meta.roster, 7).snapshot()));
+    for (const key of ['pantry', 'pantryBase', 'meal', 'lastDish', 'streak']) delete snap[key];
+    const restored = loadRun(JSON.stringify(snap), meta.roster);
+    expect(restored).not.toBeNull();
+    expect(restored!.pantry).toEqual([]);
+    expect(restored!.meal).toBeNull();
+    expect(restored!.pantrySize()).toBe(8);
+  });
+
+  test('a meal cooked at camp is the same after a reload, failed pots included', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const store = memoryStore();
+      const meta = newMeta();
+      const run = startRun(meta.roster, seed);
+      run.pantry = [{ id: 'wild_greens', left: 2 }, { id: 'rock_spice', left: 2 }];
+      expect(run.cook(meta.roster[0].id, [0, 1], {}).ok).toBe(true);
+      expect(writeRunSave(run, store)).toBe(true);
+      const restored = readRunSave(meta.roster, store);
+      expect(restored).not.toBeNull();
+      expect(restored!.meal).toEqual(run.meal);
+      expect(restored!.pantry).toEqual([]);
+    }
+  });
+});
+
 describe('classic and casual in the save', () => {
   test('a save without a mode loads with none; a known mode is kept; an unknown one is read as none', () => {
     expect(load(serialize(newMeta())).mode).toBeUndefined();

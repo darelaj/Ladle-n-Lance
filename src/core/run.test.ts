@@ -4,7 +4,8 @@ import { ENCOUNTERS, RUN_NODES } from '../data/encounters';
 import { GEAR } from '../data/gear';
 import { RECRUITS, starterRoster } from '../data/recruits';
 import { THEMES } from '../data/themes';
-import { newCharacter } from './character';
+import { effectiveStats, newCharacter } from './character';
+import { INGREDIENTS } from '../data/cooking';
 import { defaultClassFor } from './classes';
 import { gainsOf } from './growth';
 import { levelOf } from './progress';
@@ -725,5 +726,81 @@ describe('classic and casual', () => {
     clear.run.finishCombat('won');
 
     expect(snipe.roster[0].exp!).toBeLessThan(clear.roster[0].exp!);
+  });
+});
+
+describe('cooking in a run', () => {
+  const atCamp = (seed = 1) => {
+    const run = startRun(starterRoster(1), seed);
+    run.pantry = [{ id: 'wild_greens', left: 2 }, { id: 'wild_greens', left: 2 }];
+    return run;
+  };
+
+  test('one dish per camp, ingredients consumed, stats reach the party', () => {
+    const run = atCamp();
+    const chef = run.roster[0].id;
+    const book: Record<string, number> = {};
+    expect(run.cook(chef, [0, 0], book).ok).toBe(false);
+    expect(run.cook(chef, [0, 5], book).ok).toBe(false);
+    expect(run.pantry).toHaveLength(2);
+    const before = effectiveStats(run.roster[0]).maxHp;
+    expect(run.cook(chef, [0, 1], book).ok).toBe(true);
+    expect(run.pantry).toHaveLength(0);
+    const after = effectiveStats(run.roster[0], run.statOpts()).maxHp;
+    expect(after).toBeGreaterThan(before);
+    expect(run.cook(chef, [0, 1], book)).toMatchObject({ ok: false, error: 'already cooked here' });
+  });
+
+  test('a reload does not reroll the pot', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const run = atCamp(seed);
+      const chef = run.roster[0].id;
+      expect(run.cook(chef, [0, 1], {}).ok).toBe(true);
+      const copy = restoreRun(structuredClone(run.roster), run.snapshot()!);
+      expect(copy.meal).toEqual(run.meal);
+      expect(copy.cook(chef, [0, 1], {})).toMatchObject({ ok: false, error: 'already cooked here' });
+    }
+  });
+
+  test('the meal reaches the fight stats and is gone by the next camp', () => {
+    const run = atCamp();
+    const ch = run.roster[0];
+    const base = effectiveStats(ch).maxHp;
+    expect(run.cook(ch.id, [0, 1], {}).ok).toBe(true);
+    expect(effectiveStats(ch, run.statOpts()).maxHp).toBeGreaterThan(base);
+    enterFight(run);
+    expect(run.meal).not.toBeNull();
+    killEnemies(run);
+    run.finishCombat('won');
+    for (let i = 0; i < 200 && run.current().kind !== 'camp'; i++) {
+      if (run.options().length) expect(run.choose(run.options()[0]).ok).toBe(true);
+      else if (run.current().kind === 'combat' || run.current().kind === 'boss') {
+        expect(run.startCombat().ok).toBe(true);
+        killEnemies(run);
+        run.finishCombat('won');
+      } else if (run.current().kind === 'event') expect(run.resolveEvent(0).ok).toBe(true);
+      else if (run.current().kind === 'shop') expect(run.leaveShop().ok).toBe(true);
+      else throw new Error(`cannot walk past a ${run.current().kind} node`);
+    }
+    expect(run.current().kind).toBe('camp');
+    expect(run.meal).toBeNull();
+  });
+
+  test('a won fight stocks the pantry with the theme ingredient and names it', () => {
+    const run = startRun(starterRoster(1), 1);
+    enterFight(run);
+    killEnemies(run);
+    run.finishCombat('won');
+    expect(run.pantry.length).toBeGreaterThan(0);
+    expect(run.pantry.every((s) => s.left === 2)).toBe(true);
+    expect(run.lastDrops).toEqual(run.pantry.map((s) => INGREDIENTS[s.id].name));
+  });
+
+  test('the spice rack widens the pantry, up to 12', () => {
+    const run = atCamp();
+    run.relics.push('spice_rack');
+    expect(run.pantrySize()).toBe(10);
+    run.pantryBase = 12;
+    expect(run.pantrySize()).toBe(12);
   });
 });

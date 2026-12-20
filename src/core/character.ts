@@ -2,6 +2,7 @@ import { CLASSES, SKILLS } from '../data/classes';
 import { balance } from '../data/balance';
 import { GEAR } from '../data/gear';
 import { RELICS } from '../data/relics';
+import type { DishEffect } from '../data/cooking';
 import { TRAITS } from '../data/traits';
 import { activeSkills, defaultClassFor, loadout, startSkills } from './classes';
 import { formChain } from './forms';
@@ -107,7 +108,7 @@ function add(s: Stats, m: StatMods = {}, times = 1) {
   s.reflect = s.reflect || !!m.reflect;
 }
 
-export type StatOptions = { gearLevels?: Record<string, number>; relics?: string[] };
+export type StatOptions = { gearLevels?: Record<string, number>; relics?: string[]; meal?: DishEffect };
 
 /** Gear mods scaled by upgrade level (+1/+2): each positive numeric mod gets +level, or +2*level HP if reflect-only. */
 export function upgradedGearMods(gearId: string, level = 0): StatMods {
@@ -172,6 +173,10 @@ export function effectiveStats(ch: Character, opts: StatOptions = {}): Stats {
     if (g.fits === ch.classId) add(s, g.bonus);
   }
   for (const rid of opts.relics ?? []) add(s, RELICS[rid]?.mods);
+  // a meal: the primary stats never drop below 0; the rest go through `add` like any other source
+  const meal = opts.meal?.mods ?? {};
+  add(s, meal);
+  for (const k of ['str', 'mag', 'dex', 'spd', 'lck', 'def', 'res'] as const) s[k] = Math.max(0, s[k] + (meal[k] ?? 0));
   s.maxHp = Math.max(1, s.maxHp);
   s.move = Math.min(balance.statLimits.move, Math.max(1, s.move));
   s.masteryWins = Math.max(balance.statLimits.masteryWins, s.masteryWins);

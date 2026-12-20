@@ -1,4 +1,5 @@
 import { CLASSES, SKILLS } from '../data/classes';
+import { DISHES, EXTRA, INGREDIENTS } from '../data/cooking';
 import { EVENTS } from '../data/events';
 import { balance } from '../data/balance';
 import { GEAR } from '../data/gear';
@@ -155,6 +156,12 @@ export function readSave(store: Store | undefined = browserStore()): Meta {
   }
 }
 
+const validMeal = (m: unknown): boolean => isObj(m)
+  && typeof m.dishId === 'string' && Object.hasOwn(DISHES, m.dishId)
+  && typeof m.quality === 'string' && ['porridge', 'good', 'great'].includes(m.quality)
+  && isCount(m.tier) && typeof m.factor === 'number'
+  && (m.extra === undefined || (typeof m.extra === 'string' && Object.hasOwn(EXTRA, m.extra)));
+
 function validRunSnapshot(x: unknown, roster: Character[]): x is RunSnapshot {
   if (!isObj(x) || x.version !== RUN_SNAPSHOT_VERSION) return false;
   if (!isCount(x.seed) || !isCount(x.area) || x.area >= TOTAL_AREAS || !isCount(x.index) || !isCount(x.coins)) return false;
@@ -183,6 +190,12 @@ function validRunSnapshot(x: unknown, roster: Character[]): x is RunSnapshot {
   if (x.rested !== undefined && !numbers(x.rested, inRoster)) return false;
   if (x.feats !== undefined && (!isObj(x.feats) || !Object.entries(x.feats).every(([id, list]) => inRoster(id) && strings(list, () => true)))) return false;
   for (const n of [x.risk, x.peakThreat]) if (n !== undefined && !isCount(n)) return false;
+  // saves from before cooking have none of these; each is checked only when present
+  if (x.pantry !== undefined && !(Array.isArray(x.pantry) && x.pantry.every((s) => isObj(s) && typeof s.id === 'string' && Object.hasOwn(INGREDIENTS, s.id) && isCount(s.left)))) return false;
+  if (x.pantryBase !== undefined && !isCount(x.pantryBase)) return false;
+  if (x.meal !== undefined && x.meal !== null && !validMeal(x.meal)) return false;
+  if (x.lastDish !== undefined && typeof x.lastDish !== 'string') return false;
+  if (x.streak !== undefined && !isCount(x.streak)) return false;
   // Verify node index and ways fit the generated area route for this seed
   const len = generateAreaRoute(x.area, x.seed).length;
   return x.index < len && x.path.every((i) => (i as number) < len) && x.ways.every((i) => (i as number) < len);
