@@ -9,7 +9,7 @@ import type { Character, GearSlot, StatOptions } from '../core/character';
 import type { StatMods } from '../core/types';
 import { GEAR } from '../data/gear';
 import { el, meter, panel } from './dom';
-import { portraitUrl } from './sprites';
+import { faceUrl, hasFace, portraitUrl } from './sprites';
 import { ATTR_LABEL } from '../data/universal';
 import { className } from './ui';
 
@@ -38,6 +38,12 @@ export function picture(url: string, cls: string, alt: string) {
   img.alt = alt;
   img.draggable = false;
   return img;
+}
+
+/** Someone's face. The class `bust` marks a real portrait, which is cropped at its own pixel size. */
+export function facePicture(c: { id: string; sprite?: string }, cls: string, alt: string) {
+  const who = c.sprite ?? c.id;
+  return picture(faceUrl(who), hasFace(who) ? `${cls} bust` : cls, alt);
 }
 
 type Actions = { wear: (gearId: string) => void; remove: (slot: GearSlot) => void };

@@ -18,8 +18,8 @@ import { recipeRows } from './forms';
 import { blockFrame, depthOf, isoCenter, isoOrigin } from './iso';
 import type { Point } from './iso';
 import { drawDocks, loadScenery } from './scenery';
-import { picture } from './sheet';
-import { hasSprite, loadSprites, portraitUrl, standingSprite } from './sprites';
+import { facePicture } from './sheet';
+import { hasSprite, loadSprites, standingSprite } from './sprites';
 import { startPanel } from './start';
 import { blockCounts, blockImage, loadTiles } from './tiles';
 import { buildTitleGrid, cycleHero, TITLE_HERO_SLOTS, titleCameraZoom } from './titleBoard';
@@ -235,7 +235,7 @@ export class TitleScene extends Phaser.Scene {
       ...session.meta.roster.map((c) => el('button', {
         class: `portrait${c.id === this.selected ? ' active' : ''}`,
         onClick: this.act(() => { this.selected = c.id; }),
-      }, picture(portraitUrl(c.sprite ?? c.id), 'face', ''), el('span', {}, c.name), el('span', { class: 'text-sm muted' }, `${c.mastered.length} mastered`))));
+      }, facePicture(c, 'face', ''), el('span', {}, c.name), el('span', { class: 'text-sm muted' }, `${c.mastered.length} mastered`))));
   }
 
   private error(): HTMLElement | null {

@@ -328,6 +328,10 @@
 .paper .book-cook small { display: block; font-size: 14px; color: var(--ink-soft); }
 .paper .book-cook .book-face,
 .paper .book-crew-face { width: 44px; height: 44px; flex: none; object-fit: cover; object-position: 50% 30%; image-rendering: pixelated; }
+/* a real portrait is cropped to the face at its own pixel size, never shrunk */
+.paper .book-cook .book-face.bust,
+.paper .book-card-face.bust,
+.paper .book-crew-face.bust { object-fit: none; object-position: 70% 10%; }
 .paper .book-crew-pick { flex-direction: column; text-align: center; }
 
 /* dish page: the picture, the name, the effects and the odds */
@@ -577,7 +581,7 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .tab-gear .cs-bar .meter { margin: 1px 0 2px; }
 .paper .tab-gear .book-crew { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 3px 6px; }
 .paper .tab-gear .book-crew-pick { flex-direction: row; gap: 4px; padding: 2px; text-align: left; font-size: 15px; }
-.paper .tab-gear .book-crew-face { width: 28px; height: 34px; }
+.paper .tab-gear .book-crew-face { width: 36px; height: 34px; }
 .paper .tab-gear .book-crew-pick > span { min-width: 0; overflow-wrap: anywhere; }
 .paper .tab-gear .eq-panel { gap: 4px; }
 .paper .tab-gear .eq-stage { padding: 4px 10px; }
@@ -755,6 +759,7 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .event-plate { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 260px; border: 4px solid #8a5f33; background: rgb(255 250 225 / 45%); box-shadow: inset 0 0 0 4px var(--page), inset 0 0 0 6px var(--line); }
 .paper .event-emblem { font-size: 72px; font-weight: 700; line-height: 1; color: var(--red); }
 .paper .event-sprite { box-sizing: content-box; width: 256px; height: 256px; image-rendering: pixelated; border: 4px solid #8a5f33; background: #e0c68f; }
+.paper .event-sprite.bust { width: 192px; height: 192px; }
 .paper .event-choices { display: flex; flex-direction: column; gap: 8px; }
 .paper .event-choice,
 .paper .event-choice:hover:not(:disabled),

@@ -19,8 +19,7 @@ import { iconImg } from './icons';
 import { stepSkillId } from './skillPreview';
 import { CLASS_COLOR, describe, skillScreen } from './tree';
 import { infirmary, woundBadges } from './infirmary';
-import { characterSheet, gearIconUrl, gearModsText, picture } from './sheet';
-import { portraitUrl } from './sprites';
+import { characterSheet, facePicture, gearIconUrl, gearModsText, picture } from './sheet';
 import { className } from './ui';
 import { cookPanel } from './cookPanel';
 import type { CookState } from './cookPanel';
@@ -147,7 +146,7 @@ export class CampScene extends Phaser.Scene {
         const wounds = woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id), run.rested[c.id]);
         const node = el('div', { class: `book-card${c.id === this.selected ? ' on' : ''}${down ? ' fallen' : ''}` },
           el('button', { class: 'book-card-pick', onClick: act(() => { this.selected = c.id; this.view = c.classId; }) },
-            picture(portraitUrl(c.sprite ?? c.id), 'book-card-face', c.name),
+            facePicture(c, 'book-card-face', c.name),
             el('span', { class: 'book-card-meta' },
               el('strong', {}, c.name, !down && c.classPoints > 0 ? el('span', { class: 'st-cp' }, `${c.classPoints} CP`) : null),
               el('small', {}, `Lv ${levelOf(c)} · ${displayClassName(c)}`),
@@ -331,7 +330,7 @@ export class CampScene extends Phaser.Scene {
                   class: 'cc-pick',
                   onClick: act(() => { this.selected = c.id; this.view = c.classId; }),
                 },
-                  el('div', { class: 'cc-ava' }, picture(portraitUrl(c.sprite ?? c.id), 'cc-face', c.name)),
+                  el('div', { class: 'cc-ava' }, facePicture(c, 'cc-face', c.name)),
                   el('div', { class: 'cc-meta' },
                     el('div', { class: 'cc-name-row' },
                       el('strong', {}, c.name),

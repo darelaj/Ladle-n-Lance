@@ -2,8 +2,7 @@
 import type { Character } from '../core/character';
 import { el } from './dom';
 import type { Child } from './dom';
-import { picture } from './sheet';
-import { portraitUrl } from './sprites';
+import { facePicture } from './sheet';
 
 const FILES = import.meta.glob('../../assets/illustrations/*.png', {
   eager: true,
@@ -38,6 +37,6 @@ export function stamp(label: string, onClick: () => void, opts: { disabled?: boo
 export function crewStrip(roster: Character[], selected: string, pick: (id: string) => void): HTMLElement {
   return el('div', { class: 'book-crew' },
     ...roster.map((c) => el('button', { class: `book-crew-pick${c.id === selected ? ' on' : ''}`, onClick: () => pick(c.id) },
-      picture(portraitUrl(c.sprite ?? c.id), 'book-crew-face', c.name),
+      facePicture(c, 'book-crew-face', c.name),
       el('span', {}, c.name))));
 }

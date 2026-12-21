@@ -18,7 +18,7 @@ import { iconImg } from './icons';
 import { woundBadges } from './infirmary';
 import { finishCombat, session } from './session';
 import { playMusic, playSfx } from './audio';
-import { hasAnim, hasSprite, loadSprites, playActionAnim, playWalk, portraitUrl, standingSprite, walkingSprite } from './sprites';
+import { hasAnim, hasSprite, loadSprites, playActionAnim, playWalk, standingSprite, walkingSprite } from './sprites';
 import { attackFxForAction, classifySlide, prefersReducedMotion, thrownPropKind, voidEdgeTile, wallBumpDir } from './fxPlan';
 import type { AttackFxKind } from './fxPlan';
 
@@ -27,7 +27,7 @@ const FX_FILES = import.meta.glob('../../assets/fx/*.png', {
   query: '?url',
   import: 'default',
 }) as Record<string, string>;
-import { picture } from './sheet';
+import { facePicture } from './sheet';
 import { blockCounts, blockImage, loadTiles, propImage, wellImage } from './tiles';
 import { biomeWallImage, docksPropImage, drawBiomeScenery, drawDeckGrounding, drawDocks, hasBiomeWalls, loadScenery, structureImage } from './scenery';
 
@@ -1586,7 +1586,7 @@ export class CombatScene extends Phaser.Scene {
               this.render();
             },
           },
-          picture(portraitUrl(u.sprite ?? u.id), 'chip-face', ''),
+          facePicture(u, 'chip-face', ''),
           meter(u.hp, u.maxHp, 'party'),
           this.deploying ? null : el('span', { class: 'pips', title: 'Purple: move ready, Gold: action ready' },
             el('span', { class: `pip move${!u.moved ? ' on' : ''}` }),
@@ -1604,7 +1604,7 @@ export class CombatScene extends Phaser.Scene {
     this.show('unit', sel
       ? panel('unit', null,
           el('div', { class: 'unit-head' },
-            picture(portraitUrl(sel.sprite ?? sel.id), 'unit-face', ''),
+            facePicture(sel, 'unit-face', ''),
             el('div', { class: 'unit-title' },
               el('strong', {}, this.unitName(sel)),
               character ? el('span', {}, displayClassName(character)) : null)),

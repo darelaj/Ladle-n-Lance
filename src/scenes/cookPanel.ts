@@ -13,8 +13,7 @@ import { bookPages, stamp } from './book';
 import { describeEffect, effectParts } from './dish';
 import type { EffectPart } from './dish';
 import { bowlUrl, ingredientUrl } from './ingredients';
-import { picture } from './sheet';
-import { portraitUrl } from './sprites';
+import { facePicture, picture } from './sheet';
 
 export type CookState = { cook: string; picks: number[]; view: 'dish' | 'recipes'; look: string };
 
@@ -115,7 +114,7 @@ export function cookPanel(run: Run, cookbook: Record<string, number>, state: Coo
         redraw();
       },
     },
-      picture(portraitUrl(c.sprite ?? c.id), 'book-face', c.name),
+      facePicture(c, 'book-face', c.name),
       el('span', {}, c.name, el('small', {}, `Dex ${s.dex} · Lck ${s.lck}`)));
   });
 

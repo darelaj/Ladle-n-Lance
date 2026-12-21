@@ -9,6 +9,9 @@ const FILES = import.meta.glob('../../assets/sprites/*/{rotations,walk,idle,atta
   import: 'default',
 }) as Record<string, string>;
 
+/** Head-and-chest portraits, assets/portraits/<who>.png. Adding a file is enough: art/slice_portraits.py makes them. */
+const PORTRAITS = import.meta.glob('../../assets/portraits/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+
 /** Where the feet are: at the bottom of the 64x64 standing art, row 69 of the 80x80 walk/anim frames. */
 const FEET = { stand: 1, walk: 69 / 80 };
 
@@ -22,6 +25,11 @@ const drawnFacing = (facing: Facing): 'south-east' | 'north-east' =>
 
 /** The standing art as a plain image URL, for the HTML screens. */
 export const portraitUrl = (who: string) => FILES[`../../assets/sprites/${who}/rotations/south-east.png`];
+
+export const hasFace = (who: string) => `../../assets/portraits/${who}.png` in PORTRAITS;
+
+/** The portrait, or the standing art for anyone without one. */
+export const faceUrl = (who: string) => PORTRAITS[`../../assets/portraits/${who}.png`] ?? portraitUrl(who);
 
 export function loadSprites(scene: Phaser.Scene) {
   for (const [path, url] of Object.entries(FILES)) {

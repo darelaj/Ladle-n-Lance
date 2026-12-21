@@ -47,6 +47,11 @@ Baca task dari berkas rencana itu. Rancangan: `docs/superpowers/specs/2026-12-20
 | 10 | Ilustrasi camp (butuh pemilik) | [ ] | |
 | 11 | Ilustrasi lainnya (butuh pemilik) | [ ] | |
 
+## Potret kru (rencana: `docs/superpowers/plans/2026-12-21-potret-karakter.md`)
+
+- [x] Task 1 dan 3: gaya disetujui; potret sally, bob, dan jack terpasang. `facePicture()` di `sheet.ts` memakai `assets/portraits/<who>.png` bila ada (kelas `bust`, dipotong di wajah pada ukuran piksel aslinya), selain itu sprite. Badan penuh tetap di api unggun, toko, pemimpin event, boneka Gear, dan halaman Class.
+- [ ] Task 2: 11 potret lagi (daisy, rita, tom, mia, bram, pippa, hector, clover, android, mech, big_mech_suit), menunggu kuota AGY sekitar 25 Desember pukul 19.00. Simpan lembar di `assets/source/portraits/`, jalankan `python art/slice_portraits.py`; tidak perlu mengubah kode. `assets/README.md` dan `docs/repo_map.md` belum mencatat potret karena keduanya punya perubahan pemilik yang belum di-commit.
+
 ## Pohon skill per karakter (rencana: `docs/superpowers/plans/2026-12-18-pohon-skill-per-karakter.md`)
 
 - [x] Task 4, mesin skill pribadi (`core/personal.ts`) dan tujuh node beraturan sendiri (`core/nodes.test.ts`, angka di `balance.personal` / `balance.nodes`). Task 3 sudah di 82c3280; berikutnya Task 5 (nyalakan di game).

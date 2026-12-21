@@ -18,7 +18,7 @@ import { playMusic, playSfx } from './audio';
 import { infirmary } from './infirmary';
 import { ingredientUrl } from './ingredients';
 import { iconImg } from './icons';
-import { describeGear, gearIconUrl, gearModsText, picture } from './sheet';
+import { describeGear, facePicture, gearIconUrl, gearModsText, picture } from './sheet';
 import { portraitUrl } from './sprites';
 import { CLASS_COLOR, foeNames, NODE_LABEL, runMapView, wayCard } from './tree';
 import { attrLine, className } from './ui';
@@ -175,7 +175,7 @@ export class MapScene extends Phaser.Scene {
     }
     const next = node.kind === 'recruit' ? run.peekRecruit() : null;
     return next
-      ? [el('div', { class: 'event-plate' }, picture(portraitUrl(next.sprite ?? next.id), 'event-sprite', next.name))]
+      ? [el('div', { class: 'event-plate' }, facePicture(next, 'event-sprite', next.name))]
       : null;
   }
 
@@ -186,7 +186,7 @@ export class MapScene extends Phaser.Scene {
       ...run.roster.map((c) => {
         const state = run.fallen.has(c.id) ? 'Fallen' : (run.injuries[c.id]?.length ?? 0) > 0 ? 'Injured' : run.activeIds.includes(c.id) ? 'Active' : 'Bench';
         return el('div', { class: `book-crew-pick ${state.toLowerCase()}` },
-          picture(portraitUrl(c.sprite ?? c.id), 'book-crew-face', c.name),
+          facePicture(c, 'book-crew-face', c.name),
           el('span', {}, el('strong', {}, c.name), el('small', {}, `Lv ${levelOf(c)} · ${displayClassName(c)}`), el('small', {}, state)));
       }));
   }
