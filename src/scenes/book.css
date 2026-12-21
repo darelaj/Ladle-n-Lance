@@ -603,7 +603,8 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .cls-ab .truncate { overflow: visible; white-space: normal; line-height: 1.15; }
 .paper .cls-ab small { grid-column: 2; margin: 0; font-size: 15px; }
 .paper .cls-head { flex-wrap: wrap; gap: 0 10px; }
-.paper .cls-head h2 { font-size: 20px; }
+.paper .cls-head h2 { margin: 0; padding: 0; border: 0; font-size: 20px; }
+.paper .tab-class .stamp { max-width: calc(100% - 16px); padding: 4px 14px; font-size: 20px; line-height: 1.15; white-space: normal; transform: rotate(-2deg); }
 .paper .cls-head .muted { font-size: 15px; white-space: nowrap; }
 .paper .cls-ab .cls-ico { color: var(--ink); }
 .paper .cls-ab small { font-size: 15px; color: var(--ink-soft); }
@@ -622,7 +623,7 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .form-node.child::before, .paper .form-node.join::before, .paper .form-node.join::after { border-color: #8a5f33; }
 
 /* the class tree and the skill tree: paper, with the nodes' fill and ring as in the Growth tree */
-.paper .tree.class { height: auto; min-height: 380px; max-width: none; margin: 0; border: 3px solid #8a5f33; background: rgb(255 250 225 / 40%); box-shadow: none; }
+.paper .tree.class { height: auto; min-height: clamp(410px, calc(100vh - 400px), 540px); max-width: none; margin: 0; border: 3px solid #8a5f33; background: rgb(255 250 225 / 40%); box-shadow: none; }
 .paper .tree.class > svg path { stroke: #8a5f33; stroke-width: 2.5px; }
 .paper .tree.class > svg path.lit { stroke: var(--c); stroke-width: 6px; filter: none; }
 .paper .tree.class > svg path.closed { stroke: var(--line); stroke-dasharray: 5 6; }
@@ -636,12 +637,23 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .tree.class .skill.closed .dot { border-style: dashed; border-color: #9c8660; background: none; box-shadow: none; }
 .paper .tree.class .skill.closed .dot img { filter: grayscale(1); opacity: 0.45; }
 .paper .tree.class .skill.closed .dot::after { background: var(--ink-soft); }
-.paper .tree.class .skill.sel .dot { outline: 3px solid var(--red); outline-offset: 4px; }
+.paper .tree.class .skill.sel .dot { outline: 3px solid var(--red); outline-offset: 1px; }
+.paper .tree.class .skill.sel span { margin-top: 3px; }
+.paper .tree.class .skill.sel.ready .dot { outline-offset: 6px; }
+.paper .tree.class .skill.ready span { margin-top: 5px; }
+.paper .tree.class .skill.sel.ready span { margin-top: 8px; }
 .paper .tree.class .skill span { left: 50%; width: max-content; max-width: 104px; transform: translateX(-50%); font-size: 14px; line-height: 1.05; white-space: normal; text-align: center; color: var(--ink); text-shadow: none; background: rgb(243 228 191 / 92%); padding: 0 3px; }
+.paper .tree.class .skill.big span { max-width: none; white-space: nowrap; }
 .paper .tree.class .skill.closed span { color: var(--ink-soft); }
 .paper .sk-tier { color: var(--gold-ink); font-size: 15px; font-weight: 700; }
 .paper .sk-band { border-color: var(--line); background: none; }
 .paper .sk-band.on { border-color: var(--red); background: rgb(217 154 52 / 18%); }
+@media (max-width: 1279px) {
+  /* narrow tree: the row names stay clear of the first branch */
+  .paper .tree.class { min-height: 385px; }
+  .paper .sk-tier { left: 3px; font-size: 14px; }
+  .paper .sk-band { width: 16%; }
+}
 .paper .sk-title { font-size: 30px; color: var(--ink); }
 .paper .sk-inspect > .stamp { align-self: flex-start; }
 .paper .sk-preview { border: 3px solid #3a2414; background: #15100d; }
