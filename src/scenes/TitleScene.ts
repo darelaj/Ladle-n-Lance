@@ -346,7 +346,7 @@ export class TitleScene extends Phaser.Scene {
 
   private loadoutView(ch: Character): HTMLElement {
     const { gear, rest } = startPanel(session.meta, ch, (fn) => this.act(fn));
-    return this.bookSheet('Loadout', [this.error()], [this.crewBar(), gear], [el('h2', {}, 'Starting loadout'), ...rest], 'title-loadout');
+    return this.bookSheet('Loadout', [this.error()], [this.crewBar(), ...gear], [el('h2', {}, 'Starting loadout'), ...rest], 'title-loadout');
   }
 
   private growthView(ch: Character): HTMLElement {

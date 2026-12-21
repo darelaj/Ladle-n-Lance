@@ -490,13 +490,16 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 }
 .paper .title-nav > .btn:hover:not(:disabled) { background: #fff6e0; }
 .paper.title-root .btn { border-radius: 0; }
-.paper .title-nav .stamp { align-self: flex-start; }
+.paper.title-root button:focus-visible { outline-color: var(--gold); }
+.paper .title-nav .stamp { align-self: flex-start; margin-bottom: 12px; }
+.paper .title-left .error { align-self: flex-start; margin: 0; padding: 4px 12px; border: 3px solid var(--red); background: var(--page); font-size: 17px; }
+.paper .title-nav { width: 410px; max-width: calc(100vw - 80px); }
 .paper.title-root .title-nav .stamp { background: var(--page); }
 .paper.title-root .title-nav .stamp:hover:not(:disabled) { background: var(--red); color: var(--page); }
 .paper .mode-switch .btn { padding: 3px 14px; font-size: 18px; background: var(--page); }
 .paper .mode-switch .btn.on { background: var(--tab); color: var(--ink); font-weight: 700; }
 .paper .mode-note {
-  max-width: 360px;
+  max-width: none;
   margin: 0;
   padding: 3px 10px;
   border: 3px solid #8a5f33;
@@ -529,6 +532,27 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 
 /* dark note boxes (forms, title guide) become paper notes; the Class page keeps its dark ones */
 .paper .note-box { border: 2px solid var(--line); border-radius: 0; background: rgb(255 250 225 / 60%); }
+
+/* Loadout and Growth: the crew in short rows, plain facts not in red */
+.paper .title-loadout .book-crew,
+.paper .title-growth .book-crew { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.paper .title-loadout .badge,
+.paper .title-growth .badge:not(.poison) { border-color: var(--line); color: var(--ink); }
+
+/* the nodes of a character's tree: `.paper button` takes their fill and ring away */
+.paper .tree.recipe .skill .dot { border: 3px solid #9c8660; background: var(--page); color: #6f5c39; }
+.paper .tree.recipe .skill.open .dot { border-color: var(--c); color: var(--c); opacity: 1; }
+.paper .tree.recipe .skill.ready .dot { border-color: var(--c); background: #fffaf0; color: var(--c); animation: none; box-shadow: 0 0 0 3px #fbf3dd, 0 0 0 6px var(--gold); }
+.paper .tree.recipe .skill.learned .dot { border-color: var(--ink); background: var(--c); color: #fbf3dd; }
+.paper .tree.recipe .skill.closed .dot { border-style: dashed; opacity: 0.6; }
+.paper .tree.recipe .skill span { font-size: 14px; }
+.paper .tree.recipe .skill:not(.big) span { margin-top: 6px; }
+@media (max-width: 1279px) {
+  /* narrow cards: long names take two lines, so the rows stand further apart */
+  .paper .tree.recipe { height: 660px; }
+  .paper .tree.recipe .skill:not(.big) span { left: -56px; width: 112px; line-height: 1; white-space: normal; }
+  .paper .tree.recipe .skill.big span { left: -56px; width: 112px; }
+}
 
 /* a cover without bookmarks has two columns, not an empty third one */
 .paper .book-cover:not(:has(.book-marks)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

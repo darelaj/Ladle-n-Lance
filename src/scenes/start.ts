@@ -17,20 +17,10 @@ const ITEMS: Record<StartItem, { name: string; text: string }> = {
   smokeBomb: { name: 'Smoke Bomb', text: 'Lets the party leave the run right after a won fight, keeping everything.' },
 };
 
-/** The gear list stays open while picking from it, though the panel is drawn anew after every click. */
-let gearOpen = false;
-
-function gearList(title: string, buttons: HTMLElement[]): HTMLElement {
-  const box = el('details', { class: 'mt-1.5' }, el('summary', { class: 'text-sm font-bold cursor-pointer' }, title), el('div', { class: 'row mt-1' }, ...buttons)) as HTMLDetailsElement;
-  box.open = gearOpen;
-  box.addEventListener('toggle', () => { gearOpen = box.open; });
-  return box;
-}
-
 const heading = (text: string) => el('span', { class: 'text-sm font-bold' }, text);
 
 /** Classes for `ch`, gear and supplies for everyone, and the points they take. `gear` is the starting gear list; `rest` is everything else. */
-export function startPanel(meta: Meta, ch: Character, act: (fn: () => Result) => () => void): { gear: HTMLElement; rest: HTMLElement[] } {
+export function startPanel(meta: Meta, ch: Character, act: (fn: () => Result) => () => void): { gear: HTMLElement[]; rest: HTMLElement[] } {
   const plan = readPlan(meta);
   const budget = startBudget(meta);
   const price = expandPrice(meta);
@@ -39,8 +29,11 @@ export function startPanel(meta: Meta, ch: Character, act: (fn: () => Result) =>
   const options = startOptions(ch);
   const others = meta.roster.filter((c) => c.id !== ch.id && plan.classes[c.id])
     .map((c) => `${c.name} as ${startOptions(c).find((o) => o.id === plan.classes[c.id])!.name}`);
-  const gear = gearList(`Gear, ${balance.start.gear} point each: ${plan.gear.map((id) => GEAR[id].name).join(', ') || 'none'}`,
-    startGear().map((id) => pick(GEAR[id].name, plan.gear.includes(id), describeGear(id), () => toggleStartGear(meta, id))));
+  const gear = [
+    el('h2', {}, `Starting gear (${balance.start.gear} point each)`),
+    el('div', { class: 'row' },
+      ...startGear().map((id) => pick(GEAR[id].name, plan.gear.includes(id), describeGear(id), () => toggleStartGear(meta, id)))),
+  ];
   const rest = [
     el('div', { class: 'row spread' },
       el('span', { class: 'badge' }, `${plan.cost}/${budget} points used`),
