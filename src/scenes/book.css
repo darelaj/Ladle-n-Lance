@@ -467,6 +467,69 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
   background: #fff6e0;
 }
 
+/* Title: the pier stays behind the menu, so the root paints no desk there; the menu is paper labels */
+.paper.title-root { padding: 0; background: none; }
+.paper .title-logo {
+  color: var(--page);
+  font-size: clamp(64px, 7.2vw, 102px);
+  line-height: 0.92;
+  text-shadow: 0 6px 0 #0d0907, 0 0 24px rgb(229 106 56 / 28%);
+}
+@media (max-width: 1120px) {
+  .paper .title-logo { font-size: clamp(54px, 6.8vw, 76px); }
+}
+.paper .title-nav > .btn {
+  justify-content: flex-start;
+  white-space: normal;
+  padding: 6px 16px;
+  border: 3px solid #8a5f33;
+  background: var(--page);
+  box-shadow: 0 3px 0 #2a160b;
+  color: var(--ink);
+  font-size: 22px;
+}
+.paper .title-nav > .btn:hover:not(:disabled) { background: #fff6e0; }
+.paper.title-root .btn { border-radius: 0; }
+.paper .title-nav .stamp { align-self: flex-start; }
+.paper.title-root .title-nav .stamp { background: var(--page); }
+.paper.title-root .title-nav .stamp:hover:not(:disabled) { background: var(--red); color: var(--page); }
+.paper .mode-switch .btn { padding: 3px 14px; font-size: 18px; background: var(--page); }
+.paper .mode-switch .btn.on { background: var(--tab); color: var(--ink); font-weight: 700; }
+.paper .mode-note {
+  max-width: 360px;
+  margin: 0;
+  padding: 3px 10px;
+  border: 3px solid #8a5f33;
+  background: var(--page);
+  box-shadow: 0 3px 0 #2a160b;
+  font-size: 16px;
+  color: var(--ink-soft);
+}
+.paper .title-footer {
+  padding: 4px 12px;
+  border: 3px solid #8a5f33;
+  background: var(--page);
+  box-shadow: 0 3px 0 #2a160b;
+  font-size: 17px;
+  color: var(--ink);
+}
+.paper .title-delete { padding: 2px 10px; border: 3px solid var(--line); background: rgb(255 250 225 / 60%); color: var(--ink-soft); font-size: 16px; }
+.paper .title-delete.armed { border-color: var(--red); color: var(--red); font-weight: 700; }
+.paper .pier-tag {
+  padding: 2px 10px;
+  border: 3px solid #8a5f33;
+  background: var(--page);
+  box-shadow: 0 3px 0 #2a160b;
+  color: var(--ink);
+  font-size: 17px;
+}
+.paper .pier-tag:hover { background: #dcbf8b; color: var(--ink); }
+.paper .pier-tag.on { background: var(--tab); color: var(--ink); font-weight: 700; border-color: var(--red); }
+.paper .pier-tag.on::after { border-top-color: var(--red); }
+
+/* dark note boxes (forms, title guide) become paper notes; the Class page keeps its dark ones */
+.paper .note-box { border: 2px solid var(--line); border-radius: 0; background: rgb(255 250 225 / 60%); }
+
 /* a cover without bookmarks has two columns, not an empty third one */
 .paper .book-cover:not(:has(.book-marks)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 

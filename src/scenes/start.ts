@@ -29,8 +29,8 @@ function gearList(title: string, buttons: HTMLElement[]): HTMLElement {
 
 const heading = (text: string) => el('span', { class: 'text-sm font-bold' }, text);
 
-/** Classes for `ch`, gear and supplies for everyone, and the points they take. */
-export function startPanel(meta: Meta, ch: Character, act: (fn: () => Result) => () => void): HTMLElement[] {
+/** Classes for `ch`, gear and supplies for everyone, and the points they take. `gear` is the starting gear list; `rest` is everything else. */
+export function startPanel(meta: Meta, ch: Character, act: (fn: () => Result) => () => void): { gear: HTMLElement; rest: HTMLElement[] } {
   const plan = readPlan(meta);
   const budget = startBudget(meta);
   const price = expandPrice(meta);
@@ -39,7 +39,9 @@ export function startPanel(meta: Meta, ch: Character, act: (fn: () => Result) =>
   const options = startOptions(ch);
   const others = meta.roster.filter((c) => c.id !== ch.id && plan.classes[c.id])
     .map((c) => `${c.name} as ${startOptions(c).find((o) => o.id === plan.classes[c.id])!.name}`);
-  return [
+  const gear = gearList(`Gear, ${balance.start.gear} point each: ${plan.gear.map((id) => GEAR[id].name).join(', ') || 'none'}`,
+    startGear().map((id) => pick(GEAR[id].name, plan.gear.includes(id), describeGear(id), () => toggleStartGear(meta, id))));
+  const rest = [
     el('div', { class: 'row spread' },
       el('span', { class: 'badge' }, `${plan.cost}/${budget} points used`),
       el('span', { class: 'badge' }, `Threat +${plan.cost * balance.start.threat} for the whole run`)),
@@ -52,10 +54,9 @@ export function startPanel(meta: Meta, ch: Character, act: (fn: () => Result) =>
     others.length ? el('p', { class: 'muted text-sm' }, `Also: ${others.join(', ')}`) : null,
     el('div', { class: 'row mt-1.5' }, heading('Supplies:'),
       ...(Object.keys(ITEMS) as StartItem[]).map((id) => pick(`${ITEMS[id].name} (${balance.start.items[id]})`, plan.items.includes(id), ITEMS[id].text, () => toggleStartItem(meta, id)))),
-    gearList(`Gear, ${balance.start.gear} point each: ${plan.gear.map((id) => GEAR[id].name).join(', ') || 'none'}`,
-      startGear().map((id) => pick(GEAR[id].name, plan.gear.includes(id), describeGear(id), () => toggleStartGear(meta, id)))),
     price === null ? null : cores >= price
       ? button(`One more point for good (${price} Boss Core)`, act(() => expandBudget(meta)))
       : el('p', { class: 'muted text-sm mt-1' }, `One more point for good: ${price} Boss Core (have ${cores}).`),
   ].filter((x): x is HTMLElement => !!x);
+  return { gear, rest };
 }

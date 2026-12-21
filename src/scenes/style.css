@@ -123,6 +123,9 @@
   .badge.wet { @apply border-water bg-[#142433] text-[#b5e0ff]; }
   .badge.prone { @apply border-tomato bg-[#331714] text-[#ffc0b5]; }
 
+  /* Dark note box (forms, title guide); book.css turns it into a paper note under .paper */
+  .note-box { @apply rounded border border-brass-dark/80 bg-[#1a130f]; }
+
   .top-controls { @apply fixed top-3 right-3 z-20 flex gap-2 text-paper; }
   .corner-btn { @apply text-sm font-semibold px-2.5 py-1; }
 

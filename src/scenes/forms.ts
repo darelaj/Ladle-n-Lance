@@ -23,7 +23,7 @@ const formText = (f: FormDef) => [
 ].filter(Boolean).join(' ');
 
 const TIER: Record<FormDef['tier'], string> = { advanced: 'Advanced', master: 'Master', legendary: 'Legendary' };
-const box = (...kids: (HTMLElement | null)[]) => el('div', { class: 'rounded border border-brass-dark/80 bg-[#1a130f] px-3 py-2 mt-2 text-sm' }, ...kids);
+const box = (...kids: (HTMLElement | null)[]) => el('div', { class: 'note-box px-3 py-2 mt-2 text-sm' }, ...kids);
 const head = (title: string, note: string) => el('div', { class: 'row spread' }, el('span', { class: 'text-brass-bright font-bold' }, title), el('span', { class: 'badge' }, note));
 
 type Actions = { evolve: (formId: string) => void; evolveOld: (r: Result) => void };

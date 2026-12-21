@@ -12,13 +12,14 @@ import type { Grid } from '../core/grid';
 import type { Result } from '../core/types';
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
+import { bookPages, crewStrip, stamp } from './book';
 import { button, el, mount, panel } from './dom';
+import type { Child } from './dom';
 import { playMusic, playSfx } from './audio';
 import { recipeRows } from './forms';
 import { blockFrame, depthOf, isoCenter, isoOrigin } from './iso';
 import type { Point } from './iso';
 import { drawDocks, loadScenery } from './scenery';
-import { facePicture } from './sheet';
 import { hasSprite, loadSprites, standingSprite } from './sprites';
 import { startPanel } from './start';
 import { blockCounts, blockImage, loadTiles } from './tiles';
@@ -217,25 +218,20 @@ export class TitleScene extends Phaser.Scene {
     this.view = view;
     this.message = '';
     this.confirmReset = false;
-    this.refresh();
+    this.refresh(false);
     this.root.scrollTop = 0;
   }
 
-  private refresh() {
+  /** Redraws the screen. `keepScroll` keeps each book page where it was scrolled, so a click does not jump it to the top. */
+  private refresh(keepScroll = true) {
     const ch = session.meta.roster.find((c) => c.id === this.selected)!;
     const sheet = this.view === 'loadout' ? this.loadoutView(ch) : this.view === 'growth' ? this.growthView(ch) : this.titleView(ch);
-    this.root.className = `screen ${this.view === 'title' ? 'title-root' : 'title-sub'}`;
+    const scrolls = keepScroll ? [...this.root.querySelectorAll<HTMLElement>('.book-page')].map((n) => n.scrollTop) : [];
+    this.root.className = `screen paper ${this.view === 'title' ? 'title-root' : 'title-sub'}`;
     if (this.view !== 'title') sheet.classList.add('menu');
     this.root.replaceChildren(sheet);
+    this.root.querySelectorAll<HTMLElement>('.book-page').forEach((n, i) => { n.scrollTop = scrolls[i] ?? 0; });
     this.placeHeroTags();
-  }
-
-  private crew(): HTMLElement {
-    return el('div', { class: 'crew' },
-      ...session.meta.roster.map((c) => el('button', {
-        class: `portrait${c.id === this.selected ? ' active' : ''}`,
-        onClick: this.act(() => { this.selected = c.id; }),
-      }, facePicture(c, 'face', ''), el('span', {}, c.name), el('span', { class: 'text-sm muted' }, `${c.mastered.length} mastered`))));
   }
 
   private error(): HTMLElement | null {
@@ -269,7 +265,7 @@ export class TitleScene extends Phaser.Scene {
         title: 'The fallen return after each fight, unhurt.',
       }));
 
-    const startAction = button(ongoing ? 'New run' : 'Start run', () => {
+    const beginRun = () => {
       if (!meta.mode) {
         this.message = 'Choose a mode first.';
         this.refresh();
@@ -278,17 +274,19 @@ export class TitleScene extends Phaser.Scene {
       playSfx('turn');
       newRun(meta.mode);
       this.scene.start('map');
-    }, { class: ongoing ? '' : 'primary' });
+    };
+    // the one red stamp: continue a run in progress, otherwise start one
+    const startAction = ongoing ? button('New run', beginRun) : stamp('Start run', beginRun);
 
     // the next pantry slot's price; undefined once the pantry is as big as it gets
     const slotCost: number | undefined = COOKING.pantry.upgradeCost[meta.pantryUpgrades ?? 0];
 
     const nav = el('nav', { class: 'title-nav' },
       ongoing
-        ? button(`Continue run (Area ${session.run.area + 1}/${session.run.totalAreas})`, () => {
+        ? stamp(`Continue run (Area ${session.run.area + 1}/${session.run.totalAreas})`, () => {
             playSfx('turn');
             this.scene.start('map');
-          }, { class: 'primary' })
+          })
         : null,
       startAction,
       modeSwitch,
@@ -319,7 +317,7 @@ export class TitleScene extends Phaser.Scene {
         }
         resetSave();
         this.scene.restart();
-      }, { class: 'title-delete', title: 'Mastery progress and universal points are saved in this browser.' }));
+      }, { class: this.confirmReset ? 'title-delete armed' : 'title-delete', title: 'Mastery progress and universal points are saved in this browser.' }));
 
     return el('div', { class: 'title-stage' },
       el('div', { class: 'title-scrim' }),
@@ -331,61 +329,71 @@ export class TitleScene extends Phaser.Scene {
       footer);
   }
 
-  private subHead(title: string): HTMLElement {
-    return el('div', { class: 'row spread sub-head' },
-      el('div', { class: 'row' }, button('Back', () => this.open('title')), el('h1', { class: 'sub-title' }, title)),
-      this.crew());
+  /** The crew as portraits, to pick whose loadout or growth is shown. */
+  private crewBar(): HTMLElement {
+    return crewStrip(session.meta.roster, this.selected, (id) => this.act(() => { this.selected = id; })());
+  }
+
+  /** A sub screen as a book: Back and the title in the header, then two pages. */
+  private bookSheet(title: string, header: Child[], left: Child[], right: Child[], cls: string): HTMLElement {
+    return el('div', { class: 'book-wrap' },
+      el('header', { class: 'book-head' },
+        el('button', { class: 'book-label', onClick: () => this.open('title') }, 'Back'),
+        el('h1', {}, title),
+        ...header),
+      bookPages(left, right, { cls }));
   }
 
   private loadoutView(ch: Character): HTMLElement {
-    return el('div', { class: 'sheet' },
-      this.subHead('Loadout'),
-      panel('', 'Starting loadout', ...startPanel(session.meta, ch, (fn) => this.act(fn)), this.error()));
+    const { gear, rest } = startPanel(session.meta, ch, (fn) => this.act(fn));
+    return this.bookSheet('Loadout', [this.error()], [this.crewBar(), gear], [el('h2', {}, 'Starting loadout'), ...rest], 'title-loadout');
   }
 
   private growthView(ch: Character): HTMLElement {
     const meta = session.meta;
     const s = effectiveStats(ch);
     const progress = Object.entries(ch.classWins).map(([id, n]) => `${className(id)} ${ch.mastered.includes(id) ? 'mastered' : `${n}/${s.masteryWins}`}`);
-    return el('div', { class: 'sheet growth-sheet' },
-      this.subHead('Growth'),
-      el('div', { class: 'growth-body' },
-        el('div', { class: 'stack' },
-          panel('', ch.name,
-            el('p', { class: 'mb-1.5' }, `Trait: ${describeTrait(ch.trait)}`),
-            el('div', { class: 'badges mb-2' },
-              el('span', { class: 'badge' }, `HP ${s.maxHp}`),
-              el('span', { class: 'badge' }, `Move ${s.move}`),
-              el('span', { class: 'badge' }, `Dmg +${s.damage}`),
-              el('span', { class: 'badge' }, `Mastery ${s.masteryWins} wins`)),
-            el('p', { class: 'muted text-sm' }, `Progress: ${progress.join(', ') || 'none yet'}`)),
-          panel('', `Recipes of ${ch.name}`,
-            ...recipeRows(ch, meta.materials.elite_crest ?? 0, (formId) => this.act(() => unlockRecipe(meta, ch.id, formId))())),
-          panel('', 'Class Unlock Guide',
-            el('div', { class: 'stack gap-1.5 text-sm' },
-              ...Object.values(CLASSES).filter((c) => c.id !== 'civilian').map((c) => {
-                const prog = unlockProgress(ch, c.id);
-                const mastered = ch.mastered.includes(c.id);
-                const badge = mastered
-                  ? el('span', { class: 'badge poison' }, 'Mastered')
-                  : prog.unlocked
-                    ? el('span', { class: 'badge text-brass-bright border-brass' }, c.innateFor ? 'Innate' : 'Unlocked')
-                    : c.innateFor
-                      ? el('span', { class: 'badge' }, 'Innate')
-                      : el('span', { class: 'badge' }, `${prog.done}/${prog.need}`);
-                return el('div', { class: 'rounded border border-brass-dark/60 bg-[#1a130f] px-2.5 py-1.5' },
-                  el('div', { class: 'row spread' },
-                    el('strong', { class: 'text-brass-bright' }, `${className(c.id)} -> ${c.evolution?.name ?? formsOfClass(c.id).filter((f) => !f.from.length).map((f) => f.name).join(' or ')}`),
-                    badge),
-                  el('p', { class: 'muted mt-0.5' }, `${c.role} · ${c.unlockHint}`),
-                  el('p', { class: 'muted' }, masteryLine(c)));
-              })))),
-        panel('', `Universal points: ${ch.universalPoints}`,
-          ...universalTreeView(ch, (nodeId) => this.act(() => spendUniversalPoint(ch, nodeId))()),
-          this.error(),
-          Object.keys(ch.universal).length
-            ? button(`Reset tree (${balance.universal.respec} Renown)`, this.act(() => respecUniversal(meta, ch.id, session.hasSavedRun ? session.run : undefined)),
-                { title: 'Between runs only. Every point comes back, and what was revealed stays revealed.' })
-            : null)));
+    const left: Child[] = [
+      this.crewBar(),
+      panel('', ch.name,
+        el('p', { class: 'mb-1.5' }, `Trait: ${describeTrait(ch.trait)}`),
+        el('div', { class: 'badges mb-2' },
+          el('span', { class: 'badge' }, `HP ${s.maxHp}`),
+          el('span', { class: 'badge' }, `Move ${s.move}`),
+          el('span', { class: 'badge' }, `Dmg +${s.damage}`),
+          el('span', { class: 'badge' }, `Mastery ${s.masteryWins} wins`)),
+        el('p', { class: 'muted text-sm' }, `Progress: ${progress.join(', ') || 'none yet'}`)),
+      panel('', `Recipes of ${ch.name}`,
+        ...recipeRows(ch, meta.materials.elite_crest ?? 0, (formId) => this.act(() => unlockRecipe(meta, ch.id, formId))())),
+      panel('', 'Class Unlock Guide',
+        el('div', { class: 'stack gap-1.5 text-sm' },
+          ...Object.values(CLASSES).filter((c) => c.id !== 'civilian').map((c) => {
+            const prog = unlockProgress(ch, c.id);
+            const mastered = ch.mastered.includes(c.id);
+            const badge = mastered
+              ? el('span', { class: 'badge poison' }, 'Mastered')
+              : prog.unlocked
+                ? el('span', { class: 'badge text-brass-bright border-brass' }, c.innateFor ? 'Innate' : 'Unlocked')
+                : c.innateFor
+                  ? el('span', { class: 'badge' }, 'Innate')
+                  : el('span', { class: 'badge' }, `${prog.done}/${prog.need}`);
+            return el('div', { class: 'note-box px-2.5 py-1.5 border-brass-dark/60' },
+              el('div', { class: 'row spread' },
+                el('strong', { class: 'text-brass-bright' }, `${className(c.id)} -> ${c.evolution?.name ?? formsOfClass(c.id).filter((f) => !f.from.length).map((f) => f.name).join(' or ')}`),
+                badge),
+              el('p', { class: 'muted mt-0.5' }, `${c.role} · ${c.unlockHint}`),
+              el('p', { class: 'muted' }, masteryLine(c)));
+          }))),
+    ];
+    const right: Child[] = [
+      panel('', `Universal points: ${ch.universalPoints}`,
+        this.error(),
+        ...universalTreeView(ch, (nodeId) => this.act(() => spendUniversalPoint(ch, nodeId))()),
+        Object.keys(ch.universal).length
+          ? button(`Reset tree (${balance.universal.respec} Renown)`, this.act(() => respecUniversal(meta, ch.id, session.hasSavedRun ? session.run : undefined)),
+              { title: 'Between runs only. Every point comes back, and what was revealed stays revealed.' })
+          : null),
+    ];
+    return this.bookSheet('Growth', [], left, right, 'title-growth');
   }
 }
