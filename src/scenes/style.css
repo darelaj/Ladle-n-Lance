@@ -137,8 +137,7 @@
       radial-gradient(circle at 50% 50%, var(--color-hearth), var(--color-night) 80%);
   }
   .sheet { @apply w-full max-w-[1120px] m-auto flex flex-col gap-3.5; }
-  .hero-bar { @apply flex flex-wrap items-center justify-between gap-3 px-4 py-3.5; }
-  .hero-title { @apply flex flex-col gap-1; }
+
   .hero-meta { @apply flex flex-wrap items-center gap-2; }
 
   .stack { @apply flex flex-col gap-2; }
@@ -200,43 +199,8 @@
 
   /* Camp: a head that stays (party, Continue, tabs) and one tab under it */
   .camp { @apply px-4 pt-12 pb-3; }
-  .camp-sheet { @apply max-w-[1420px] gap-3; }
+
   .camp h1 { @apply text-[26px]; }
-  .camp-hud { @apply py-2 px-4; }
-  .camp-nav { @apply flex flex-wrap items-center justify-between gap-2.5 border-b border-brass-dark/60 pb-2.5; }
-  .camp-crew { @apply flex flex-wrap items-center gap-2; }
-  .cc-wrap { @apply flex flex-col gap-1; }
-  .cc-card {
-    @apply flex items-center gap-1.5 rounded-[10px] border bg-[#1b1513] p-1 pr-1.5 transition duration-75;
-    border-color: color-mix(in srgb, var(--c) 45%, #4a3829);
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  }
-  .cc-card.sel {
-    @apply border-brass-bright bg-[#2b2119];
-    box-shadow: 0 0 12px rgb(227 168 69 / 28%);
-  }
-  .cc-card.fallen { @apply opacity-65; }
-  .cc-pick {
-    @apply flex items-center gap-2 bg-transparent border-0 p-0 pr-1 text-left cursor-pointer text-paper;
-    font: inherit;
-  }
-  .cc-ava {
-    @apply w-10 h-10 shrink-0 rounded-[7px] bg-[#120e0c] border flex items-end justify-center overflow-hidden;
-    border-color: color-mix(in srgb, var(--c) 55%, transparent);
-  }
-  .cc-face { @apply w-10 h-10 object-contain object-bottom; image-rendering: pixelated; }
-  .cc-card.fallen .cc-face { @apply grayscale; }
-  .cc-meta { @apply flex flex-col min-w-[78px]; }
-  .cc-name-row { @apply flex items-center gap-1.5; }
-  .cc-meta strong { @apply text-[13px] font-bold text-paper leading-tight; }
-  .cc-sub { @apply text-[11px] text-muted leading-tight; }
-  .cc-toggle {
-    @apply text-[11px] font-bold px-2 py-1 rounded-[6px] border cursor-pointer shrink-0;
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  }
-  .cc-toggle.in { @apply border-herb/80 bg-[#182917] text-[#b4f0b0]; }
-  .cc-toggle.out { @apply border-brass-dark bg-[#261d17] text-muted; }
-  .cc-toggle.danger { @apply border-tomato/80 bg-[#331714] text-[#ffb6aa]; }
 
   /* Compact grouped Character Sheet */
   .cs-panel { @apply flex flex-col gap-2; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
@@ -262,27 +226,6 @@
   .cs-bchip {
     @apply text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#1a1410] border border-brass-dark/55 text-paper;
   }
-
-  /* Party tab Hero Spotlight Stage */
-  .party-stage {
-    @apply relative flex flex-col items-center justify-between gap-3 py-6 px-5 min-h-[420px] overflow-hidden;
-    background:
-      radial-gradient(ellipse at 50% 54%, color-mix(in srgb, var(--c) 26%, transparent), transparent 62%),
-      linear-gradient(180deg, #2b211b, #16110e);
-  }
-  .party-stage.fallen { @apply opacity-85; }
-  .ps-glow { @apply absolute w-[220px] h-[220px] top-14 rounded-full pointer-events-none; background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%); }
-  .ps-head { @apply relative z-10 flex items-center gap-2; }
-  .ps-pedestal { @apply relative z-10 flex flex-col items-center justify-end my-2; }
-  .ps-shadow { @apply bottom-1 w-[112px] h-[24px]; }
-  .ps-sprite {
-    @apply relative z-10 w-[164px] h-[164px] object-contain object-bottom;
-    image-rendering: pixelated;
-    filter: drop-shadow(0 0 18px color-mix(in srgb, var(--c) 35%, transparent));
-  }
-  .party-stage.fallen .ps-sprite { @apply grayscale opacity-60; }
-  .ps-name { @apply relative z-10 text-[28px] font-bold text-brass-bright leading-none; text-shadow: 0 2px 0 #0e0a08; }
-  .ps-actions { @apply relative z-10 flex flex-wrap justify-center gap-2 pt-1; }
 
   /* Party right column: Condition + Equipped Gear quick view */
   .cond-panel, .pg-panel { @apply flex flex-col gap-2; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
@@ -339,18 +282,15 @@
   .camp-body.tab-skills { @apply lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_390px]; }
   /* on a wide screen the page stays still and a column that is too long scrolls by itself */
   @media (min-width: 1024px) and (min-height: 700px) {
-    .camp-sheet { @apply h-full my-0; }
+
     .camp-body { @apply flex-1 min-h-0; grid-template-rows: minmax(0, 1fr); }
     .camp-body > * { @apply max-h-full min-h-0 overflow-y-auto box-border; }
   }
 
   /* Title, loadout, growth and the route map: nothing goes under 14 px */
   .menu .badge, .menu .skill span { @apply text-sm; }
-  h1.sub-title { @apply text-[30px]; }
-  .sub-head .portrait { @apply flex-row gap-2 px-2 py-1 max-sm:flex-col; }
-  .sub-head .portrait .face { @apply w-12 h-9; }
-  .growth-body { @apply grid gap-3.5 items-start grid-cols-1 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]; }
-  .growth-body > :last-child { @apply max-lg:order-first; } /* stacked: the tree comes first */
+
+   /* stacked: the tree comes first */
   /* One character's tree, in the bright recipe-book look */
   .tree.recipe { @apply max-w-[720px]; height: clamp(560px, calc(100vh - 210px), 660px); background: #e9d8b0; border-color: #8a6a3e; box-shadow: none; }
   .tree.recipe .rcard { @apply absolute flex flex-col justify-start items-center rounded-md border-2 px-2 py-1 text-center text-sm; background: #fbf3dd; border-color: #8a6a3e; color: #5a4228; box-shadow: 0 3px 0 rgb(59 42 26 / 25%); }
@@ -366,13 +306,7 @@
 
   /* The route map: a clean header, the route, then the active stop/shop on the left and crew/news on the right */
   .map-screen { @apply px-4 pt-12 pb-4; }
-  .map-sheet { @apply max-w-[1260px] gap-3; }
-  .map-header { @apply flex-col items-stretch gap-2 py-2.5 px-4; }
-  .map-head-row { @apply flex flex-wrap items-center justify-between gap-3; }
-  .map-head-left { @apply flex flex-wrap items-center gap-x-3 gap-y-1.5; }
-  .map-head-meta { @apply flex flex-wrap items-center gap-2; }
-  .map-head-right { @apply flex flex-wrap items-center gap-2 ml-auto; }
-  .map-extras { @apply flex flex-wrap items-center gap-1.5 pt-2 border-t border-brass-dark/40; }
+
   .meta-tag { @apply text-sm font-semibold text-muted px-2 py-0.5 rounded bg-[#1b1410]/80 border border-brass-dark/45; }
   .pill.hero-coin { @apply text-[16px] px-3.5 py-1 border-brass bg-[#2c2013] text-brass-bright; box-shadow: inset 0 1px 0 rgb(255 235 180 / 18%); }
   .pill.haul { @apply border-brass-dark/75 bg-[#1b1410] text-paper; }
@@ -380,7 +314,6 @@
   .pill.threat.low { @apply border-herb/70 bg-[#182617] text-[#b4f0b0]; }
   .pill.threat.mid { @apply border-ember bg-[#2b1a11] text-[#ffc08f]; }
   .pill.threat.high { @apply border-tomato bg-[#331614] text-[#ffb2a6]; }
-  .map-sheet h1 { @apply text-[28px] leading-none; }
 
   /* Route map container & compact mode when inside a shop */
   .route-panel { @apply overflow-x-auto py-2.5 px-3; }
@@ -390,84 +323,14 @@
     @apply min-h-0 mt-2 px-2.5 py-1 rounded bg-[#18120e]/85 border border-brass-dark/40 text-[13px] text-muted;
   }
 
-  .map-body { @apply grid gap-3 items-stretch grid-cols-1 lg:grid-cols-[minmax(0,1fr)_330px]; }
-  .map-main-col, .map-side-col { @apply min-h-0; }
-
-  /* Shop panel: categorized grid with icons, stats, affordability dimming, and sticky footer */
-  .shop-panel { @apply flex flex-col gap-0 p-3.5 min-h-0; }
-  .shop-head { @apply flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-brass-dark/55 shrink-0; }
-  .shop-head h2 { @apply m-0 p-0 border-0 text-[20px]; }
-  .shop-scroll { @apply flex flex-col gap-3.5 py-3 pr-1 overflow-y-auto min-h-0 flex-1; }
-  .shop-group { @apply flex flex-col gap-2; }
-  .shop-group-label {
-    @apply text-xs font-bold uppercase tracking-[0.12em] text-brass/90 flex items-center gap-2;
-  }
-  .shop-group-label::after {
-    content: '';
-    @apply flex-1 h-px bg-brass-dark/45;
-  }
-  .shop-grid { @apply grid gap-2 grid-cols-1 xl:grid-cols-2; }
-  .shop-card {
-    @apply flex items-center gap-3 w-full text-left rounded-[6px] border-2 border-[#6e4f2d] px-2.5 py-2 text-paper cursor-pointer transition duration-75;
-    font: inherit;
-    background: linear-gradient(180deg, #32261e, #241b15);
-    box-shadow: inset 0 1px 0 rgb(255 232 190 / 10%), 0 2px 0 #120d0a;
-  }
-  .shop-card:hover:not(:disabled) {
-    @apply border-brass-bright;
-    background: linear-gradient(180deg, #423126, #2e221a);
-    box-shadow: inset 0 1px 0 rgb(255 238 200 / 18%), 0 0 12px rgb(227 168 69 / 20%), 0 2px 0 #120d0a;
-  }
-  .shop-card:active:not(:disabled) { @apply translate-y-[1px]; box-shadow: 0 1px 0 #120d0a; }
-  .shop-card:focus-visible { @apply outline-2 outline-paper outline-offset-2; }
-  .shop-card.unaffordable {
-    @apply opacity-55 border-[#453427] cursor-not-allowed shadow-none;
-    background: #1d1612;
-  }
-  .shop-ico {
-    @apply w-11 h-11 shrink-0 rounded-[5px] border border-brass-dark/70 bg-[#15100c] flex items-center justify-center overflow-hidden;
-    box-shadow: inset 0 2px 4px rgb(0 0 0 / 55%);
-  }
   .shop-px { @apply w-8 h-8 object-contain; image-rendering: pixelated; }
-  .shop-face { @apply w-10 h-10 object-cover object-top; image-rendering: pixelated; }
-  .shop-ico-fallback { @apply text-brass text-lg; }
-  .shop-info { @apply flex flex-col gap-0.5 min-w-0 flex-1; }
-  .shop-title-row { @apply flex flex-wrap items-center gap-1.5; }
-  .shop-name { @apply text-[15px] font-bold text-paper leading-tight; }
+
   .shop-tag {
     @apply text-[11px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded bg-[#1a1410] border border-brass-dark/55 text-muted;
   }
   .shop-desc { @apply text-[13px] text-muted leading-snug; }
-  .shop-price {
-    @apply shrink-0 min-w-[48px] text-center rounded-[5px] border border-brass/80 bg-[#2d2012] px-2 py-1 text-sm font-bold text-brass-bright;
-  }
-  .shop-price.short { @apply border-[#5c3932] bg-[#241614] text-[#e09386]; }
-  .shop-footer {
-    @apply flex items-center justify-between gap-3 pt-2.5 border-t border-brass-dark/55 shrink-0;
-  }
-  .shop-error { @apply min-h-0 text-sm; }
 
-  /* Crew cards with portraits & semantic status pills */
-  .crew-list { @apply flex flex-col gap-2; }
-  .crew-row {
-    @apply flex items-center gap-2.5 rounded-[5px] border border-brass-dark/55 bg-[#1b1410]/85 px-2.5 py-2;
-    border-left: 3px solid var(--c);
-  }
-  .crew-row.fallen { @apply opacity-65 border-l-[#7d352e]; }
-  .crew-avatar {
-    @apply w-10 h-10 shrink-0 rounded-[4px] border border-brass-dark/70 bg-[#140f0c] overflow-hidden flex items-center justify-center;
-  }
   .crew-face { @apply w-10 h-10 object-cover object-top; image-rendering: pixelated; }
-  .crew-row.fallen .crew-face { @apply grayscale; }
-  .crew-info { @apply flex flex-col min-w-0 flex-1; }
-  .crew-name { @apply text-[15px] font-bold text-paper leading-tight; }
-  .crew-sub { @apply text-[13px] text-muted leading-tight; }
-  .status-pill {
-    @apply shrink-0 text-[12px] font-bold px-2 py-0.5 rounded-full border;
-  }
-  .status-pill.active { @apply border-herb/75 bg-[#182917] text-[#b4f0b0]; }
-  .status-pill.bench { @apply border-brass-dark/70 bg-[#261d17] text-muted; }
-  .status-pill.fallen { @apply border-tomato/75 bg-[#331714] text-[#ffb6aa]; }
 
   /* News log: compact, color-accented, scannable */
   .news-list { @apply m-0 p-0 list-none flex flex-col gap-1.5; }
@@ -513,39 +376,6 @@
     background: linear-gradient(180deg, var(--color-brass-bright), #c98628);
   }
 
-  /* Camp hub summary cards */
-  .camp-intro { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; @apply text-[14px] mb-2.5; }
-  .camp-cards { @apply grid gap-2.5 grid-cols-1 sm:grid-cols-3; }
-  .camp-card {
-    @apply flex flex-col items-start gap-1.5 rounded-[6px] border-2 px-3.5 py-3 bg-gradient-to-b from-[#32261e] to-[#241b15];
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  }
-  .camp-card.brass { @apply border-brass/80; }
-  .camp-card.herb { @apply border-herb/80; }
-  .camp-card.ember { @apply border-ember/85; }
-  .camp-card.tomato { @apply border-tomato/85; }
-  .camp-card.neutral { @apply border-brass-dark/70; }
-  .camp-card-title { @apply text-[15px] font-bold text-paper; }
-  .camp-card-badge { @apply text-[11px] font-bold px-2 py-0.5 rounded-full border bg-[#1a1410]; }
-  .camp-card-badge.brass { @apply border-brass text-brass-bright; }
-  .camp-card-badge.herb { @apply border-herb text-[#b4f0b0]; }
-  .camp-card-badge.ember { @apply border-ember text-[#ffc08f]; }
-  .camp-card-badge.tomato { @apply border-tomato text-[#ffb6aa]; }
-  .camp-card-badge.neutral { @apply border-brass-dark text-muted; }
-  .camp-card-desc { @apply text-[12px] text-muted; }
-  .camp-hub-footer { @apply flex flex-wrap items-center justify-between gap-3 mt-3 pt-2.5 border-t border-brass-dark/50; }
-  .camp-warn { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; @apply text-[13px] font-semibold text-[#ffc08f]; }
-
-  /* Event story & risk-badged choices */
-  .pill.event-tag { @apply border-[#c084fc] bg-[#291c36] text-[#e5ccff]; }
-  .event-story {
-    @apply flex items-center gap-3.5 rounded-[6px] border border-brass-dark/70 bg-[#191310] p-3 mb-3;
-  }
-  .event-art {
-    @apply w-16 h-16 shrink-0 rounded-[6px] border-2 border-[#c084fc] flex items-center justify-center text-[32px] font-bold text-[#c084fc];
-    background: linear-gradient(180deg, #2c2038, #18121f);
-  }
-  .event-text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; @apply text-[14px] leading-relaxed text-paper; }
   .event-choices { @apply flex flex-col gap-2; }
   .event-choice {
     @apply flex items-center justify-between gap-3 w-full text-left rounded-[6px] border-2 px-3.5 py-2.5 cursor-pointer bg-gradient-to-b from-[#32261e] to-[#241b15] transition duration-75;
@@ -570,9 +400,6 @@
     font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
 
-  /* =====================================================================
-     V2 · Sprite-Forward Map Screens (Hearth Camp, Sprite Bazaar, Event Tome)
-     ===================================================================== */
   .screen.v2-stage {
     @apply px-5 pt-12 pb-4;
     background: radial-gradient(ellipse at 50% 0%, rgb(229 106 56 / 10%), transparent 55%), #0f0d0c;
@@ -598,290 +425,24 @@
       radial-gradient(ellipse at 75% 42%, rgb(61 41 26 / 28%), transparent 50%),
       #0c1113;
   }
-  .v2-sheet { @apply max-w-[1280px] w-full m-auto flex flex-col gap-3 min-h-0; }
 
-  /* Floating translucent top HUD */
-  .v2-hud {
-    @apply flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-[14px] border border-brass/30 pointer-events-auto shrink-0;
-    background: rgba(16, 14, 18, 0.84);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
-  }
-  .v2-hud-left { @apply flex flex-wrap items-center gap-x-3 gap-y-1.5; }
-  .v2-hud-left h1 { @apply text-[24px] leading-none; }
-  .v2-hud-sub {
-    @apply text-[12px] font-medium text-muted;
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  }
-  .v2-hud-right { @apply flex flex-wrap items-center gap-2 ml-auto; }
   .hud-toggle { @apply text-[12px] font-bold px-2.5 py-1 rounded-full border border-brass-dark/80 bg-[#1a1513] text-muted; }
   .hud-toggle:hover:not(:disabled), .hud-toggle.on { @apply border-brass-bright text-brass-bright bg-[#2b2013]; }
-  .v2-extras { @apply flex flex-wrap items-center gap-1.5 px-1 shrink-0; }
+
   .v2-overlay { @apply fixed inset-0 z-40 flex items-center justify-center p-6 pointer-events-auto; background: rgba(10, 8, 9, 0.78); }
   .v2-map-drawer { @apply w-full max-w-[1160px]; }
   .v2-news-drawer { @apply w-full max-w-[560px] max-h-[75vh] overflow-y-auto; }
 
-  /* Route Choice & other node main content wrapper */
-  .v2-route-main { @apply flex flex-col gap-3; }
-
-  /* Bottom Sprite-Forward Party Tray */
-  .sprite-tray {
-    @apply flex flex-wrap items-center gap-2.5 px-3 py-2 rounded-[14px] border border-brass/30 pointer-events-auto shrink-0;
-    background: rgba(15, 13, 16, 0.88);
-    box-shadow: 0 6px 20px rgb(0 0 0 / 40%);
-  }
-  .sprite-tray-head {
-    @apply text-[11px] font-bold uppercase tracking-wider text-muted px-2 border-r border-brass-dark/50 shrink-0;
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  }
-  .sprite-tray-list { @apply flex flex-wrap items-center gap-2 flex-1; }
-  .st-card {
-    @apply flex items-center gap-2 px-2 py-1.5 rounded-[10px] border bg-[#1a1615] min-w-[162px];
-    border-color: color-mix(in srgb, var(--c) 55%, transparent);
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  }
-  .st-card.fallen { @apply opacity-70 bg-[#231415] border-tomato/65; }
-  .st-pedestal {
-    @apply relative w-11 h-11 shrink-0 rounded-[7px] bg-[#120e0c] border flex items-end justify-center overflow-hidden;
-    border-color: color-mix(in srgb, var(--c) 45%, transparent);
-  }
-  .st-sprite { @apply w-11 h-11 object-contain object-bottom; image-rendering: pixelated; }
-  .st-card.fallen .st-sprite { @apply grayscale opacity-75; }
-  .st-alert {
-    @apply absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-tomato text-[#fff3f0] text-[10px] font-bold flex items-center justify-center border border-[#ffb5ae];
-  }
-  .st-info { @apply flex flex-col gap-0.5 min-w-0 flex-1; }
-  .st-name-row { @apply flex items-center gap-1.5; }
-  .st-name { @apply text-[12px] font-bold text-paper leading-tight; }
   .st-cp { @apply text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#182b1b] border border-herb text-[#b4f0b0] leading-none; }
-  .st-sub { @apply text-[10px] text-muted leading-tight truncate; }
-  .st-card.fallen .st-sub { @apply text-[#ffb6aa]; }
-  .st-bar { @apply w-full h-[5px] rounded-full bg-[#0d0a09] overflow-hidden mt-0.5; }
-  .st-fill { @apply block h-full rounded-full; width: 100%; }
-  .st-fill.ok { @apply bg-herb; }
-  .st-fill.warn { @apply bg-brass; width: 72%; }
-  .st-fill.bench { @apply bg-brass-dark; }
-  .st-fill.fallen { @apply bg-tomato; width: 100%; opacity: 0.45; }
 
-  /* V2 Camp: HD-2D Campfire Hearth Diorama */
-  .hearth-stage {
-    @apply flex-1 flex flex-col items-center justify-between gap-4 py-3 pointer-events-auto min-h-[540px];
-  }
-  .hearth-title { @apply text-center; }
-  .hearth-title h2 { @apply m-0 p-0 border-0 text-[28px] text-brass-bright normal-case tracking-wide; text-shadow: 0 2px 12px rgb(229 106 56 / 45%); }
-  .hearth-title p {
-    @apply text-[13px] text-muted mt-1;
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  }
-  .hearth-layout {
-    @apply grid grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)_270px] gap-5 items-center w-full flex-1;
-  }
-  .hearth-side { @apply flex flex-col gap-4; }
-  .hearth-card {
-    @apply flex flex-col items-start gap-2 w-full text-left rounded-[14px] border-2 px-4 py-3.5 cursor-pointer transition duration-100;
-    background: linear-gradient(180deg, #211a17, #120e0d);
-    box-shadow: 0 10px 24px rgb(0 0 0 / 45%);
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  }
-  .hearth-card:hover { @apply -translate-y-0.5; filter: brightness(1.1); }
-  .hearth-card.brass { @apply border-brass/75; }
-  .hearth-card.herb { @apply border-herb/80; }
-  .hearth-card.ember { @apply border-ember/80; }
-  .hearth-card.tomato { @apply border-tomato/85; }
-  .hearth-card.neutral { @apply border-brass-dark/70; }
-  .hearth-card.primary {
-    @apply border-brass-bright;
-    background: linear-gradient(145deg, #4f3414, #221509);
-    box-shadow: 0 0 24px rgb(227 168 69 / 28%), 0 10px 24px rgb(0 0 0 / 45%);
-  }
-  .hearth-card-title { @apply text-[17px] font-bold text-paper; }
-  .hearth-card.primary .hearth-card-title { @apply text-brass-bright; }
-  .hearth-card-desc { @apply text-[12px] text-muted; }
-  .hearth-infirmary .window { @apply m-0; }
-
-  .hearth-fire-arena {
-    @apply relative flex items-center justify-center min-h-[340px] w-full;
-  }
-  .hearth-glow {
-    @apply absolute w-[420px] h-[220px] rounded-full pointer-events-none;
-    background: radial-gradient(ellipse at center, rgb(255 186 92 / 34%), rgb(229 106 56 / 14%) 45%, transparent 72%);
-    animation: hearthPulse 3.2s ease-in-out infinite alternate;
-  }
-  .hearth-ring {
-    @apply absolute w-[92%] max-w-[560px] h-[165px] rounded-[50%] border border-brass-dark/55 pointer-events-none;
-    background: radial-gradient(ellipse at center, rgba(66, 38, 22, 0.55), rgba(20, 14, 12, 0.55) 70%);
-  }
-  .hearth-flame {
-    @apply relative z-10 text-[44px] leading-none select-none;
-    color: #ffe29e;
-    text-shadow: 0 0 18px #ff9a3c, 0 0 36px #e56a38;
-    animation: flameBob 1.8s ease-in-out infinite alternate;
-  }
-  .hearth-sprites {
-    @apply absolute inset-0 flex items-center justify-center pointer-events-none;
-  }
-  .hearth-hero {
-    @apply absolute flex flex-col items-center;
-  }
-  .hearth-hero.pos-0 { transform: translate(-155px, -28px); }
-  .hearth-hero.pos-1 { transform: translate(155px, -28px); }
-  .hearth-hero.pos-2 { transform: translate(-92px, 56px); }
-  .hearth-hero.pos-3 { transform: translate(92px, 56px); }
-  .hearth-hero.pos-4 { transform: translate(-220px, 46px); }
-  .hearth-hero.pos-5 { transform: translate(220px, 46px); }
-  .hearth-shadow {
-    @apply absolute bottom-[26px] w-[56px] h-[14px] rounded-[50%];
-    background: rgba(0, 0, 0, 0.5);
-  }
-  .hearth-sprite {
-    @apply relative z-10 w-[86px] h-[86px] object-contain object-bottom;
-    image-rendering: pixelated;
-    filter: drop-shadow(0 0 10px rgba(245, 200, 105, 0.28));
-  }
-  .hearth-hero.fallen .hearth-sprite { @apply grayscale opacity-60; }
-  .hearth-alert { @apply top-1 right-2 w-5 h-5 text-[11px]; }
-  .hearth-plate {
-    @apply relative z-10 flex flex-col items-center gap-0.5 px-2 py-1 rounded-[6px] border bg-[#120e0c]/90 text-[11px] font-bold text-paper min-w-[78px];
-    border-color: color-mix(in srgb, var(--c) 75%, transparent);
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  }
-  .hearth-footer { @apply flex justify-center; }
-
-  /* V2 Shop: Merchant Stall + 4-column filterable visual shelf */
-  .bz-layout {
-    @apply grid grid-cols-1 lg:grid-cols-[330px_minmax(0,1fr)] gap-4 items-stretch flex-1 min-h-0 pointer-events-auto;
-  }
-  .bz-stall {
-    @apply flex flex-col gap-3 rounded-[16px] border border-brass/45 p-4;
-    background: linear-gradient(180deg, #2a1e18, #16100e);
-    box-shadow: 0 12px 28px rgb(0 0 0 / 45%);
-  }
-  .bz-peddler-stage {
-    @apply relative flex flex-col items-center justify-end gap-2 h-[168px] rounded-[12px] border border-brass/35 overflow-hidden pb-3;
-    background: linear-gradient(155deg, #3f2a1d, #19120e);
-  }
-  .bz-lantern {
-    @apply absolute w-[124px] h-[124px] top-3 rounded-full pointer-events-none;
-    background: radial-gradient(circle, rgb(245 200 105 / 55%), transparent 68%);
-  }
-  .bz-peddler-glyph { @apply relative z-10 text-[52px] text-[#fff1d1] leading-none; }
-  .bz-quote {
-    @apply text-[13px] italic text-paper/90 leading-snug;
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  }
-  .bz-spotlight {
-    @apply flex flex-col items-start gap-1.5 rounded-[11px] border border-herb/60 bg-[#15100d]/85 p-3;
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  }
-  .bz-spotlight.short { @apply border-tomato/55; }
-  .bz-spotlight strong { @apply text-[14px] text-paper; }
-  .bz-leave { @apply mt-auto w-full; }
-
-  .bz-shelf { @apply flex flex-col gap-3 min-h-0; }
-  .bz-tabs { @apply flex flex-wrap items-center gap-2 shrink-0; }
-  .bz-tab { @apply rounded-full px-3.5 py-1.5 text-[12px] font-bold border border-brass-dark/70 bg-[#1b1512] text-muted; }
-  .bz-tab.on { @apply border-[#fff0cb] bg-brass text-[#1a1108]; }
-  .bz-grid {
-    @apply grid gap-2.5 grid-cols-2 md:grid-cols-3 xl:grid-cols-4 overflow-y-auto pr-1 min-h-0 content-start;
-  }
-  .bz-card {
-    @apply flex flex-col items-stretch gap-1.5 rounded-[13px] border p-2.5 text-left cursor-pointer transition duration-100;
-    background: linear-gradient(180deg, #2b221a, #191410);
-    border-color: color-mix(in srgb, var(--c) 70%, transparent);
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  }
-  .bz-card.affordable:hover {
-    @apply -translate-y-0.5;
-    box-shadow: 0 0 16px color-mix(in srgb, var(--c) 35%, transparent);
-  }
-  .bz-card.unaffordable {
-    @apply opacity-55 border-[#3c3127] cursor-not-allowed;
-    background: #161210;
-  }
-  .bz-icon {
-    @apply flex items-center justify-center h-[80px] rounded-[9px] bg-[#100d0c] border overflow-hidden;
-    border-color: color-mix(in srgb, var(--c) 45%, transparent);
-  }
-  .bz-px { @apply w-11 h-11 object-contain; image-rendering: pixelated; }
-  .bz-hero { @apply w-[68px] h-[68px] object-contain object-bottom; image-rendering: pixelated; }
-  .bz-tag {
-    @apply self-start text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full border bg-[#1b1613];
-    border-color: var(--c);
-    color: var(--c);
-  }
-  .bz-name { @apply text-[13px] font-bold text-paper leading-tight; }
-  .bz-desc { @apply text-[11px] text-muted leading-snug min-h-[2.4em]; }
-  .bz-buy {
-    @apply mt-auto w-full text-center rounded-[8px] py-1.5 text-[12px] font-bold text-[#1a1108];
-    background: linear-gradient(180deg, var(--color-brass-bright), #cf8624);
-  }
-  .bz-buy.short { @apply bg-[#261b19] text-[#d18f87] border border-[#5c3932]; }
-
-  /* V2 Event: Split Story Tome */
-  .tome-wrap { @apply flex-1 flex items-center justify-center py-2 pointer-events-auto; }
   .tome {
     @apply grid grid-cols-1 md:grid-cols-[360px_minmax(0,1fr)] w-full max-w-[960px] rounded-[20px] border-2 border-[#c084fc]/55 overflow-hidden;
     background: linear-gradient(180deg, #1d1724, #110e15);
     box-shadow: 0 24px 60px rgb(0 0 0 / 60%);
   }
-  .tome-plate {
-    @apply relative flex flex-col items-center justify-end min-h-[360px] p-5 overflow-hidden;
-    background: linear-gradient(155deg, #2f1c40, #100c17);
-  }
-  .tome-glow {
-    @apply absolute w-[260px] h-[260px] top-10 rounded-full pointer-events-none;
-    background: radial-gradient(circle, rgb(179 136 235 / 45%), transparent 70%);
-  }
-  .tome-emblem { @apply relative z-10 text-[76px] font-bold text-[#f6ecff] mb-2 leading-none; }
-  .tome-hero { @apply relative z-10 flex flex-col items-center mb-3; }
-  .tome-sprite { @apply relative z-10 w-[112px] h-[112px] object-contain object-bottom; image-rendering: pixelated; }
-  .tome-cap { @apply relative z-10; }
-  .tome-story { @apply flex flex-col gap-3.5 p-6 md:p-8 justify-center; }
-  .tome-title { @apply m-0 p-0 border-0 text-[26px] text-paper normal-case tracking-normal leading-tight; }
-  .tome-text {
-    @apply text-[14px] leading-relaxed text-[#c9bdd1];
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  }
+
   .tome-react { @apply flex flex-wrap items-center gap-2 pt-1; }
 
-  @keyframes hearthPulse {
-    from { transform: scale(0.96); opacity: 0.85; }
-    to { transform: scale(1.06); opacity: 1; }
-  }
-  @keyframes flameBob {
-    from { transform: translateY(0) scale(0.97); }
-    to { transform: translateY(-4px) scale(1.06); }
-  }
-
-  /* on a wide screen the page stays still and a column that is too long scrolls by itself */
-  @media (min-width: 1024px) and (min-height: 700px) {
-    .sheet.map-sheet, .sheet.growth-sheet { @apply h-full my-0; }
-    .map-body, .growth-body { @apply flex-1 min-h-0; grid-template-rows: minmax(0, 1fr); }
-    .map-main-col { @apply max-h-full min-h-0 overflow-hidden; }
-    .map-main-col > .shop-panel { @apply flex-1 min-h-0; }
-    .map-main-col > :not(.shop-panel) { @apply overflow-y-auto shrink-0; }
-    .map-side-col { @apply max-h-full min-h-0 overflow-y-auto pr-0.5; }
-    .growth-body > * { @apply max-h-full min-h-0 overflow-y-auto box-border; }
-    .map-sheet > .window, .growth-sheet > .window { @apply shrink-0; }
-  }
-
-  /* Class cards, each with its promotion path */
-  .class-map { @apply grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2 content-start pointer-events-auto; }
-  /* five across keeps ten cards to two rows; narrower than this the form names no longer fit */
-  @media (min-width: 1400px) { .class-map { @apply grid-cols-5; } }
-  .class-card {
-    @apply flex flex-col gap-1 min-w-0 rounded-[5px] border-2 border-brass-dark p-1 text-sm leading-tight text-paper cursor-pointer text-left bg-gradient-to-b from-oak-top to-oak-bottom;
-    font: inherit;
-    font-size: 14px;
-  }
-  .class-card:hover { @apply border-brass-bright; }
-  .class-card.current { border-color: var(--c); }
-  .class-card.viewing { @apply border-brass-bright; box-shadow: 0 0 0 2px var(--color-brass-bright), 0 0 14px rgb(227 168 69 / 40%); }
-  .class-card .card-head { @apply flex items-baseline justify-between gap-2; }
-  .class-card .card-head strong { @apply text-[16px]; color: var(--c); }
-  .class-card small { @apply text-sm; }
-  .class-card small.met { @apply text-herb; }
-  .class-card.locked .card-head, .class-card.locked .promo { @apply opacity-65; }
-  .class-card .meter { @apply m-0 shrink-0; }
   .promo { @apply grid grid-cols-2 gap-x-0.5 gap-y-2 mt-auto; }
   .promo .wide, .promo .join, .promo .fork { @apply col-span-2; }
   .promo .wide { @apply text-center; }

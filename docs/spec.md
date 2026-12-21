@@ -4,7 +4,7 @@ Sumber lengkap: https://claude.ai/artifact/X2CFmmZhJvvPogwdjGWQeG (Rancangan Gam
 
 **Perubahan 14 Desember 2026:** run menjadi 3 area, niat musuh tidak lagi ditampilkan, dan serangan memakai peluang kena. Lihat `docs/superpowers/specs/2026-12-14-keputusan-overhaul.md`.
 
-**Perubahan 19 Desember 2026:** party bisa memasak di camp, dengan bahan dari pertarungan dan toko. Ceritanya dan tampilan buku resep menyusul. Lihat `docs/superpowers/specs/2026-12-19-memasak-dan-lapar-sang-kala-design.md`.
+**Perubahan 19 Desember 2026:** party bisa memasak di camp, dengan bahan dari pertarungan dan toko. Ceritanya menyusul. Menu (judul, kemah, peta, toko, event, dan naik level) kini bergaya buku resep: kertas di bawah `.paper`, diatur `book.css`. Gaya menu lama sudah dihapus dari `style.css`. Lihat `docs/superpowers/specs/2026-12-19-memasak-dan-lapar-sang-kala-design.md`.
 
 **Inti:** roguelite turn-based pixel di grid, dimainkan sendiri oleh pemilik. Tiap run mencoba class dan skill berbeda. Fokus gameplay, bukan cerita. Latar fantasy yang aneh.
 
