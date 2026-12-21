@@ -1085,6 +1085,11 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .shop-tag-price.short { color: var(--red); }
 
 @media (max-width: 1023px) {
+  /* one page under the other; these beat the two-page rules above */
+  .paper .book-cover:not(:has(.book-marks)),
+  .paper .book-cover:has(.tree.route),
+  .paper .camp-body.tab-class,
+  .paper .camp-body.tab-skills { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .paper .shop-main { grid-template-columns: minmax(0, 1fr); }
   .paper .shop-stall { overflow-y: auto; }
   .paper .hall-cards { flex-wrap: wrap; }
