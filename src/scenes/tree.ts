@@ -11,7 +11,8 @@ import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 import { ENCOUNTERS } from '../data/encounters';
 import { GEAR } from '../data/gear';
-import { button, el, panel } from './dom';
+import { stamp } from './book';
+import { el, panel } from './dom';
 import { fightGoal } from './hud';
 import { prefersReducedMotion } from './fxPlan';
 import { iconImg } from './icons';
@@ -474,10 +475,7 @@ export function skillScreen(ch: Character, selectedId: string, opts: SkillScreen
   const reqs = skillChecklist(ch, ch.classId, active.id);
   const learnBtn = state === 'learned'
     ? null
-    : button('Learn', () => opts.onLearn(active.id), {
-        class: state === 'ready' ? 'primary mt-2' : 'mt-2',
-        disabled: state !== 'ready',
-      });
+    : stamp('Learn', () => opts.onLearn(active.id), { disabled: state !== 'ready' });
 
   const inspectPanel = el('section', { class: 'window sk-inspect' },
     el('h3', { class: 'sk-title' }, active.name),

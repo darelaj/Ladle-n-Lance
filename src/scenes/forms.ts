@@ -7,6 +7,7 @@ import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 import { FORMS } from '../data/forms';
 import type { FormDef } from '../data/forms';
+import { stamp } from './book';
 import { button, el } from './dom';
 import { describe } from './tree';
 
@@ -57,24 +58,29 @@ export function evolutionPanel(ch: Character, classId: string, feats: string[], 
       head(`Evolution: ${old.name}`, done ? 'Evolved' : `Lv ${level}`),
       el('p', { class: 'muted mt-0.5' }, `Grants skill ${old.skill.name} · ${modText(old.mods)}`),
       !mine || done ? null : canEvolve(ch).ok
-        ? button(`Evolve into ${old.name}`, () => act.evolveOld(evolveClass(ch)), { class: 'primary mt-1.5' })
+        ? stamp(`Evolve into ${old.name}`, () => act.evolveOld(evolveClass(ch)))
         : el('p', { class: 'muted mt-1' }, `Requirement: Reach level ${level}.`))];
   }
   // a class left behind keeps its forms, so show them as taken there too
   const there = { ...ch, classId };
   const taken = formChain(there);
   const next = nextForms(there);
+  // the first form ready to take is the screen's stamp; any other ready form keeps a plain button
+  const readyId = mine ? next.find((f) => formNeeds(ch, f, feats).every((n) => n.met))?.id : undefined;
   return [
     ...taken.map((f) => box(head(f.name, TIER[f.tier]), el('p', { class: 'muted mt-0.5' }, formText(f)))),
     ...next.map((f) => {
       const needs = formNeeds(ch, f, feats);
+      const evolve = f.id === readyId
+        ? stamp(`Evolve into ${f.name}`, () => act.evolve(f.id))
+        : button(`Evolve into ${f.name}`, () => act.evolve(f.id), { class: 'primary mt-1.5' });
       return box(
         head(`${currentForm(ch) && mine ? 'Next form' : 'Evolution'}: ${f.name}`, `${TIER[f.tier]}${f.short ? ', final' : ''} · Lv ${formLevel(f)}`),
         el('p', { class: 'muted mt-0.5' }, formText(f)),
         mine
           ? el('ul', { class: 'mt-1' }, ...needs.map((n) => el('li', { class: n.met ? 'text-herb' : 'muted' }, `${n.met ? '✓' : '○'} ${n.text}`)))
           : f.habit ? el('p', { class: 'muted mt-1' }, `Habit: ${f.habit.text} ${f.habit.count} times.`) : null,
-        mine && needs.every((n) => n.met) ? button(`Evolve into ${f.name}`, () => act.evolve(f.id), { class: 'primary mt-1.5' }) : null);
+        mine && needs.every((n) => n.met) ? evolve : null);
     }),
   ];
 }

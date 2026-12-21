@@ -557,6 +557,98 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 /* a cover without bookmarks has two columns, not an empty third one */
 .paper .book-cover:not(:has(.book-marks)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 
+/* Class and Skills: a crew band on top, then the columns; each column is a page that scrolls */
+.paper .camp-body.tab-class { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding: 12px 14px; }
+.paper .camp-body.tab-skills { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding: 12px 14px; }
+.paper .camp-body > .book-band { grid-column: 1 / -1; grid-row: 1; gap: 6px; padding: 8px 14px; }
+.paper .book-who { margin: 0; font-size: 18px; line-height: 1.2; }
+.paper .book-who strong { font-size: 22px; }
+.paper .book-who .st-cp { font-size: 15px; }
+/* eight people fit one row of the band at 1024 wide, so the columns below keep their height */
+.paper .book-band .book-crew { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 2px 6px; }
+.paper .book-band .book-crew-pick { padding: 2px; font-size: 16px; line-height: 1.1; }
+.paper .book-band .book-crew-face { width: 40px; height: 40px; }
+
+/* Class list: one row per class; the class colour is the edge, the row on view has a red line */
+.paper .cls-list-panel { gap: 3px; }
+.paper .cls-head { border-bottom: 3px double var(--line); margin-bottom: 4px; padding-bottom: 4px; }
+.paper .cls-grp { padding: 8px 4px 2px; font-size: 15px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gold-ink); }
+.paper .cls-row { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; padding: 5px 8px; border: 2px solid var(--line); border-left: 8px solid var(--c, var(--line)); background: rgb(255 250 225 / 50%); color: var(--ink); font: inherit; font-size: 18px; line-height: 1.2; text-align: left; cursor: pointer; }
+.paper .cls-row:hover { background: rgb(255 250 225 / 95%); border-color: var(--ink-soft); border-left-color: var(--c, var(--line)); }
+.paper .cls-row:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.paper .cls-row.sel { border: 3px solid var(--red); border-left-width: 8px; background: var(--page); font-weight: 700; color: var(--red); }
+.paper .cls-row.locked { border-style: dashed; color: var(--ink-soft); }
+.paper .cls-row.locked:hover { border-color: var(--ink-soft); }
+.paper .cls-row .cls-ico { color: var(--ink); }
+.paper .cls-row.locked .cls-ico { color: var(--ink-soft); filter: grayscale(1); }
+.paper .cls-row img { image-rendering: pixelated; }
+.paper .cls-row.locked img { filter: grayscale(1); opacity: 0.6; }
+.paper .cls-row small { margin-left: auto; font-size: 15px; color: var(--ink-soft); }
+.paper .cls-row.cur small { color: var(--green); font-weight: 700; }
+.paper .cls-pips i { width: 10px; height: 16px; border: 2px solid var(--line); background: var(--page); }
+.paper .cls-pips i.filled { border-color: #8a5f33; background: var(--gold); }
+
+/* Class on view: the pedestal and the name as paper, the class colour as a rule under the name */
+.paper .cls-stage { height: 190px; border: 3px solid #8a5f33; background: rgb(255 250 225 / 55%); }
+.paper .cls-pedestal { background: #d6b77c; border: 3px solid #8a5f33; box-shadow: 0 4px 0 #2a160b; }
+.paper .cls-name { font-size: 34px; color: var(--ink); text-shadow: none; padding-bottom: 4px; border-bottom: 5px solid var(--c, var(--line)); }
+.paper .cls-tag { border: 2px solid var(--ink-soft); background: rgb(255 250 225 / 70%); color: var(--ink); font-size: 15px; }
+.paper .cls-table td { border-bottom: 1px dotted var(--line); font-size: 17px; }
+.paper .cls-table td + td { color: var(--ink); }
+.paper .cls-up { color: var(--green); }
+.paper .cls-down { color: var(--red); }
+.paper .cls-growth span { font-size: 15px; color: var(--ink); }
+.paper .cls-ab { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 0 8px; font-size: 17px; color: var(--ink); }
+.paper .cls-ab > :first-child { grid-row: span 2; align-self: start; }
+.paper .cls-ab .truncate { overflow: visible; white-space: normal; line-height: 1.15; }
+.paper .cls-ab small { grid-column: 2; margin: 0; font-size: 15px; }
+.paper .cls-head { flex-wrap: wrap; gap: 0 10px; }
+.paper .cls-head h2 { font-size: 20px; }
+.paper .cls-head .muted { font-size: 15px; white-space: nowrap; }
+.paper .cls-ab .cls-ico { color: var(--ink); }
+.paper .cls-ab small { font-size: 15px; color: var(--ink-soft); }
+
+/* promotion path: taken is solid ink, next is a red double line, later is a thin line, closed is dashed and struck */
+.paper .form-node { padding: 4px 6px; border: 2px solid var(--line); background: rgb(255 250 225 / 60%); color: var(--ink-soft); font-size: 15px; }
+.paper .form-node strong { color: var(--ink); font-size: 16px; }
+.paper .form-node small { font-size: 14px; color: var(--ink-soft); }
+.paper .form-node small.met { color: var(--green); }
+.paper .form-node.next { border: 4px double var(--red); background: var(--page); }
+.paper .form-node.next strong { color: var(--red); }
+.paper .form-node.taken { border-color: var(--ink); background: var(--ink); }
+.paper .form-node.taken strong, .paper .form-node.taken small, .paper .form-node.taken small.met { color: var(--page); }
+.paper .form-node.closed { border-style: dashed; background: none; }
+.paper .form-node.closed strong { color: var(--ink-soft); text-decoration: line-through; }
+.paper .form-node.child::before, .paper .form-node.join::before, .paper .form-node.join::after { border-color: #8a5f33; }
+
+/* the class tree and the skill tree: paper, with the nodes' fill and ring as in the Growth tree */
+.paper .tree.class { height: auto; min-height: 380px; max-width: none; margin: 0; border: 3px solid #8a5f33; background: rgb(255 250 225 / 40%); box-shadow: none; }
+.paper .tree.class > svg path { stroke: #8a5f33; stroke-width: 2.5px; }
+.paper .tree.class > svg path.lit { stroke: var(--c); stroke-width: 6px; filter: none; }
+.paper .tree.class > svg path.closed { stroke: var(--line); stroke-dasharray: 5 6; }
+.paper .tree.class .skill .dot { border: 3px solid #9c8660; border-radius: 0; background: var(--page); color: #6f5c39; box-shadow: 0 3px 0 #2a160b; }
+.paper .tree.class .skill .dot img { border-radius: 0; }
+.paper .tree.class .skill.locked .dot { background: #e3d3ad; border-color: #9c8660; box-shadow: none; }
+.paper .tree.class .skill.locked .dot img { filter: grayscale(1) brightness(0.9); opacity: 0.6; }
+.paper .tree.class .skill.open .dot { border-color: var(--c); color: var(--c); opacity: 1; }
+.paper .tree.class .skill.ready .dot { border: 4px solid var(--c); background: #fffaf0; color: var(--c); animation: none; box-shadow: 0 0 0 3px #fbf3dd, 0 0 0 6px var(--gold); }
+.paper .tree.class .skill.learned .dot { border-color: var(--ink); background: var(--c); color: #fbf3dd; box-shadow: 0 3px 0 #2a160b; }
+.paper .tree.class .skill.closed .dot { border-style: dashed; border-color: #9c8660; background: none; box-shadow: none; }
+.paper .tree.class .skill.closed .dot img { filter: grayscale(1); opacity: 0.45; }
+.paper .tree.class .skill.closed .dot::after { background: var(--ink-soft); }
+.paper .tree.class .skill.sel .dot { outline: 3px solid var(--red); outline-offset: 4px; }
+.paper .tree.class .skill span { left: 50%; width: max-content; max-width: 104px; transform: translateX(-50%); font-size: 14px; line-height: 1.05; white-space: normal; text-align: center; color: var(--ink); text-shadow: none; background: rgb(243 228 191 / 92%); padding: 0 3px; }
+.paper .tree.class .skill.closed span { color: var(--ink-soft); }
+.paper .sk-tier { color: var(--gold-ink); font-size: 15px; font-weight: 700; }
+.paper .sk-band { border-color: var(--line); background: none; }
+.paper .sk-band.on { border-color: var(--red); background: rgb(217 154 52 / 18%); }
+.paper .sk-title { font-size: 30px; color: var(--ink); }
+.paper .sk-inspect > .stamp { align-self: flex-start; }
+.paper .sk-preview { border: 3px solid #3a2414; background: #15100d; }
+.paper .sk-req { color: var(--ink-soft); font-size: 16px; }
+.paper .sk-req.ok { color: var(--green); }
+.paper .sk-slot { border-color: var(--line); background: rgb(255 250 225 / 50%); }
+
 /* buttons on paper: a line border, a red line on hover; a disabled one is faded ink, not opacity */
 .paper .btn {
   white-space: nowrap;

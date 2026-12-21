@@ -27,8 +27,6 @@ import { saveNow, session } from './session';
 
 const TABS = ['Party', 'Gear', 'Cook', 'Class', 'Skills'] as const;
 type Tab = (typeof TABS)[number];
-/** Tabs drawn as the recipe book (book.css). Other tabs keep the old look until their task moves them. */
-const BOOK_TABS: readonly Tab[] = ['Cook', 'Party', 'Gear'];
 
 export class CampScene extends Phaser.Scene {
   private selected = '';
@@ -132,6 +130,17 @@ export class CampScene extends Phaser.Scene {
     }, run.statOpts());
     const sick = infirmary(() => this.refresh());
 
+    // Class and Skills: the crew strip on top, with the chosen person's level, class and CP
+    const crewBand = () => el('div', { class: 'book-page book-band' },
+      crewStrip(run.roster, this.selected, (id) => act(() => {
+        this.selected = id;
+        this.view = run.roster.find((c) => c.id === id)!.classId;
+      })()),
+      el('p', { class: 'book-who' },
+        el('strong', {}, ch.name),
+        ` · Lv ${levelOf(ch)} · ${displayClassName(ch)} · `,
+        el('span', { class: 'st-cp' }, `${ch.classPoints} CP`)));
+
     // Party: the crew on the left page, the chosen person's sheet on the right
     const partyTab = (): HTMLElement => {
       const hurt = run.injuries[ch.id] ?? [];
@@ -223,10 +232,10 @@ export class CampScene extends Phaser.Scene {
       ], [bag], { cls: 'camp-body tab-gear' });
     };
 
-    const classTab = () => {
+    const classTab = (): HTMLElement => {
       const { orderedIds } = groupedClasses(ch);
       if (!orderedIds.includes(this.view)) this.view = ch.classId;
-      return classScreen(ch, this.view, {
+      const columns = classScreen(ch, this.view, {
         settingOut: run.settingOut(),
         feats: run.feats[ch.id] ?? [],
         onPick: (id) => act(() => { this.view = id; })(),
@@ -234,9 +243,11 @@ export class CampScene extends Phaser.Scene {
         onEvolve: (id) => act(() => err(run.evolve(ch.id, id)))(),
         onEvolveOld: (r) => act(() => err(r))(),
       });
+      return el('div', { class: 'book-cover book-wide camp-body tab-class' },
+        crewBand(), ...columns.map((c) => el('div', { class: 'book-page' }, c)));
     };
 
-    const skillsTab = () => {
+    const skillsTab = (): HTMLElement => {
       const skills = CLASSES[ch.classId].skills;
       if (!skills.some((s) => s.id === this.skillView)) {
         this.skillView = skills.find((s) => skillState(ch, s.id) === 'ready')?.id ?? skills.find((s) => !s.start)?.id ?? skills[0].id;
@@ -269,18 +280,18 @@ export class CampScene extends Phaser.Scene {
         formPanels,
       });
       this.stopPreview = cleanup;
-      return panels;
+      return el('div', { class: 'book-cover book-wide camp-body tab-skills' },
+        crewBand(), ...panels.map((p) => el('div', { class: 'book-page' }, p)));
     };
 
     const cookTab = () => [cookPanel(run, session.meta.cookbook, this.cookState, () => this.refresh())];
 
-    const body = { Party: () => [partyTab()], Gear: () => [gearTab()], Cook: cookTab, Class: classTab, Skills: skillsTab }[this.tab]();
+    const body: HTMLElement[] = { Party: () => [partyTab()], Gear: () => [gearTab()], Cook: cookTab, Class: () => [classTab()], Skills: () => [skillsTab()] }[this.tab]();
     // a rebuild of the same tab keeps each column where it was scrolled to
     const old = this.root.querySelector(`.camp-body.tab-${this.tab.toLowerCase()}`);
     const scrolls = old ? [...old.children].map((n) => n.scrollTop) : [];
 
-    const book = BOOK_TABS.includes(this.tab);
-    this.root.classList.toggle('paper', book);
+    this.root.classList.add('paper');
     const goTab = (t: Tab) => () => {
       playSfx('click');
       this.tab = t;
@@ -298,56 +309,21 @@ export class CampScene extends Phaser.Scene {
         this.refresh();
       }
     };
-    const tag = (cls: string, text: string, title?: string) => el('span', { class: book ? 'book-label' : cls, title }, text);
+    const tag = (text: string, title?: string) => el('span', { class: 'book-label', title }, text);
     const labels = [
       el('h1', {}, 'Camp'),
-      tag('meta-tag', `Area ${run.area + 1} / ${run.totalAreas}`),
-      tag('pill threat low', `Active ${active} / 4`),
-      tag('pill coins hero-coin', `${run.coins} coins`),
-      ...run.relics.map((id) => tag('pill points', RELICS[id]?.name ?? id, RELICS[id]?.desc)),
+      tag(`Area ${run.area + 1} / ${run.totalAreas}`),
+      tag(`Active ${active} / 4`),
+      tag(`${run.coins} coins`),
+      ...run.relics.map((id) => tag(RELICS[id]?.name ?? id, RELICS[id]?.desc)),
       this.message ? el('span', { class: 'error' }, this.message) : null,
     ];
 
-    const shell = book
-      ? el('div', { class: 'book-wrap' },
-        el('header', { class: 'book-head' }, ...labels, el('button', { class: 'book-go', onClick: cont }, 'Continue →')),
-        el('nav', { class: 'book-tabs' },
-          ...TABS.map((t) => el('button', { class: `book-tab${t === this.tab ? ' on' : ''}`, onClick: goTab(t) }, tabLabel(t)))),
-        body[0] as HTMLElement)
-      : el('div', { class: 'sheet camp-sheet' },
-        el('header', { class: 'v2-hud camp-hud' },
-          el('div', { class: 'v2-hud-left' }, ...labels),
-          button('Continue →', cont, { class: 'primary big' })),
-        el('div', { class: 'camp-nav' },
-          el('div', { class: 'camp-crew' },
-            ...run.roster.map((c) => {
-              const inParty = run.activeIds.includes(c.id);
-              const isFallen = run.fallen.has(c.id);
-              const isSel = c.id === this.selected;
-              const toggle = () => err(run.setActiveParty(inParty ? run.activeIds.filter((id) => id !== c.id) : [...run.activeIds, c.id]));
-              const chip = el('div', { class: `cc-card${isSel ? ' sel' : ''}${isFallen ? ' fallen' : ''}` },
-                el('button', {
-                  class: 'cc-pick',
-                  onClick: act(() => { this.selected = c.id; this.view = c.classId; }),
-                },
-                  el('div', { class: 'cc-ava' }, facePicture(c, 'cc-face', c.name)),
-                  el('div', { class: 'cc-meta' },
-                    el('div', { class: 'cc-name-row' },
-                      el('strong', {}, c.name),
-                      !isFallen && c.classPoints > 0 ? el('span', { class: 'st-cp' }, `${c.classPoints} CP`) : null),
-                    el('span', { class: 'cc-sub' }, `Lv ${levelOf(c)} · ${displayClassName(c)}`))),
-                button(isFallen ? 'Fallen' : inParty ? 'In' : 'Out', act(toggle), {
-                  class: `cc-toggle ${isFallen ? 'danger' : inParty ? 'in' : 'out'}`,
-                  title: isFallen ? 'Fallen' : inParty ? 'Remove from active party' : 'Add to active party',
-                }));
-              chip.style.setProperty('--c', CLASS_COLOR[c.classId] ?? '#e3a845');
-              const wounds = woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id), run.rested[c.id]);
-              return wounds.length ? el('div', { class: 'cc-wrap' }, chip, el('div', { class: 'badges' }, ...wounds)) : chip;
-            })),
-          el('nav', { class: 'tabs' },
-            ...TABS.map((t) => button(tabLabel(t), goTab(t), { class: t === this.tab ? 'active' : '' })))),
-        el('div', { class: `camp-body tab-${this.tab.toLowerCase()}` }, ...body),
-      );
+    const shell = el('div', { class: 'book-wrap' },
+      el('header', { class: 'book-head' }, ...labels, el('button', { class: 'book-go', onClick: cont }, 'Continue →')),
+      el('nav', { class: 'book-tabs' },
+        ...TABS.map((t) => el('button', { class: `book-tab${t === this.tab ? ' on' : ''}`, onClick: goTab(t) }, tabLabel(t)))),
+      body[0]);
 
     this.root.replaceChildren(shell);
     [...this.root.querySelector('.camp-body')!.children].forEach((n, i) => { n.scrollTop = scrolls[i] ?? 0; });

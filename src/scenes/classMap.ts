@@ -9,8 +9,9 @@ import { balance } from '../data/balance';
 import { CLASSES, SKILLS } from '../data/classes';
 import { FORMS } from '../data/forms';
 import type { FormDef } from '../data/forms';
+import { stamp } from './book';
 import { effectiveTags, groupedClasses, growthList, highlightSkills, statDiff } from './classCompare';
-import { button, el, meter } from './dom';
+import { el, meter } from './dom';
 import { evolutionPanel } from './forms';
 import { iconImg } from './icons';
 import { picture } from './sheet';
@@ -198,10 +199,11 @@ export function classScreen(ch: Character, viewId: string, opts: ClassScreenOpts
       : opts.settingOut
         ? el('p', { class: 'muted text-sm mt-3' }, 'Classes can be changed from the next camp on. Starting class is chosen on the title screen.')
         : el('div', { class: 'mt-3' },
-            button(`Switch to ${className(activeId)}`, () => opts.onSwitch(activeId), { class: 'primary' }));
+            stamp(`Switch to ${className(activeId)}`, () => opts.onSwitch(activeId)));
 
+  // the class colour is a rule under the name, never the text colour (it is text on paper)
   const nameEl = el('div', { class: 'cls-name' }, className(activeId));
-  nameEl.style.color = color;
+  nameEl.style.setProperty('--c', color);
 
   const centerPanel = el('section', { class: 'window cls-center-panel' },
     panelHead(`${ch.name} as ${className(activeId)}`, `Lv ${levelOf(ch)}`),
