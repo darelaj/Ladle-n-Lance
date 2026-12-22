@@ -4,10 +4,10 @@ Game web turn-based roguelite berbasis grid (TypeScript, Vite, Phaser 4, Vitest)
 
 ## Mulai di sini (urutan baca)
 
-1. `docs/PROGRESS.md`: task mana yang sedang jalan dan catatan dari agent sebelumnya.
-2. `docs/plan.md`: baca **hanya task yang sedang dikerjakan** (cari judulnya, jangan buka seluruh berkas).
+1. `docs/PROGRESS.md`: berkasnya besar, jadi cari judul `##` dulu, lalu baca bagian yang sedang dikerjakan saja. Isinya status task dan catatan dari agent sebelumnya.
+2. Rencana yang disebut di judul bagian itu (di `docs/superpowers/plans/`): baca batasan umum di awal dan **hanya task yang sedang dikerjakan**. `docs/plan.md` adalah rencana versi 1 yang sudah selesai.
 3. `docs/repo_map.md`: peta folder. Pakai ini, jangan menjelajah seluruh repo.
-4. `docs/spec.md`: hanya bila aturan game di task kurang jelas.
+4. Spesifikasi yang disebut di rencana (di `docs/superpowers/specs/`): hanya bila aturan game di task kurang jelas. `docs/spec.md` berisi dasar versi 1; bila berbeda, spesifikasi yang lebih baru yang berlaku.
 
 ## Perintah
 
