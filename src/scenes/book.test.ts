@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EVENTS } from '../data/events';
+import { ENDINGS, INTRO } from '../data/story';
 import css from './book.css?raw';
 
 const token = (name: string) => css.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`))![1];
@@ -54,7 +55,7 @@ describe('book.css', () => {
 
 describe('illustrations', () => {
   const files = Object.keys(import.meta.glob('../../assets/illustrations/*.png'));
-  it.each(['camp', 'shop', 'desk', ...EVENTS.map((e) => e.id)])('%s has a picture', (id) => {
+  it.each(['camp', 'shop', 'desk', ...EVENTS.map((e) => e.id), INTRO.art, ...Object.values(ENDINGS).map((e) => e.art)])('%s has a picture', (id) => {
     expect(files).toContain(`../../assets/illustrations/${id}.png`);
   });
 

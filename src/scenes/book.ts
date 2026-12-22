@@ -15,9 +15,9 @@ const FILES = import.meta.glob('../../assets/illustrations/*.png', {
 export const illustrationUrl = (id: string): string | undefined =>
   FILES[`../../assets/illustrations/${id}.png`];
 
-/** The picture of a story page; Nyxthar himself (art/draw_nyxthar.py) stands in for one that is not there yet. */
+/** The picture of a story page. */
 export const storyPicture = (page: StoryPage): HTMLElement =>
-  picture(illustrationUrl(page.art) ?? illustrationUrl('nyxthar')!, 'event-pic', page.title);
+  picture(illustrationUrl(page.art)!, 'event-pic', page.title);
 
 /** The cover with two pages. `cls` goes on the cover; `bookmarks` are side tabs on its right edge. */
 export function bookPages(left: Child[], right: Child[], opts: { cls?: string; bookmarks?: HTMLElement[] } = {}): HTMLElement {
