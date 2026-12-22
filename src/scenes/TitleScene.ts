@@ -12,7 +12,7 @@ import type { Grid } from '../core/grid';
 import type { Result } from '../core/types';
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
-import { bookPages, crewStrip, illustrationUrl, stamp } from './book';
+import { bookPages, crewStrip, stamp, storyPicture } from './book';
 import { button, el, mount, panel } from './dom';
 import type { Child } from './dom';
 import { playMusic, playSfx } from './audio';
@@ -20,7 +20,6 @@ import { recipeRows } from './forms';
 import { blockFrame, depthOf, isoCenter, isoOrigin } from './iso';
 import type { Point } from './iso';
 import { drawDocks, loadScenery } from './scenery';
-import { picture } from './sheet';
 import { hasSprite, loadSprites, standingSprite } from './sprites';
 import { startPanel } from './start';
 import { blockCounts, blockImage, loadTiles } from './tiles';
@@ -279,10 +278,14 @@ export class TitleScene extends Phaser.Scene {
       else this.openStory(true);
     };
     // the one red stamp: continue a run in progress, otherwise start one
-    const startAction = ongoing ? button('New run', beginRun) : stamp('Start run', beginRun);
+    const startAction = ongoing ? null : stamp('Start run', beginRun);
 
     // the next pantry slot's price; undefined once the pantry is as big as it gets
     const slotCost: number | undefined = COOKING.pantry.upgradeCost[meta.pantryUpgrades ?? 0];
+
+    // a line of the menu card: the dish, dots, and what it is for or costs
+    const line = (name: string, value: string, onClick: () => void, title: string) =>
+      el('button', { class: 'menu-line', onClick, title }, el('span', {}, name), el('i', {}), el('b', {}, value));
 
     const nav = el('nav', { class: 'title-nav' },
       ongoing
@@ -294,15 +297,13 @@ export class TitleScene extends Phaser.Scene {
       startAction,
       modeSwitch,
       el('p', { class: 'mode-note' }, MODE_NOTE[meta.mode ?? ''] ?? 'Choose a mode to start. Classic: revive the fallen or lose them. Casual: they return.'),
-      button(plan.cost ? `Loadout of ${ch.name} (${plan.cost}/${startBudget(meta)} pts)` : `Loadout of ${ch.name}`, () => this.open('loadout'), {
-        title: 'What the next new run starts with.',
-      }),
-      button(points ? `Growth of ${ch.name} (${points} pts)` : `Growth of ${ch.name}`, () => this.open('growth'), {
-        title: 'Permanent upgrades, recipes and classes.',
-      }),
-      slotCost === undefined ? null : button(`Bigger pantry (+1 slot) · ${slotCost} Renown`, this.act(() => buyPantrySlot(meta)), {
-        title: 'One more pantry slot, kept between runs. Costs more each time.',
-      }));
+      ongoing ? line('New run', 'Start over', beginRun, 'Leaves the run in progress and starts a new one.') : null,
+      line('Loadout', plan.cost ? `${ch.name}, ${plan.cost}/${startBudget(meta)} pts` : ch.name, () => this.open('loadout'),
+        'What the next new run starts with.'),
+      line('Growth', points ? `${ch.name}, ${points} pts` : ch.name, () => this.open('growth'),
+        'Permanent upgrades, recipes and classes.'),
+      slotCost === undefined ? null : line('Bigger pantry', `${slotCost} Renown`, this.act(() => buyPantrySlot(meta)),
+        'One more pantry slot, kept between runs. Costs more each time.'));
 
     const footerMeta = [
       `Runs finished ${meta.runs}`,
@@ -346,9 +347,8 @@ export class TitleScene extends Phaser.Scene {
 
   /** The opening: why the crew sets out. `Back` and Escape leave it unread. */
   private storyView(): HTMLElement {
-    const url = illustrationUrl(INTRO.art);
     return this.bookSheet('Story', [],
-      [url ? picture(url, 'event-pic', INTRO.title) : el('div', { class: 'event-plate' })],
+      [storyPicture(INTRO)],
       [panel('story', INTRO.title,
         ...INTRO.lines.map((line) => el('p', { class: 'book-text' }, line)),
         this.storyStarts

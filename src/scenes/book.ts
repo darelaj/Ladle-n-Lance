@@ -2,7 +2,8 @@
 import type { Character } from '../core/character';
 import { el } from './dom';
 import type { Child } from './dom';
-import { facePicture } from './sheet';
+import { facePicture, picture } from './sheet';
+import type { StoryPage } from '../data/story';
 
 const FILES = import.meta.glob('../../assets/illustrations/*.png', {
   eager: true,
@@ -13,6 +14,10 @@ const FILES = import.meta.glob('../../assets/illustrations/*.png', {
 /** Picture for a screen or an event, from assets/illustrations/<id>.png; undefined when there is none. */
 export const illustrationUrl = (id: string): string | undefined =>
   FILES[`../../assets/illustrations/${id}.png`];
+
+/** The picture of a story page; Nyxthar himself (art/draw_nyxthar.py) stands in for one that is not there yet. */
+export const storyPicture = (page: StoryPage): HTMLElement =>
+  picture(illustrationUrl(page.art) ?? illustrationUrl('nyxthar')!, 'event-pic', page.title);
 
 /** The cover with two pages. `cls` goes on the cover; `bookmarks` are side tabs on its right edge. */
 export function bookPages(left: Child[], right: Child[], opts: { cls?: string; bookmarks?: HTMLElement[] } = {}): HTMLElement {

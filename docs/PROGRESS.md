@@ -60,6 +60,7 @@ Tahap 3A. Rancangan: `docs/superpowers/specs/2026-12-22-cerita-dan-penutup-desig
 | --- | --- | --- | --- |
 | 1 | Tiga halaman akhir run | [x] | Teks di `src/data/story.ts`, pemilihnya `endingOf(run)` di `src/core/ending.ts` (tes 5 lolos). `MapScene` memakai kelas `story` (jarak antar paragraf di `book.css`). Plat kiri kosong sampai Task 4. Dicek di browser: menang, dimakan Classic dengan 10 yang gugur, pulang Casual. |
 | 2 | Cerita pembuka | [x] | `Meta.introSeen`; nilai rusak dibuang di `load` (tes save 35 lolos). View `story` di `TitleScene`: `Set out` memulai run, `Back`/`Escape` membatalkan tanpa menyentuh run yang sedang berjalan. Tombol `Story` di footer membukanya lagi tanpa stempel. |
+| 2b | Percantik judul dan halaman cerita (permintaan pemilik) | [x] | Menu judul jadi kartu menu (`.menu-line`: nama, titik-titik, harga). Halaman `story`: huruf awal besar, teks 22px di tengah. `storyPicture(page)` di `book.ts` memakai `nyxthar.png` (digambar `art/draw_nyxthar.py`, tanpa PixelLab) selama gambar halaman itu belum ada. |
 | 3 | Dunia makin terang | [ ] | |
 | 4 | Gambar dan dokumen (butuh pemilik) | [ ] | |
 

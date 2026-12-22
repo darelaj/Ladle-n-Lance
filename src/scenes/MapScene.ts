@@ -10,7 +10,7 @@ import { RELICS } from '../data/relics';
 import { THEMES } from '../data/themes';
 import { button, el, mount, panel } from './dom';
 import type { Child } from './dom';
-import { bookPages, bookWide, illustrationUrl, stamp } from './book';
+import { bookPages, bookWide, illustrationUrl, stamp, storyPicture } from './book';
 import { endingOf } from '../core/ending';
 import { STAT_LABEL } from '../core/growth';
 import { runHaul } from '../core/meta';
@@ -169,10 +169,7 @@ export class MapScene extends Phaser.Scene {
   private stopArt(): HTMLElement[] | null {
     const run = session.run;
     const ending = endingOf(run);
-    if (ending) {
-      const url = illustrationUrl(ending.art);
-      return [url ? picture(url, 'event-pic', ending.title) : el('div', { class: 'event-plate' })];
-    }
+    if (ending) return [storyPicture(ending)];
     if (run.relicChoices.length > 0 || run.options().length > 0) return null;
     const node = run.current();
     if (node.kind === 'treasure') {
@@ -553,7 +550,7 @@ export class MapScene extends Phaser.Scene {
     if (ending) {
       return panel('story', ending.title,
         ...ending.lines.map((line) => el('p', { class: 'book-text' }, line)),
-        el('p', { class: 'book-text' }, `Brought home: ${describeHaul(runHaul(run))}`),
+        el('p', { class: 'story-haul' }, `Brought home: ${describeHaul(runHaul(run))}`),
         stamp('To title', () => this.scene.start('title')));
     }
     if (run.relicChoices.length > 0) {
