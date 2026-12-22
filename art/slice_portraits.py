@@ -16,9 +16,13 @@ OUT = ROOT / 'assets/portraits'
 SIZE = 64
 CLEAR = (0, 0, 0, 0)
 # Colours the sprite is too small to show: without Jack's mid grey his wrench turns olive.
-EXTRA = {'jack': {(106, 107, 108)}}
+EXTRA = {
+    'jack': {(106, 107, 108)},
+    'daisy': {(238, 189, 132), (177, 114, 73), (190, 180, 153), (205, 176, 136)},  # skin shade, strap, broom
+}
 # Small fixes by hand: (x, y) -> (x, y) of the pixel whose colour it takes.
 TOUCH_UPS = {
+    'daisy': {(49, 6): (48, 6), (28, 41): (27, 40), (18, 37): (19, 37)},  # white dots on the outline
     'sally': {(27, 27): (40, 30), (28, 27): (40, 30), (28, 28): (40, 30), (27, 28): (40, 30)},  # eyelashes
 }
 # Blush painted over with the colour at the given pixel: (x0, y0, x1, y1), (x, y).
