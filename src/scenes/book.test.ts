@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { EVENTS } from '../data/events';
 import css from './book.css?raw';
 
 const token = (name: string) => css.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`))![1];
@@ -48,5 +49,16 @@ describe('book.css', () => {
   it('only styles what is inside .paper, so combat keeps its look', () => {
     const outside = selectors(css).filter((s) => !s.startsWith('.paper') && !s.startsWith('body:has(#ui > .paper)'));
     expect(outside).toEqual([]);
+  });
+});
+
+describe('illustrations', () => {
+  const files = Object.keys(import.meta.glob('../../assets/illustrations/*.png'));
+  it.each(['camp', 'shop', 'desk', ...EVENTS.map((e) => e.id)])('%s has a picture', (id) => {
+    expect(files).toContain(`../../assets/illustrations/${id}.png`);
+  });
+
+  it('the desk picture lies under the book', () => {
+    expect(css).toContain('illustrations/desk.png');
   });
 });
