@@ -70,7 +70,7 @@ Tahap 3B. Rancangan: `docs/superpowers/specs/2026-12-22-cauldra-design.md`.
 
 | Task | Isi | Selesai | Catatan |
 | --- | --- | --- | --- |
-| 1 | Bangunan bisa dibeli dan disimpan | [ ] | |
+| 1 | Bangunan bisa dibeli dan disimpan | [x] | `core/home.ts` (`build`, `nextCost`, `levelsOf`, `built`), teks di `data/home.ts`, angka di `balance.home`. `Meta.home` tidak ada di save lama; baca lewat `homeOf`. Belum ada tombol beli atau efek di run. `docs/repo_map.md` belum memuat berkas baru karena sedang diubah orang lain. |
 | 2 | Manfaat bangunan di dalam run | [ ] | |
 | 3 | Camp di punggung Cauldra | [ ] | Gambarnya sudah ada di `assets/source/cauldra/`. |
 | 4 | Halaman Cauldra dan dokumen | [ ] | |

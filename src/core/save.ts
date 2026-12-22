@@ -10,6 +10,7 @@ import { newMeta, SAVE_VERSION } from './meta';
 import type { Meta } from './meta';
 import { progressOf } from './classes';
 import { formsOfClass } from './forms';
+import { validHome } from './home';
 import type { Character } from './character';
 import { restoreRun, RUN_SNAPSHOT_VERSION } from './run';
 import { ensureTrees } from './treegen';
@@ -61,6 +62,7 @@ function validMeta(m: unknown): m is Meta {
   if (!numbers(m.cookbook, (id) => Object.hasOwn(DISHES, id))) return false;
   if (m.pantry !== undefined && !validStock(m.pantry)) return false;
   if (m.pantryUpgrades !== undefined && !isCount(m.pantryUpgrades)) return false;
+  if (m.home !== undefined && !validHome(m.home)) return false;
   if (!Array.isArray(m.roster) || m.roster.length === 0 || !m.roster.every(validCharacter)) return false;
   const ids = (m.roster as { id: string }[]).map((c) => c.id);
   return new Set(ids).size === ids.length;

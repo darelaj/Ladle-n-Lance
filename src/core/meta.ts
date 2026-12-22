@@ -1,6 +1,7 @@
 import { balance } from '../data/balance';
 import { COOKING } from '../data/cooking';
 import { FORMS } from '../data/forms';
+import type { Home } from '../data/home';
 import { generateRecruit, starterRoster } from '../data/recruits';
 import type { Character } from './character';
 import { effectiveStats } from './character';
@@ -41,6 +42,8 @@ export type Meta = {
   pantry?: Stock[];
   /** Pantry slots bought with Renown, on top of the base. */
   pantryUpgrades?: number;
+  /** Levels of the other buildings on Cauldra; read it through `homeOf` in home.ts. */
+  home?: Home;
   /** The opening story has been read. */
   introSeen?: boolean;
 };

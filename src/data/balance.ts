@@ -144,4 +144,13 @@ export const balance = {
   flank: 2,
   /** Tiles a Shover pushes its victim after a hit that lands. */
   shoverPush: 1,
+  /** Buildings on Cauldra: the Renown price of each level and what they give. The pantry's prices are in `COOKING.pantry`. */
+  home: {
+    /** Level 1 shortens `restFights` to this. */
+    tent: { cost: [20, 30], restFights: 1 },
+    /** Ingredients per level, picked at the first camp of each area. */
+    garden: { cost: [15, 25], harvest: [[], ['wild_greens'], ['wild_greens', 'rock_spice']] },
+    /** Added to the chance to cook a dish, per level. */
+    stove: { cost: [15, 25], chance: [0, 5, 10] },
+  },
 };

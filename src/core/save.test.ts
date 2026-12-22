@@ -277,6 +277,20 @@ describe('cookbook and pantry in the save', () => {
     expect(back.pantryUpgrades).toBeUndefined();
   });
 
+  test('buildings round-trip; a save without them loads; broken levels are rejected', () => {
+    const store = memoryStore();
+    const meta = newMeta();
+    meta.home = { tent: 1, garden: 2, stove: 0 };
+    writeSave(meta, store);
+    expect(readSave(store).home).toEqual({ tent: 1, garden: 2, stove: 0 });
+    const raw = JSON.parse(serialize(newMeta()));
+    raw.runs = 3;
+    expect(load(JSON.stringify(raw)).runs).toBe(3);
+    for (const home of [{ tent: 3, garden: 0, stove: 0 }, { tent: 0.5, garden: 0, stove: 0 }, { tent: 0, garden: 0 }, 'x']) {
+      expect(load(JSON.stringify({ ...raw, home })).runs).toBe(0);
+    }
+  });
+
   test('a pantry with an unknown ingredient, or a cookbook with an unknown dish, is rejected', () => {
     const raw = JSON.parse(serialize(newMeta()));
     raw.runs = 3; // a rejected save falls back to a fresh game, which has no runs
