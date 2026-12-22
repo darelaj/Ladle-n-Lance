@@ -9,6 +9,7 @@ import { ageStock } from './cooking';
 import type { Stock } from './cooking';
 import { fillMastery, masteryPool } from './classes';
 import { currentForm, recipePrice } from './forms';
+import { homeOf } from './home';
 import type { Run, RunMode } from './run';
 import type { StartPlan } from './start';
 import { ensureTrees } from './treegen';
@@ -55,12 +56,13 @@ export const newMeta = (seed?: number): Meta => {
   return { version: SAVE_VERSION, roster, runs: 0, renown: 0, materials: {}, bestThreat: 0, cookbook: {}, treePrints };
 };
 
-/** Moves the saved pantry into the run that is starting. Only a safe end brings ingredients back (see `endRun`). */
+/** Moves the saved pantry into the run that is starting, and tells it what is built on Cauldra. Only a safe end brings ingredients back (see `endRun`). */
 export function takePantry(meta: Meta, run: Run): void {
   run.pantryBase = COOKING.pantry.base + (meta.pantryUpgrades ?? 0);
   run.pantry = (meta.pantry ?? []).slice(0, run.pantrySize()).map((s) => ({ ...s }));
   meta.pantry = [];
   if (run.pantry.length === 0) run.pantry = COOKING.starter.map((id) => ({ id, left: 2 }));
+  run.settle(homeOf(meta));
 }
 
 /** Adds one pantry slot for Renown. Each costs more than the last, up to the cap. */

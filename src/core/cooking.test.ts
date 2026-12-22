@@ -32,6 +32,10 @@ describe('cooking rules', () => {
     expect(odds(3, 20, true, 1)).toEqual({ success: 80, great: 35 });
     expect(odds(-5, 0, false, 0).success).toBe(30);
     expect(odds(30, 0, true, 3).success).toBe(95);
+    // a stove counts before the limits
+    expect(odds(3, 2, false, 0, 5).success).toBe(65);
+    expect(odds(30, 0, true, 3, 10).success).toBe(95);
+    expect(odds(-5, 0, false, 0, 10).success).toBe(30);
     expect([0, 3, 6, 10].map(tierOf)).toEqual([0, 1, 2, 3]);
   });
   test('boredom keeps a +1 once and drops it the third time', () => {

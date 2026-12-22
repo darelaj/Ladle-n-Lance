@@ -112,6 +112,26 @@ describe('rest', () => {
   });
 });
 
+describe('sick tent', () => {
+  test('one won fight on the bench is enough', () => {
+    const { run, a, b, c } = setup();
+    run.home.tent = 1;
+    run.activeIds = [a, c];
+    win(run);
+    expect(run.injuries[b]).toEqual(['arm']);
+  });
+  test('level 2 treats one injury in each area, needs no medic and leaves Fragile', () => {
+    const { run, b } = setup();
+    arriveAtCamp(run);
+    expect(run.treatInTent(b, 'leg').ok).toBe(false);
+    run.settle({ tent: 2, garden: 0, stove: 0 });
+    expect(run.treatInTent(b, 'leg').ok).toBe(true);
+    arriveAtCamp(run); // another camp of the same area
+    expect(run.treatInTent(b, 'arm').ok).toBe(false);
+    expect(run.fragile.has(b)).toBe(true);
+  });
+});
+
 describe('event', () => {
   const shrine = EVENTS.find((e) => e.choices.some((c) => c.treat))!;
   const pick = (run: Run) => {

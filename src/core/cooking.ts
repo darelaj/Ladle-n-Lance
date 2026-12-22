@@ -30,11 +30,11 @@ export function tierOf(count: number): number {
   return COOKING.tiers.filter((t) => count >= t).length;
 }
 
-/** Percent chance to cook at all, and percent of successful cooks that come out great. */
-export function odds(dex: number, lck: number, known: boolean, tier: number): { success: number; great: number } {
+/** Percent chance to cook at all (`bonus` counts before the limits), and percent of successful cooks that come out great. */
+export function odds(dex: number, lck: number, known: boolean, tier: number, bonus = 0): { success: number; great: number } {
   const { chance, great } = COOKING;
   return {
-    success: clamp(chance.base + chance.perDex * dex + (known ? chance.known : 0) + (tier >= 1 ? chance.tier1 : 0), chance.min, chance.max),
+    success: clamp(chance.base + chance.perDex * dex + (known ? chance.known : 0) + (tier >= 1 ? chance.tier1 : 0) + bonus, chance.min, chance.max),
     great: clamp(great.perLck * lck, 0, great.max),
   };
 }

@@ -9,12 +9,14 @@ import { foeUnit } from './foes';
 import { EVENTS } from '../data/events';
 import type { EventDef } from '../data/events';
 import { generateRecruit } from '../data/recruits';
+import type { Home } from '../data/home';
 import { INJURIES } from '../data/injuries';
 import { RELICS } from '../data/relics';
 import { BOSS_DROP, COOKING, FOE_DROP, INGREDIENTS, THEME_DROP } from '../data/cooking';
 import type { DishEffect } from '../data/cooking';
 import { addStock, ageStock, dishFor, mealEffect, odds, tierOf } from './cooking';
 import type { Meal, Stock } from './cooking';
+import { noHome } from './home';
 import { THEMES } from '../data/themes';
 import type { ThemeId } from '../data/themes';
 import { GEAR } from '../data/gear';
@@ -100,6 +102,9 @@ export type RunSnapshot = {
   meal?: Meal | null;
   lastDish?: string;
   streak?: number;
+  home?: Home;
+  tentReady?: boolean;
+  harvest?: string[];
 };
 
 export const RUN_SNAPSHOT_VERSION = 1;
@@ -171,6 +176,12 @@ export class Run {
   meal: Meal | null = null;
   lastDish = '';
   streak = 0;
+  /** What stood on Cauldra when the run set out; building more changes the next run only. */
+  home: Home = noHome();
+  /** The sick tent's free treatment is still to be had in this area. */
+  tentReady = false;
+  /** Ingredient ids the garden gave at this camp; empty anywhere else. */
+  harvest: string[] = [];
   /** Names of the ingredients a settled won fight gave. Not saved. */
   lastDrops: string[] = [];
   gearLevels: Record<string, number> = {};
@@ -242,6 +253,20 @@ export class Run {
     } else {
       this.eventId = null;
     }
+    this.harvest = [];
+    if (index === 0) this.beginArea();
+  }
+
+  /** Takes over the buildings, for the camp the run begins at. */
+  settle(home: Home): void {
+    this.home = { ...home };
+    this.beginArea();
+  }
+
+  /** What the buildings give at the first camp of an area. A harvest never pushes out what is already stored. */
+  private beginArea(): void {
+    this.tentReady = this.home.tent >= 2;
+    this.harvest = balance.home.garden.harvest[this.home.garden].filter((id) => this.pantry.length < this.pantrySize() && addStock(this.pantry, id, this.pantrySize()));
   }
 
   /** The current node is done with: walk on, move to the next area, or wait for a choice at a fork. */
@@ -544,6 +569,14 @@ export class Run {
     return r;
   }
 
+  /** The sick tent's one free treatment in each area. */
+  treatInTent(charId: string, injury: string): Result {
+    if (!this.atCamp() || !this.tentReady) return fail('the sick tent is not free');
+    const r = this.heal(charId, injury);
+    if (r.ok) this.tentReady = false;
+    return r;
+  }
+
   /** Gets a standing member over one injury. Being Fragile is not one and stays. */
   private heal(charId: string, injury: string): Result {
     const had = this.injuries[charId] ?? [];
@@ -551,6 +584,11 @@ export class Run {
     if (had.length > 1) this.injuries[charId] = had.filter((id) => id !== injury);
     else delete this.injuries[charId];
     return OK;
+  }
+
+  /** Won fights in a row on the bench that heal one injury. */
+  restFights(): number {
+    return this.home.tent >= 1 ? balance.home.tent.restFights : balance.restFights;
   }
 
   /** After a won fight: the injured who sat it out rest, everyone else starts over. */
@@ -561,7 +599,7 @@ export class Run {
         continue;
       }
       this.rested[id] = (this.rested[id] ?? 0) + 1;
-      if (this.rested[id] < balance.restFights) continue;
+      if (this.rested[id] < this.restFights()) continue;
       delete this.rested[id];
       this.heal(id, this.injuries[id][0]);
     }
@@ -633,7 +671,7 @@ export class Run {
     if (!ch || !dish) return null;
     const known = dish.dishId in cookbook;
     const s = effectiveStats(ch, this.statOpts());
-    return { ...odds(s.dex, s.lck, known, tierOf(cookbook[dish.dishId] ?? 0)), dishId: dish.dishId, known };
+    return { ...odds(s.dex, s.lck, known, tierOf(cookbook[dish.dishId] ?? 0), balance.home.stove.chance[this.home.stove]), dishId: dish.dishId, known };
   }
 
   /**
@@ -1021,6 +1059,9 @@ export class Run {
       meal: this.meal ? { ...this.meal } : null,
       lastDish: this.lastDish,
       streak: this.streak,
+      home: { ...this.home },
+      tentReady: this.tentReady,
+      harvest: [...this.harvest],
     };
   }
 
@@ -1064,6 +1105,9 @@ export class Run {
     this.meal = snap.meal ? { ...snap.meal } : null;
     this.lastDish = snap.lastDish ?? '';
     this.streak = snap.streak ?? 0;
+    this.home = { ...(snap.home ?? noHome()) };
+    this.tentReady = snap.tentReady ?? false;
+    this.harvest = [...(snap.harvest ?? [])];
     this.combat = null;
     this.lost = false;
     this.extracted = false;

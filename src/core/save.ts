@@ -195,7 +195,7 @@ function validRunSnapshot(x: unknown, roster: Character[]): x is RunSnapshot {
   if (x.renown !== undefined && !isCount(x.renown)) return false;
   if (x.materials !== undefined && !numbers(x.materials, isMaterial)) return false;
   if (x.smokeBomb !== undefined && typeof x.smokeBomb !== 'boolean') return false;
-  for (const flag of [x.salts, x.saltsForSale, x.splint, x.splintForSale, x.medicReady]) if (flag !== undefined && typeof flag !== 'boolean') return false;
+  for (const flag of [x.salts, x.saltsForSale, x.splint, x.splintForSale, x.medicReady, x.tentReady]) if (flag !== undefined && typeof flag !== 'boolean') return false;
   if (x.revives !== undefined && (!numbers(x.revives, inRoster) || Object.values(x.revives as Record<string, number>).some((n) => n > balance.revive.full.length))) return false;
   if (x.injuries !== undefined && (!isObj(x.injuries) || !Object.entries(x.injuries).every(([id, list]) => inRoster(id) && strings(list, (i) => Object.hasOwn(INJURIES, i))))) return false;
   if (x.fragile !== undefined && !strings(x.fragile, inRoster)) return false;
@@ -208,6 +208,8 @@ function validRunSnapshot(x: unknown, roster: Character[]): x is RunSnapshot {
   if (x.meal !== undefined && x.meal !== null && !validMeal(x.meal)) return false;
   if (x.lastDish !== undefined && typeof x.lastDish !== 'string') return false;
   if (x.streak !== undefined && !isCount(x.streak)) return false;
+  if (x.home !== undefined && !validHome(x.home)) return false;
+  if (x.harvest !== undefined && !strings(x.harvest, (id) => Object.hasOwn(INGREDIENTS, id))) return false;
   // Verify node index and ways fit the generated area route for this seed
   const len = generateAreaRoute(x.area, x.seed).length;
   return x.index < len && x.path.every((i) => (i as number) < len) && x.ways.every((i) => (i as number) < len);
