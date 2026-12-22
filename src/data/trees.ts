@@ -38,6 +38,7 @@ const WHEN_TEXT: Record<When, string> = {
   first_hit: 'When first hit in a fight and still above 0',
   end_in_water: 'At the end of the party turn, in or next to water',
   end_alone: 'At the end of the party turn, with no ally next to this unit',
+  ally_hit: 'When an ally next to this unit is hit',
   turn_start: "At the start of this unit's turn",
   end_beside_foe: 'At the end of the party turn, next to an enemy',
   at_full_hp: 'At the end of the party turn, at full HP',
@@ -73,6 +74,7 @@ const WHAT_TEXT: Record<What, string> = {
   hit_harder: `the next attack this turn deals ${balance.personal.hitHarder} more damage`,
   grant_move: `gain ${balance.personal.grantMove} Move this turn`,
   free_strike: 'attack the nearest enemy if it is adjacent, without using the action',
+  refund_throw: "gain back this unit's action if it threw this turn",
 };
 
 /** The personal skills: the 30 of Task 4 (ids kept, so saved trees stay valid) plus the pairs curated in Task 7. Each pair changes a decision. */
@@ -201,6 +203,12 @@ const PAIRS: [When, What, string][] = [
   ['well_used', 'pull_nearest', 'Well Snare'],
   ['end_in_water', 'again', 'Splash and Again'],
   ['end_alone', 'quick', 'Lone Dash'],
+  ['ally_hit', 'mend_ally', 'Mend the Hurt'],
+  ['ally_hit', 'shove_around', 'Shove the Attacker'],
+  ['ally_hit', 'brace', 'Shield the Friend'],
+  ['throw_landed', 'refund_throw', 'Throw Again'],
+  ['takedown', 'refund_throw', 'Reclaimed Throw'],
+  ['double_takedown', 'refund_throw', 'Double Hurl'],
 ];
 
 export const PERSONALS: Record<string, Personal> = Object.fromEntries(

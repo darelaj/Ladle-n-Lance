@@ -82,6 +82,11 @@ const WHAT: Record<What, (c: Combat, u: Unit) => void> = {
     u.attacked = true;
     runEffect(c, u, BASE_EFFECTS.attack, foe.pos);
   },
+  refund_throw: (c, u) => {
+    if (c.ending || !u.threwThisTurn) return;
+    if (u.acted) u.acted = false;
+    else u.throwBack = true; // the throw is still in its act: give the action back when the act ends
+  },
   shove_far: (c, u) => {
     const [foe] = adjacentFoes(c, u);
     if (foe) push(c, foe.id, { x: Math.sign(foe.pos.x - u.pos.x), y: Math.sign(foe.pos.y - u.pos.y) }, balance.personal.shoveFar);

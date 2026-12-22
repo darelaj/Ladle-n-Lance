@@ -204,7 +204,7 @@ export function toUnit(ch: Character, pos: Pos, side: Side = 'party', opts: Stat
     backstab: sum('backstab'), triage: sum('triage'), regen: sum('regen'), restless: sum('restless'),
     rooted: changes.some((u) => u.rooted), dryFeet: changes.some((u) => u.dryFeet),
     holdLine: changes.some((u) => u.holdLine), kickOff: changes.some((u) => u.kickOff), wetStep: changes.some((u) => u.wetStep),
-    undertow: changes.some((u) => u.undertow), rescue: changes.some((u) => u.rescue), hitAndRun: changes.some((u) => u.hitAndRun),
+    undertow: changes.some((u) => u.undertow), rescue: changes.some((u) => u.rescue), hitAndRun: changes.some((u) => u.hitAndRun), poisonHeal: changes.some((u) => u.poisonHeal),
     luckyBreak: changes.some((u) => u.luckyBreak), throwDamage: sum('throwDamage'),
     id: ch.id, sprite: ch.sprite ?? ch.id, side, pos, hp: s.maxHp, maxHp: s.maxHp, moved: false, acted: false,
     level: levelOf(ch), str: s.str, mag: s.mag, dex: s.dex, spd: s.spd, lck: s.lck, def: s.def, res: s.res,

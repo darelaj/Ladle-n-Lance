@@ -271,13 +271,13 @@ ending = false;
       }
     } else {
       const effect = this.effectFor(u, action)!;
+      const firstAttack = !u.attacked;
       if (effect.kind === 'attack') u.attacked = true;
+      if (action === 'throw') u.threwThisTurn = true;
       runEffect(this, u, effect, target);
       if (effect.kind === 'attack') delete u.hitHarder;
-      if (effect.kind === 'attack' && u.hitAndRun && u.moved) {
-        u.moved = false;
-        u.moveCap = balance.nodes.moveCap;
-      }
+      // Hit and Run: the first attack of the turn gives back the Move
+      if (effect.kind === 'attack' && firstAttack && u.hitAndRun && u.moved) u.moved = false;
     }
     const kills = enemyAliveBefore - this.units.filter((x) => x.side === 'enemy' && x.hp > 0).length;
     if (kills > 0 && this.mods.koHeal && u.hp > 0 && u.hp < u.maxHp) {
@@ -287,10 +287,12 @@ ending = false;
     }
     for (let i = 0; i < kills; i++) this.emit(u.id, 'takedown');
     if (SKILLS[action]) this.emit(u.id, 'skill_used', action);
+    const refunded = !!u.throwBack;
+    delete u.throwBack;
     if (kills > 0 && u.rule === 'encore' && !u.again) {
       u.again = true;
       this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'Again!' });
-    } else if (!takeBank(u, 'again')) u.acted = true;
+    } else if (!refunded && !takeBank(u, 'again')) u.acted = true;
     if (u.injuries?.includes('leg')) u.moved = true;
     // after the lines above, so a skill that gives the action or Move back is not overwritten
     if (kills > 0) firePersonal(this, u, 'takedown');
@@ -496,6 +498,8 @@ ending = false;
       delete u.guardUp;
       delete u.hitHarder;
       delete u.extraMove;
+      delete u.threwThisTurn;
+      delete u.throwBack;
       u.acted = !!u.status?.dazed;
       if (u.side === 'party') delete u.prone;
     });
@@ -600,6 +604,7 @@ ending = false;
       firePersonal(this, u, 'first_hit');
       if (u.hp * 2 <= u.maxHp) firePersonal(this, u, 'below_half');
       if (u.hp * 4 <= u.maxHp) firePersonal(this, u, 'below_quarter');
+      if (u.side === 'party') for (const o of this.units) if (o !== u && o.side === 'party' && o.hp > 0 && dist(o.pos, u.pos) === 1) firePersonal(this, o, 'ally_hit');
     } else if (u.downed) {
       for (const o of this.order()) if (o.side === 'party') firePersonal(this, o, 'ally_downed');
     }
@@ -617,6 +622,11 @@ ending = false;
         if (id === 'burn' && this.grid.tiles[u.pos.y][u.pos.x].kind === 'water') {
           delete u.status![id];
           continue;
+        }
+        // Iron Gut: one HP back each turn, so poison alone does no net damage
+        if (id === 'poison' && u.poisonHeal && u.hp < u.maxHp) {
+          u.hp += 1;
+          this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: '+1 HP' });
         }
         this.damage(u, balance.status[id].damage);
         if (--u.status![id]! <= 0) delete u.status![id];

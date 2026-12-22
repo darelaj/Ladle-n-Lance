@@ -3,6 +3,7 @@ import { PERSONALS } from '../data/trees';
 import { newCharacter, toUnit } from './character';
 import { balance } from '../data/balance';
 import { createCombat } from './combat';
+import { UNIVERSAL } from '../data/universal';
 import type { Combat } from './combat';
 import { parseMap } from './grid';
 import type { Unit, What, When } from './types';
@@ -460,5 +461,42 @@ describe('the curated personal skills', () => {
   test('the thirty existing ids are still there', () => {
     expect(PERSONALS['below_half.mend']).toBeDefined();
     expect(PERSONALS['end_alone.brace']).toBeDefined();
+  });
+});
+
+describe('approved node effects and two new triggers', () => {
+  test('Iron Gut: recovers 1 HP each turn while poisoned, so poison does no net damage', () => {
+    const gut = createCombat(grid(open), [u('a', 'party', 0, 0, { hp: 10, poisonHeal: true, status: { poison: 2 } }), far()]);
+    gut.endPartyTurn();
+    expect(get(gut, 'a').hp).toBe(10);
+    const plain = createCombat(grid(open), [u('a', 'party', 0, 0, { hp: 10, status: { poison: 2 } }), far()]);
+    plain.endPartyTurn();
+    expect(get(plain, 'a').hp).toBe(9);
+  });
+
+  test('Iron Gut is a node that can be poisoned, with the new text', () => {
+    expect(UNIVERSAL.stoic_2.unit).toEqual({ poisonHeal: true });
+    expect(UNIVERSAL.stoic_2.text).toBe('Recover 1 HP each turn while poisoned.');
+  });
+
+  test('Hit and Run: the first attack of the turn gives back the Move', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 1, 0, { hitAndRun: true, move: 3 }), u('e', 'enemy', 3, 0, { hp: 999, move: 0 }), far()]);
+    c.move('a', { x: 2, y: 0 });
+    c.act('a', 'attack', { x: 3, y: 0 });
+    expect(get(c, 'a').moved).toBe(false);
+    expect(get(c, 'a').moveCap).toBeUndefined();
+    expect(c.move('a', { x: 1, y: 0 }).ok).toBe(true);
+  });
+
+  test('ally_hit: when an ally next to this unit is hit', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, { ...sk('ally_hit', 'mend'), hp: 10 }), u('b', 'party', 1, 0), far()]);
+    c.damage(get(c, 'b'), 1);
+    expect(get(c, 'a').hp).toBe(13);
+  });
+
+  test('refund_throw: a throw that lands gives the action back', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, sk('throw_landed', 'refund_throw')), far()], [{ id: 'bar', kind: 'barrel', pos: { x: 0, y: 1 } }]);
+    c.act('a', 'throw', { x: 2, y: 0 });
+    expect(get(c, 'a').acted).toBe(false);
   });
 });

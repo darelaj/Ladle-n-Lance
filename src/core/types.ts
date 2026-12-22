@@ -10,9 +10,9 @@ export type EnemyType = 'infantry' | 'armored' | 'beast' | 'ranged';
 /** What must hold for a conditional passive: water next to the unit, an ally next to it, or at most half its HP left, or all of it. */
 export type Condition = 'beside_water' | 'beside_ally' | 'alone' | 'wounded' | 'full_hp';
 /** When a personal skill fires (Task 3 values; Task 7 adds the rest). */
-export type When = 'below_half' | 'takedown' | 'ally_downed' | 'first_hit' | 'end_in_water' | 'end_alone' | 'turn_start' | 'end_beside_foe' | 'at_full_hp' | 'below_quarter' | 'double_takedown' | 'suffer_status' | 'ally_helped' | 'foe_moves_beside' | 'attack_missed' | 'wall_slam' | 'throw_landed' | 'struck_by_throw' | 'well_used';
+export type When = 'below_half' | 'takedown' | 'ally_downed' | 'first_hit' | 'end_in_water' | 'end_alone' | 'turn_start' | 'end_beside_foe' | 'at_full_hp' | 'below_quarter' | 'double_takedown' | 'suffer_status' | 'ally_helped' | 'foe_moves_beside' | 'attack_missed' | 'wall_slam' | 'throw_landed' | 'struck_by_throw' | 'well_used' | 'ally_hit';
 /** What a personal skill does (Task 3 values; Task 7 adds the rest). */
-export type What = 'shove_around' | 'mend' | 'again' | 'daze_around' | 'brace' | 'quick' | 'mend_ally' | 'heal_now' | 'spread_poison' | 'set_burn' | 'shove_far' | 'pull_nearest' | 'wet_pull' | 'step_back' | 'guard_up' | 'shield_ally' | 'hit_harder' | 'grant_move' | 'free_strike';
+export type What = 'shove_around' | 'mend' | 'again' | 'daze_around' | 'brace' | 'quick' | 'mend_ally' | 'heal_now' | 'spread_poison' | 'set_burn' | 'shove_far' | 'pull_nearest' | 'wet_pull' | 'step_back' | 'guard_up' | 'shield_ally' | 'hit_harder' | 'grant_move' | 'free_strike' | 'refund_throw';
 
 export type Unit = {
   id: string;
@@ -119,8 +119,14 @@ export type Unit = {
   rescue?: boolean;
   /** Party: the rescue of this fight is used. */
   rescued?: boolean;
-  /** Party: after attacking, may walk 1 more tile. */
+  /** Party: the first attack of each turn gives back 1 Move. */
   hitAndRun?: boolean;
+  /** Party: recovers 1 HP each turn while poisoned. */
+  poisonHeal?: boolean;
+  /** Party: threw something this turn (refund_throw). */
+  threwThisTurn?: boolean;
+  /** Party: a throw gave its action back during the act, to be applied when the act ends. */
+  throwBack?: boolean;
   /** Party: a missed attack gives back Move. */
   luckyBreak?: boolean;
   /** Party: extra damage of thrown objects. */
@@ -189,4 +195,4 @@ export const OK: Result = { ok: true };
 export const fail = (error: string): Result => ({ ok: false, error });
 
 /** What upgrades, traits, skills and forms may change about a unit besides its stats. */
-export type UnitChange = Partial<Pick<Unit, 'tactics' | 'aid' | 'immune' | 'wellBonus' | 'frail' | 'reflect' | 'rule' | 'backstab' | 'triage' | 'regen' | 'restless' | 'rooted' | 'dryFeet' | 'holdLine' | 'kickOff' | 'wetStep' | 'undertow' | 'rescue' | 'hitAndRun' | 'luckyBreak' | 'throwDamage'>>;
+export type UnitChange = Partial<Pick<Unit, 'tactics' | 'aid' | 'immune' | 'wellBonus' | 'frail' | 'reflect' | 'rule' | 'backstab' | 'triage' | 'regen' | 'restless' | 'rooted' | 'dryFeet' | 'holdLine' | 'kickOff' | 'wetStep' | 'undertow' | 'rescue' | 'hitAndRun' | 'poisonHeal' | 'luckyBreak' | 'throwDamage'>>;

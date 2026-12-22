@@ -91,6 +91,7 @@ export function universalUnit(ch: Character) {
     undertow: units.some((u) => u.undertow),
     rescue: units.some((u) => u.rescue),
     hitAndRun: units.some((u) => u.hitAndRun),
+    poisonHeal: units.some((u) => u.poisonHeal),
     luckyBreak: units.some((u) => u.luckyBreak),
     throwDamage: sum('throwDamage'),
     tactics: units.flatMap((u) => u.tactics ?? []),
