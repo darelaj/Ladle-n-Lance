@@ -57,7 +57,7 @@ Di Classic, ketiga penutup menambah baris `Lost for good: <nama>, <nama>.` bila 
 | | Area 1 | Area 2 | Area 3 |
 |---|---|---|---|
 | Meja, gambar camp dan toko | Lapisan biru malam | Lapisan ungu senja tipis | Seperti sekarang |
-| Sekeliling papan tempur | Seperti sekarang (gambarnya malam) | Lebih terang, hangat | Paling terang |
+| Sekeliling papan tempur | Lebih gelap dari gambarnya (permintaan pemilik, 22 Des) | Lebih terang, hangat | Paling terang |
 
 Papan, karakter, penanda petak, teks, dan halaman buku tidak ikut berubah, supaya tetap mudah dibaca. Latar pertarungan yang ada semuanya bergambar malam, jadi area 3 menjadi "malam yang terang benderang", belum siang. Siang sungguhan butuh gambar baru di 3C.
 

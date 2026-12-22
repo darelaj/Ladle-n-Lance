@@ -8,6 +8,7 @@ import { CLASSES, SKILLS } from '../data/classes';
 import { GEAR } from '../data/gear';
 import { INJURIES } from '../data/injuries';
 import { RELICS } from '../data/relics';
+import { skyOf } from '../data/sky';
 import { button, el, mount, panel } from './dom';
 import type { Child } from './dom';
 import { playMusic, playSfx } from './audio';
@@ -47,6 +48,7 @@ export class CampScene extends Phaser.Scene {
   create(data?: { tab?: Tab }) {
     playMusic('calm');
     this.root = mount(this, 'screen camp');
+    this.root.style.setProperty('--sky', skyOf(session.run.area).veil);
     this.selected = session.run.roster[0].id;
     this.view = session.run.roster[0].classId;
     this.skillView = '';

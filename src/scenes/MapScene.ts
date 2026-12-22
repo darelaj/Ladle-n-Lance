@@ -7,6 +7,7 @@ import { ENCOUNTERS } from '../data/encounters';
 import { COOKING } from '../data/cooking';
 import { GEAR } from '../data/gear';
 import { RELICS } from '../data/relics';
+import { skyOf } from '../data/sky';
 import { THEMES } from '../data/themes';
 import { button, el, mount, panel } from './dom';
 import type { Child } from './dom';
@@ -64,6 +65,7 @@ export class MapScene extends Phaser.Scene {
     const stageKind = isStage ? node.kind : isRouteChoice ? 'route' : 'default';
 
     const root = mount(this, `screen map-screen v2-stage stage-${stageKind}`);
+    root.style.setProperty('--sky', skyOf(run.area).veil);
     if (session.levelUps.length) {
       this.levelUpScreen(root);
       return;
@@ -199,7 +201,9 @@ export class MapScene extends Phaser.Scene {
   private backdrop(kind: 'camp' | 'shop', figures: Child[]): HTMLElement {
     const url = illustrationUrl(kind);
     const frame = el('div', { class: `hall-frame ${kind}${url ? ' has-art' : ''}` }, ...figures);
-    if (url) frame.style.backgroundImage = `url("${url}")`;
+    // the campfire keeps its own light: the night opens around it
+    const veil = kind === 'camp' ? 'radial-gradient(ellipse 27% 36% at 56.6% 67%, transparent 25%, var(--sky))' : 'linear-gradient(var(--sky), var(--sky))';
+    if (url) frame.style.backgroundImage = `${veil}, url("${url}")`;
     return el('div', { class: 'hall-backdrop' }, frame);
   }
 

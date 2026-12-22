@@ -32,7 +32,9 @@
   pointer-events: auto;
   color: var(--ink);
   /* the desk picture, 480x270 at 3x, or 4x on a bigger window (see .hall-frame) */
-  background: #5f3719 url('../../assets/illustrations/desk.png') center / 1440px 810px;
+  /* the light of the area (data/sky.ts) lies over the picture, never over the pages */
+  --sky: transparent;
+  background: linear-gradient(var(--sky), var(--sky)), #5f3719 url('../../assets/illustrations/desk.png') center / 1440px 810px;
   image-rendering: pixelated;
   text-shadow: none;
   font-size: 17px;

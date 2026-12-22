@@ -7,6 +7,7 @@ import type { Fx, Role, StatusId, Unit } from '../core/types';
 import { balance } from '../data/balance';
 import { SKILLS } from '../data/classes';
 import { WEAK_TO } from '../data/enemies';
+import { skyOf } from '../data/sky';
 import { THEMES } from '../data/themes';
 import { button, el, meter, mount, panel } from './dom';
 import { blockFrame, depthOf, facingOf, hpBarWidth, isBridgeTile, isCovered, isTileCovered, isoBounds, openZoom, isoCenter, isoOrigin, pickTile, sinkWater, structureHides, waterMask } from './iso';
@@ -191,8 +192,8 @@ export class CombatScene extends Phaser.Scene {
     this.unlockTimer = undefined;
     this.endTurnArmed = false;
     this.gfx = this.add.graphics().setDepth(TOP);
-    if (run.theme === 'docks') drawDocks(this, this.combat.grid, this.origin);
-    else drawBiomeScenery(this, run.theme, this.combat.grid, this.origin);
+    if (run.theme === 'docks') drawDocks(this, this.combat.grid, this.origin, skyOf(run.area));
+    else drawBiomeScenery(this, run.theme, this.combat.grid, this.origin, skyOf(run.area));
 
     const hud = mount(this, 'hud');
     const names: Part[] = ['turn', 'party', 'zoom', 'info', 'log', 'unlock', 'unit', 'actions', 'forecast', 'toast', 'bar', 'result'];

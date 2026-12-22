@@ -1,6 +1,7 @@
 // What the Flooded Docks looks like around and on the board: art from assets/scenery/docks/ (cut by art/docks.py).
 import Phaser from 'phaser';
 import type { Grid, Pos } from '../core/grid';
+import type { Sky } from '../data/sky';
 import { depthOf, ISO, isoCenter, placeHash } from './iso';
 import type { Point } from './iso';
 
@@ -67,7 +68,7 @@ const AMBIENT: Record<string, { tint: number; speedY: [number, number]; scale: [
 };
 
 /** Draws the theme's isometric scenery diorama & ambient particles behind non-Docks tactical boards. */
-export function drawBiomeScenery(scene: Phaser.Scene, theme: string, grid: Grid, origin: Point) {
+export function drawBiomeScenery(scene: Phaser.Scene, theme: string, grid: Grid, origin: Point, sky?: Sky) {
   const texKey = key(`backdrop:${theme}`);
   if (!scene.textures.exists(texKey)) return;
   const center = isoCenter({ x: (grid.width - 1) / 2, y: (grid.height - 1) / 2 }, 0, origin);
@@ -76,7 +77,12 @@ export function drawBiomeScenery(scene: Phaser.Scene, theme: string, grid: Grid,
   // Scale the 16:9 diorama so its open center wraps comfortably around the playable board perimeter.
   const targetW = Math.max(1450, boardSpanW * 2.18);
   const scale = targetW / img.width;
-  img.setScale(scale);
+  img.setScale(scale).setTint(sky?.backdrop ?? 0xffffff);
+  if (sky?.glow.alpha) {
+    // later areas: the same picture added on top of itself, still below the board
+    scene.add.image(img.x, img.y, texKey).setScale(scale).setDepth(DEPTH.sea + 1)
+      .setBlendMode(Phaser.BlendModes.ADD).setTint(sky.glow.tint).setAlpha(sky.glow.alpha);
+  }
 
   const amb = AMBIENT[theme];
   if (amb) {
@@ -621,10 +627,10 @@ export function drawDeckGrounding(scene: Phaser.Scene, ground: Grid, origin: Poi
  * The sea around the pier, its posts, and the harbour things afloat. Tall things stand only behind the
  * board (x < 0 or y < 0); the near sides get low ones. Drawn once: nothing here changes during a fight.
  */
-export function drawDocks(scene: Phaser.Scene, grid: Grid, origin: Point) {
+export function drawDocks(scene: Phaser.Scene, grid: Grid, origin: Point, sky?: Sky) {
   const h = grid.tiles.length;
   const w = grid.tiles[0].length;
-  const sea = scene.add.tileSprite(0, 0, 6000, 4000, smooth(scene, 'sea')).setTileScale(0.5).setTint(0x7d93a8).setDepth(DEPTH.sea);
+  const sea = scene.add.tileSprite(0, 0, 6000, 4000, smooth(scene, 'sea')).setTileScale(0.5).setTint(sky?.sea ?? 0x7d93a8).setDepth(DEPTH.sea);
   scene.tweens.add({ targets: sea, tilePositionX: 256, tilePositionY: 128, duration: 24000, repeat: -1 });
 
   const holes = scene.add.graphics().setDepth(DEPTH.hole);
