@@ -22,12 +22,12 @@ Kolom "Trait pendongkrak" adalah trait yang menaikkan bobot cabang di `rollTree`
 | 1 ✔ | Brawler | tenaga | careless, lazy | Pushing Power (`force`): Str growth +10%. | Heavy Hands (`strong_back`): Heavy classes give their mastery skills one rank earlier. | Berserker (`berserker`): Damage +3 at half HP or less. HP -4. |
 | 2 | Wrecker | tenaga | easily bored | Wall Cracker (`wrecking_crew`): Whole party: wall slams hurt 1 more. | Shove Harder **(baru)**: Push and pull 1 tile further. | Wrecking Ball (`wrecking_ball`): Push and pull 2 tiles further. Damage -1. |
 | 3 ✔ | Guard | nyali | brave | Nerves of Steel (`nerve`): Res growth +10%. | Shoulder to Shoulder (`shoulder`): Damage +1 while next to an ally. | Mirror Guard (`mirror_guard`): Sends thrown things back. Move -1. |
-| 4 | Stoic | nyali | brave, afraid of water | Cool Head **(baru)**: Status Guard +1. | Iron Gut (`iron_liver`, versi biasa): Cannot be poisoned. | Last Stand **(baru, keystone)**: Damage +2 while no ally is next to you. |
+| 4 | Stoic | nyali | brave, afraid of water | Cool Head **(baru)**: Status Guard +1. | Iron Gut (`stoic_2`, disetujui): Recover 1 HP each turn while poisoned. | Last Stand **(baru, keystone)**: Damage +2 while no ally is next to you. |
 | 5 ✔ | Fisher | akal | afraid of water | Sharp Eyes (`wit`): Dex and Mag growth +10%. | Riverborn (`riverborn`): Damage +1 while next to water. | Tidecaller (`tidecaller`): Damage +3 while next to water. Takes 1 more from every hit. |
 | 6 | Scholar | akal | meticulous, easily bored | Long Arms (`long_arms`): Reach classes give their mastery skills one rank earlier. | Open Mind (`open_mind`): One more mastery slot. | Overthinker **(baru, keystone)**: Mag growth +20%. Move -1. |
 | 7 ✔ | Cook | tubuh | glutton | Big Appetite (`big_appetite`): Wells heal 2 more. | Fire Eater (`fire_eater`): Cannot be set on fire. | Head Chef **(baru, keystone)**: Allies helped up get 50% more of their HP. Damage -1. |
 | 8 | Tank | tubuh | lazy | Tough Body (`body`): HP and Def growth +10%. | Thick Skin **(baru)**: Def +1. | Living Wall (`living_wall`): Damage +3 while next to an ally. Move -1. |
-| 9 | Runner | kelincahan | easily bored | Light Feet (`agility`): Spd growth +10%. Move +1 from level 5. | Hit and Run **(baru)**: Move 1 tile after attacking. | Never Still (`never_still`): Cannot be dazed. HP -3. |
+| 9 | Runner | kelincahan | easily bored | Light Feet (`agility`): Spd growth +10%. Move +1 from level 5. | Hit and Run **(baru, disetujui)**: Your first attack each turn gives back 1 Move. | Never Still (`never_still`): Cannot be dazed. HP -3. |
 | 10 ✔ | Thief | kelincahan | careless, meticulous | Quick Hands **(baru)**: Dex growth +10%. | Pickpocket **(baru)**: Throw one tile further. | Backstab **(baru, keystone)**: Damage +2 against a foe that has not moved this turn. |
 | 11 ✔ | Medic | bakat | brave | First Aid (`first_aid`): Allies helped up get 30% more of their HP. | Triage **(baru)**: Helping an ally up also heals 2 HP. | Born Healer (`born_healer`): Allies helped up get 70% more of their HP. HP -3. |
 | 12 | Tinker | bakat | meticulous, glutton | Quick Study (`talent`): Class EXP +15%. | Scrap Sense **(baru)**: Thrown objects deal 1 more damage. | Master Tinker **(baru, keystone)**: Class EXP +30%. HP -2. |
@@ -67,7 +67,7 @@ Enam pertama harus persis sama dengan nilai `When` di Task 4. Sisanya dipakai Ta
 | 16 | `below_quarter` | When HP drops to a quarter or less and still above 0 |
 | 17 | `foe_moves_beside` | When an enemy moves next to this unit |
 | 18 | `well_used` | When this unit uses a well |
-| 19 | `mastery_learned` | When this unit learns a mastery skill |
+| 19 | `ally_hit` | When an ally next to this unit is hit |
 | 20 | `attack_missed` | When an attack on this unit misses |
 
 Catatan: `struck_by_throw`, `throw_landed`, `foe_moves_beside`, `attack_missed`, dan `mastery_learned` mungkin butuh event `emit` baru. Task 4 hanya menghubungkan enam pertama; sisanya dicek saat Task 7.
@@ -85,7 +85,7 @@ Enam pertama harus persis sama dengan nilai `What` di Task 4. Sisanya dipakai Ta
 | 5 | `brace` | Damage taken is reduced by 2 until the party's next turn |
 | 6 | `quick` | Gain back this unit's Move this turn |
 | 7 | `pull_nearest` | Pull the nearest enemy 1 tile toward this unit |
-| 8 | `ready_throw` | Restore this unit's throw |
+| 8 | `refund_throw` | Gain back this unit's action if it threw this turn |
 | 9 | `mend_ally` | Heal the adjacent ally with the lowest HP by 3 |
 | 10 | `hit_harder` | Next attack this turn deals 2 more damage |
 | 11 | `spread_poison` | Poison every adjacent enemy |
