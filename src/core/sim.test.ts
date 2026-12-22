@@ -9,8 +9,30 @@ import { MAX_PARTY, startRun } from './run';
 import type { Combat } from './combat';
 import type { Pos } from './grid';
 import { makeRng } from './rng';
+import { newCharacter } from './character';
+import type { Character } from './character';
+import { ensureTrees } from './treegen';
+import { spendUniversalPoint, universalLevel } from './universal';
+import { BRANCHES, FLAWS, PERSONALS } from '../data/trees';
 
 export type Policy = 'random' | 'greedy';
+/** Which parts of the skill tree a simulated run uses. Both on is the real game. */
+export type TreeOpts = { personal: boolean; spend: boolean };
+const FULL: TreeOpts = { personal: true, spend: true };
+const PERSONAL_NAMES = new Set(Object.values(PERSONALS).map((p) => p.name));
+
+/** Spends the character's universal points the way a bot would: shuffle its three branches, take the first from base to tip, then the next, then its flaw and hidden node. */
+export function spendLikeBot(ch: Character, rng: () => number): void {
+  if (!ch.tree) return;
+  const order = [...ch.tree.branches];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const plan = [...order.flatMap((b) => BRANCHES[b].nodes), FLAWS[ch.trait], ch.tree.hidden];
+  // a node that is not open yet, or a keystone already taken, is skipped; the points stay for the next one
+  for (const id of plan) for (; ch.universalPoints > 0 && spendUniversalPoint(ch, id).ok;);
+}
 const dist = (a: Pos, b: Pos) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
 /** Every living unit sits on its own passable tile inside the map. */
@@ -26,11 +48,13 @@ function checkBoard(c: Combat): string | null {
 }
 
 /** Pace of one fight: the turn HP first dropped (0 if never), turns it ran, and idle unit turns. A unit turn is idle when the unit neither moved nor acted. */
-type Pace = { contact: number; turns: number; unitTurns: number; idle: number; opening: number };
+type Pace = { contact: number; turns: number; unitTurns: number; idle: number; opening: number; fires: string[] };
 
 function playCombat(c: Combat, policy: Policy, r: () => number, pace: Pace): string | null {
   const full = new Map(c.units.map((u) => [u.id, u.hp]));
   const touch = () => { if (!pace.contact && c.units.some((u) => u.hp < full.get(u.id)!)) pace.contact = pace.turns; };
+  // personal skills announce themselves as a note carrying their name
+  const collect = () => { for (const f of c.takeFx()) if (f.type === 'note' && PERSONAL_NAMES.has(f.text)) pace.fires.push(f.text); };
   // Def makes a weak lone survivor chip away for a long time, so a fight gets this many turns before it counts as stuck.
   for (let turn = 0; turn < 60 && c.outcome() === 'ongoing'; turn++) {
     pace.turns++;
@@ -101,20 +125,25 @@ function playCombat(c: Combat, policy: Policy, r: () => number, pace: Pace): str
       if (!acted && !moved) pace.idle++;
       if (!acted && !moved && turn === 0) pace.opening++;
       touch();
+      collect();
       const bad = checkBoard(c);
       if (bad) return bad;
     }
     c.endPartyTurn();
     touch();
+    collect();
     const bad = checkBoard(c);
     if (bad) return bad;
   }
   return null;
 }
 
-export function playRun(seed: number, policy: Policy = 'random') {
+export function playRun(seed: number, policy: Policy = 'random', opts: TreeOpts = FULL) {
   const r = makeRng(seed);
-  const run = startRun(starterRoster(seed), seed);
+  const spendRng = makeRng(seed + 7919); // its own stream, so the other choices stay the same
+  const roster = starterRoster(seed);
+  ensureTrees(roster, []);
+  const run = startRun(roster, seed);
   let error: string | null = null;
   let stalled = false;
   let changed = false;
@@ -162,6 +191,7 @@ export function playRun(seed: number, policy: Policy = 'random') {
         if (policy === 'greedy') fillMastery(ch, []);
         mastery ||= loadout(ch).mastery.length > 0;
         formed ||= formChain(ch).length > 0 || ch.evolvedClass === ch.classId;
+        if (opts.spend) spendLikeBot(ch, spendRng);
       }
       run.leaveCamp();
     } else if (node.kind === 'recruit') {
@@ -169,18 +199,21 @@ export function playRun(seed: number, policy: Policy = 'random') {
     } else {
       run.startCombat();
       const c = run.combat!;
-      const pace = { contact: 0, turns: 0, unitTurns: 0, idle: 0, opening: 0 };
+      if (!opts.personal) for (const u of c.units) delete u.personal;
+      const pace = { contact: 0, turns: 0, unitTurns: 0, idle: 0, opening: 0, fires: [] as string[] };
       paces.push(pace);
       error = playCombat(c, policy, r, pace);
       const out = c.outcome();
       if (out === 'ongoing') stalled = true;
       else run.finishCombat(out);
+      // one universal point per three combats won, paid at once (the game pays it when a run ends)
+      if (out === 'won' && opts.spend) for (const id of run.lastWinners) if ((run.wins[id] ?? 0) % 3 === 0) run.roster.find((x) => x.id === id)!.universalPoints += 1;
     }
   }
   const standing = run.roster.filter((c) => !run.fallen.has(c.id));
   const level = standing.reduce((n, c) => n + levelOf(c), 0) / (standing.length || 1);
   const maxLevel = Math.max(...run.roster.map(levelOf));
-  return { paces, status: run.status(), error, stalled, level, maxLevel, changed, mastery, formed, wins: Object.values(run.wins).reduce((a, b) => a + b, 0), nodes: RUN_NODES.length };
+  return { paces, personals: run.roster.flatMap((c) => (c.tree ? [c.tree.personal] : [])), status: run.status(), error, stalled, level, maxLevel, changed, mastery, formed, wins: Object.values(run.wins).reduce((a, b) => a + b, 0), nodes: RUN_NODES.length };
 }
 void SKILLS; void changeClass;
 
@@ -225,5 +258,15 @@ describe('simulated runs', { timeout: 60_000 }, () => {
   test('the bot grows', () => {
     const all = greedy().filter((r) => r.maxLevel >= 8 && r.changed && r.mastery && r.formed);
     expect(all.length).toBeGreaterThan(0);
+  });
+});
+
+describe('spendLikeBot', () => {
+  test('4 points: three nodes of one branch and one node of another, none left', () => {
+    const ch = newCharacter('c', 'C', { universalPoints: 4, tree: { personal: 'takedown.mend', branches: ['brawler', 'guard', 'medic'], hidden: 'h_iron_liver' } });
+    spendLikeBot(ch, makeRng(7));
+    const taken = ch.tree!.branches.map((b) => BRANCHES[b].nodes.filter((id) => universalLevel(ch, id) > 0).length);
+    expect(taken.sort()).toEqual([0, 1, 3]);
+    expect(ch.universalPoints).toBe(0);
   });
 });

@@ -499,4 +499,37 @@ describe('approved node effects and two new triggers', () => {
     c.act('a', 'throw', { x: 2, y: 0 });
     expect(get(c, 'a').acted).toBe(false);
   });
+
+  test('refund_throw on takedown: a throw that fells a foe gives the action back', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, sk('takedown', 'refund_throw')), u('e', 'enemy', 2, 0, { hp: 1, move: 0 }), far()], [{ id: 'bar', kind: 'barrel', pos: { x: 0, y: 1 } }]);
+    c.act('a', 'throw', { x: 2, y: 0 });
+    expect(get(c, 'e').hp).toBe(0);
+    expect(get(c, 'a').acted).toBe(false);
+  });
+
+  test('refund_throw on takedown: a throw that fells nobody keeps the action', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, sk('takedown', 'refund_throw')), u('e', 'enemy', 2, 0, { move: 0 }), far()], [{ id: 'bar', kind: 'barrel', pos: { x: 0, y: 1 } }]);
+    c.act('a', 'throw', { x: 2, y: 0 });
+    expect(get(c, 'a').acted).toBe(true);
+  });
+
+  test('refund_throw on double_takedown: the second fell foe that turn gives the throw back', () => {
+    const foe = (id: string, x: number, y: number) => u(id, 'enemy', x, y, { hp: 1, move: 0 });
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, sk('double_takedown', 'refund_throw')), foe('e1', 1, 0), foe('e2', 2, 0), far()], [{ id: 'bar', kind: 'barrel', pos: { x: 0, y: 1 } }]);
+    const a = get(c, 'a');
+    c.act('a', 'attack', { x: 1, y: 0 }); // first kill of the turn: no double yet
+    expect(notes(c, 'double_takedown.refund_throw')).toBe(0);
+    expect(a.acted).toBe(true);
+    a.acted = false; // stands in for an extra action the unit was given this turn
+    c.act('a', 'throw', { x: 2, y: 0 }); // second kill this turn
+    expect(get(c, 'e2').hp).toBe(0);
+    expect(a.acted).toBe(false);
+  });
+
+  test('refund_throw on double_takedown: a single kill in the turn does not fire it', () => {
+    const c = createCombat(grid(open), [u('a', 'party', 0, 0, sk('double_takedown', 'refund_throw')), u('e', 'enemy', 2, 0, { hp: 1, move: 0 }), far()], [{ id: 'bar', kind: 'barrel', pos: { x: 0, y: 1 } }]);
+    c.act('a', 'throw', { x: 2, y: 0 });
+    expect(get(c, 'e').hp).toBe(0);
+    expect(get(c, 'a').acted).toBe(true);
+  });
 });
