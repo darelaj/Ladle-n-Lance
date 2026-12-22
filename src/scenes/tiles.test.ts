@@ -18,8 +18,17 @@ describe('loadTiles', () => {
   // All eight atlases are about 12 MB, and a fight is fought in one theme.
   test('loads only the atlas of the theme being fought in', () => {
     const load = { spritesheet: vi.fn(), image: vi.fn() };
-    loadTiles({ load } as unknown as Parameters<typeof loadTiles>[0], 'docks');
+    const textures = { getTextureKeys: () => [] };
+    loadTiles({ load, textures } as unknown as Parameters<typeof loadTiles>[0], 'docks');
     expect(load.spritesheet.mock.calls.map((c) => c[0])).toEqual(['tiles:docks']);
     expect(load.image.mock.calls.map((c) => c[0])).toEqual(expect.arrayContaining(['prop:barrel', 'prop:bucket']));
+  });
+
+  // Each atlas takes about 21 MB of GPU memory; a run passes through several themes.
+  test('lets go of the atlases of other themes', () => {
+    const load = { spritesheet: vi.fn(), image: vi.fn() };
+    const textures = { getTextureKeys: () => ['tiles:docks', 'tiles:alley', 'prop:barrel', 'bob:south-east'], remove: vi.fn() };
+    loadTiles({ load, textures } as unknown as Parameters<typeof loadTiles>[0], 'docks');
+    expect(textures.remove.mock.calls).toEqual([['tiles:alley']]);
   });
 });

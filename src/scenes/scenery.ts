@@ -4,9 +4,10 @@ import type { Grid, Pos } from '../core/grid';
 import type { Sky } from '../data/sky';
 import { depthOf, ISO, isoCenter, placeHash } from './iso';
 import type { Point } from './iso';
+import { dropOthers } from './tiles';
 
 const FILES = import.meta.glob('../../assets/scenery/docks/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const BACKDROPS = import.meta.glob('../../assets/scenery/*/backdrop.jpg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const BACKDROPS = import.meta.glob('../../assets/scenery/*/backdrop.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const BIOME_WALLS = import.meta.glob('../../assets/scenery/{alley,forest,foundry,kitchen,magical_forest,rooftops,swamp}/wall_*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const WALLS = ['stones', 'crates', 'barrels', 'nets'];
 /** Below every block: the sea, the holes in the pier, its posts, and what floats around it. */
@@ -36,11 +37,12 @@ export const hasBiomeWalls = (theme: string) =>
   !!BIOME_WALLS[`../../assets/scenery/${theme}/wall_0.png`];
 
 export function loadScenery(scene: Phaser.Scene, theme: string) {
+  dropOthers(scene, key('backdrop:'), key(`backdrop:${theme}`));
   if (theme === 'docks') {
     for (const [path, url] of Object.entries(FILES)) scene.load.image(key(path.split('/').pop()!.replace('.png', '')), url);
     return;
   }
-  const backdrop = BACKDROPS[`../../assets/scenery/${theme}/backdrop.jpg`];
+  const backdrop = BACKDROPS[`../../assets/scenery/${theme}/backdrop.webp`];
   if (backdrop && !scene.textures.exists(key(`backdrop:${theme}`))) {
     scene.load.image(key(`backdrop:${theme}`), backdrop);
   }

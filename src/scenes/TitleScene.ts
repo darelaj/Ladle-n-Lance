@@ -13,7 +13,7 @@ import type { Result } from '../core/types';
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 import { bookPages, crewStrip, stamp, storyPicture } from './book';
-import { button, el, mount, panel } from './dom';
+import { button, el, mount, showLoading, panel } from './dom';
 import type { Child } from './dom';
 import { playMusic, playSfx } from './audio';
 import { recipeRows } from './forms';
@@ -42,6 +42,7 @@ const MODE_NOTE: Record<string, string> = {
 export class TitleScene extends Phaser.Scene {
   private view: View = 'title';
   private selected = '';
+  private stopLoading = () => {};
   private message = '';
   private confirmReset = false;
   /** Whether the story page leads into a new run, or was only opened to read again. */
@@ -57,12 +58,14 @@ export class TitleScene extends Phaser.Scene {
   }
 
   preload() {
+    this.stopLoading = showLoading(this);
     loadSprites(this);
     loadTiles(this, 'docks');
     loadScenery(this, 'docks');
   }
 
   create() {
+    this.stopLoading();
     if (import.meta.env.DEV) {
       const previewTheme = new URLSearchParams(window.location.search).get('theme');
       if (previewTheme && Object.hasOwn(THEMES, previewTheme)) {

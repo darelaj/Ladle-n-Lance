@@ -198,6 +198,7 @@ Untuk v2, baca task dari berkas rencana di atas, bukan `docs/plan.md`.
 
 ## Asumsi dan pertanyaan terbuka
 
+- Optimasi (22 Desember, permintaan pemilik): latar arena jadi WebP (4,75 → 0,83 MB); atlas dan latar tema lain dilepas saat memuat (`dropOthers` di `tiles.ts`, sekitar 21 MB memori GPU per tema); layar judul memakai `showLoading`. Diukur di Back Alley: render 0,4 ms, `renderBoard` 3,1 ms, jadi menggambar papan belum perlu diubah.
 - Suara (22 Desember, permintaan pemilik): `audio.ts` memakai rekaman CC0 dari `assets/audio/`; efek tanpa rekaman (fall, splash, blast, steam, slip, win, lose) tetap sintetis. Menambah rekaman cukup dengan menaruh `sfx/<nama>_<n>.ogg`. Kerasnya diatur `SAMPLE_GAIN` dan `MUSIC_GAIN`; pemilik belum menilai pilihan lagunya.
 
 - Pemilik (chat): boss akhir paling tebal. Band pukulan dasar per boss di `balance.test.ts`: boss 8–20, boss2 10–24, boss3 11–26, boss4 13–30 (Lv 1/6/12). HP boss2/3/4 72/78/90 (`enemies.ts`, dari 60). Untuk menjaga menang bot ≥49%, `balance.foes.defPct` 35 → 33 (menang 55%, giliran 5,10, idle 4,4%). Butcher boss4 13,1 pukulan, Civilian Lv1 boss4 30.

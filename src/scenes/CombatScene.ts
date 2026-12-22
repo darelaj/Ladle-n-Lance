@@ -9,7 +9,7 @@ import { SKILLS } from '../data/classes';
 import { WEAK_TO } from '../data/enemies';
 import { skyOf } from '../data/sky';
 import { THEMES } from '../data/themes';
-import { button, el, meter, mount, panel } from './dom';
+import { button, el, meter, mount, showLoading, panel } from './dom';
 import { blockFrame, depthOf, facingOf, hpBarWidth, isBridgeTile, isCovered, isTileCovered, isoBounds, openZoom, isoCenter, isoOrigin, pickTile, sinkWater, structureHides, waterMask } from './iso';
 import type { Facing, Point, Standing } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawShadow, drawUnit } from './isoDraw';
@@ -137,14 +137,7 @@ export class CombatScene extends Phaser.Scene {
   };
 
   preload() {
-    const root = mount(this, 'loading');
-    const show = (done: number) => root.replaceChildren(panel('', 'Loading', meter(done, 1, 'party')));
-    show(0);
-    this.load.on('progress', show);
-    this.stopLoading = () => {
-      this.load.off('progress', show);
-      root.remove();
-    };
+    this.stopLoading = showLoading(this);
     loadSprites(this);
     loadTiles(this, session.run.theme);
     loadScenery(this, session.run.theme);

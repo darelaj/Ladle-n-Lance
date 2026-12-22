@@ -36,6 +36,18 @@ export function mount(scene: Phaser.Scene, cls: string): HTMLElement {
   return root;
 }
 
+/** A progress window while the scene loads; call the result in `create` to close it. */
+export function showLoading(scene: Phaser.Scene): () => void {
+  const root = mount(scene, 'loading');
+  const show = (done: number) => root.replaceChildren(panel('', 'Loading', meter(done, 1, 'party')));
+  show(0);
+  scene.load.on('progress', show);
+  return () => {
+    scene.load.off('progress', show);
+    root.remove();
+  };
+}
+
 /** Corner controls for every screen (sound mute + fullscreen). The whole page goes fullscreen so the HTML layer comes along. */
 export function addFullscreenButton() {
   const bar = el('div', { class: 'top-controls' });

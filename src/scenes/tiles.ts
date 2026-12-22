@@ -24,11 +24,19 @@ const PROPS = import.meta.glob('../../assets/props/*.png', { eager: true, query:
 const nameOf = (path: string) => path.split('/').pop()!.replace(/\.(png|webp)$/, '');
 
 export function loadTiles(scene: Phaser.Scene, theme: string) {
+  dropOthers(scene, 'tiles:', key(theme));
   // only this fight's atlas: each is up to 3 MB
   for (const [path, url] of Object.entries(FILES)) {
     if (nameOf(path) === theme) scene.load.spritesheet(key(theme), url, { frameWidth: 64 * DENSITY, frameHeight: tall(theme) * DENSITY });
   }
   for (const [path, url] of Object.entries(PROPS)) scene.load.image(`prop:${nameOf(path)}`, url);
+}
+
+/** Frees the GPU memory of every texture named `prefix...` except `keep`. Call it while loading a scene, when nothing is drawn. */
+export function dropOthers(scene: Phaser.Scene, prefix: string, keep: string) {
+  for (const k of scene.textures.getTextureKeys()) {
+    if (k.startsWith(prefix) && k !== keep) scene.textures.remove(k);
+  }
 }
 
 /** Atlases already set to smooth sampling. Phaser re-uploads the whole image on every `setFilter`, so only once each. */
