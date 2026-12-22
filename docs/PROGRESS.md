@@ -64,6 +64,17 @@ Tahap 3A. Rancangan: `docs/superpowers/specs/2026-12-22-cerita-dan-penutup-desig
 | 3 | Dunia makin terang | [x] | Angkanya di `src/data/sky.ts` (`skyOf(area)`, tes 3 lolos). Menu: variabel CSS `--sky` di atas gambar meja, camp dan toko; di camp malamnya terbuka di sekitar api. Tempur: tint laut (docks) atau salinan latar mode ADD di bawah papan; piksel papan tidak berubah. Glow area 2/3 0.18/0.36, bukan 0.45/0.95 seperti di rencana: pemilik menilai area 3 terlalu terang. Area 1 dibuat lebih gelap dari gambar aslinya (`backdrop`, laut dan `veil`), juga permintaan pemilik. |
 | 4 | Gambar dan dokumen (butuh pemilik) | [x] | 4 gambar 180x200 di `assets/illustrations/`. `story_intro`, `ending_eaten` dan `ending_feast` digambar `art/draw_nyxthar.py` (tanpa PixelLab; pesta memakai ikon dari `assets/ingredients/`). `ending_home` (aset `78c98c05-6a77-512e-85ee-d84de06e1d66`) dari PixelLab `create_image_pixen`, 22 Des 2026, seed 31, `low detail`, `selective outline`, `side`. Nyxthar versi PixelLab ditolak pemilik ("tidak masuk tema, AI banget"): gambar tokoh ini selalu lewat skrip itu. `storyPicture` tidak lagi punya gambar cadangan; tes `book.test.ts` menjaga keempat gambar ada. |
 
+## Cauldra (rencana: `docs/superpowers/plans/2026-12-22-cauldra.md`)
+
+Tahap 3B. Rancangan: `docs/superpowers/specs/2026-12-22-cauldra-design.md`.
+
+| Task | Isi | Selesai | Catatan |
+| --- | --- | --- | --- |
+| 1 | Bangunan bisa dibeli dan disimpan | [ ] | |
+| 2 | Manfaat bangunan di dalam run | [ ] | |
+| 3 | Camp di punggung Cauldra | [ ] | Gambarnya sudah ada di `assets/source/cauldra/`. |
+| 4 | Halaman Cauldra dan dokumen | [ ] | |
+
 ## Pohon skill per karakter (rencana: `docs/superpowers/plans/2026-12-18-pohon-skill-per-karakter.md`)
 
 - [x] Task 4, mesin skill pribadi (`core/personal.ts`) dan tujuh node beraturan sendiri (`core/nodes.test.ts`, angka di `balance.personal` / `balance.nodes`). Task 3 sudah di 82c3280; berikutnya Task 5 (nyalakan di game).
