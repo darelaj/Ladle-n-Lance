@@ -34,12 +34,6 @@ const namesForSprite = (sprite: string): readonly string[] =>
   CONSTRUCT_SPRITES.has(sprite) ? CONSTRUCT_NAMES : FEMALE_SPRITES.has(sprite) ? FEMALE_NAMES : MALE_NAMES;
 
 type Template = { id: string; name: string; trait: string; sprite?: string; attrs: Partial<Record<Attr, number>> };
-const make = (t: Template): Character =>
-  newCharacter(t.id, t.name, {
-    sprite: t.sprite ?? t.id,
-    trait: t.trait,
-    attrs: { tubuh: 2, tenaga: 2, kelincahan: 2, akal: 2, nyali: 2, bakat: 2, ...t.attrs },
-  });
 
 /** Legacy template list kept for trait coverage tests. */
 export const RECRUITS: Template[] = [
@@ -109,5 +103,3 @@ export function generateRecruit(roster: Character[], seed: number): Character {
   const usedNames = new Set(roster.map((c) => c.name));
   return randomCharacter(rng, usedIds, usedNames);
 }
-
-export const makeRecruit = (id: string): Character => make(RECRUITS.find((r) => r.id === id)!);

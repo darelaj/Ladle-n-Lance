@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { balance } from '../data/balance';
 import { ENCOUNTERS, RUN_NODES } from '../data/encounters';
 import { GEAR } from '../data/gear';
-import { RECRUITS, starterRoster } from '../data/recruits';
+import { starterRoster } from '../data/recruits';
 import { fingerprint } from './treegen';
 import { THEMES } from '../data/themes';
 import { effectiveStats, newCharacter } from './character';

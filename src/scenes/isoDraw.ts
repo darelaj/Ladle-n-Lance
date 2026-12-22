@@ -3,7 +3,6 @@ import Phaser from 'phaser';
 import type { TileKind } from '../core/grid';
 import { ISO } from './iso';
 import type { Point } from './iso';
-import { COLOR } from './ui';
 
 const HW = ISO.tileW / 2;
 const HH = ISO.tileH / 2;

@@ -4,7 +4,7 @@ import { CLASSES, SKILLS } from '../data/classes';
 import { effectiveStats, newCharacter, toUnit } from './character';
 import type { Character } from './character';
 import { activeSkills, changeClass, chosenMastery, loadout, masteryHome, masteryPool, masterySlots, toggleMastery } from './classes';
-import { newMeta, recordCombatWin, respecUniversal } from './meta';
+import { newMeta, recordCombatWin } from './meta';
 import { startRun } from './run';
 import type { Run } from './run';
 import { load, serialize } from './save';

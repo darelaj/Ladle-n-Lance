@@ -1,5 +1,5 @@
 // Skill trees as round nodes joined by lines (class tree at camp, universal tree on the title screen).
-import { displayClassName, loadout, skillState } from '../core/classes';
+import { displayClassName, skillState } from '../core/classes';
 import type { SkillState } from '../core/classes';
 import { isRevealed, universalState, universalTree } from '../core/universal';
 import { toUnit } from '../core/character';
@@ -16,14 +16,13 @@ import { el, panel } from './dom';
 import { fightGoal } from './hud';
 import { prefersReducedMotion } from './fxPlan';
 import { iconImg } from './icons';
-import { picture } from './sheet';
 import { previewMotion, skillChecklist } from './skillPreview';
 import { portraitUrl } from './sprites';
 import { cardTree, classTree, runLayout } from './treeLayout';
 import type { Layout } from './treeLayout';
 import { BRANCHES, FLAWS, PERSONALS } from '../data/trees';
 import { UNIVERSAL } from '../data/universal';
-import { className, RANK_LABEL } from './ui';
+import { RANK_LABEL } from './ui';
 
 export const CLASS_COLOR: Record<string, string> = {
   civilian: '#e8c14a',
@@ -142,33 +141,6 @@ function drawTree(cls: string, layout: Layout, spots: Record<string, Spot>, hint
   const box = el('div', { class: `tree ${cls}` }, ...nodes, hub);
   box.prepend(lines);
   return box;
-}
-
-const STATE_NOTE: Record<SkillState, string> = { learned: 'Learned.', ready: 'Click to learn.', open: 'Needs a class point.', locked: 'Locked.', closed: 'Closed: you took another branch.' };
-
-/** The tree of `classId`; only the character's current class can be learned from. */
-export function classTreeView(ch: Character, classId: string, learn: (skillId: string) => void): HTMLElement[] {
-  const hint = el('p', { class: 'muted hint' }, 'Point at a skill to read it.');
-  const skills = CLASSES[classId].skills;
-  const color = CLASS_COLOR[classId] ?? CLASS_COLOR.civilian;
-  const equipped = Object.values(loadout(ch)).flat();
-  const unit = toUnit(ch, { x: 0, y: 0 });
-  const spots = Object.fromEntries(skills.map((s) => {
-    const unlocked = ch.discovered.includes(classId);
-    const idle = classId === ch.classId && ch.learned.includes(s.id) && !equipped.includes(s.id);
-    const state: SkillState = classId === ch.classId ? skillState(ch, s.id) : 'locked';
-    const note = classId === ch.classId
-      ? STATE_NOTE[state]
-      : unlocked
-        ? `Switch to ${className(classId)} first.`
-        : `Unlock first: ${CLASSES[classId].unlockHint}.`;
-    return [s.id, {
-      state, color, icon: KIND_ICON[s.effect.kind], iconId: s.id, label: s.name, big: s.ultimate,
-      tip: `${s.name}${s.ultimate ? ' (ultimate)' : ''}: ${describe(s.effect, unit)} ${note}${idle ? ' Not equipped.' : ''}`,
-      onClick: state === 'ready' ? () => learn(s.id) : undefined,
-    }];
-  }));
-  return [drawTree('class', classTree(skills), spots, hint), hint];
 }
 
 const CARD_COLOR = ['#a8322a', '#3d6b3a', '#2f5f7a'];

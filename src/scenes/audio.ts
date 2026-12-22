@@ -295,11 +295,6 @@ export function playMusic(track: MusicTrack) {
   }
 }
 
-export function stopMusic() {
-  desiredTrack = null;
-  pauseMusic();
-}
-
 export function isMuted(): boolean {
   return muted;
 }
