@@ -1,4 +1,4 @@
-/** Procedural retro SFX and chiptune music via Web Audio API. */
+/** Sound effects and music via Web Audio. Recordings come from assets/audio; effects without one are synthesised. */
 
 export type SfxName =
   | 'step'
@@ -17,21 +17,34 @@ export type SfxName =
   | 'win'
   | 'lose';
 
-export type MusicTrack = 'calm' | 'combat';
+export type MusicTrack = 'calm' | 'camp' | 'combat';
 
 const MUTE_KEY = 'ladle-n-lance-muted';
-const LOOKAHEAD_MS = 100;
-const SCHEDULE_AHEAD_S = 0.22;
+
+const nameOf = (path: string) => path.split('/').pop()!.replace(/(_\d+)?\.\w+$/, '');
+
+/** Recorded takes of each effect; one is picked at random every time. */
+export const SAMPLES: Partial<Record<SfxName, string[]>> = {};
+for (const [path, url] of Object.entries(import.meta.glob('../../assets/audio/sfx/*.ogg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)) {
+  (SAMPLES[nameOf(path) as SfxName] ??= []).push(url);
+}
+
+export const MUSIC = Object.fromEntries(
+  Object.entries(import.meta.glob('../../assets/audio/music/*', { eager: true, query: '?url', import: 'default' }) as Record<string, string>).map(([path, url]) => [nameOf(path), url]),
+) as Record<MusicTrack, string>;
+
+/** Loudness of the recordings, so they sit level with the synthesised effects. */
+const SAMPLE_GAIN = 0.35;
+const MUSIC_GAIN = 0.3;
 
 let ctx: AudioContext | null = null;
 let masterGain: GainNode | null = null;
 let noiseBuffer: AudioBuffer | null = null;
 let muted = readMuted();
-let activeTrack: MusicTrack | null = null;
 let desiredTrack: MusicTrack | null = null;
-let stepIndex = 0;
-let nextNoteTime = 0;
-let schedulerId: number | null = null;
+let player: HTMLAudioElement | null = null;
+let playing: MusicTrack | null = null;
+const buffers: Partial<Record<SfxName, AudioBuffer[]>> = {};
 let unlocked = false;
 
 function readMuted(): boolean {
@@ -60,9 +73,33 @@ function ensureContext(): AudioContext | null {
     masterGain.gain.value = muted ? 0 : 1;
     masterGain.connect(ctx.destination);
     noiseBuffer = createNoiseBuffer(ctx);
+    loadSamples(ctx);
     bindUnlock();
   }
   return ctx;
+}
+
+/** Until a recording is decoded, or if it can't be, the effect stays synthesised. */
+function loadSamples(c: AudioContext) {
+  for (const [name, urls] of Object.entries(SAMPLES) as [SfxName, string[]][]) {
+    for (const url of urls) {
+      fetch(url).then((r) => r.arrayBuffer()).then((data) => c.decodeAudioData(data))
+        .then((buffer) => (buffers[name] ??= []).push(buffer))
+        .catch(() => undefined);
+    }
+  }
+}
+
+function playSample(c: AudioContext, name: SfxName): boolean {
+  const takes = buffers[name];
+  if (!takes || !masterGain) return false;
+  const src = c.createBufferSource();
+  src.buffer = takes[Math.floor(Math.random() * takes.length)];
+  const gain = c.createGain();
+  gain.gain.value = SAMPLE_GAIN;
+  src.connect(gain).connect(masterGain);
+  src.start();
+  return true;
 }
 
 function createNoiseBuffer(c: AudioContext): AudioBuffer {
@@ -80,7 +117,7 @@ function bindUnlock() {
     if (ctx.state === 'suspended') {
       void ctx.resume().then(() => {
         unlocked = true;
-        if (desiredTrack && !muted && !document.hidden) startScheduler(desiredTrack);
+        if (desiredTrack && !muted && !document.hidden) startMusic(desiredTrack);
       });
     } else {
       unlocked = true;
@@ -92,9 +129,9 @@ function bindUnlock() {
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
     if (document.hidden) {
-      stopScheduler();
+      pauseMusic();
     } else if (desiredTrack && !muted && ctx.state === 'running') {
-      startScheduler(desiredTrack);
+      startMusic(desiredTrack);
     }
   });
 }
@@ -166,6 +203,7 @@ function noise(
 export function playSfx(name: SfxName) {
   const c = ready();
   if (!c) return;
+  if (playSample(c, name)) return;
   const now = c.currentTime;
   switch (name) {
     case 'step': {
@@ -228,100 +266,38 @@ export function playSfx(name: SfxName) {
   }
 }
 
-// MIDI note -> frequency in Hz (0 = rest)
-const hz = (midi: number) => (midi <= 0 ? 0 : 440 * Math.pow(2, (midi - 69) / 12));
-
-type Pattern = { stepSec: number; lead: number[]; bass: number[] };
-
-// Quirky cozy kitchen/tavern loop (C major / A minor, 108 BPM eighth notes)
-const CALM_PATTERN: Pattern = {
-  stepSec: 60 / 108 / 2,
-  lead: [
-    72, 0, 76, 79, 76, 0, 74, 72,
-    69, 0, 72, 74, 76, 0, 0, 0,
-    77, 0, 76, 74, 72, 0, 74, 76,
-    74, 0, 71, 67, 72, 0, 0, 0,
-  ],
-  bass: [
-    48, 0, 55, 0, 48, 0, 55, 0,
-    45, 0, 52, 0, 45, 0, 52, 0,
-    41, 0, 48, 0, 43, 0, 50, 0,
-    43, 0, 47, 0, 48, 0, 0, 0,
-  ],
-};
-
-// Brisk tactical combat loop (D Dorian, 132 BPM eighth notes)
-const COMBAT_PATTERN: Pattern = {
-  stepSec: 60 / 132 / 2,
-  lead: [
-    62, 0, 65, 69, 67, 65, 62, 0,
-    60, 0, 64, 67, 65, 64, 60, 0,
-    62, 65, 69, 0, 72, 71, 69, 67,
-    65, 0, 64, 62, 62, 0, 0, 0,
-  ],
-  bass: [
-    38, 38, 45, 0, 38, 38, 45, 0,
-    36, 36, 43, 0, 36, 36, 43, 0,
-    38, 38, 45, 0, 41, 41, 48, 0,
-    43, 0, 40, 0, 38, 0, 45, 0,
-  ],
-};
-
-function scheduleStep(c: AudioContext, pat: Pattern, idx: number, when: number) {
-  const leadMidi = pat.lead[idx % pat.lead.length];
-  const bassMidi = pat.bass[idx % pat.bass.length];
-  if (leadMidi > 0) {
-    const f = hz(leadMidi);
-    tone(c, f, f, pat.stepSec * 0.85, 'triangle', 0.055, when);
-  }
-  if (bassMidi > 0) {
-    const f = hz(bassMidi);
-    tone(c, f, f, pat.stepSec * 0.9, 'sine', 0.065, when);
-  }
+function pauseMusic() {
+  player?.pause();
 }
 
-function stopScheduler() {
-  if (schedulerId !== null) {
-    window.clearInterval(schedulerId);
-    schedulerId = null;
-  }
-  activeTrack = null;
-}
-
-function startScheduler(track: MusicTrack) {
+function startMusic(track: MusicTrack) {
   const c = ready();
-  if (!c) return;
-  if (activeTrack === track && schedulerId !== null) return;
-  stopScheduler();
-  activeTrack = track;
-  stepIndex = 0;
-  nextNoteTime = c.currentTime + 0.05;
-  const pat = track === 'calm' ? CALM_PATTERN : COMBAT_PATTERN;
-  schedulerId = window.setInterval(() => {
-    const nowCtx = ready();
-    if (!nowCtx) {
-      stopScheduler();
-      return;
-    }
-    while (nextNoteTime < nowCtx.currentTime + SCHEDULE_AHEAD_S) {
-      scheduleStep(nowCtx, pat, stepIndex, nextNoteTime);
-      nextNoteTime += pat.stepSec;
-      stepIndex++;
-    }
-  }, LOOKAHEAD_MS);
+  if (!c || !masterGain) return;
+  if (!player) {
+    player = new Audio();
+    player.loop = true;
+    const gain = c.createGain();
+    gain.gain.value = MUSIC_GAIN;
+    c.createMediaElementSource(player).connect(gain).connect(masterGain);
+  }
+  if (playing !== track) {
+    playing = track;
+    player.src = MUSIC[track];
+  }
+  void player.play().catch(() => undefined); // interrupted by a pause or another track
 }
 
 export function playMusic(track: MusicTrack) {
   desiredTrack = track;
   ensureContext();
   if (!muted && ctx?.state === 'running') {
-    startScheduler(track);
+    startMusic(track);
   }
 }
 
 export function stopMusic() {
   desiredTrack = null;
-  stopScheduler();
+  pauseMusic();
 }
 
 export function isMuted(): boolean {
@@ -336,14 +312,14 @@ export function toggleMute(): boolean {
     masterGain.gain.setValueAtTime(muted ? 0 : 1, ctx.currentTime);
   }
   if (muted) {
-    stopScheduler();
+    pauseMusic();
   } else if (desiredTrack) {
     if (ctx?.state === 'suspended') {
       void ctx.resume().then(() => {
-        if (desiredTrack && !muted) startScheduler(desiredTrack);
+        if (desiredTrack && !muted) startMusic(desiredTrack);
       });
     } else {
-      startScheduler(desiredTrack);
+      startMusic(desiredTrack);
     }
   }
   return muted;

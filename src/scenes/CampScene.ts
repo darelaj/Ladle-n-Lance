@@ -46,7 +46,7 @@ export class CampScene extends Phaser.Scene {
   }
 
   create(data?: { tab?: Tab }) {
-    playMusic('calm');
+    playMusic('camp');
     this.root = mount(this, 'screen camp');
     this.root.style.setProperty('--sky', skyOf(session.run.area).veil);
     this.selected = session.run.roster[0].id;
