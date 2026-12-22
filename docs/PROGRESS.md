@@ -52,6 +52,17 @@ Baca task dari berkas rencana itu. Rancangan: `docs/superpowers/specs/2026-12-20
 - [x] Task 1 dan 3: gaya disetujui; potret sally, bob, jack, dan daisy (22 Des) terpasang. `facePicture()` di `sheet.ts` memakai `assets/portraits/<who>.png` bila ada (kelas `bust`, dipotong di wajah pada ukuran piksel aslinya), selain itu sprite. Badan penuh tetap di api unggun, toko, pemimpin event, boneka Gear, dan halaman Class.
 - [ ] Task 2: 10 potret lagi (rita, tom, mia, bram, pippa, hector, clover, android, mech, big_mech_suit), menunggu kuota gambar AGY sekitar 25 Desember pukul 19.00 (terpisah dari kuota mingguan di `agy usage`). Simpan lembar di `assets/source/portraits/`, jalankan `python art/slice_portraits.py`; tidak perlu mengubah kode. `assets/README.md` dan `docs/repo_map.md` belum mencatat potret karena keduanya punya perubahan pemilik yang belum di-commit.
 
+## Cerita dan penutup (rencana: `docs/superpowers/plans/2026-12-22-cerita-dan-penutup.md`)
+
+Tahap 3A. Rancangan: `docs/superpowers/specs/2026-12-22-cerita-dan-penutup-design.md`.
+
+| Task | Isi | Selesai | Catatan |
+| --- | --- | --- | --- |
+| 1 | Tiga halaman akhir run | [x] | Teks di `src/data/story.ts`, pemilihnya `endingOf(run)` di `src/core/ending.ts` (tes 5 lolos). `MapScene` memakai kelas `story` (jarak antar paragraf di `book.css`). Plat kiri kosong sampai Task 4. Dicek di browser: menang, dimakan Classic dengan 10 yang gugur, pulang Casual. |
+| 2 | Cerita pembuka | [ ] | |
+| 3 | Dunia makin terang | [ ] | |
+| 4 | Gambar dan dokumen (butuh pemilik) | [ ] | |
+
 ## Pohon skill per karakter (rencana: `docs/superpowers/plans/2026-12-18-pohon-skill-per-karakter.md`)
 
 - [x] Task 4, mesin skill pribadi (`core/personal.ts`) dan tujuh node beraturan sendiri (`core/nodes.test.ts`, angka di `balance.personal` / `balance.nodes`). Task 3 sudah di 82c3280; berikutnya Task 5 (nyalakan di game).

@@ -11,7 +11,9 @@ import { THEMES } from '../data/themes';
 import { button, el, mount, panel } from './dom';
 import type { Child } from './dom';
 import { bookPages, bookWide, illustrationUrl, stamp } from './book';
+import { endingOf } from '../core/ending';
 import { STAT_LABEL } from '../core/growth';
+import { runHaul } from '../core/meta';
 import { levelOf } from '../core/progress';
 import { STAT_KEYS } from '../core/types';
 import { playMusic, playSfx } from './audio';
@@ -163,10 +165,15 @@ export class MapScene extends Phaser.Scene {
       [desk, newsDrawer]));
   }
 
-  /** Left page of a treasure or recruit stop: the chest, or the recruit's portrait. None when the route stays there. */
+  /** Left page of a treasure or recruit stop, or of a run that is over: the chest, the recruit's portrait, or the ending's picture. None when the route stays there. */
   private stopArt(): HTMLElement[] | null {
     const run = session.run;
-    if (run.status() !== 'ongoing' || run.relicChoices.length > 0 || run.options().length > 0) return null;
+    const ending = endingOf(run);
+    if (ending) {
+      const url = illustrationUrl(ending.art);
+      return [url ? picture(url, 'event-pic', ending.title) : el('div', { class: 'event-plate' })];
+    }
+    if (run.relicChoices.length > 0 || run.options().length > 0) return null;
     const node = run.current();
     if (node.kind === 'treasure') {
       const chest = el('div', { class: 'book-chest' });
@@ -542,9 +549,11 @@ export class MapScene extends Phaser.Scene {
   /** What the player can do at the current node. */
   private nextStep(): HTMLElement {
     const run = session.run;
-    const status = run.status();
-    if (status !== 'ongoing') {
-      return panel('', status === 'won' ? 'Run over: victory!' : status === 'extracted' ? 'Run over: safely home' : 'Run over: defeat',
+    const ending = endingOf(run);
+    if (ending) {
+      return panel('story', ending.title,
+        ...ending.lines.map((line) => el('p', { class: 'book-text' }, line)),
+        el('p', { class: 'book-text' }, `Brought home: ${describeHaul(runHaul(run))}`),
         stamp('To title', () => this.scene.start('title')));
     }
     if (run.relicChoices.length > 0) {

@@ -950,6 +950,9 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .book-page-r .window > .stamp,
 .paper .book-page-r .window > .row { margin-top: 18px; }
 .paper .book-text { margin: 0; font-size: 18px; line-height: 1.35; }
+/* a page of the story: its paragraphs and the stamp stand apart */
+.paper .story { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.paper .story h2 { align-self: stretch; margin: 0; }
 
 /* event: the picture, or a framed plate with the leader; choices and relics are equal paper cards */
 /* the picture is 180x200, shown at 3x (2x on a small window); a page a little too low trims its top and bottom instead of scrolling */
