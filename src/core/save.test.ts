@@ -44,6 +44,14 @@ describe('load', () => {
     meta.runs = 3;
     expect(load(serialize(meta))).toEqual(meta);
   });
+
+  test('the opening is remembered; a broken value only shows it again', () => {
+    expect(newMeta().introSeen).toBeUndefined();
+    expect(load(JSON.stringify({ ...fresh(), introSeen: true })).introSeen).toBe(true);
+    const broken = load(JSON.stringify({ ...fresh(), runs: 3, introSeen: 'yes' }));
+    expect(broken.runs).toBe(3);
+    expect(broken.introSeen).toBeUndefined();
+  });
 });
 
 describe('skill trees', () => {

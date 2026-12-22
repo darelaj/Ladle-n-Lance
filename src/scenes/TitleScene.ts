@@ -12,7 +12,7 @@ import type { Grid } from '../core/grid';
 import type { Result } from '../core/types';
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
-import { bookPages, crewStrip, stamp } from './book';
+import { bookPages, crewStrip, illustrationUrl, stamp } from './book';
 import { button, el, mount, panel } from './dom';
 import type { Child } from './dom';
 import { playMusic, playSfx } from './audio';
@@ -20,6 +20,7 @@ import { recipeRows } from './forms';
 import { blockFrame, depthOf, isoCenter, isoOrigin } from './iso';
 import type { Point } from './iso';
 import { drawDocks, loadScenery } from './scenery';
+import { picture } from './sheet';
 import { hasSprite, loadSprites, standingSprite } from './sprites';
 import { startPanel } from './start';
 import { blockCounts, blockImage, loadTiles } from './tiles';
@@ -27,11 +28,12 @@ import { buildTitleGrid, cycleHero, TITLE_HERO_SLOTS, titleCameraZoom } from './
 import { universalTreeView } from './tree';
 import { className, masteryLine } from './ui';
 import { startRun } from '../core/run';
+import { INTRO } from '../data/story';
 import { THEMES } from '../data/themes';
 import type { ThemeId } from '../data/themes';
 import { describeHaul, newRun, resetSave, saveNow, session } from './session';
 
-type View = 'title' | 'loadout' | 'growth';
+type View = 'title' | 'loadout' | 'growth' | 'story';
 
 const MODE_NOTE: Record<string, string> = {
   classic: 'Classic: revive the fallen or lose them.',
@@ -43,6 +45,8 @@ export class TitleScene extends Phaser.Scene {
   private selected = '';
   private message = '';
   private confirmReset = false;
+  /** Whether the story page leads into a new run, or was only opened to read again. */
+  private storyStarts = false;
   private root!: HTMLElement;
   private pierGrid!: Grid;
   private pierOrigin!: Point;
@@ -225,7 +229,7 @@ export class TitleScene extends Phaser.Scene {
   /** Redraws the screen. `keepScroll` keeps each book page where it was scrolled, so a click does not jump it to the top. */
   private refresh(keepScroll = true) {
     const ch = session.meta.roster.find((c) => c.id === this.selected)!;
-    const sheet = this.view === 'loadout' ? this.loadoutView(ch) : this.view === 'growth' ? this.growthView(ch) : this.titleView(ch);
+    const sheet = this.view === 'loadout' ? this.loadoutView(ch) : this.view === 'growth' ? this.growthView(ch) : this.view === 'story' ? this.storyView() : this.titleView(ch);
     const scrolls = keepScroll ? [...this.root.querySelectorAll<HTMLElement>('.book-page')].map((n) => n.scrollTop) : [];
     this.root.className = `screen paper ${this.view === 'title' ? 'title-root' : 'title-sub'}`;
     if (this.view !== 'title') sheet.classList.add('menu');
@@ -271,9 +275,8 @@ export class TitleScene extends Phaser.Scene {
         this.refresh();
         return;
       }
-      playSfx('turn');
-      newRun(meta.mode);
-      this.scene.start('map');
+      if (meta.introSeen) this.startNew();
+      else this.openStory(true);
     };
     // the one red stamp: continue a run in progress, otherwise start one
     const startAction = ongoing ? button('New run', beginRun) : stamp('Start run', beginRun);
@@ -309,6 +312,7 @@ export class TitleScene extends Phaser.Scene {
 
     const footer = el('div', { class: 'title-footer' },
       el('span', { class: 'muted' }, footerMeta),
+      button('Story', () => this.openStory(false), { class: 'title-delete', title: 'Read the opening again.' }),
       button(this.confirmReset ? 'Really delete save?' : 'Delete save', () => {
         if (!this.confirmReset) {
           this.confirmReset = true;
@@ -327,6 +331,32 @@ export class TitleScene extends Phaser.Scene {
         nav,
         this.error()),
       footer);
+  }
+
+  private openStory(starts: boolean) {
+    this.storyStarts = starts;
+    this.open('story');
+  }
+
+  private startNew() {
+    playSfx('turn');
+    newRun(session.meta.mode!);
+    this.scene.start('map');
+  }
+
+  /** The opening: why the crew sets out. `Back` and Escape leave it unread. */
+  private storyView(): HTMLElement {
+    const url = illustrationUrl(INTRO.art);
+    return this.bookSheet('Story', [],
+      [url ? picture(url, 'event-pic', INTRO.title) : el('div', { class: 'event-plate' })],
+      [panel('story', INTRO.title,
+        ...INTRO.lines.map((line) => el('p', { class: 'book-text' }, line)),
+        this.storyStarts
+          ? stamp('Set out', () => {
+              session.meta.introSeen = true;
+              this.startNew();
+            })
+          : null)], 'title-story');
   }
 
   /** The crew as portraits, to pick whose loadout or growth is shown. */

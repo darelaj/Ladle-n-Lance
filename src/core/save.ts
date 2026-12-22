@@ -133,6 +133,7 @@ export function load(raw: string | null): Meta {
     tidyPlan(data);
     // a mode this version does not know reads as none, so the player picks again
     if (isObj(data) && data.mode !== 'classic' && data.mode !== 'casual') delete data.mode;
+    if (isObj(data) && data.introSeen !== true) delete data.introSeen;
     // saves from before these existed
     const full = isObj(data) ? { renown: 0, materials: {}, bestThreat: 0, cookbook: {}, ...data } : data;
     if (!validMeta(full)) return newMeta();

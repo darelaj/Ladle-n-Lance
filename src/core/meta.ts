@@ -41,6 +41,8 @@ export type Meta = {
   pantry?: Stock[];
   /** Pantry slots bought with Renown, on top of the base. */
   pantryUpgrades?: number;
+  /** The opening story has been read. */
+  introSeen?: boolean;
 };
 
 export const newMeta = (seed?: number): Meta => {
