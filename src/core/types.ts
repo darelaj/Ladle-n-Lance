@@ -137,7 +137,7 @@ export type Unit = {
   personal?: { name: string; when: When; what: What };
   /** The personal skill already fired this turn, or for the rest of the fight. */
   fired?: 'turn' | 'fight';
-  /** Takedowns so far this party turn (double_takedown). */
+  /** Takedowns so far this fight (double_takedown). */
   felled?: number;
   /** Takes balance.personal.brace less damage until the party's next turn. */
   braced?: boolean;
@@ -145,7 +145,7 @@ export type Unit = {
   shield?: number;
   /** Guard Up: one more Status Guard until the party's next turn. */
   guardUp?: number;
-  /** Hit Harder: the next attack this turn deals this much more. */
+  /** Hit Harder: the next attack deals this much more, whichever turn it comes. */
   hitHarder?: number;
   /** Grant Move: this turn's extra tiles of Move. */
   extraMove?: number;

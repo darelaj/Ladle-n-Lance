@@ -494,9 +494,7 @@ ending = false;
       u.moved = u.again = u.braced = u.attacked = false;
       delete u.moveCap;
       if (u.fired === 'turn') delete u.fired;
-      delete u.felled;
       delete u.guardUp;
-      delete u.hitHarder;
       delete u.extraMove;
       delete u.threwThisTurn;
       delete u.throwBack;
@@ -681,7 +679,8 @@ ending = false;
     this.strike(e, victim);
   }
 
-  private strike(e: Unit, victim: Unit) {
+  /** Returns whether any of its blows landed. */
+  private strike(e: Unit, victim: Unit): boolean {
     const swings = doubles(e, victim) ? 2 : 1;
     let landed = false;
     for (let i = 0; i < swings && victim.hp > 0 && e.hp > 0; i++) {
@@ -697,14 +696,14 @@ ending = false;
     if (landed && e.role === 'shover' && victim.hp > 0 && e.hp > 0) {
       push(this, victim.id, { x: Math.sign(victim.pos.x - e.pos.x), y: Math.sign(victim.pos.y - e.pos.y) }, balance.shoverPush, true);
     }
+    return landed;
   }
 
   /** `aims` already saw a clear line; a reflecting unit sends the throw back. */
   private shoot(e: Unit, hit: Unit) {
     this.show({ type: 'shot', from: { ...e.pos }, to: { ...hit.pos } });
     if (!hit.reflect) {
-      this.strike(e, hit);
-      firePersonal(this, hit, 'struck_by_throw');
+      if (this.strike(e, hit)) firePersonal(this, hit, 'struck_by_throw');
       return;
     }
     this.show({ type: 'note', id: hit.id, pos: { ...hit.pos }, text: 'Reflected' });

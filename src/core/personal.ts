@@ -7,7 +7,7 @@ import type { Pos } from './grid';
 import { BASE_EFFECTS, runEffect } from './skillfx';
 
 /** These fire once a fight; the others once per turn. */
-const ONCE_A_FIGHT: When[] = ['below_half', 'below_quarter', 'first_hit'];
+const ONCE_A_FIGHT: When[] = ['below_half', 'below_quarter', 'first_hit', 'double_takedown'];
 const DIRS = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
 
 /** Set while an effect runs, so one personal skill never sets off another. */

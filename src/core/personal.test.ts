@@ -533,3 +533,48 @@ describe('approved node effects and two new triggers', () => {
     expect(get(c, 'a').acted).toBe(true);
   });
 });
+
+describe('rules fixed after the check of the untriggered skills', () => {
+  test('double_takedown: the second foe downed in the fight, even turns apart, and only once', () => {
+    const foe = (id: string, x: number, y: number) => u(id, 'enemy', x, y, { hp: 1, move: 0 });
+    const c = createCombat(grid(open), [u('a', 'party', 1, 0, { ...sk('double_takedown', 'mend'), hp: 10 }), foe('e1', 2, 0), foe('e2', 0, 0), foe('e3', 1, 1), far()]);
+    const a = get(c, 'a');
+    const fell = (x: number, y: number) => {
+      a.hp = 10;
+      c.act('a', 'attack', { x, y });
+      const n = notes(c, 'double_takedown.mend');
+      c.endPartyTurn();
+      return n;
+    };
+    expect([fell(2, 0), fell(0, 0), fell(1, 1)]).toEqual([0, 1, 0]);
+  });
+
+  test('hit_harder earned by an action that spends the turn waits for the next attack, then is spent', () => {
+    const c = createCombat(grid(['W......', '.......', '.......']), [u('a', 'party', 1, 0, sk('well_used', 'hit_harder')), u('e', 'enemy', 2, 0, { hp: 999, maxHp: 999, move: 0 }), far()]);
+    const blow = () => {
+      const before = get(c, 'e').hp;
+      c.act('a', 'attack', { x: 2, y: 0 });
+      c.endPartyTurn();
+      return before - get(c, 'e').hp;
+    };
+    const plain = blow();
+    c.act('a', 'use_well', { x: 0, y: 0 });
+    c.endPartyTurn();
+    expect([blow(), blow()]).toEqual([plain + balance.personal.hitHarder, plain]);
+  });
+
+  test('struck_by_throw: a throw that misses does not fire it', () => {
+    let missed = 0;
+    let hit = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const c = createCombat(grid(open), [u('a', 'party', 0, 0, sk('struck_by_throw', 'brace')), u('t', 'enemy', 3, 0, { range: 4, move: 0, hp: 999 }), far()], [], { seed });
+      c.endPartyTurn();
+      const struck = get(c, 'a').hp < 20;
+      if (struck) hit++;
+      else missed++;
+      expect(notes(c, 'struck_by_throw.brace')).toBe(struck ? 1 : 0);
+    }
+    expect(missed).toBeGreaterThan(0);
+    expect(hit).toBeGreaterThan(0);
+  });
+});

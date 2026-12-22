@@ -61,7 +61,7 @@ Enam pertama harus persis sama dengan nilai `When` di Task 4. Sisanya dipakai Ta
 | 10 | `throw_landed` | When this unit's throw lands |
 | 11 | `suffer_status` | When this unit gets a status effect |
 | 12 | `ally_helped` | When this unit helps an ally up |
-| 13 | `double_takedown` | When this unit downs two enemies in one turn |
+| 13 | `double_takedown` | When this unit downs its second enemy in a fight |
 | 14 | `wall_slam` | When a wall slam hurts someone |
 | 15 | `at_full_hp` | At the end of the party turn, at full HP |
 | 16 | `below_quarter` | When HP drops to a quarter or less and still above 0 |
@@ -87,7 +87,7 @@ Enam pertama harus persis sama dengan nilai `What` di Task 4. Sisanya dipakai Ta
 | 7 | `pull_nearest` | Pull the nearest enemy 1 tile toward this unit |
 | 8 | `refund_throw` | Gain back this unit's action if it threw this turn |
 | 9 | `mend_ally` | Heal the adjacent ally with the lowest HP by 3 |
-| 10 | `hit_harder` | Next attack this turn deals 2 more damage |
+| 10 | `hit_harder` | This unit's next attack deals 2 more damage |
 | 11 | `spread_poison` | Poison every adjacent enemy |
 | 12 | `step_back` | Move 1 tile away, even if that tile is next to water |
 | 13 | `guard_up` | Status Guard +1 until the party's next turn |
