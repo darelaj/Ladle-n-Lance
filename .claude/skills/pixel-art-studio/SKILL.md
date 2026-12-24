@@ -1,6 +1,6 @@
 ---
 name: pixel-art-studio
-description: Claude IS the pixel artist — designs and places every pixel directly via Python/Pillow (scripts/pixelstudio.py). No Aseprite, no MCP server. Creates sprites, characters, items, tiles/tilesets, animations (idle/walk/run/attack), applies limited palettes, hue-shifted ramps, dithering, shading, selective outlines, and exports PNG / animated GIF / spritesheet+JSON for game engines. Can also STUDY a pixel-art file the user provides and grow its knowledge base. PREFER THIS SKILL over pixel-art-creator / pixel-art-animator / pixel-art-professional / pixel-art-exporter (those require the aseprite MCP) unless the user explicitly asks for Aseprite. Trigger on pixel art, sprite, sprite sheet, 8-bit, 16-bit, retro game art, tileset, pixel animation, GIF sprite, วาด pixel art, สร้าง sprite, ทำ pixel art, พิกเซล, ตัวละครเกม, ไอคอนเกม, เรียนรู้จากไฟล์ pixel art.
+description: Claude IS the pixel artist — designs and places every pixel directly via Python/Pillow (scripts/pixelstudio.py). No Aseprite, no MCP server. Creates sprites, characters, items, tiles/tilesets, animations (idle/walk/run/attack), applies limited palettes, hue-shifted ramps, dithering, shading, selective outlines, and exports PNG / animated GIF / spritesheet+JSON for game engines. Can also STUDY a pixel-art file the user provides and grow its knowledge base. Trigger on pixel art, sprite, sprite sheet, 8-bit, 16-bit, retro game art, tileset, pixel animation, GIF sprite, วาด pixel art, สร้าง sprite, ทำ pixel art, พิกเซล, ตัวละครเกม, ไอคอนเกม, เรียนรู้จากไฟล์ pixel art.
 ---
 
 # Pixel Art Studio
@@ -23,7 +23,7 @@ Requirement: `python3 -c "import PIL"` — if missing, `pip3 install --user pill
    twice — animation frames become function calls.
 
    ```python
-   import sys; sys.path.insert(0, "/Users/game/Projects/.claude/skills/pixel-art-studio/scripts")
+   import sys; sys.path.insert(0, "<skill>/scripts")  # <skill> = absolute path of the folder holding this SKILL.md
    from pixelstudio import Sprite, PALETTES, ramp, mix
 
    BODY = ramp("#38b764", 5)            # hue-shifted 5-step ramp from a base color
@@ -43,7 +43,7 @@ Requirement: `python3 -c "import PIL"` — if missing, `pip3 install --user pill
    Critique against the checklist in `references/validations.md`, point by point, honestly.
 5. **Fix** — edit build.py, rerun. Minimum 2–3 loop passes before showing the user.
 6. **Deliver** — export master PNG at 1x **and** a display scale (4–8x), GIF/spritesheet
-   if animated, then `open` the output files (user preference).
+   if animated, then show the user the output files.
 
 Work at true pixel size always; scale is an export-time concern and **integer only**.
 
@@ -130,4 +130,4 @@ regenerable `build.py` you keep editing. After cleaning, switch back to the norm
 - Artworks live in `./pixel-art/<slug>/` (build.py + all outputs together).
 - Never hand-edit exported PNGs — edit build.py and rerun.
 - Randomness only via `noise(seed=)` — renders must be deterministic.
-- Deliverables get `open`ed when done; report includes the 1x master path.
+- Deliverables are shown to the user when done; report includes the 1x master path.

@@ -101,57 +101,8 @@ pillars are given, tie every point to a pillar by name — a framework supports
 that point, it never stands in for the pillar — and flag any tension between two
 pillars as an open decision for the user:
 
-#### MDA Framework (Hunicke, LeBlanc, Zubek 2004)
-Design from the player's emotional experience backward:
-- **Aesthetics** (what the player FEELS): Sensation, Fantasy, Narrative,
-  Challenge, Fellowship, Discovery, Expression, Submission
-- **Dynamics** (emergent behaviors the player exhibits): what patterns arise
-  from the mechanics during play
-- **Mechanics** (the rules we build): the formal systems that generate dynamics
-
-Always start with target aesthetics. Ask "what should the player feel?" before
-"what systems do we build?"
-
-#### Self-Determination Theory (Deci & Ryan 1985)
-Every system should satisfy at least one core psychological need:
-- **Autonomy**: meaningful choices where multiple paths are viable. Avoid
-  false choices (one option clearly dominates) and choiceless sequences.
-- **Competence**: clear skill growth with readable feedback. The player must
-  know WHY they succeeded or failed. Apply **Csikszentmihalyi's Flow model** --
-  challenge must scale with skill to maintain the flow channel.
-- **Relatedness**: connection to characters, other players, or the game world.
-  Even single-player games serve relatedness through NPCs, pets, narrative bonds.
-
-#### Flow State Design (Csikszentmihalyi 1990)
-Maintain the player in the **flow channel** between anxiety and boredom:
-- **Onboarding**: first 10 minutes teach through play, not tutorials. Use
-  **scaffolded challenge** -- each new mechanic is introduced in isolation before
-  being combined with others.
-- **Difficulty curve**: follows a **sawtooth pattern** -- tension builds through
-  a sequence, releases at a milestone, then re-engages at a slightly higher
-  baseline. Avoid flat difficulty (boredom) and vertical spikes (frustration).
-- **Feedback clarity**: every player action must have readable consequences
-  within 0.5 seconds (micro-feedback), with strategic feedback within the
-  meso-loop (5-15 minutes).
-- **Failure recovery**: the cost of failure must be proportional to the
-  frequency of failure. High-frequency failures (combat deaths) need fast
-  recovery. Rare failures (boss defeats) can have moderate cost.
-
-#### Player Motivation Types
-Design systems that serve multiple player types simultaneously:
-- **Achievers** (Bartle): progression systems, collections, mastery markers.
-  Need: clear goals, measurable progress, visible milestones.
-- **Explorers** (Bartle): discovery systems, hidden content, systemic depth.
-  Need: rewards for curiosity, emergent interactions, knowledge as power.
-- **Socializers** (Bartle): cooperative systems, shared experiences, social spaces.
-  Need: reasons to interact, shared goals, social identity expression.
-- **Competitors** (Bartle): PvP systems, leaderboards, rankings.
-  Need: fair competition, visible skill expression, meaningful stakes.
-
-For **Quantic Foundry's motivation model** (more granular than Bartle):
-consider Action (destruction, excitement), Social (competition, community),
-Mastery (challenge, strategy), Achievement (completion, power), Immersion
-(fantasy, story), Creativity (design, discovery).
+MDA (start from the target aesthetics, then ask what to build), Self-Determination
+Theory, Flow, and Bartle or Quantic Foundry player types.
 
 ### Balancing Methodology
 

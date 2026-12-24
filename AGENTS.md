@@ -19,10 +19,11 @@ Game web turn-based roguelite berbasis grid (TypeScript, Vite, Phaser 4, Vitest)
 - `src/core` murni TypeScript, **tidak boleh mengimpor Phaser**. `src/scenes` hanya menggambar dan menerima input.
 - Isi game (class, gear, musuh, peta, angka) ada di `src/data` sebagai data. Semua angka keseimbangan di `src/data/balance.ts`.
 - Tes dulu: tulis tes yang gagal, jalankan, implementasikan, jalankan lagi.
+- Kalau skill bertentangan dengan berkas ini, berkas ini yang berlaku.
 - Ubah seperlunya saja. Tiap baris yang berubah harus terkait langsung dengan task.
 - Pilih solusi terkecil yang lengkap. Pakai kode yang sudah ada dan fitur bawaan sebelum menulis yang baru. Jangan tambah abstraksi atau dependency yang tidak diminta.
 - Bingung antara dua tafsiran? Tulis asumsinya di `docs/PROGRESS.md` dan lanjut dengan yang paling sederhana.
-- Phaser 4: pakai skill Phaser (`.claude/skills` atau `.agents/skills`) untuk nama API. Jangan memakai kebiasaan Phaser 3 dari ingatan.
+- Phaser 4: pakai skill Phaser (`.claude/skills` atau `.agents/skills`) untuk nama API. Jangan memakai kebiasaan Phaser 3 dari ingatan. Skill ditulis untuk 4.3: cek versi terpasang dengan `npm ls phaser`, dan jangan pakai fitur yang ditandai lebih baru dari itu (misalnya World3D dan Sky).
 
 ## Hemat token (wajib)
 
@@ -37,7 +38,7 @@ Game web turn-based roguelite berbasis grid (TypeScript, Vite, Phaser 4, Vitest)
 
 1. Semua tes task lolos dan `npm run build` sukses.
 2. Centang task di `docs/PROGRESS.md`, tulis 1-2 baris catatan untuk agent berikutnya.
-3. Satu commit per task, pesan `feat: ...` atau `chore: ...`.
+3. Satu commit per task, pesan `feat: ...`, `fix: ...`, `docs: ...`, atau `chore: ...`.
 
 ## Jangan
 
