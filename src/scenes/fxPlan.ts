@@ -71,7 +71,7 @@ export function classifySlide(
   let waterPlunge = tileKindAt(f.to) === 'water';
   for (let i = index + 1; i < list.length; i++) {
     const nxt = list[i];
-    if (nxt.type === 'move' || nxt.type === 'slide' || nxt.type === 'shot') break;
+    if (nxt.type === 'move' || nxt.type === 'slide' || nxt.type === 'attack' || nxt.type === 'shot') break;
     if (nxt.type === 'note' && nxt.id === f.id) {
       if (nxt.text === 'Slam!') wallSlam = true;
       else if (nxt.text === 'Void!') voidFall = true;

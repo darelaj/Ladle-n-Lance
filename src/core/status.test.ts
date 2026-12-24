@@ -57,6 +57,19 @@ describe('statuses', () => {
     expect(unit(d, 'a').status ?? {}).toEqual({});
     expect(d.actTargets('a', 'attack')).toHaveLength(1);
   });
+  test('an enemy blow names who strikes, from where and at whom, once per turn', () => {
+    const c = createCombat(grid(['......']), [u('a', 'party', 0, 0), u('e', 'enemy', 4, 0)]);
+    c.endPartyTurn();
+    expect(c.takeFx().filter((f) => f.type === 'attack')).toEqual([{ type: 'attack', id: 'e', from: { x: 1, y: 0 }, to: { x: 0, y: 0 } }]);
+  });
+  test('a thrower swings before its shot flies, and an enemy with nobody in reach does not swing', () => {
+    const c = createCombat(grid(['......']), [u('a', 'party', 0, 0), u('t', 'enemy', 3, 0, { range: 4, move: 0 })]);
+    c.endPartyTurn();
+    expect(c.takeFx().map((f) => f.type).slice(0, 2)).toEqual(['attack', 'shot']);
+    const far = createCombat(grid(['......']), [u('a', 'party', 0, 0), u('e', 'enemy', 5, 0, { move: 0 })]);
+    far.endPartyTurn();
+    expect(far.takeFx().some((f) => f.type === 'attack')).toBe(false);
+  });
   test('the well washes statuses away', () => {
     const c = createCombat(grid(['W....']), [u('a', 'party', 1, 0, { hp: 5, status: { poison: 2, burn: 2 } }), u('e', 'enemy', 4, 0)]);
     expect(c.act('a', 'use_well', { x: 0, y: 0 }).ok).toBe(true);
@@ -136,7 +149,7 @@ describe('what happened, for the screen to play', () => {
     const c = createCombat(grid(['......']), [u('a', 'party', 0, 0), u('e', 'enemy', 4, 0)]);
     c.endPartyTurn();
     const types = c.takeFx().map((f) => f.type);
-    expect(types).toEqual(['move', 'hit']);
+    expect(types).toEqual(['move', 'attack', 'hit']);
     expect(c.takeFx()).toEqual([]);
     c.act('a', 'push', { x: 1, y: 0 });
     expect(c.takeFx()).toContainEqual({ type: 'slide', id: 'e', from: { x: 1, y: 0 }, to: { x: 3, y: 0 } });

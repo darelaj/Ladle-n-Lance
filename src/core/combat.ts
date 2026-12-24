@@ -675,6 +675,7 @@ ending = false;
     }
     if (dazed || !victim) return;
     if (targeted) targeted.set(victim.id, (targeted.get(victim.id) ?? 0) + 1);
+    this.show({ type: 'attack', id: e.id, from: { ...e.pos }, to: { ...victim.pos } });
     if (e.range) return this.shoot(e, victim);
     this.strike(e, victim);
   }

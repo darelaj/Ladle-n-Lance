@@ -47,6 +47,7 @@ const ROLE_LINE: Record<Role, string> = {
 const MAX_ZOOM = 4; // the size the tiles are painted at
 const DRAG_SLOP = 6;
 const STEP_MS = 160;
+const ATTACK_HOLD_MS = 110;
 /** Kept apart from the save: it is a setting of this browser, like mute. */
 const SPEED_KEY = 'ladle-n-lance-speed';
 const kindOf = (u: Unit) => u.id.replace(/\d+$/, '');
@@ -564,8 +565,9 @@ export class CombatScene extends Phaser.Scene {
       }
       this.playOne(list, i, () => next(i + 1));
     };
-    next(0);
+    // drawn first: a redraw after the start would wipe the first event's animation
     this.render();
+    next(0);
   }
 
   private playFx(kind: AttackFxKind, at: Point, scale = 1.35) {
@@ -597,6 +599,26 @@ export class CombatScene extends Phaser.Scene {
         onComplete: () => p.destroy(),
       });
     }
+  }
+
+  /** The unit's attack pose and a short lunge from its tile at `to`; `then` runs after the lunge. False when it has no sprite on the board. */
+  private lunge(u: Unit, from: Pos, to: Pos, then: () => void): boolean {
+    const img = this.unitSprites.get(u.id)?.img;
+    if (!img?.active) return false;
+    const fromPt = this.center(from);
+    const toPt = this.center(to);
+    const len = Math.hypot(toPt.x - fromPt.x, toPt.y - fromPt.y) || 1;
+    const hasAtk = playActionAnim(img, artOf(u), 'attack', this.facingFor(u), this.speed, this.reducedMotion);
+    this.tweens.add({
+      targets: img,
+      x: img.x + ((toPt.x - fromPt.x) / len) * 10,
+      y: img.y + ((toPt.y - fromPt.y) / len) * 10,
+      duration: hasAtk ? 110 : 60,
+      yoyo: true,
+      ease: 'Quad.easeOut',
+      onComplete: then,
+    });
+    return true;
   }
 
   private playOne(list: Fx[], index: number, done: () => void) {
@@ -816,6 +838,14 @@ export class CombatScene extends Phaser.Scene {
       };
       stepSlide(0, f.from);
       this.renderBoard();
+      return;
+    }
+    if (f.type === 'attack') {
+      const u = this.combat.units.find((x) => x.id === f.id)!;
+      if (f.from.x !== f.to.x || f.from.y !== f.to.y) this.facing.set(u.id, facingOf(f.from, f.to));
+      this.renderBoard();
+      // the lunge is over before a four-frame attack is: hold the pose until its last frame has shown
+      if (this.reducedMotion || !this.lunge(u, f.from, f.to, () => after(ATTACK_HOLD_MS))) done();
       return;
     }
     if (f.type === 'shot') {
@@ -1145,23 +1175,7 @@ export class CombatScene extends Phaser.Scene {
           this.stage = before;
           this.stageProps = propsBefore;
           this.renderBoard();
-          const lungeImg = this.unitSprites.get(actor.id)?.img;
-          if (lungeImg?.active) {
-            const fromPt = this.center(actor.pos);
-            const toPt = this.center(t);
-            const len = Math.hypot(toPt.x - fromPt.x, toPt.y - fromPt.y) || 1;
-            const actorArt = artOf(actor);
-            const actorFacing = this.facingFor(actor);
-            const hasAtk = playActionAnim(lungeImg, actorArt, 'attack', actorFacing, this.speed, this.reducedMotion);
-            this.tweens.add({
-              targets: lungeImg,
-              x: lungeImg.x + ((toPt.x - fromPt.x) / len) * 10,
-              y: lungeImg.y + ((toPt.y - fromPt.y) / len) * 10,
-              duration: hasAtk ? 110 : 60,
-              yoyo: true,
-              ease: 'Quad.easeOut',
-              onComplete: () => this.play(before, propsBefore),
-            });
+          if (this.lunge(actor, actor.pos, t, () => this.play(before, propsBefore))) {
             this.renderHud();
             return;
           }

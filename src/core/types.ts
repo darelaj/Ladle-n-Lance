@@ -184,6 +184,7 @@ export type CombatEvent = { unitId: string; event: string; skillId?: string };
 export type Fx =
   | { type: 'move'; id: string; path: Pos[] } // walked; path[0] is where it started
   | { type: 'slide'; id: string; from: Pos; to: Pos } // pushed or pulled
+  | { type: 'attack'; id: string; from: Pos; to: Pos } // an enemy strikes at `to`; its shot or hits follow
   | { type: 'shot'; from: Pos; to: Pos }
   | { type: 'hit'; id: string; pos: Pos; amount: number }
   | { type: 'splash'; pos: Pos }
