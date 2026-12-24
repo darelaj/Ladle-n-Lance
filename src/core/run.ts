@@ -3,6 +3,7 @@ import { CLASSES } from '../data/classes';
 import { FORMS } from '../data/forms';
 import { pickCore } from '../data/cores';
 import type { Core } from '../data/cores';
+import { castFor } from '../data/cast';
 import { ENCOUNTERS } from '../data/encounters';
 import { ENEMIES } from '../data/enemies';
 import { foeUnit } from './foes';
@@ -349,7 +350,7 @@ export class Run {
     const enc = ENCOUNTERS[node.encounter!];
     const t = balance.threat;
     const { tier } = this.threat();
-    const foes: Foe[] = enc.enemies.map((type) => ({ type }));
+    const foes: Foe[] = enc.enemies.map((type) => ({ type: castFor(this.theme, type) }));
     const byHp = [...foes].sort((a, b) => ENEMIES[a.type].hp - ENEMIES[b.type].hp);
     const extra = Math.min(t.tiers[tier].extra, ENEMY_SPAWNS - foes.length);
     for (let i = 0; i < extra; i++) foes.push({ type: byHp[0].type });
@@ -924,7 +925,7 @@ export class Run {
       : enc.goal === 'escape' ? { kind: 'escape', tiles: exitTiles(grid) }
       : enc.goal === 'rescue' ? { kind: 'rescue', total: civilians.length }
       : { kind: 'defeat' };
-    const waves = (enc.waves ?? []).map((w) => ({ turn: w.turn, units: w.enemies.map((type, i) => foeUnit(type, `t${w.turn}${type}${i + 1}`, { x: 0, y: 0 }, level, threat.tier)) }));
+    const waves = (enc.waves ?? []).map((w) => ({ turn: w.turn, units: w.enemies.map((t) => castFor(this.theme, t)).map((type, i) => foeUnit(type, `t${w.turn}${type}${i + 1}`, { x: 0, y: 0 }, level, threat.tier)) }));
     const props = [
       ...map.props.map((p, i) => ({ id: `prop${i}`, kind: p.kind, pos: { x: p.x, y: p.y } })),
       ...civilians.map((pos, i): Prop => ({ id: `civilian${i + 1}`, kind: 'civilian', pos })),

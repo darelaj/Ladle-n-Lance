@@ -15,6 +15,7 @@ describe('cooking data', () => {
     for (const id of [...Object.values(THEME_DROP), ...Object.values(FOE_DROP), ...BOSS_DROP]) expect(INGREDIENTS[id]).toBeDefined();
     for (const i of Object.values(INGREDIENTS)) if (i.special) expect(DISHES[i.special]).toBeDefined();
     expect(Object.keys(THEME_DROP).sort()).toEqual(Object.keys(THEMES).sort());
+    expect(FOE_DROP).toMatchObject({ crab: 'harbor_fish', mushroom: 'wild_greens', chili_lizard: 'rock_spice', boar: 'game_meat' });
     for (const human of ['thug', 'thrower', 'brute', 'bouncer', 'harpooneer', 'goblin', 'orc', 'ogre']) expect(FOE_DROP[human]).toBeUndefined();
   });
 });

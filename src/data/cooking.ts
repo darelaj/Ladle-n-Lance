@@ -80,6 +80,10 @@ export const FOE_DROP: Record<string, string> = {
   dread_mech: 'odd_scrap',
   dread_suit: 'odd_scrap',
   scrap_drone: 'odd_scrap',
+  crab: 'harbor_fish',
+  mushroom: 'wild_greens',
+  chili_lizard: 'rock_spice',
+  boar: 'game_meat',
 };
 
 /** Boss drops, by area. */

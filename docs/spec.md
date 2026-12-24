@@ -8,6 +8,8 @@ Sumber lengkap: https://claude.ai/artifact/X2CFmmZhJvvPogwdjGWQeG (Rancangan Gam
 
 **Perubahan 22 Desember 2026:** ada cerita singkat (halaman pembuka dan tiga akhir run: menang, dimakan, pulang), dan dunia makin terang dari area 1 ke 3. Lihat `docs/superpowers/specs/2026-12-22-cerita-dan-penutup-design.md`.
 
+**Perubahan 25 Desember 2026:** musuh menyesuaikan tempatnya (`src/data/cast.ts`), dan ada empat monster bahan: crab (Harbor Fish), mushroom (Wild Greens), chili lizard (Rock Spice), boar (Game Meat). Kartu rute menampilkan bahan yang didapat. Lihat `docs/superpowers/specs/2026-12-24-monster-bahan-design.md`.
+
 **Inti:** roguelite turn-based pixel di grid, dimainkan sendiri oleh pemilik. Tiap run mencoba class dan skill berbeda. Fokus gameplay, dengan cerita singkat. Latar fantasy yang aneh.
 
 **Run:** 45-60 menit target akhir (3 area, sekitar 12 combat). Run punya 3 area, masing-masing ditutup boss; sesudah boss boleh pulang dari camp pertama area berikutnya. Mulai dengan 3 Civilian. Rekrut tanpa batas, party aktif maksimal 4, susunan bisa diganti di camp dan saat pindah area.

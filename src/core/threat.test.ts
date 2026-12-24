@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { balance } from '../data/balance';
+import { castFor } from '../data/cast';
 import { ENCOUNTERS } from '../data/encounters';
 import { ENEMIES } from '../data/enemies';
 import { foeStats } from './foes';
@@ -73,7 +74,7 @@ describe('who shows up', () => {
     run.nodes.forEach((n, i) => {
       if ((n.kind !== 'combat' && n.kind !== 'boss') || n.elite) return;
       put(run, i);
-      expect(run.foes()).toEqual(ENCOUNTERS[n.encounter!].enemies.map((type) => ({ type })));
+      expect(run.foes()).toEqual(ENCOUNTERS[n.encounter!].enemies.map((type) => ({ type: castFor(run.theme, type) })));
     });
   });
   test('high threat adds foes but never more than the map has room for', () => {
