@@ -4,8 +4,8 @@ import { effectiveStats } from '../core/character';
 import { spendUniversalPoint } from '../core/universal';
 import { unlockProgress } from '../core/classes';
 import { formsOfClass } from '../core/forms';
-import { buyPantrySlot, respecUniversal, unlockRecipe } from '../core/meta';
-import { COOKING } from '../data/cooking';
+import { build, built, costsOf, levelsOf, nextCost } from '../core/home';
+import { respecUniversal, unlockRecipe } from '../core/meta';
 import { readPlan, startBudget } from '../core/start';
 import type { Character } from '../core/character';
 import type { Grid } from '../core/grid';
@@ -17,6 +17,7 @@ import { button, el, mount, showLoading, panel } from './dom';
 import type { Child } from './dom';
 import { playMusic, playSfx } from './audio';
 import { recipeRows } from './forms';
+import { homeBackground } from './homeArt';
 import { blockFrame, depthOf, isoCenter, isoOrigin } from './iso';
 import type { Point } from './iso';
 import { drawDocks, loadScenery } from './scenery';
@@ -27,12 +28,14 @@ import { buildTitleGrid, cycleHero, TITLE_HERO_SLOTS, titleCameraZoom } from './
 import { universalTreeView } from './tree';
 import { className, masteryLine } from './ui';
 import { startRun } from '../core/run';
+import { BUILDINGS } from '../data/home';
+import type { BuildingId } from '../data/home';
 import { INTRO } from '../data/story';
 import { THEMES } from '../data/themes';
 import type { ThemeId } from '../data/themes';
 import { describeHaul, newRun, resetSave, saveNow, session } from './session';
 
-type View = 'title' | 'loadout' | 'growth' | 'story';
+type View = 'title' | 'loadout' | 'growth' | 'story' | 'cauldra';
 
 const MODE_NOTE: Record<string, string> = {
   classic: 'Classic: revive the fallen or lose them.',
@@ -231,7 +234,7 @@ export class TitleScene extends Phaser.Scene {
   /** Redraws the screen. `keepScroll` keeps each book page where it was scrolled, so a click does not jump it to the top. */
   private refresh(keepScroll = true) {
     const ch = session.meta.roster.find((c) => c.id === this.selected)!;
-    const sheet = this.view === 'loadout' ? this.loadoutView(ch) : this.view === 'growth' ? this.growthView(ch) : this.view === 'story' ? this.storyView() : this.titleView(ch);
+    const sheet = this.view === 'loadout' ? this.loadoutView(ch) : this.view === 'growth' ? this.growthView(ch) : this.view === 'story' ? this.storyView() : this.view === 'cauldra' ? this.cauldraView() : this.titleView(ch);
     const scrolls = keepScroll ? [...this.root.querySelectorAll<HTMLElement>('.book-page')].map((n) => n.scrollTop) : [];
     this.root.className = `screen paper ${this.view === 'title' ? 'title-root' : 'title-sub'}`;
     if (this.view !== 'title') sheet.classList.add('menu');
@@ -283,8 +286,7 @@ export class TitleScene extends Phaser.Scene {
     // the one red stamp: continue a run in progress, otherwise start one
     const startAction = ongoing ? null : stamp('Start run', beginRun);
 
-    // the next pantry slot's price; undefined once the pantry is as big as it gets
-    const slotCost: number | undefined = COOKING.pantry.upgradeCost[meta.pantryUpgrades ?? 0];
+    const home = built(meta);
 
     // a line of the menu card: the dish, dots, and what it is for or costs
     const line = (name: string, value: string, onClick: () => void, title: string) =>
@@ -305,8 +307,8 @@ export class TitleScene extends Phaser.Scene {
         'What the next new run starts with.'),
       line('Growth', points ? `${ch.name}, ${points} pts` : ch.name, () => this.open('growth'),
         'Permanent upgrades, recipes and classes.'),
-      slotCost === undefined ? null : line('Bigger pantry', `${slotCost} Renown`, this.act(() => buyPantrySlot(meta)),
-        'One more pantry slot, kept between runs. Costs more each time.'));
+      line('Cauldra', `${home.have}/${home.of} built`, () => this.open('cauldra'),
+        "Your camp on the turtle's back, and what you can build there."));
 
     const footerMeta = [
       `Runs finished ${meta.runs}`,
@@ -375,6 +377,39 @@ export class TitleScene extends Phaser.Scene {
         el('h1', {}, title),
         ...header),
       bookPages(left, right, { cls }));
+  }
+
+  /** Home: Cauldra's back over the whole screen, and one card per building to buy its next level. */
+  private cauldraView(): HTMLElement {
+    const meta = session.meta;
+    const ongoing = session.hasSavedRun && session.run.status() === 'ongoing';
+    const levels = levelsOf(meta);
+    const frame = el('div', { class: 'hall-frame camp has-art' });
+    frame.style.backgroundImage = homeBackground(levels);
+    const card = (id: BuildingId) => {
+      const { name, levels: gives, full } = BUILDINGS[id];
+      const cost = nextCost(meta, id);
+      return el('button', { class: `hall-card home-card ${cost === null ? 'herb done' : 'brass'}`, onClick: this.act(() => build(meta, id)), disabled: cost === null || meta.renown < cost },
+        el('span', { class: 'hall-card-badge' }, cost === null ? 'Complete' : `Level ${levels[id]} of ${costsOf(id).length}`),
+        el('strong', { class: 'hall-card-title' }, name),
+        el('span', { class: 'hall-card-desc' }, cost === null ? full : gives[levels[id]]),
+        cost === null ? null : el('span', { class: 'home-price' }, `${cost} Renown`));
+    };
+    return el('div', { class: 'home-view' },
+      el('div', { class: 'hall-backdrop' }, frame),
+      el('div', { class: 'book-wrap hall-wrap' },
+        el('header', { class: 'book-head' },
+          el('h1', {}, 'Cauldra'),
+          el('span', { class: 'pill hero-coin' }, `${meta.renown} Renown`),
+          this.error()),
+        el('div', { class: 'hall-note' },
+          el('h2', {}, 'Home on her back'),
+          el('p', {}, ongoing ? 'New buildings are ready from the next run.' : 'Spend Renown on buildings. They stay, whatever happens to the crew.')),
+        el('div', { class: 'hall-space' }),
+        el('div', { class: 'hall-bottom' },
+          el('div', { class: 'hall-cards' },
+            ...(['tent', 'garden', 'pantry', 'stove'] as const).map(card),
+            el('div', { class: 'hall-leave' }, stamp('Back', () => this.open('title')))))));
   }
 
   private loadoutView(ch: Character): HTMLElement {

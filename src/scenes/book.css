@@ -1093,6 +1093,13 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 /* the stamp stands on the wood here, so it gets paper under the red */
 .paper .hall-leave .stamp { background: var(--page); }
 
+/* Cauldra's page: the camp's cards with a price at the foot; one that costs too much keeps its price in full ink, a finished one is not faded */
+.paper .home-view { display: contents; }
+.paper .hall-card .home-price { align-self: stretch; margin-top: auto; padding-top: 3px; border-top: 2px dotted var(--line); font-size: 17px; font-weight: 700; color: var(--gold-ink); }
+.paper .hall-card.home-card:disabled { border-color: #8a5f33; border-top-color: var(--c); cursor: default; }
+.paper .hall-card.home-card:disabled:not(.done) { --c: var(--line); border-style: dashed; border-top-style: solid; }
+.paper .hall-card.home-card.done:disabled { color: var(--ink); }
+
 /* outpost: the stall picture when there is none (a striped awning and a counter) */
 .paper .hall-frame.shop:not(.has-art) { background: linear-gradient(180deg, #5b3a22 0 40%, #7a5233 40% 80%, #4a2c18 80% 100%); }
 .paper .hall-frame.shop:not(.has-art)::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 24%; background: repeating-linear-gradient(90deg, #a8322a 0 10%, #f3e4bf 10% 20%); border-bottom: 8px solid #5a3619; }

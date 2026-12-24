@@ -8,6 +8,7 @@ export const INTRO: StoryPage = {
     'Nyxthar, Swallower of Suns, has eaten the daylight. Only an ember of it still glows on the horizon.',
     'The palace sent feast after feast. None was enough. The palace calls this a delay.',
     'So now it sends the kitchen crew. Hunt the three great ingredients, and cook a meal worth a sun.',
+    'Cauldra, the old turtle, carries the camp on her back.',
   ],
 };
 

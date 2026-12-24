@@ -24,6 +24,15 @@ Sumber lengkap: https://claude.ai/artifact/X2CFmmZhJvvPogwdjGWQeG (Rancangan Gam
 
 **Gear:** 3 slot (alat, pakaian, jimat), bonus kalau cocok class, hilang setelah run.
 
+**Cauldra:** kura-kura raksasa yang membawa camp di punggungnya; setiap camp ada di sana. Di layar judul, Renown dibelikan empat bangunan yang menetap antar run:
+
+- Sick tent (20, 30 Renown): cedera sembuh sesudah 1 kemenangan di bangku, bukan 2; lalu 1 pengobatan gratis tiap area.
+- Garden (15, 25): 1 Wild Greens di camp pertama tiap area; lalu ditambah 1 Rock Spice.
+- Pantry (10, 15, 20, 25): 1 slot pantry tiap tingkat.
+- Stove (15, 25): peluang memasak +5%, lalu +10%.
+
+Run membawa tingkat bangunan saat berangkat; yang dibeli saat ada run berjalan baru berlaku di run berikutnya. Lihat `docs/superpowers/specs/2026-12-22-cauldra-design.md`.
+
 **Class versi 1:** Civilian, Fisherman, Janitor, Butcher, Plumber.
 
 **Setelah versi 1 (jangan dikerjakan dulu):** Ikatan, Pekerjaan sampingan, Musuh ber-class, Bekas luka, Julukan, class tambahan.
