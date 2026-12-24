@@ -67,7 +67,7 @@ Layar judul tidak berubah.
 
 Empat gambar 180x200, gaya sama dengan gambar event: `story_intro`, `ending_feast`, `ending_eaten`, `ending_home`. PixelLab `create_image_pixen`, minimal 4 jatah. Izin diminta lagi sebelum membuat, dan pemilik menyetujui hasilnya sebelum commit.
 
-Nyxthar: kepala raksasa tanpa badan, seperti bulan gelap dengan mulut lebar dan bara matahari di dalamnya. Rancangannya asli, tidak meniru Kala Rau.
+Nyxthar (diubah 25 Des atas permintaan pemilik): kodok sebesar gunung yang selalu tampak sebagai siluet jauh, tidak pernah potret dekat. Di pembuka ia menggigit sisa matahari di atas pelabuhan, di `ending_eaten` ia duduk di balik pegunungan dengan mulut tertutup, dan di `ending_feast` ia tidur menyamping, samar di langit siang. Pemandangannya dari PixelLab (`assets/source/nyxthar/`), siluetnya digambar `art/build_nyxthar.py`. Rancangannya asli, tidak meniru Kala Rau. Versi awalnya kepala raksasa tanpa badan.
 
 ## Selesai bila
 
