@@ -53,6 +53,11 @@ export function loadScenery(scene: Phaser.Scene, theme: string) {
   }
 }
 
+/** Two standing things of a place, for a small picture of it on a page. */
+export const placeProps = (theme: string): string[] => (theme === 'docks'
+  ? ['crates', 'crane_quay'].map((name) => FILES[`../../assets/scenery/docks/wall_${name}.png`])
+  : [0, 3].map((i) => BIOME_WALLS[`../../assets/scenery/${theme}/wall_${i}.png`])).filter(Boolean);
+
 /** A bespoke pixel-art wall/prop structure for non-Docks biomes, anchored to its tile center. */
 export function biomeWallImage(scene: Phaser.Scene, theme: string, p: Pos, at: Point) {
   const texKey = key(`${theme}:wall_${placeHash(p) % 4}`);
@@ -628,8 +633,9 @@ export function drawDeckGrounding(scene: Phaser.Scene, ground: Grid, origin: Poi
 /**
  * The sea around the pier, its posts, and the harbour things afloat. Tall things stand only behind the
  * board (x < 0 or y < 0); the near sides get low ones. Drawn once: nothing here changes during a fight.
+ * `drops` marks the tiles one can fall through; a pier that is only a picture has none.
  */
-export function drawDocks(scene: Phaser.Scene, grid: Grid, origin: Point, sky?: Sky) {
+export function drawDocks(scene: Phaser.Scene, grid: Grid, origin: Point, sky?: Sky, drops = true) {
   const h = grid.tiles.length;
   const w = grid.tiles[0].length;
   const sea = scene.add.tileSprite(0, 0, 6000, 4000, smooth(scene, 'sea')).setTileScale(0.5).setTint(sky?.sea ?? 0x7d93a8).setDepth(DEPTH.sea);
@@ -638,7 +644,7 @@ export function drawDocks(scene: Phaser.Scene, grid: Grid, origin: Point, sky?: 
   const holes = scene.add.graphics().setDepth(DEPTH.hole);
   grid.tiles.forEach((row, y) =>
     row.forEach((t, x) => {
-      if (t.kind !== 'void') return;
+      if (!drops || t.kind !== 'void') return;
       const c = isoCenter({ x, y }, 0, origin);
       const low = c.y + ISO.step;
       // a drop into black water, unlike the blue water tiles one can stand in

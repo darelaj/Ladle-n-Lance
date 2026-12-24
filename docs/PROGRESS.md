@@ -88,6 +88,12 @@ Tahap 3C-1. Rancangan: `docs/superpowers/specs/2026-12-24-monster-bahan-design.m
 | 3 | Pose lengkap (12 jatah PixelLab, butuh pemilik) | [x] | Keempatnya jadi. Jamur memakai frame ke-4 dari `rotate_image` (frame ke-3 masih memperlihatkan wajah). Api di mulut kadal dihapus dari frame serangan terakhir. Kadal jatuh memakai gambar depan untuk kedua arah (`FALLS_FROM_FRONT`). Caranya: `rotate_image` pada gambar south-east (frame ke-3 = north-east, bukan `edit_image_pixen`), lalu `animate_image_pixminimax` 4 frame pada gambar 80x80 (kaki di baris 69), simpan sebagai `assets/source/monsters/<id>/attack-<arah>.png` 320x80, jalankan `python art/build_monsters.py`. Tumbang = telentang (dibalik), bukan diputar 90 derajat. |
 | 4 | Monster dan musuh per tempat | [x] | Tabelnya di `data/cast.ts` (`castFor`), dipakai `foesAt` dan gelombang di `startCombat`. Simulasi 400 run: menang 61,5% jadi 58,2%, per tempat bergeser paling banyak 2,9 poin, jadi angka monster tidak diubah. Keempatnya sudah dicek di game; tidak perlu `SINK` atau tinggi bar HP baru. Di luar rencana, atas izin pemilik: serangan musuh kini beranimasi (kejadian `attack` dari `enemyStep`, diputar `lunge` di `CombatScene`), dan `play` menggambar papan sebelum kejadian pertama supaya animasinya tidak terhapus. `docs/repo_map.md` belum menyebut `src/data/cast.ts` dan `art/build_monsters.py`, dan `assets/README.md` belum menyebut monster ini: kedua berkas itu berisi perubahan orang lain yang belum di-commit. |
 
+## Poles halaman buku (permintaan pemilik, 25 Des; tanpa rencana)
+
+| # | Task | Status | Catatan |
+|---|---|---|---|
+| 1 | Halaman yang masih kosong diberi gambar | [x] | Kartu rute dan halaman sebelum bertarung memakai `placeScene()` (`tree.ts`): musuh dan kru berdiri di tempatnya, semua gambar 2x, hadiah lewat `rewardChips()`. Harta memakai gambar `smugglers_cache`, rekrut punya kotak atribut dan kartu cabang, Loadout memakai kartu berikon. `foeNames()` menghitung musuh sejenis ("Boar x2") dan bos tidak lagi disebut "boss2". `drawDocks(..., drops = false)` dipakai layar judul supaya petak kosong tidak digambar sebagai lubang gelap. Belum: huruf besar C, G dan B dari Pixelify Sans mirip O dan 8, perlu font lain atau huruf buatan sendiri. |
+
 ## Pohon skill per karakter (rencana: `docs/superpowers/plans/2026-12-18-pohon-skill-per-karakter.md`)
 
 - [x] Task 4, mesin skill pribadi (`core/personal.ts`) dan tujuh node beraturan sendiri (`core/nodes.test.ts`, angka di `balance.personal` / `balance.nodes`). Task 3 sudah di 82c3280; berikutnya Task 5 (nyalakan di game).

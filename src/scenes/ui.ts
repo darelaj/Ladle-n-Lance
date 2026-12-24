@@ -25,9 +25,6 @@ export const COLOR = {
 
 export const RANK_LABEL = { elite: 'Elite', miniboss: 'Miniboss' };
 
-export const attrLine = (a: { tubuh: number; tenaga: number; kelincahan: number; akal: number; nyali: number; bakat: number }) =>
-  `Body ${a.tubuh}  Strength ${a.tenaga}  Agility ${a.kelincahan}  Wit ${a.akal}  Nerve ${a.nyali}  Luck ${a.bakat}`;
-
 export function arrow(g: Phaser.GameObjects.Graphics, x1: number, y1: number, x2: number, y2: number, color: number, width = 4, alpha = 1) {
   g.lineStyle(width, color, alpha);
   g.lineBetween(x1, y1, x2, y2);

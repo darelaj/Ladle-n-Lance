@@ -30,7 +30,7 @@ export function classTree(skills: SkillDef[]): Layout {
  * on two small cards below. Only the nodes of a branch are joined, so no line runs across the cards' text.
  */
 export function cardTree(branches: string[][], flaw: string, hidden: string): Layout {
-  const nodes: TreeNode[] = [{ id: 'personal', x: 0.5, y: 0.075 }];
+  const nodes: TreeNode[] = [{ id: 'personal', x: 0.11, y: 0.125 }];
   const links: Link[] = [];
   branches.forEach((ids, col) =>
     ids.forEach((id, row) => {

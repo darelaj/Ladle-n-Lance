@@ -46,6 +46,13 @@ export function facePicture(c: { id: string; sprite?: string }, cls: string, alt
   return picture(faceUrl(who), hasFace(who) ? `${cls} bust` : cls, alt);
 }
 
+/** The six attributes as small boxes. */
+export const attrBoxes = (attrs: Character['attrs']) => el('div', { class: 'cs-attrs' },
+  ...Object.entries(attrs).map(([k, v]) =>
+    el('div', { class: 'cs-attr' },
+      el('span', { class: 'cs-attr-k' }, ATTR_LABEL[k]),
+      el('strong', { class: 'cs-attr-v' }, String(v)))));
+
 type Actions = { wear: (gearId: string) => void; remove: (slot: GearSlot) => void };
 
 export function characterSheet(ch: Character, bag: string[], actions: Actions, opts: StatOptions = {}): HTMLElement[] {
@@ -126,12 +133,6 @@ export function characterSheet(ch: Character, bag: string[], actions: Actions, o
       meter(done, need, 'party'));
   const rank = classRankProgress(ch);
 
-  const attrChips = el('div', { class: 'cs-attrs' },
-    ...Object.entries(ch.attrs).map(([k, v]) =>
-      el('div', { class: 'cs-attr' },
-        el('span', { class: 'cs-attr-k' }, ATTR_LABEL[k]),
-        el('strong', { class: 'cs-attr-v' }, String(v)))));
-
   const combatGrid = el('div', { class: 'cs-stats' },
     ...STAT_KEYS.map((key) =>
       el('div', {
@@ -157,7 +158,7 @@ export function characterSheet(ch: Character, bag: string[], actions: Actions, o
       bar(`Lv ${levelOf(ch)}`, total(ch.exp) % balance.exp.step, balance.exp.step),
       bar(`${className(ch.classId)} Rank ${classRank(ch)}`, rank.done, rank.need),
       el('div', { class: 'cs-sec' }, 'Attributes'),
-      attrChips,
+      attrBoxes(ch.attrs),
       el('div', { class: 'cs-sec' }, 'Stats · % growth / lv'),
       combatGrid,
       el('div', { class: 'cs-sec' }, 'Bonuses'),

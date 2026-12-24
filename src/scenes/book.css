@@ -569,6 +569,23 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .title-loadout .badge,
 .paper .title-growth .badge:not(.poison) { border-color: var(--line); color: var(--ink); }
 
+/* Loadout: gear and supplies as cards with their picture and what they do */
+.paper .pick-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 8px; }
+.paper .pick-cards.wide { grid-template-columns: minmax(0, 1fr); }
+.paper .btn.pick-card { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 2px 10px 2px 2px; line-height: 1.15; text-align: left; white-space: normal; }
+.paper .pick-card > span { min-width: 0; }
+.paper .pick-card strong, .paper .pick-card small { display: block; }
+.paper .pick-card small { color: var(--ink-soft); font-size: 15px; font-weight: 400; }
+.paper .pick-ico { flex: none; width: 48px; height: 48px; image-rendering: pixelated; }
+
+/* the personal skill: name and text beside its node */
+.paper .rcard.beside { justify-content: center; align-items: flex-start; gap: 4px; padding: 4px 14px 4px max(76px, 19%); text-align: left; }
+.paper .rcard.beside h3 { font-size: 20px; color: var(--ink); }
+.paper .rcard.beside p { margin: 0; font-size: 16px; }
+@media (max-width: 1279px) {
+  .paper .rcard.beside p { font-size: 15px; }
+}
+
 /* the nodes of a character's tree: `.paper button` takes their fill and ring away */
 .paper .tree.recipe .skill .dot { border: 3px solid #9c8660; background: var(--page); color: #6f5c39; }
 .paper .tree.recipe .skill.open .dot { border-color: var(--c); color: var(--c); opacity: 1; }
@@ -930,11 +947,14 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .hint { min-height: 0; border: 0; margin: 0; padding: 0; background: none; font-size: 16px; color: var(--ink-soft); }
 .paper .book-hint { margin-top: auto; padding-top: 6px; }
 
-/* choice: one paper card per open way */
-.paper .ways { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; margin-top: 8px; }
+/* choice: one paper card per open way, who or what is there on its left */
+.paper .ways { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(156px, 1fr); max-height: calc(3 * 232px); gap: 12px; margin-top: 10px; }
 .paper .way-card {
-  gap: 2px;
-  padding: 5px 10px 5px;
+  display: grid;
+  grid-template-columns: minmax(0, 47%) minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
   border: 3px solid var(--line);
   border-left: 8px solid var(--c, var(--line));
   background: rgb(255 250 225 / 60%);
@@ -946,14 +966,17 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
   text-align: left;
 }
 .paper .way-card:hover, .paper .way-card:focus-visible { border-color: var(--red); border-left-color: var(--c, var(--red)); background: rgb(255 250 225 / 90%); box-shadow: none; }
-.paper .way-head { gap: 6px; }
+.paper .ways-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.paper .way-card { max-height: 220px; }
+.paper .way-info { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 8px 12px; border-left: 3px solid var(--line); }
+.paper .way-head { justify-content: space-between; gap: 6px; }
 .paper .way-tag { padding: 0 8px; border: 2px solid var(--ink); border-radius: 0; background: var(--c, var(--line)); color: var(--ink); font-size: 14px; font-weight: 700; }
 .paper .badge.burn { border-color: var(--red); background: var(--page); color: var(--red); }
 .paper .badge.poison { border-color: var(--green); background: var(--page); color: var(--green); }
-.paper .way-foes { margin: 0; font-size: 17px; color: var(--ink); }
+.paper .way-foes { margin: 0; font-size: 21px; line-height: 1.15; color: var(--ink); }
 .paper .way-meta, .paper .way-note { font-size: 15px; color: var(--ink-soft); }
 .paper .way-reward { font-size: 15px; color: var(--gold-ink); font-weight: 700; }
-.paper .way-cta { margin-top: 2px; padding: 2px 0 0; border: 0; border-top: 2px dotted var(--line); background: none; color: var(--red); font-size: 16px; font-weight: 700; text-align: right; }
+.paper .way-cta { margin-top: auto; padding: 2px 0 0; border: 0; border-top: 2px dotted var(--line); background: none; color: var(--red); font-size: 16px; font-weight: 700; text-align: right; }
 
 /* a way out, and the news drawer: paper notes over the book */
 .paper .way-out { padding: 6px 12px 8px; border: 3px solid var(--line); background: rgb(255 250 225 / 50%); }
@@ -961,21 +984,73 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .way-out p { margin: 0 0 2px; }
 .paper .v2-overlay { background: rgb(58 35 20 / 55%); }
 .paper .v2-news-drawer { max-width: 560px; padding: 18px 22px; background: var(--page); border: 4px solid #8a5f33; box-shadow: 0 6px 0 #2a160b; }
+/* a place with whoever stands there: its own colour, a strip of ground, two of its things far off; all art at 2x */
+.paper .place {
+  position: relative;
+  display: block;
+  min-height: 150px;
+  overflow: hidden;
+  background: linear-gradient(var(--tint) 0 calc(100% - 46px), color-mix(in srgb, var(--tint) 66%, #6b4a26) calc(100% - 46px));
+  image-rendering: pixelated;
+}
+.paper .place img { max-width: none; image-rendering: pixelated; }
+.paper .place-prop { position: absolute; bottom: 34px; opacity: 0.45; transform: scale(2); }
+.paper .place-prop:nth-child(1) { left: 2px; transform-origin: 0 100%; }
+.paper .place-prop:nth-child(2) { right: 2px; transform-origin: 100% 100%; }
+.paper .place-group { position: absolute; right: 28px; bottom: 14px; left: 28px; display: flex; justify-content: center; }
+.paper .place-spot { display: flex; flex: 0 1 100px; justify-content: center; min-width: 0; }
+/* whoever leads stands in front and gets the most room */
+.paper .place-spot:first-child { position: relative; z-index: 1; flex-shrink: 0.5; }
+.paper .place-figure { flex: none; width: 128px; height: 128px; }
+.paper .place-mark { position: absolute; inset: 0; display: grid; place-content: center; color: var(--red); font-size: 96px; font-weight: 700; line-height: 1; }
+.paper .place.versus { height: 196px; border: 4px solid #8a5f33; }
+.paper .versus .place-group { bottom: 18px; }
+.paper .versus .ours { right: 52%; justify-content: flex-start; }
+.paper .versus .theirs { left: 52%; justify-content: flex-end; }
+.paper .art-camp { background-position: 47% 8%; background-size: 960px 540px; }
+.paper .art-shop { background-position: 62% 22%; background-size: 480px 270px; }
+.paper .art-treasure { background-position: 50% 52%; background-size: 360px 400px; }
+
+@media (max-height: 759px) {
+  /* a low window: three ways fit without scrolling */
+  .paper .ways { grid-auto-rows: minmax(128px, 1fr); gap: 8px; margin-top: 4px; }
+  .paper .place { min-height: 122px; }
+  .paper .way-info { gap: 2px; padding: 4px 10px; }
+}
+
+/* what a won fight gives */
+.paper .rewards { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.paper .reward { display: inline-flex; align-items: center; gap: 5px; color: var(--gold-ink); font-size: 16px; font-weight: 700; }
+.paper .reward-ico { width: 24px; height: 24px; image-rendering: pixelated; }
+
+/* the fight ahead: both sides, three facts, the reward on tiles, then the stamp */
+.paper .fight-panel { display: flex; flex-direction: column; gap: 8px; }
+.paper .fight-panel h2 { margin: 0; }
+.paper .fight-panel .way-foes { font-size: 22px; }
+.paper .fight-panel .rewards { gap: 8px; }
+.paper .fight-panel .reward { flex-direction: column; gap: 4px; min-width: 96px; box-sizing: border-box; padding: 8px 10px 6px; border: 2px solid var(--line); background: rgb(255 250 225 / 60%); }
+.paper .fight-panel .reward-ico { width: 48px; height: 48px; }
+.paper .fight-panel .stamp { align-self: center; }
+@media (max-width: 1120px), (max-height: 759px) {
+  /* a small window keeps the stamp in view */
+  .paper .place.versus { height: 158px; }
+  .paper .fight-panel .reward { flex-direction: row; min-width: 0; padding: 2px 8px; }
+  .paper .fight-panel .reward-ico { width: 24px; height: 24px; }
+}
+
 .paper .v2-news-drawer .news-item { color: var(--ink); font-size: 16px; border-left: 4px solid var(--line); padding: 2px 10px; }
 .paper .v2-news-drawer .news-item.discover { border-left-color: var(--green); }
 .paper .v2-news-drawer .news-item.level { border-left-color: var(--gold); }
 .paper .news-list { gap: 8px; }
 .paper .v2-map-drawer { --tint: var(--page); display: flex; flex-direction: column; gap: 8px; width: min(1180px, 100%); max-height: 100%; box-sizing: border-box; padding: 14px 18px; background: var(--page); border: 4px solid #8a5f33; box-shadow: 0 6px 0 #2a160b; }
 
-/* the left page of a stop: a picture, a plate, a chest or a portrait */
-.paper .book-chest { flex: none; width: 220px; height: 220px; }
-.paper .book-chest svg { width: 100%; height: 100%; fill: none; stroke: var(--gold-ink); stroke-width: 1.4; stroke-linejoin: round; }
+/* the left page of a stop: a picture, a plate or a portrait */
 .paper .book-page-r .window > p { font-size: 17px; }
 .paper .book-page-r .window > .stamp,
 .paper .book-page-r .window > .row { margin-top: 18px; }
 .paper .book-text { margin: 0; font-size: 18px; line-height: 1.35; }
 /* a page of the story, set like a tale: large type in the middle of the page and a printed first letter */
-.paper .story { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; box-sizing: border-box; max-width: 520px; margin: auto; padding: 0 12px; }
+.paper .story { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; box-sizing: border-box; width: 100%; max-width: 520px; margin: auto; padding: 0 12px; }
 .paper .story h2 { align-self: stretch; margin: 0; padding-bottom: 10px; font-size: 36px; line-height: 1.05; }
 .paper .story .book-text { font-size: 22px; }
 .paper .story h2 + .book-text::first-letter { float: left; margin: 5px 12px 0 0; padding: 6px 12px 8px; background: var(--red); box-shadow: inset 0 0 0 3px var(--red), inset 0 0 0 5px var(--gold); color: var(--page); font-size: 50px; font-weight: 700; line-height: 1; }
@@ -996,7 +1071,24 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .event-plate { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 260px; border: 4px solid #8a5f33; background: rgb(255 250 225 / 45%); box-shadow: inset 0 0 0 4px var(--page), inset 0 0 0 6px var(--line); }
 .paper .event-emblem { font-size: 72px; font-weight: 700; line-height: 1; color: var(--red); }
 .paper .event-sprite { box-sizing: content-box; width: 256px; height: 256px; image-rendering: pixelated; border: 4px solid #8a5f33; background: #e0c68f; }
-.paper .event-sprite.bust { width: 192px; height: 192px; }
+@media (max-height: 759px) {
+  .paper .event-sprite { width: 192px; height: 192px; }
+}
+/* a recruit: the portrait, the name and what they are good at on the left; how they fight and what they can learn on the right */
+.paper .recruit-name { color: var(--ink-soft); font-size: 17px; text-align: center; }
+.paper .recruit-name strong { display: block; color: var(--ink); font-size: 30px; line-height: 1.1; }
+.paper .event-plate .cs-attrs { width: min(420px, calc(100% - 40px)); }
+.paper .recruit { display: flex; flex-direction: column; gap: 10px; }
+.paper .recruit h2, .paper .recruit h3 { margin: 0; }
+.paper .fact { padding: 8px 12px; color: var(--ink); font-size: 17px; line-height: 1.25; }
+.paper .fact strong { display: block; color: var(--red); }
+@media (max-height: 759px) {
+  .paper .recruit { gap: 6px; }
+  .paper .fact { padding: 3px 10px; font-size: 16px; }
+}
+.paper .branch-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.paper .branch-card { display: flex; flex-direction: column; gap: 3px; padding: 6px 10px 8px; border: 2px solid var(--line); border-top: 6px solid var(--c); background: rgb(255 250 225 / 60%); font-size: 16px; line-height: 1.15; }
+.paper .branch-card strong { color: var(--c); font-size: 18px; }
 .paper .event-choices { display: flex; flex-direction: column; gap: 8px; }
 .paper .event-choice,
 .paper .event-choice:hover:not(:disabled),

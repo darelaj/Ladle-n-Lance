@@ -118,7 +118,7 @@ export class TitleScene extends Phaser.Scene {
   private drawPierScene() {
     this.pierGrid = buildTitleGrid();
     this.pierOrigin = isoOrigin(this.pierGrid, { w: 0, h: 0 });
-    drawDocks(this, this.pierGrid, this.pierOrigin);
+    drawDocks(this, this.pierGrid, this.pierOrigin, undefined, false);
 
     const counts = blockCounts('docks');
     const tiles: { x: number; y: number }[] = [];

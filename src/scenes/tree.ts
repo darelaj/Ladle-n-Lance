@@ -9,6 +9,7 @@ import type { Condition, Unit, UnitChange } from '../core/types';
 import type { Foe, Run, RunNode } from '../core/run';
 import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
+import { INGREDIENTS } from '../data/cooking';
 import { ENCOUNTERS } from '../data/encounters';
 import { GEAR } from '../data/gear';
 import { stamp } from './book';
@@ -16,13 +17,17 @@ import { el, panel } from './dom';
 import { fightGoal } from './hud';
 import { prefersReducedMotion } from './fxPlan';
 import { iconImg } from './icons';
+import { illustrationUrl } from './illustrations';
+import { ingredientUrl } from './ingredients';
+import { placeProps } from './scenery';
+import { gearIconUrl, picture } from './sheet';
 import { previewMotion, skillChecklist } from './skillPreview';
 import { portraitUrl } from './sprites';
 import { cardTree, classTree, runLayout } from './treeLayout';
 import type { Layout } from './treeLayout';
 import { BRANCHES, FLAWS, PERSONALS } from '../data/trees';
 import { UNIVERSAL } from '../data/universal';
-import { RANK_LABEL } from './ui';
+import { className, RANK_LABEL } from './ui';
 
 export const CLASS_COLOR: Record<string, string> = {
   civilian: '#e8c14a',
@@ -143,7 +148,7 @@ function drawTree(cls: string, layout: Layout, spots: Record<string, Spot>, hint
   return box;
 }
 
-const CARD_COLOR = ['#a8322a', '#3d6b3a', '#2f5f7a'];
+export const CARD_COLOR = ['#a8322a', '#3d6b3a', '#2f5f7a'];
 
 /** A sheet of the recipe book behind part of the tree; percentages of the box. */
 function recipeCard(left: number, top: number, width: number, height: number, ...children: HTMLElement[]) {
@@ -163,7 +168,7 @@ export function universalTreeView(ch: Character, spend: (nodeId: string) => void
   const flaw = FLAWS[ch.trait];
   const NOTE: Record<SkillState, string> = { learned: 'Taken.', ready: 'Click to take it.', open: 'Needs a universal point.', locked: 'Take the one above first.', closed: 'Closed: you hold another keystone.' };
   const spots: Record<string, Spot> = {
-    personal: { state: 'learned', color: '#d8a23a', big: true, icon: ICON.star, label: skill.name, tip: `${skill.name} (personal skill, always on): ${skill.text}` },
+    personal: { state: 'learned', color: '#d8a23a', big: true, icon: ICON.star, tip: `${skill.name} (personal skill, always on): ${skill.text}` },
   };
   for (const u of nodes) {
     const col = branches.findIndex((b) => b.nodes.includes(u.id));
@@ -182,8 +187,11 @@ export function universalTreeView(ch: Character, spend: (nodeId: string) => void
   const secret = UNIVERSAL[tree.hidden];
   const deed = secret.reveal && 'event' in secret.reveal ? secret.reveal : undefined;
   const clue = isRevealed(ch, secret) ? '' : `${secret.clue}${deed ? ` (${ch.events[deed.event] ?? 0}/${deed.count})` : ''}`;
+  // its node stands at the left of the card, so a long text cannot run under it
+  const personal = recipeCard(1.5, 1, 97, 23, el('h3', {}, skill.name), el('p', {}, skill.text));
+  personal.classList.add('beside');
   const cards = [
-    recipeCard(14, 1, 72, 23, el('p', {}, skill.text)),
+    personal,
     ...branches.map((b, i) => {
       const title = el('h3', {}, b.name);
       title.style.color = CARD_COLOR[i];
@@ -202,8 +210,39 @@ export const NODE_LABEL: Record<RunNode['kind'], string> = { camp: 'Camp', comba
 const NODE_ICON: Record<RunNode['kind'], string> = { camp: ICON.tent, combat: ICON.attack, recruit: ICON.person, shop: ICON.bag, treasure: ICON.chest, event: ICON.star, boss: ICON.skull };
 const NODE_COLOR: Record<RunNode['kind'], string> = { camp: '#e8c14a', combat: '#ff6b5c', recruit: '#5fd47a', shop: '#55a8ff', treasure: '#ff9d42', event: '#c084fc', boss: '#ff4d6d' };
 
-export const foeNames = (foes: Foe[]) =>
-  foes.map((f) => `${f.rank ? `${RANK_LABEL[f.rank]} ` : ''}${f.type.replace(/_/g, ' ')}`).join(', ');
+/** "Boar x2, Elite goblin": foes of one kind and rank are counted together. */
+export function foeNames(foes: Foe[]): string {
+  const names = foes.map(({ type, rank }) => {
+    const kind = type.replace(/\d+$/, '').replace(/_/g, ' ');
+    return className(rank ? `${RANK_LABEL[rank]} ${kind}` : kind);
+  });
+  return [...new Set(names)].map((name) => {
+    const n = names.filter((other) => other === name).length;
+    return n > 1 ? `${name} x${n}` : name;
+  }).join(', ');
+}
+
+/** A small picture of the place, with whoever stands there; `left` are the crew, who face the foes. */
+export function placeScene(run: Run, foes: Foe[], left: string[] = []): HTMLElement {
+  const group = (who: string[], cls: string, facing: string) =>
+    el('span', { class: `place-group ${cls}` }, ...who.map((w) => el('span', { class: 'place-spot' }, picture(portraitUrl(w, facing), 'place-figure', ''))));
+  return el('span', { class: `place${left.length ? ' versus' : ''}` },
+    ...placeProps(run.theme).map((url) => picture(url, 'place-prop', '')),
+    left.length ? group(left, 'ours', 'south-east') : null,
+    group(foes.map((f) => f.type), 'theirs', left.length ? 'south-west' : 'south-east'));
+}
+
+/** What a won fight gives, each thing with its picture. */
+export function rewardChips(run: Run, i: number): HTMLElement {
+  const { coins, crest, curio, ingredients } = run.rewardAt(i);
+  const chip = (text: string, url?: string) => el('span', { class: 'reward' }, url ? picture(url, 'reward-ico', '') : null, text);
+  const iconOf = (line: string) => ingredientUrl(Object.keys(INGREDIENTS).find((id) => line.startsWith(INGREDIENTS[id].name)) ?? '');
+  return el('span', { class: 'rewards' },
+    chip(`${coins} coins`, gearIconUrl('lucky_coin')),
+    ...ingredients.map((line) => chip(line, iconOf(line))),
+    crest ? chip('Elite Crest') : null,
+    curio ? chip('Curio Essence') : null);
+}
 
 /** What waits at stop `i`: who fights there, what it gives, and what else to know. */
 function nodeParts(run: Run, i: number): { foes?: string; goal?: string; reward: string; notes: string[] } {
@@ -235,19 +274,40 @@ function describeNode(run: Run, i: number): string {
   return [`${NODE_LABEL[run.nodes[i].kind]}: ${text}`, ...notes].join(' ');
 }
 
-/** One of the open ways, with its foes and reward in view. */
+/** The picture on the card of a stop where nobody is waiting for a fight. */
+const WAY_ART: Partial<Record<RunNode['kind'], string>> = { camp: 'cauldra', shop: 'shop', treasure: 'smugglers_cache' };
+
+function wayPicture(run: Run, i: number): HTMLElement {
+  const { kind } = run.nodes[i];
+  if (kind === 'combat' || kind === 'boss') return placeScene(run, run.foesAt(i));
+  const art = WAY_ART[kind];
+  if (art) {
+    const view = el('span', { class: `place art-${kind}` });
+    view.style.backgroundImage = `url("${illustrationUrl(art)}")`;
+    return view;
+  }
+  // who or what it is stays a surprise
+  const scene = placeScene(run, []);
+  scene.append(el('span', { class: 'place-mark' }, '?'));
+  return scene;
+}
+
+/** One of the open ways: who or what is there on the left, the reward and the rest on the right. */
 export function wayCard(run: Run, i: number, choose: () => void): HTMLElement {
   const n = run.nodes[i];
   const { foes, goal, reward, notes } = nodeParts(run, i);
   const label = n.elite ? `${NODE_LABEL[n.kind]} · Elite` : n.exit ? `${NODE_LABEL[n.kind]} / Exit` : NODE_LABEL[n.kind];
   const card = el('button', { class: 'way-card', onClick: choose },
-    el('span', { class: 'way-head' },
-      el('span', { class: 'way-tag' }, label)),
-    foes ? el('strong', { class: 'way-foes' }, `Lv ${run.enemyLevel()} · ${foes}`) : null,
-    goal ? el('span', { class: 'way-meta' }, `Goal: ${goal}`) : null,
-    el('span', { class: 'way-reward' }, foes ? `Reward: ${reward}` : reward),
-    ...notes.map((note) => el('span', { class: 'way-note' }, note)),
-    el('span', { class: `way-cta${n.elite ? ' primary' : ''}` }, 'Choose path →'));
+    wayPicture(run, i),
+    el('span', { class: 'way-info' },
+      el('span', { class: 'way-head' },
+        el('span', { class: 'way-tag' }, label),
+        foes ? el('span', { class: 'way-meta' }, `Lv ${run.enemyLevel()}`) : null),
+      foes ? el('strong', { class: 'way-foes' }, foes) : null,
+      goal ? el('span', { class: 'way-meta' }, `Goal: ${goal}`) : null,
+      foes ? rewardChips(run, i) : el('span', { class: 'way-reward' }, reward),
+      ...notes.map((note) => el('span', { class: 'way-note' }, note)),
+      el('span', { class: `way-cta${n.elite ? ' primary' : ''}` }, 'Choose path →')));
   card.style.setProperty('--c', NODE_COLOR[n.kind]);
   return card;
 }

@@ -23,11 +23,13 @@ import { campSpots, figureUrl, FIRE_X, homeBackground, runLevels } from './homeA
 import { illustrationUrl } from './illustrations';
 import { ingredientUrl } from './ingredients';
 import { iconImg } from './icons';
-import { describeGear, facePicture, gearIconUrl, gearModsText, picture } from './sheet';
+import { attrBoxes, describeGear, facePicture, gearIconUrl, gearModsText, picture } from './sheet';
 import { portraitUrl } from './sprites';
-import { CLASS_COLOR, foeNames, NODE_LABEL, runMapView, wayCard } from './tree';
-import { attrLine, className } from './ui';
+import { CARD_COLOR, CLASS_COLOR, foeNames, NODE_LABEL, placeScene, rewardChips, runMapView, wayCard } from './tree';
+import { fightGoal } from './hud';
+import { className } from './ui';
 import { BRANCHES, PERSONALS } from '../data/trees';
+import { UNIVERSAL } from '../data/universal';
 import type { Character } from '../core/character';
 import { describeHaul, extract, saveNow, session } from './session';
 
@@ -36,8 +38,14 @@ const recruitTree = ({ tree }: Character): HTMLElement[] => {
   if (!tree) return [];
   const skill = PERSONALS[tree.personal];
   return [
-    el('p', { class: 'text-sm' }, el('strong', {}, `${skill.name}: `), skill.text),
-    el('p', { class: 'muted text-sm' }, `Branches: ${tree.branches.map((id) => BRANCHES[id].name).join(', ')}`),
+    el('div', { class: 'note-box fact' }, el('strong', {}, skill.name), skill.text),
+    el('h3', { class: 'cs-sec' }, 'Can learn'),
+    el('div', { class: 'branch-cards' }, ...tree.branches.map((id, i) => {
+      const { name, nodes } = BRANCHES[id];
+      const card = el('div', { class: 'branch-card' }, el('strong', {}, name), ...nodes.map((n) => el('span', { title: UNIVERSAL[n].text }, UNIVERSAL[n].name)));
+      card.style.setProperty('--c', CARD_COLOR[i]);
+      return card;
+    })),
   ];
 };
 
@@ -176,14 +184,13 @@ export class MapScene extends Phaser.Scene {
     if (ending) return [storyPicture(ending)];
     if (run.relicChoices.length > 0 || run.options().length > 0) return null;
     const node = run.current();
-    if (node.kind === 'treasure') {
-      const chest = el('div', { class: 'book-chest' });
-      chest.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10c0-4 3-5 9-5s9 1 9 5v9H3zM3 11h18M12 10v4"/></svg>';
-      return [el('div', { class: 'event-plate' }, chest)];
-    }
+    if (node.kind === 'treasure') return [picture(illustrationUrl('smugglers_cache')!, 'event-pic', 'A locked chest')];
     const next = node.kind === 'recruit' ? run.peekRecruit() : null;
     return next
-      ? [el('div', { class: 'event-plate' }, facePicture(next, 'event-sprite', next.name))]
+      ? [el('div', { class: 'event-plate' },
+          facePicture(next, 'event-sprite', next.name),
+          el('div', { class: 'recruit-name' }, el('strong', {}, next.name), `Lv ${levelOf(next)} · ${displayClassName(next)}`),
+          attrBoxes(next.attrs))]
       : null;
   }
 
@@ -591,8 +598,9 @@ export class MapScene extends Phaser.Scene {
     }
     const node = run.current();
     if (node.kind === 'treasure') {
-      return panel('', NODE_LABEL.treasure,
-        el('p', {}, 'A chest nobody is watching.'),
+      return panel('story', NODE_LABEL.treasure,
+        el('p', { class: 'book-text' }, 'A chest nobody is watching. The lantern beside it is still lit, so better be quick.'),
+        el('p', { class: 'story-haul' }, `Inside: ${run.rewardAt(run.index).coins} coins and a piece of gear.`),
         stamp('Open it', () => {
           playSfx('coin');
           const loot = run.openTreasure()!;
@@ -610,19 +618,24 @@ export class MapScene extends Phaser.Scene {
         this.scene.restart();
       };
       if (!next) return panel('', 'Recruit', el('p', {}, 'No one else to recruit.'), stamp('Continue', answer(false)));
-      return panel('', `${next.name} wants to join`,
-        el('p', { class: 'text-sm' }, el('strong', {}, 'Trait: '), describeTrait(next.trait)),
-        el('p', { class: 'muted text-sm' }, attrLine(next.attrs)),
+      return panel('recruit', `${next.name} wants to join`,
+        el('div', { class: 'note-box fact' }, el('strong', {}, 'Trait'), describeTrait(next.trait).replace(/^./, (c) => c.toUpperCase())),
         ...recruitTree(next),
         el('div', { class: 'row' }, stamp('Accept', answer(true)), button('Decline', answer(false))));
     }
     const enc = ENCOUNTERS[node.encounter!];
-    const reward = run.rewardAt(run.index);
     const message = el('p', { class: 'error' });
-    return panel('', node.kind === 'boss' ? 'Boss fight' : 'Fight',
-      el('p', {}, `Enemies (Lv ${run.enemyLevel()}): ${foeNames(run.foes())}`),
-      el('p', { class: 'coins' }, `Reward: ${[`${reward.coins} coins`, ...reward.ingredients, reward.crest && 'Elite Crest', reward.curio && 'Curio Essence'].filter(Boolean).join(', ')}`),
-      el('p', { class: 'muted' }, `Battlefield ${enc.size}x${enc.size}`),
+    const fact = (label: string, value: string) => el('div', { class: 'cs-attr' }, el('span', { class: 'cs-attr-k' }, label), el('strong', { class: 'cs-attr-v' }, value));
+    const crew = run.roster.filter((c) => run.activeIds.includes(c.id) && !run.fallen.has(c.id));
+    return panel('fight-panel', node.kind === 'boss' ? 'Boss fight' : 'Fight',
+      placeScene(run, run.foes(), crew.map((c) => c.sprite ?? c.id)),
+      el('strong', { class: 'way-foes' }, foeNames(run.foes())),
+      el('div', { class: 'cs-attrs' },
+        fact('Enemy level', String(run.enemyLevel())),
+        fact('Goal', fightGoal(enc.goal)),
+        fact('Battlefield', `${enc.size}x${enc.size}`)),
+      el('h3', { class: 'cs-sec' }, 'Reward'),
+      rewardChips(run, run.index),
       stamp('Start fight', () => {
         const r = run.startCombat();
         if (r.ok) this.scene.start('combat');

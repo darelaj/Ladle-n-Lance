@@ -38,7 +38,7 @@ describe('recipe card layout', () => {
   const tree = cardTree([['a1', 'a2', 'a3'], ['b1', 'b2', 'b3'], ['c1', 'c2', 'c3']], 'flaw', 'hidden');
   const at = (id: string) => tree.nodes.find((n) => n.id === id)!;
   test('the personal skill on top, one column per branch, flaw and hidden below', () => {
-    expect(at('personal').x).toBe(0.5);
+    expect(at('personal').x).toBeLessThan(0.5); // its text stands beside it
     for (const col of ['a', 'b', 'c']) {
       expect(new Set([1, 2, 3].map((i) => at(`${col}${i}`).x)).size).toBe(1);
       expect(at('personal').y).toBeLessThan(at(`${col}1`).y);

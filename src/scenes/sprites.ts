@@ -24,7 +24,7 @@ const drawnFacing = (facing: Facing): 'south-east' | 'north-east' =>
   facing.startsWith('south') ? 'south-east' : 'north-east';
 
 /** The standing art as a plain image URL, for the HTML screens. */
-export const portraitUrl = (who: string) => FILES[`../../assets/sprites/${who}/rotations/south-east.png`];
+export const portraitUrl = (who: string, facing = 'south-east') => FILES[`../../assets/sprites/${who}/rotations/${facing}.png`];
 
 export const hasFace = (who: string) => `../../assets/portraits/${who}.png` in PORTRAITS;
 
