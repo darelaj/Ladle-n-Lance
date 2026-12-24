@@ -75,6 +75,17 @@ Tahap 3B. Rancangan: `docs/superpowers/specs/2026-12-22-cauldra-design.md`.
 | 3 | Camp di punggung Cauldra | [x] | `scenes/homeArt.ts` (`runLevels`, `homeLayers`, `homeBackground`, `campSpots`); `illustrationUrl` pindah ke `scenes/illustrations.ts` supaya bisa dites tanpa Phaser. Beda dari rencana: titik lingkaran 6 awak digeser dan papan namanya 114px (papan 150px saling menimpa), dan di jendela lebar tapi pendek gambar turun 48px. Untuk Task 4: `docs/repo_map.md` dan `assets/README.md` belum memuat berkas baru dan pindahan `camp.png` karena sedang diubah orang lain. |
 | 4 | Halaman Cauldra dan dokumen | [x] | `cauldraView` di `TitleScene.ts` memakai tata letak camp (`.hall-*`), kartunya `.home-card`; baris menu `Cauldra` menggantikan `Bigger pantry`. Tahap 3B selesai. Gambar `assets/illustrations/cauldra*.png` dari PixelLab (rincian di rancangan, bagian Gambar). Masih kurang: `docs/repo_map.md` belum memuat `core/home.ts`, `data/home.ts`, `scenes/homeArt.ts`, dan `scenes/illustrations.ts`, dan `assets/README.md` belum memuat gambar Cauldra, karena keduanya sedang diubah orang lain. |
 
+## Monster bahan (rencana: `docs/superpowers/plans/2026-12-24-monster-bahan.md`)
+
+Tahap 3C-1. Rancangan: `docs/superpowers/specs/2026-12-24-monster-bahan-design.md`. Latar siang hari (3C-2) belum dirancang.
+
+| Task | Isi | Selesai | Catatan |
+| --- | --- | --- | --- |
+| 1 | Bahan terlihat di kartu rute | [ ] | |
+| 2 | Empat gambar berdiri (4 jatah PixelLab, butuh pemilik) | [ ] | |
+| 3 | Pose lengkap (12 jatah PixelLab, butuh pemilik) | [ ] | |
+| 4 | Monster dan musuh per tempat | [ ] | |
+
 ## Pohon skill per karakter (rencana: `docs/superpowers/plans/2026-12-18-pohon-skill-per-karakter.md`)
 
 - [x] Task 4, mesin skill pribadi (`core/personal.ts`) dan tujuh node beraturan sendiri (`core/nodes.test.ts`, angka di `balance.personal` / `balance.nodes`). Task 3 sudah di 82c3280; berikutnya Task 5 (nyalakan di game).
