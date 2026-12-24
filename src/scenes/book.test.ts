@@ -55,7 +55,7 @@ describe('book.css', () => {
 
 describe('illustrations', () => {
   const files = Object.keys(import.meta.glob('../../assets/illustrations/*.png'));
-  it.each(['camp', 'shop', 'desk', ...EVENTS.map((e) => e.id), INTRO.art, ...Object.values(ENDINGS).map((e) => e.art)])('%s has a picture', (id) => {
+  it.each(['cauldra', 'cauldra_tent', 'cauldra_garden', 'cauldra_pantry', 'cauldra_stove', 'shop', 'desk', ...EVENTS.map((e) => e.id), INTRO.art, ...Object.values(ENDINGS).map((e) => e.art)])('%s has a picture', (id) => {
     expect(files).toContain(`../../assets/illustrations/${id}.png`);
   });
 

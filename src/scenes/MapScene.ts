@@ -4,14 +4,14 @@ import { displayClassName } from '../core/classes';
 import type { Result } from '../core/types';
 import { balance } from '../data/balance';
 import { ENCOUNTERS } from '../data/encounters';
-import { COOKING } from '../data/cooking';
+import { COOKING, INGREDIENTS } from '../data/cooking';
 import { GEAR } from '../data/gear';
 import { RELICS } from '../data/relics';
 import { skyOf } from '../data/sky';
 import { THEMES } from '../data/themes';
 import { button, el, mount, panel } from './dom';
 import type { Child } from './dom';
-import { bookPages, bookWide, illustrationUrl, stamp, storyPicture } from './book';
+import { bookPages, bookWide, stamp, storyPicture } from './book';
 import { endingOf } from '../core/ending';
 import { STAT_LABEL } from '../core/growth';
 import { runHaul } from '../core/meta';
@@ -19,6 +19,8 @@ import { levelOf } from '../core/progress';
 import { STAT_KEYS } from '../core/types';
 import { playMusic, playSfx } from './audio';
 import { infirmary } from './infirmary';
+import { campSpots, homeBackground, runLevels } from './homeArt';
+import { illustrationUrl } from './illustrations';
 import { ingredientUrl } from './ingredients';
 import { iconImg } from './icons';
 import { describeGear, facePicture, gearIconUrl, gearModsText, picture } from './sheet';
@@ -145,6 +147,7 @@ export class MapScene extends Phaser.Scene {
       root.append(this.backdrop('camp', this.campFigures()),
         el('div', { class: 'book-wrap hall-wrap' }, bookHead, ...this.campHearth(),
           extras.length ? el('div', { class: 'book-desk' }, ...extras) : null, mapDrawer, newsDrawer));
+      this.placeCrew(root);
       return;
     }
     if (isStage && node.kind === 'shop') {
@@ -199,40 +202,51 @@ export class MapScene extends Phaser.Scene {
 
   /** The picture behind a stop: 480x270 at 3x (4x on a bigger window), centred and cropped, never stretched. `figures` stand in its frame. */
   private backdrop(kind: 'camp' | 'shop', figures: Child[]): HTMLElement {
-    const url = illustrationUrl(kind);
-    const frame = el('div', { class: `hall-frame ${kind}${url ? ' has-art' : ''}` }, ...figures);
+    const url = illustrationUrl('shop');
+    const frame = el('div', { class: `hall-frame ${kind}${kind === 'camp' || url ? ' has-art' : ''}` }, ...figures);
     // the campfire keeps its own light: the night opens around it
-    const veil = kind === 'camp' ? 'radial-gradient(ellipse 27% 36% at 56.6% 67%, transparent 25%, var(--sky))' : 'linear-gradient(var(--sky), var(--sky))';
-    if (url) frame.style.backgroundImage = `${veil}, url("${url}")`;
+    if (kind === 'camp') frame.style.backgroundImage = homeBackground(runLevels(session.run), 'radial-gradient(ellipse 27% 36% at 56.6% 67%, transparent 25%, var(--sky))');
+    else if (url) frame.style.backgroundImage = `linear-gradient(var(--sky), var(--sky)), url("${url}")`;
     return el('div', { class: 'hall-backdrop' }, frame);
   }
 
-  /** The fire and the crew around it, placed in the frame: each one's feet at a point in percent of the frame. */
+  /** The crew at the fire; `placeCrew` gives each one a spot. */
   private campFigures(): Child[] {
     const run = session.run;
-    // a zigzag centred on the fire: neighbours stand at different depths, so their name plates do not meet
-    const n = Math.min(6, run.roster.length);
-    const spots: [number, number][] = run.roster.slice(0, 6).map((_, i): [number, number] => [50 + (i - (n - 1) / 2) * 11.2, i % 2 ? 52 : 56]);
-    return [
-      el('div', { class: 'hall-fire' }),
-      ...run.roster.slice(0, 6).map((c, idx) => {
-        const isFallen = run.fallen.has(c.id);
-        const injured = (run.injuries[c.id]?.length ?? 0) > 0;
-        const [x, y] = spots[idx];
-        const fig = el('div', { class: `hall-hero${isFallen ? ' fallen' : ''}` },
-          picture(portraitUrl(c.sprite ?? c.id), 'hall-sprite', c.name),
-          isFallen ? el('span', { class: 'hall-alert', title: 'Fallen' }, '!') : null,
-          el('div', { class: 'hall-plate' },
-            el('strong', {}, c.name),
-            el('span', {}, isFallen ? `Lv ${levelOf(c)} · Fallen` : `Lv ${levelOf(c)}`),
-            el('span', { class: 'hall-bar' }, el('span', { class: `hall-fill ${isFallen ? 'fallen' : injured ? 'warn' : 'ok'}` }))));
-        fig.style.left = `${x}%`;
-        fig.style.top = `${y}%`;
-        fig.style.zIndex = String(y);
-        fig.style.setProperty('--c', CLASS_COLOR[c.classId] ?? '#e3a845');
-        return fig;
-      }),
-    ];
+    return run.roster.slice(0, 6).map((c) => {
+      const isFallen = run.fallen.has(c.id);
+      const injured = (run.injuries[c.id]?.length ?? 0) > 0;
+      const fig = el('div', { class: `hall-hero${isFallen ? ' fallen' : ''}` },
+        picture(portraitUrl(c.sprite ?? c.id), 'hall-sprite', c.name),
+        isFallen ? el('span', { class: 'hall-alert', title: 'Fallen' }, '!') : null,
+        el('div', { class: 'hall-plate' },
+          el('strong', {}, c.name),
+          el('span', {}, isFallen ? `Lv ${levelOf(c)} · Fallen` : `Lv ${levelOf(c)}`),
+          el('span', { class: 'hall-bar' }, el('span', { class: `hall-fill ${isFallen ? 'fallen' : injured ? 'warn' : 'ok'}` }))));
+      fig.style.setProperty('--c', CLASS_COLOR[c.classId] ?? '#e3a845');
+      return fig;
+    });
+  }
+
+  /** The crew stands in a ring round the fire, or in a row behind it where the cards would cover a name plate; again on every resize. */
+  private placeCrew(root: HTMLElement): void {
+    const figs = [...root.querySelectorAll<HTMLElement>('.hall-hero')];
+    const cards = root.querySelector('.hall-cards')!;
+    const stand = (shape: 'ring' | 'row') => campSpots(figs.length, shape).forEach(([x, y], i) => {
+      figs[i].style.left = `${x}%`;
+      figs[i].style.top = `${y}%`;
+      figs[i].style.zIndex = String(Math.round(y));
+      // the fire is at 57%: whoever is right of it looks back at it
+      figs[i].classList.toggle('flip', x > 57);
+    });
+    const place = () => {
+      stand('ring');
+      const top = cards.getBoundingClientRect().top;
+      if (figs.some((f) => f.querySelector('.hall-plate')!.getBoundingClientRect().bottom > top)) stand('row');
+    };
+    place();
+    window.addEventListener('resize', place);
+    this.events.once('shutdown', () => window.removeEventListener('resize', place));
   }
 
   /** Campfire: a paper note, the cards that open the camp at their tab, the infirmary when it is open, and Continue as the stamp. */
@@ -271,7 +285,8 @@ export class MapScene extends Phaser.Scene {
         el('h2', {}, 'Gather by the Fire'),
         el('p', {}, nextElite
           ? 'Elite Fight waits at dawn — equip gear, spend class points, or treat wounds.'
-          : 'Rest and prepare before heading down the trail.')),
+          : 'Rest and prepare before heading down the trail.'),
+        run.harvest.length ? el('p', {}, `From the garden: ${run.harvest.map((id) => INGREDIENTS[id].name).join(', ')}.`) : null),
       el('div', { class: 'hall-space' }),
       el('div', { class: 'hall-bottom' },
         infEl ? el('div', { class: 'hall-infirm' }, infEl) : null,

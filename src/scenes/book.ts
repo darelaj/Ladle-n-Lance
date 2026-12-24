@@ -2,18 +2,9 @@
 import type { Character } from '../core/character';
 import { el } from './dom';
 import type { Child } from './dom';
+import { illustrationUrl } from './illustrations';
 import { facePicture, picture } from './sheet';
 import type { StoryPage } from '../data/story';
-
-const FILES = import.meta.glob('../../assets/illustrations/*.png', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-}) as Record<string, string>;
-
-/** Picture for a screen or an event, from assets/illustrations/<id>.png; undefined when there is none. */
-export const illustrationUrl = (id: string): string | undefined =>
-  FILES[`../../assets/illustrations/${id}.png`];
 
 /** The picture of a story page. */
 export const storyPicture = (page: StoryPage): HTMLElement =>

@@ -7,10 +7,10 @@ import { button, el, panel } from './dom';
 import { saveNow, session } from './session';
 
 /** What a character carries around from earlier fights. */
-export const woundBadges = (injuries: string[], fragile: boolean, rested = 0): HTMLElement[] => [
+export const woundBadges = (injuries: string[], fragile: boolean, rested = 0, need = balance.restFights): HTMLElement[] => [
   ...injuries.map((id) => el('span', { class: 'badge burn', title: INJURIES[id].desc }, INJURIES[id].name)),
   ...(fragile ? [el('span', { class: 'badge burn', title: 'Dies at 0 HP instead of being downed, for the rest of this run.' }, 'Fragile')] : []),
-  ...(rested ? [el('span', { class: 'badge', title: 'Won fights sat out in a row; enough of them heal one injury.' }, `Resting ${rested}/${balance.restFights}`)] : []),
+  ...(rested ? [el('span', { class: 'badge', title: 'Won fights sat out in a row; enough of them heal one injury.' }, `Resting ${rested}/${need}`)] : []),
 ];
 
 /** Ways to bring the fallen back and to treat the injured; null when nobody needs it or this is not the place. */
@@ -45,7 +45,8 @@ export function infirmary(refresh: () => void): HTMLElement | null {
     el('div', { class: 'stack mt-2' }, ...hurt.flatMap((c) => run.injuries[c.id].flatMap((id) => [
       button(`${c.name}: splint ${INJURIES[id].name}`, pay(() => run.treatWithSplint(c.id, id)), { disabled: !run.splint, title: INJURIES[id].desc }),
       place === 'camp' ? button(`${c.name}: medic treats ${INJURIES[id].name}`, pay(() => run.treatByMedic(c.id, id)), { disabled: !run.medicReady, title: 'One treatment per camp, if a Baker in the party came here with you.' }) : null,
+      place === 'camp' && run.tentReady ? button(`${c.name}: sick tent treats ${INJURIES[id].name}`, pay(() => run.treatInTent(c.id, id)), { title: 'One free treatment in each area.' }) : null,
     ]))),
-    hurt.length ? el('p', { class: 'muted text-sm mt-2' }, `Benching someone for ${balance.restFights} won fights also heals an injury.`) : null,
+    hurt.length ? el('p', { class: 'muted text-sm mt-2' }, `Benching someone for ${run.restFights()} won fight${run.restFights() === 1 ? '' : 's'} also heals an injury.`) : null,
     message);
 }

@@ -154,7 +154,7 @@ export class CampScene extends Phaser.Scene {
       const card = (c: Character) => {
         const down = run.fallen.has(c.id);
         const inP = run.activeIds.includes(c.id);
-        const wounds = woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id), run.rested[c.id]);
+        const wounds = woundBadges(run.injuries[c.id] ?? [], run.fragile.has(c.id), run.rested[c.id], run.restFights());
         const node = el('div', { class: `book-card${c.id === this.selected ? ' on' : ''}${down ? ' fallen' : ''}` },
           el('button', { class: 'book-card-pick', onClick: act(() => { this.selected = c.id; this.view = c.classId; }) },
             facePicture(c, 'book-card-face', c.name),
@@ -199,7 +199,7 @@ export class CampScene extends Phaser.Scene {
                 el('span', { class: 'cond-v' }, describeTrait(ch.trait))),
               ...hurt.map((id) => el('p', { class: 'cond-alert' }, el('strong', {}, `${INJURIES[id].name}: `), INJURIES[id].desc)),
               run.fragile.has(ch.id) ? el('p', { class: 'cond-alert' }, el('strong', {}, 'Fragile: '), 'dies at 0 HP instead of being downed, for the rest of this run.') : null,
-              rest ? el('p', { class: 'cond-note' }, `Resting ${rest}/${balance.restFights}: won fights sat out in a row.`) : null,
+              rest ? el('p', { class: 'cond-note' }, `Resting ${rest}/${run.restFights()}: won fights sat out in a row.`) : null,
               isFallen ? el('p', { class: 'cond-alert' }, 'Fallen — revive with Smelling Salts in the Infirmary.') : !hurt.length ? el('p', { class: 'cond-ok' }, 'No injuries. Ready for battle.') : null),
             el('section', { class: 'book-sec pg-panel' },
               el('h2', {}, 'Equipped Gear'),
