@@ -21,5 +21,6 @@ export default defineConfig({
     },
   },
   // Vitest does not load CSS by default, so `?raw` of a stylesheet would be empty
-  test: { reporters: ['dot'], css: { include: [/book\.css/] } },
+  // a few tests over many seeds take 4 to 8 s, longer on a busy machine or in CI
+  test: { reporters: ['dot'], testTimeout: 30_000, css: { include: [/book\.css/] } },
 });

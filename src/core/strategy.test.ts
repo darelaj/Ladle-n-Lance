@@ -17,8 +17,8 @@ const u = (id: string, side: Unit['side'], x: number, y: number, over: Partial<U
 });
 
 describe('relics', () => {
-  test('8 tactical relics exist and apply stat mods via effectiveStats', () => {
-    expect(Object.keys(RELICS)).toHaveLength(8);
+  test('9 relics exist and apply stat mods via effectiveStats', () => {
+    expect(Object.keys(RELICS)).toHaveLength(9);
     Object.values(RELICS).forEach((r) => {
       expect(r.name).not.toBe('');
       expect(r.desc).not.toBe('');

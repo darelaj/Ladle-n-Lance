@@ -75,7 +75,7 @@ function strongestFrom(c: Combat, e: Unit, stand: Pos, party: Unit[]): Unit | nu
   return best;
 }
 
-/** Charger: finishes off when it can, avoids reflected hits and dogpiling, then prefers the nearest frontline target over sniping a far squishy hero. A Shover also counts the push after a hit. */
+/** Charger: finishes off when it can, avoids reflected hits and dogpiling, then prefers the nearest frontline target over sniping a far squishy hero. One with range steps back before it throws. A Shover also counts the push after a hit. */
 function charge(c: Combat, e: Unit, targeted?: Map<string, number>): { stand: Pos; victim: Unit | null } {
   const blockers = c.blockers(e);
   const stands = [e.pos, ...c.grid.reachable(e.pos, e.move ?? balance.enemyMoveRange, blockers)];
@@ -97,7 +97,9 @@ function charge(c: Combat, e: Unit, targeted?: Map<string, number>): { stand: Po
       const expected = bounced ? 0 : trueHit(hitChance(balance.hit.enemy, e, victim)) * (blow + extra);
       const hits = targeted?.get(victim.id) ?? 0;
       const crowded = !kill && hits >= balance.ai.focusCap ? 1 : 0;
-      const score = [kill ? 0 : 1, bounced ? 1 : 0, crowded, e.role === 'shover' && shove?.water ? -1 : 0, steps[i], -expected, e.range ? -dist(stand, victim.pos) : 0];
+      // up close the shortest walk wins; with range, the nearest target from as far off as the throw allows
+      const reach = e.range ? [dist(e.pos, victim.pos), -dist(stand, victim.pos), -expected, steps[i]] : [steps[i], -expected];
+      const score = [kill ? 0 : 1, bounced ? 1 : 0, crowded, e.role === 'shover' && shove?.water ? -1 : 0, ...reach];
       if (!best || better(score, best.score)) best = { score, stand, victim };
     });
   }
