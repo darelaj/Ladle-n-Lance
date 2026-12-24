@@ -630,7 +630,7 @@ export class MapScene extends Phaser.Scene {
     const message = el('p', { class: 'error' });
     return panel('', node.kind === 'boss' ? 'Boss fight' : 'Fight',
       el('p', {}, `Enemies (Lv ${run.enemyLevel()}): ${foeNames(run.foes())}`),
-      el('p', { class: 'coins' }, `Reward: ${reward.coins} coins${reward.crest ? ', Elite Crest' : ''}${reward.curio ? ', Curio Essence' : ''}`),
+      el('p', { class: 'coins' }, `Reward: ${[`${reward.coins} coins`, ...reward.ingredients, reward.crest && 'Elite Crest', reward.curio && 'Curio Essence'].filter(Boolean).join(', ')}`),
       el('p', { class: 'muted' }, `Battlefield ${enc.size}x${enc.size}`),
       stamp('Start fight', () => {
         const r = run.startCombat();

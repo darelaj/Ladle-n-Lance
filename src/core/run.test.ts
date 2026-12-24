@@ -10,7 +10,7 @@ import { COOKING, INGREDIENTS } from '../data/cooking';
 import { defaultClassFor } from './classes';
 import { gainsOf } from './growth';
 import { levelOf } from './progress';
-import { restoreRun, startRun } from './run';
+import { dropsOf, restoreRun, startRun } from './run';
 import { loadRun } from './save';
 import type { Run } from './run';
 
@@ -738,6 +738,22 @@ describe('classic and casual', () => {
     clear.run.finishCombat('won');
 
     expect(snipe.roster[0].exp!).toBeLessThan(clear.roster[0].exp!);
+  });
+});
+
+describe('what a won fight drops', () => {
+  test('the place first, then a foe with something else to give', () => {
+    expect(dropsOf('kitchen', ['thug', 'rat'])).toEqual(['wild_greens', 'game_meat']);
+    expect(dropsOf('rooftops', ['rat', 'plague_rat'])).toEqual(['game_meat', 'odd_scrap']);
+  });
+  test('the same twice when the foes have nothing else', () => {
+    expect(dropsOf('rooftops', ['rat', 'thug'])).toEqual(['game_meat', 'game_meat']);
+  });
+  test('the place alone when no foe gives anything', () => {
+    expect(dropsOf('forest', ['orc', 'goblin'])).toEqual(['wild_greens']);
+  });
+  test('a boss adds its own', () => {
+    expect(dropsOf('docks', ['boss', 'rat'], 0)).toEqual(['harbor_fish', 'game_meat', 'golden_stock']);
   });
 });
 

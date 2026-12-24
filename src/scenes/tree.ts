@@ -213,9 +213,9 @@ function nodeParts(run: Run, i: number): { foes?: string; goal?: string; reward:
     n.exit ? 'Way out: the run can be ended here, keeping everything.' : '',
   ].filter(Boolean);
   if (n.kind === 'combat' || n.kind === 'boss') {
-    const { coins, crest, curio } = run.rewardAt(i);
+    const { coins, crest, curio, ingredients } = run.rewardAt(i);
     const goal = fightGoal(ENCOUNTERS[n.encounter!]?.goal);
-    return { foes: foeNames(run.foesAt(i)), goal, reward: `${coins} coins${crest ? ', Elite Crest' : ''}${curio ? ', Curio Essence' : ''}`, notes };
+    return { foes: foeNames(run.foesAt(i)), goal, reward: [`${coins} coins`, ...ingredients, crest && 'Elite Crest', curio && 'Curio Essence'].filter(Boolean).join(', '), notes };
   }
   const gear = (n.gear ?? []).map((id) => GEAR[id].name).join(', ');
   const reward = {

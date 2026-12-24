@@ -110,6 +110,14 @@ export type RunSnapshot = {
 export const RUN_SNAPSHOT_VERSION = 1;
 
 export const MAX_PARTY = 4;
+
+/** The ingredients a won fight pays: the place's, one foe's (something the place lacks if any foe has it), and the boss's of area `bossOf`. */
+export function dropsOf(theme: ThemeId, foes: string[], bossOf?: number): string[] {
+  const own = THEME_DROP[theme];
+  const given = foes.map((f) => FOE_DROP[f]).filter(Boolean);
+  const foe = given.find((id) => id !== own) ?? given[0];
+  return [own, foe, bossOf === undefined ? undefined : BOSS_DROP[bossOf]].filter((id): id is string => !!id);
+}
 /** Places for enemies on every generated map (see mapgen.ts). */
 const ENEMY_SPAWNS = 5;
 
@@ -351,12 +359,18 @@ export class Run {
   }
 
   /** What winning the fight at `index` would pay, or what its chest holds. */
-  rewardAt(index: number): { coins: number; crest: boolean; curio: boolean } {
+  rewardAt(index: number): { coins: number; crest: boolean; curio: boolean; ingredients: string[] } {
     const node = this.nodes[index];
-    if (node.kind === 'treasure') return { coins: this.coinBonus(balance.treasureCoins), crest: false, curio: false };
-    const elite = this.foesAt(index).some((f) => f.rank);
+    if (node.kind === 'treasure') return { coins: this.coinBonus(balance.treasureCoins), crest: false, curio: false, ingredients: [] };
+    const foes = this.foesAt(index);
+    const elite = foes.some((f) => f.rank);
+    const drops = dropsOf(this.theme, foes.map((f) => f.type), node.kind === 'boss' ? this.area : undefined);
+    const ingredients = [...new Set(drops)].map((id) => {
+      const n = drops.filter((d) => d === id).length;
+      return INGREDIENTS[id].name + (n > 1 ? ` x${n}` : '');
+    });
     const curio = this.threat().tier >= balance.threat.minibossTier && (elite || node.kind === 'boss');
-    return { coins: this.coinBonus(balance.coins[node.encounter!] ?? 0) + (elite ? balance.threat.eliteCoins : 0), crest: elite, curio };
+    return { coins: this.coinBonus(balance.coins[node.encounter!] ?? 0) + (elite ? balance.threat.eliteCoins : 0), crest: elite, curio, ingredients };
   }
 
   /** How the run could be ended safely right now, or null. */
@@ -997,10 +1011,8 @@ export class Run {
     if (this.current().elite) this.risk += balance.threat.eliteRisk;
     this.peakThreat = Math.max(this.peakThreat, threat);
     this.coins += this.coinBonus(balance.coins[this.current().encounter!] ?? 0);
-    // the theme's ingredient, the first foe's that has one, and the boss's in a boss fight
-    const foeDrop = this.fight.foes.map((f) => FOE_DROP[f]).find(Boolean);
-    for (const id of [THEME_DROP[this.theme], foeDrop, wasBoss ? BOSS_DROP[this.area] : undefined]) {
-      if (id && addStock(this.pantry, id, this.pantrySize())) this.lastDrops.push(INGREDIENTS[id].name);
+    for (const id of dropsOf(this.theme, this.fight.foes, wasBoss ? this.area : undefined)) {
+      if (addStock(this.pantry, id, this.pantrySize())) this.lastDrops.push(INGREDIENTS[id].name);
     }
     if (wasBoss && this.area + 1 < balance.run.areas) {
       const pool = Object.keys(RELICS).filter((id) => !this.relics.includes(id));

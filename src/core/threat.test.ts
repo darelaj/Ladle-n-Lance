@@ -203,14 +203,27 @@ describe('what a way ahead holds, before walking it', () => {
   test('rewardAt tells the coins and spoils that winning there pays', () => {
     const run = fresh();
     run.relics.push(Object.keys(RELICS).find((id) => RELICS[id].coinMult)!);
-    for (const i of [plain(run), marked(run)]) {
+    const boss = find(run, (n) => n.kind === 'boss');
+    for (const i of [plain(run), marked(run), boss]) {
       put(run, i);
+      run.pantry = [];
       const told = run.rewardAt(i);
       const before = { coins: run.coins, crest: run.materials.elite_crest ?? 0, curio: run.materials.curio_essence ?? 0 };
       win(run);
       expect(run.coins - before.coins).toBe(told.coins);
       expect((run.materials.elite_crest ?? 0) - before.crest).toBe(told.crest ? 1 : 0);
       expect((run.materials.curio_essence ?? 0) - before.curio).toBe(told.curio ? 1 : 0);
+      const names = [...new Set(run.lastDrops)].map((d) => (run.lastDrops.filter((x) => x === d).length > 1 ? `${d} x2` : d));
+      expect(told.ingredients).toEqual(names);
     }
+  });
+  test('rewardAt counts an ingredient that comes twice, and names none for a chest', () => {
+    const run = fresh();
+    run.themes[0] = 'rooftops';
+    const i = plain(run);
+    run.nodes[i].encounter = 'alley';
+    expect(run.rewardAt(i).ingredients).toEqual(['Game Meat x2']);
+    const chest = find(run, (n) => n.kind === 'treasure');
+    if (chest >= 0) expect(run.rewardAt(chest).ingredients).toEqual([]);
   });
 });

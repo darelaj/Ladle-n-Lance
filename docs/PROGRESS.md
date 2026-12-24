@@ -81,7 +81,7 @@ Tahap 3C-1. Rancangan: `docs/superpowers/specs/2026-12-24-monster-bahan-design.m
 
 | Task | Isi | Selesai | Catatan |
 | --- | --- | --- | --- |
-| 1 | Bahan terlihat di kartu rute | [ ] | |
+| 1 | Bahan terlihat di kartu rute | [x] | `dropsOf(theme, foes, bossOf?)` di `core/run.ts` dipakai `rewardAt` (`ingredients`, nama siap tampil) dan `finishCombat`. Bahan dari musuh kini memilih yang berbeda dari bahan tempatnya, jadi tikus tidak lagi selalu menutupi bahan musuh lain. |
 | 2 | Empat gambar berdiri (4 jatah PixelLab, butuh pemilik) | [ ] | |
 | 3 | Pose lengkap (12 jatah PixelLab, butuh pemilik) | [ ] | |
 | 4 | Monster dan musuh per tempat | [ ] | |
