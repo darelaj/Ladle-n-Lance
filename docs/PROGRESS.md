@@ -82,7 +82,7 @@ Tahap 3C-1. Rancangan: `docs/superpowers/specs/2026-12-24-monster-bahan-design.m
 | Task | Isi | Selesai | Catatan |
 | --- | --- | --- | --- |
 | 1 | Bahan terlihat di kartu rute | [x] | `dropsOf(theme, foes, bossOf?)` di `core/run.ts` dipakai `rewardAt` (`ingredients`, nama siap tampil) dan `finishCombat`. Bahan dari musuh kini memilih yang berbeda dari bahan tempatnya, jadi tikus tidak lagi selalu menutupi bahan musuh lain. |
-| 2 | Empat gambar berdiri (4 jatah PixelLab, butuh pemilik) | [ ] | |
+| 2 | Empat gambar berdiri (4 jatah PixelLab, butuh pemilik) | [x] | Dibuat 24 Des dengan `create_image_pixen`, disetujui pemilik. Seed dan asset: crab 3101 `c9e332f8`, mushroom 3102 `8bf200bf`, chili_lizard 3103 `76a7d4b6`, boar 3104 `844f956e`. Bayangan hitam di bawah crab dan asap chili_lizard sudah dihapus: pakai berkas di `assets/source/monsters/`, bukan asset aslinya. Kadalnya berkaki empat, bukan tegak. |
 | 3 | Pose lengkap (12 jatah PixelLab, butuh pemilik) | [ ] | |
 | 4 | Monster dan musuh per tempat | [ ] | |
 
