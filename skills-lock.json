@@ -1,13 +1,5 @@
 {
   "skills": {
-    "actions-and-utilities": {
-      "commit": "85bc9b89dbc6d879ec93c51bfcfe10bb20121b8d",
-      "computedHash": "2a3179ccf0b2cda5b5c92345ea063ef5e2ee37a582668362dd36a4b371fa3a65",
-      "installMode": "copy",
-      "skillPath": "skills/actions-and-utilities/SKILL.md",
-      "source": "phaserjs/skills",
-      "sourceType": "github"
-    },
     "animations": {
       "commit": "85bc9b89dbc6d879ec93c51bfcfe10bb20121b8d",
       "computedHash": "5021e3a0fece5a78ea6adb6d7d88cebc5cb1f535c27d2570ea0c5ad0e5213cf7",
@@ -29,30 +21,6 @@
       "computedHash": "6a1a1a24a5d9d6d9a75b5946b98260e9e233c028356599f222688a80df43567c",
       "installMode": "copy",
       "skillPath": "skills/cameras/SKILL.md",
-      "source": "phaserjs/skills",
-      "sourceType": "github"
-    },
-    "curves-and-paths": {
-      "commit": "85bc9b89dbc6d879ec93c51bfcfe10bb20121b8d",
-      "computedHash": "3da0ef852ec06a75c57b4a1cb7804953c5b85c044bd7e0f1cd20824c41f990f9",
-      "installMode": "copy",
-      "skillPath": "skills/curves-and-paths/SKILL.md",
-      "source": "phaserjs/skills",
-      "sourceType": "github"
-    },
-    "custom-rendering": {
-      "commit": "85bc9b89dbc6d879ec93c51bfcfe10bb20121b8d",
-      "computedHash": "fa27f71f5f615d7031c944508383c1af966387d3f0d375a54cf7cff2543f754c",
-      "installMode": "copy",
-      "skillPath": "skills/custom-rendering/SKILL.md",
-      "source": "phaserjs/skills",
-      "sourceType": "github"
-    },
-    "data-manager": {
-      "commit": "85bc9b89dbc6d879ec93c51bfcfe10bb20121b8d",
-      "computedHash": "b60b495d4422a6127723158381169da55630adaaa4e01e1289a18d01634663b5",
-      "installMode": "copy",
-      "skillPath": "skills/data-manager/SKILL.md",
       "source": "phaserjs/skills",
       "sourceType": "github"
     },
@@ -128,27 +96,11 @@
       "source": "multica-ai/andrej-karpathy-skills",
       "sourceType": "github"
     },
-    "lighting": {
-      "commit": "85bc9b89dbc6d879ec93c51bfcfe10bb20121b8d",
-      "computedHash": "ab2141006045aba7c44154be32f94bf5e62fad7040adc8dd74746be7c4eb84b3",
-      "installMode": "copy",
-      "skillPath": "skills/lighting/SKILL.md",
-      "source": "phaserjs/skills",
-      "sourceType": "github"
-    },
     "loading-assets": {
       "commit": "85bc9b89dbc6d879ec93c51bfcfe10bb20121b8d",
       "computedHash": "8445ae8b93116e92c7ea981cb336b3a1fa232fdb96ddcc1fd06d6dd3c713c258",
       "installMode": "copy",
       "skillPath": "skills/loading-assets/SKILL.md",
-      "source": "phaserjs/skills",
-      "sourceType": "github"
-    },
-    "masks-and-stencils": {
-      "commit": "85bc9b89dbc6d879ec93c51bfcfe10bb20121b8d",
-      "computedHash": "78c1227297ac0252ba4f99ba3702886db9ba58d642580b6962d9d630b51bb039",
-      "installMode": "copy",
-      "skillPath": "skills/masks-and-stencils/SKILL.md",
       "source": "phaserjs/skills",
       "sourceType": "github"
     },
@@ -168,22 +120,6 @@
       "source": "phaserjs/skills",
       "sourceType": "github"
     },
-    "physics-arcade": {
-      "commit": "85bc9b89dbc6d879ec93c51bfcfe10bb20121b8d",
-      "computedHash": "e24523603a6405504cbc3edb4414ea10a3de08631b578a2474e8c4056e9c180b",
-      "installMode": "copy",
-      "skillPath": "skills/physics-arcade/SKILL.md",
-      "source": "phaserjs/skills",
-      "sourceType": "github"
-    },
-    "physics-matter": {
-      "commit": "85bc9b89dbc6d879ec93c51bfcfe10bb20121b8d",
-      "computedHash": "cedc315f4b4df206aca617fa3c612b7f16e4c07dbd3a42f9182916f8cf13963e",
-      "installMode": "copy",
-      "skillPath": "skills/physics-matter/SKILL.md",
-      "source": "phaserjs/skills",
-      "sourceType": "github"
-    },
     "pixel-art-studio": {
       "commit": "f8c246635c4621a6c2b427833149afdc3dc3c719",
       "computedHash": "5d5ea3c2dc2d6e84ce38cdafb0fbdf974961f62a97c329bef62bf8f9671dda23",
@@ -198,14 +134,6 @@
       "installMode": "copy",
       "skillPath": "skills/ponytail/SKILL.md",
       "source": "DietrichGebert/ponytail",
-      "sourceType": "github"
-    },
-    "render-textures": {
-      "commit": "85bc9b89dbc6d879ec93c51bfcfe10bb20121b8d",
-      "computedHash": "ba8bc9d2d1f217b9981a2c5a77146cfb88c86c99cf2c42839e2ea15e566154b2",
-      "installMode": "copy",
-      "skillPath": "skills/render-textures/SKILL.md",
-      "source": "phaserjs/skills",
       "sourceType": "github"
     },
     "scale-and-responsive": {
@@ -240,14 +168,6 @@
       "source": "phaserjs/skills",
       "sourceType": "github"
     },
-    "tilemaps": {
-      "commit": "85bc9b89dbc6d879ec93c51bfcfe10bb20121b8d",
-      "computedHash": "dfa684052109bb9e560102b3d45dd70e068f6fbffb7fd0afb9cbb138c99353a5",
-      "installMode": "copy",
-      "skillPath": "skills/tilemaps/SKILL.md",
-      "source": "phaserjs/skills",
-      "sourceType": "github"
-    },
     "time-and-timers": {
       "commit": "85bc9b89dbc6d879ec93c51bfcfe10bb20121b8d",
       "computedHash": "6753f071003b18cba451551e4228f087b50197d20a723a888833f3a1c58529df",
@@ -264,27 +184,11 @@
       "source": "phaserjs/skills",
       "sourceType": "github"
     },
-    "v3-to-v4-migration": {
-      "commit": "85bc9b89dbc6d879ec93c51bfcfe10bb20121b8d",
-      "computedHash": "100a39250000efa8436b628b6c26bb55b8d394d8f5aa37c16fec6508543eb754",
-      "installMode": "copy",
-      "skillPath": "skills/v3-to-v4-migration/SKILL.md",
-      "source": "phaserjs/skills",
-      "sourceType": "github"
-    },
     "v4-new-features": {
       "commit": "85bc9b89dbc6d879ec93c51bfcfe10bb20121b8d",
       "computedHash": "7862ef2d51143fe7579fd09262e5d7fc82144c81c5b8bfd26f3c6b5472b0e948",
       "installMode": "copy",
       "skillPath": "skills/v4-new-features/SKILL.md",
-      "source": "phaserjs/skills",
-      "sourceType": "github"
-    },
-    "world3d": {
-      "commit": "85bc9b89dbc6d879ec93c51bfcfe10bb20121b8d",
-      "computedHash": "528b33fde8e4a93962072a4cfb94193e877a6c57bb5e3043d9d1b69542a8ae54",
-      "installMode": "copy",
-      "skillPath": "skills/world3d/SKILL.md",
       "source": "phaserjs/skills",
       "sourceType": "github"
     }
