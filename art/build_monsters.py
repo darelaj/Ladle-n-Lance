@@ -15,6 +15,8 @@ SOURCE = ROOT / "assets" / "source" / "monsters"
 SIZE, FRAME, FOOT_Y, DOWN_Y = 64, 80, 69, 71
 # These fall over from the end of their attack: the crab's raised claw would prop its body up.
 FALLS_FROM_ATTACK = {"crab"}
+# These sit upright seen from behind, so upside down they would stand on their head: use the front view.
+FALLS_FROM_FRONT = {"chili_lizard"}
 
 
 def on_ground(img: Image.Image, size: int, ground: int) -> Image.Image:
@@ -45,6 +47,8 @@ def build(who: str) -> bool:
         save(attack, who, "attack", side)
         save(on_ground(standing, FRAME, FOOT_Y), who, "hit", side)
         fallen = attack.crop((attack.width - FRAME, 0, attack.width, FRAME)) if who in FALLS_FROM_ATTACK else standing
+        if who in FALLS_FROM_FRONT:
+            fallen = Image.open(folder / "south-east.png").convert("RGBA")
         save(on_ground(ImageOps.flip(fallen), FRAME, DOWN_Y), who, "down", side)
     return True
 
