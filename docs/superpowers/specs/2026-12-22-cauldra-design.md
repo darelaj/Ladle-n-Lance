@@ -2,6 +2,16 @@
 
 Tanggal: 22 Desember 2026. Bagian kedua tahap 3 dari `2026-12-19-memasak-dan-lapar-sang-kala-design.md`. Pemilik sudah menyetujui daftar bangunan dan gambarnya lewat chat; rincian di bawah menunggu persetujuannya.
 
+## Perubahan 25 Desember 2026: Cauldra sebesar gunung
+
+Pemilik meminta Cauldra dan camp dibuat ulang, karena gambar lama tidak terasa berskala. Bagian ini menggantikan aturan gambar dan letak kru di bawah.
+
+- Cauldra terlihat dari samping dan berjalan ke kanan, sebesar gunung. Bangunan, api, dan kru hanya pemandangan kecil di punggungnya: pohon 22 piksel, Pantry 26, orang 13.
+- Semua lapisan dan orang kecil dibuat `python art/build_cauldra.py` dari `assets/source/cauldra/`. Gambar dasarnya PixelLab `create_image_pixen`, detail rendah dan garis tepi selektif, seed 42, aset `cb4e2e23-68f3-54e7-906c-569776c1998a`. Kebun dan tungku digambar per piksel di skrip itu.
+- Titik kaki kru ada di `src/scenes/homeArt.ts`, melingkari api di x 200. Tidak ada lagi susunan berjajar.
+- Papan nama kru menjadi satu baris di atas kartu, dan catatan camp pindah ke kanan atas.
+- Di jendela yang lebih sempit dari gambar, sisi ekor yang terpotong, bukan wajahnya.
+
 ## Tujuan
 
 Kru punya rumah yang terlihat tumbuh. Renown yang dibawa pulang berubah menjadi bangunan di punggung Cauldra, dan bangunan itu tampak di setiap camp. Sekarang satu-satunya upgrade rumah adalah baris "Bigger pantry" di layar judul, dan camp selalu terlihat sama.

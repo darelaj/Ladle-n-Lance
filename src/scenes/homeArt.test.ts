@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { startRun } from '../core/run';
-import { starterRoster } from '../data/recruits';
-import { campSpots, homeLayers, runLevels } from './homeArt';
+import { CREW_SPRITES, starterRoster } from '../data/recruits';
+import { campSpots, figureUrl, FIRE_X, homeLayers, runLevels } from './homeArt';
 
 test('only what is built is drawn, the stove in front and the shell at the back', () => {
   expect(homeLayers({ tent: 0, garden: 0, pantry: 0, stove: 0 })).toEqual(['cauldra']);
@@ -15,9 +15,18 @@ test('pantry slots of a run already show the hut', () => {
   expect(runLevels(run)).toEqual({ tent: 0, garden: 0, pantry: 1, stove: 0 });
 });
 
-test('one to six stand in a ring round the fire, or in the old row', () => {
-  for (let n = 1; n <= 6; n++) for (const shape of ['ring', 'row'] as const) expect(campSpots(n, shape)).toHaveLength(n);
-  const [x, y] = campSpots(4, 'ring')[0];
-  expect([x * 4.8, y * 2.7].map(Math.round)).toEqual([195, 192]);
-  expect(campSpots(2, 'row')).toEqual([[44.4, 56], [55.6, 52]]);
+test('one to six stand in a ring round the small fire on her back', () => {
+  for (let n = 1; n <= 6; n++) {
+    const spots = campSpots(n);
+    expect(new Set(spots.map(String)).size).toBe(n);
+    for (const [x, y] of spots) {
+      expect(Math.abs(x * 4.8 - FIRE_X)).toBeLessThanOrEqual(24);
+      expect(y * 2.7).toBeGreaterThanOrEqual(82);
+      expect(y * 2.7).toBeLessThanOrEqual(103);
+    }
+  }
+});
+
+test('everyone who can join the crew has a small figure', () => {
+  expect(CREW_SPRITES.filter((who) => !figureUrl(who))).toEqual([]);
 });

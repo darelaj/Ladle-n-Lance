@@ -1045,29 +1045,29 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 @media (min-width: 1441px), (min-height: 811px) {
   .paper .hall-frame { --art: 4; }
 }
-/* wide but low: 4x crops the top, so the camp moves down until Cauldra's eyes clear the header */
+/* a window narrower than the picture shows Cauldra's face, and loses more of her tail */
+.paper .hall-frame.camp { left: calc(-1 * max(0px, (480px * var(--art) - 100vw) / 2 - 24px * var(--art))); }
+/* wide but low: 4x crops the top, so the camp on her back moves down clear of the header */
 @media (min-width: 1441px) and (max-height: 809px) {
   .paper .hall-frame.camp { top: 48px; }
 }
 .paper .hall-wrap { position: relative; z-index: 1; }
-/* crew: feet on the picture, name plate under, class colour on its top edge */
-.paper .hall-hero { position: absolute; width: calc(64px * var(--art)); height: calc(64px * var(--art)); transform: translate(-50%, -100%); }
+/* crew: small figures with their feet on the picture; name plates in a row over the cards, class colour on the top edge */
+.paper .hall-hero { position: absolute; width: calc(16px * var(--art)); height: calc(16px * var(--art)); transform: translate(-50%, -100%); }
 .paper .hall-sprite { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 .paper .hall-hero.flip .hall-sprite { transform: scaleX(-1); }
 .paper .hall-hero.fallen .hall-sprite { filter: grayscale(1) brightness(0.8); }
-.paper .hall-alert { position: absolute; top: 0; right: 18%; padding: 0 8px; background: var(--red); color: var(--page); font-size: 22px; font-weight: 700; }
-.paper .hall-plate { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; width: 150px; margin-top: 4px; padding: 4px 8px 6px; border: 3px solid #8a5f33; border-top: 6px solid var(--c, var(--line)); background: var(--page); box-shadow: 0 3px 0 #2a160b; color: var(--ink); font-size: 15px; line-height: 1.15; text-align: center; }
-/* six in the ring: four plates have to fit between the two in front */
-.paper .hall-hero:nth-child(6) .hall-plate, .paper .hall-hero:has(~ .hall-hero:nth-child(6)) .hall-plate { width: 114px; padding: 4px 2px 6px; }
-.paper .hall-plate strong { font-size: 17px; overflow-wrap: anywhere; }
-.paper .hall-bar { display: block; height: 6px; border: 2px solid var(--ink); background: var(--page); }
+.paper .hall-crew { flex: none; display: flex; gap: 10px; }
+.paper .hall-plate { flex: 0 1 170px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 8px; box-sizing: border-box; padding: 3px 8px 6px; border: 3px solid #8a5f33; border-top: 6px solid var(--c, var(--line)); background: var(--page); box-shadow: 0 3px 0 #2a160b; color: var(--ink); font-size: 14px; }
+.paper .hall-plate strong { font-size: 17px; line-height: 1.1; overflow-wrap: anywhere; }
+.paper .hall-bar { grid-column: 1 / -1; display: block; height: 6px; border: 2px solid var(--ink); background: var(--page); }
 .paper .hall-fill { display: block; height: 100%; }
 .paper .hall-fill.ok { background: var(--green); }
 .paper .hall-fill.warn { background: var(--gold); }
 .paper .hall-fill.fallen { background: var(--red); }
 
-/* campfire layout: the note top left, the picture in the middle, the cards and Continue at the bottom */
-.paper .hall-note { align-self: flex-start; box-sizing: border-box; max-width: 480px; margin-top: 10px; padding: 8px 14px; border: 3px solid #8a5f33; background: var(--page); box-shadow: 0 3px 0 #2a160b; }
+/* campfire layout: the note top right, the picture in the middle, the cards and Continue at the bottom */
+.paper .hall-note { align-self: flex-end; box-sizing: border-box; max-width: 480px; margin-top: 10px; padding: 8px 14px; border: 3px solid #8a5f33; background: var(--page); box-shadow: 0 3px 0 #2a160b; }
 .paper .hall-note h2 { margin: 0; padding: 0; border: 0; font-size: 24px; line-height: 1.1; }
 .paper .hall-note p { margin: 4px 0 0; font-size: 17px; color: var(--ink-soft); }
 .paper .hall-space { flex: 1 1 0; min-height: 0; }
