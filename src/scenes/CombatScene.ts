@@ -141,7 +141,7 @@ export class CombatScene extends Phaser.Scene {
     this.stopLoading = showLoading(this);
     loadSprites(this);
     loadTiles(this, session.run.theme);
-    loadScenery(this, session.run.theme);
+    loadScenery(this, session.run.theme, skyOf(session.run.area).day);
     for (const [path, url] of Object.entries(FX_FILES)) {
       const kind = path.split('/').pop()!.replace('.png', '');
       this.load.spritesheet(`fx:${kind}`, url, { frameWidth: 32, frameHeight: 32 });

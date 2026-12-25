@@ -79,7 +79,7 @@ Tahap 3B. Rancangan: `docs/superpowers/specs/2026-12-22-cauldra-design.md`.
 
 ## Monster bahan (rencana: `docs/superpowers/plans/2026-12-24-monster-bahan.md`)
 
-Tahap 3C-1. Rancangan: `docs/superpowers/specs/2026-12-24-monster-bahan-design.md`. Latar siang hari (3C-2) belum dirancang.
+Tahap 3C-1. Rancangan: `docs/superpowers/specs/2026-12-24-monster-bahan-design.md`. Latar siang hari (3C-2): lihat bagian "Latar siang di area 3".
 
 | Task | Isi | Selesai | Catatan |
 | --- | --- | --- | --- |
@@ -94,6 +94,14 @@ Tahap 3C-1. Rancangan: `docs/superpowers/specs/2026-12-24-monster-bahan-design.m
 |---|---|---|---|
 | 1 | Halaman yang masih kosong diberi gambar | [x] | Kartu rute dan halaman sebelum bertarung memakai `placeScene()` (`tree.ts`): musuh dan kru berdiri di tempatnya, semua gambar 2x, hadiah lewat `rewardChips()`. Harta memakai gambar `smugglers_cache`, rekrut punya kotak atribut dan kartu cabang, Loadout memakai kartu berikon. `foeNames()` menghitung musuh sejenis ("Boar x2") dan bos tidak lagi disebut "boss2". `drawDocks(..., drops = false)` dipakai layar judul supaya petak kosong tidak digambar sebagai lubang gelap. |
 | 2 | Huruf besar B, C dan G bisa dibaca | [x] | Font kecil buatan sendiri `Ladle Caps` (hanya tiga huruf itu, tebal 400 dan 700) dari `art/build_letters.py`, dipasang di depan Pixelify Sans lewat `unicode-range` di `style.css` dan `FONT` di `CombatScene.ts`. Huruf lain tinggal ditambah di `LETTERS` dan di `unicode-range`. |
+
+## Latar siang di area 3 (rancangan: `docs/superpowers/specs/2026-12-25-latar-siang-design.md`)
+
+Tahap 3C-2.
+
+| # | Task | Status | Catatan |
+|---|---|---|---|
+| 1 | Latar pertarungan area 3 jadi siang | [x] | `python art/build_day.py` membuat `backdrop-day.webp` (7 tempat) dan `docks/sea_day.png` dari gambar malam, jadi ulangi bila gambar malamnya diganti. `Sky.day` memilihnya; pita langit di `scenery.ts` (`SKY_BANDS`) harus sama dengan `SKY` di `art/day.mjs`. |
 
 ## Pohon skill per karakter (rencana: `docs/superpowers/plans/2026-12-18-pohon-skill-per-karakter.md`)
 

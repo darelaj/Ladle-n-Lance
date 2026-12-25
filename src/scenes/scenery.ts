@@ -7,7 +7,7 @@ import type { Point } from './iso';
 import { dropOthers } from './tiles';
 
 const FILES = import.meta.glob('../../assets/scenery/docks/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const BACKDROPS = import.meta.glob('../../assets/scenery/*/backdrop.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const BACKDROPS = import.meta.glob('../../assets/scenery/*/backdrop{,-day}.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const BIOME_WALLS = import.meta.glob('../../assets/scenery/{alley,forest,foundry,kitchen,magical_forest,rooftops,swamp}/wall_*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const WALLS = ['stones', 'crates', 'barrels', 'nets'];
 /** Below every block: the sea, the holes in the pier, its posts, and what floats around it. */
@@ -21,6 +21,12 @@ const BAY_BOTTOM_PX = 130;
 const STEP_PX = ISO.step * 4;
 
 const key = (name: string) => `scenery:${name}`;
+const backdropKey = (theme: string, day = false) => key(`backdrop:${theme}${day ? ':day' : ''}`);
+/** The daytime sky in flat bands, top to bottom: the same as in the pictures (SKY in art/day.mjs). */
+const SKY_BANDS = Array.from({ length: 9 }, (_, i) => {
+  const mix = (a: number, b: number) => Math.floor(a + ((b - a) * i) / 8);
+  return (mix(150, 212) << 16) | (mix(200, 232) << 8) | mix(226, 232);
+});
 
 /** Which lantern prop index glows for each biome (from art/slice_biome_props.py). */
 const BIOME_LANTERN_IDX: Record<string, number> = {
@@ -36,15 +42,16 @@ const BIOME_LANTERN_IDX: Record<string, number> = {
 export const hasBiomeWalls = (theme: string) =>
   !!BIOME_WALLS[`../../assets/scenery/${theme}/wall_0.png`];
 
-export function loadScenery(scene: Phaser.Scene, theme: string) {
-  dropOthers(scene, key('backdrop:'), key(`backdrop:${theme}`));
+export function loadScenery(scene: Phaser.Scene, theme: string, day = false) {
+  const texBackdrop = backdropKey(theme, day);
+  dropOthers(scene, key('backdrop:'), texBackdrop);
   if (theme === 'docks') {
     for (const [path, url] of Object.entries(FILES)) scene.load.image(key(path.split('/').pop()!.replace('.png', '')), url);
     return;
   }
-  const backdrop = BACKDROPS[`../../assets/scenery/${theme}/backdrop.webp`];
-  if (backdrop && !scene.textures.exists(key(`backdrop:${theme}`))) {
-    scene.load.image(key(`backdrop:${theme}`), backdrop);
+  const backdrop = BACKDROPS[`../../assets/scenery/${theme}/backdrop${day ? '-day' : ''}.webp`];
+  if (backdrop && !scene.textures.exists(texBackdrop)) {
+    scene.load.image(texBackdrop, backdrop);
   }
   for (let i = 0; i < 4; i++) {
     const wallUrl = BIOME_WALLS[`../../assets/scenery/${theme}/wall_${i}.png`];
@@ -76,15 +83,25 @@ const AMBIENT: Record<string, { tint: number; speedY: [number, number]; scale: [
 
 /** Draws the theme's isometric scenery diorama & ambient particles behind non-Docks tactical boards. */
 export function drawBiomeScenery(scene: Phaser.Scene, theme: string, grid: Grid, origin: Point, sky?: Sky) {
-  const texKey = key(`backdrop:${theme}`);
+  const texKey = backdropKey(theme, sky?.day);
   if (!scene.textures.exists(texKey)) return;
   const center = isoCenter({ x: (grid.width - 1) / 2, y: (grid.height - 1) / 2 }, 0, origin);
   const boardSpanW = (grid.width + grid.height) * (ISO.tileW / 2);
-  const img = scene.add.image(center.x, center.y - ISO.tileH * 0.35, texKey).setDepth(DEPTH.sea).setAlpha(0.92);
+  const img = scene.add.image(center.x, center.y - ISO.tileH * 0.35, texKey).setDepth(DEPTH.sea).setAlpha(sky?.day ? 1 : 0.92);
   // Scale the 16:9 diorama so its open center wraps comfortably around the playable board perimeter.
   const targetW = Math.max(1450, boardSpanW * 2.18);
   const scale = targetW / img.width;
   img.setScale(scale).setTint(sky?.backdrop ?? 0xffffff);
+  if (sky?.day) {
+    // the picture ends before a wide window does: its sky goes on behind it
+    const air = scene.add.graphics().setDepth(DEPTH.sea - 1);
+    const top = img.y - img.displayHeight / 2;
+    const band = img.displayHeight / SKY_BANDS.length;
+    SKY_BANDS.forEach((color, i) => {
+      const from = i === 0 ? top - 2000 : top + i * band;
+      air.fillStyle(color).fillRect(img.x - 3000, from, 6000, i === SKY_BANDS.length - 1 ? 2000 : top + (i + 1) * band - from + 1);
+    });
+  }
   if (sky?.glow.alpha) {
     // later areas: the same picture added on top of itself, still below the board
     scene.add.image(img.x, img.y, texKey).setScale(scale).setDepth(DEPTH.sea + 1)
@@ -638,7 +655,7 @@ export function drawDeckGrounding(scene: Phaser.Scene, ground: Grid, origin: Poi
 export function drawDocks(scene: Phaser.Scene, grid: Grid, origin: Point, sky?: Sky, drops = true) {
   const h = grid.tiles.length;
   const w = grid.tiles[0].length;
-  const sea = scene.add.tileSprite(0, 0, 6000, 4000, smooth(scene, 'sea')).setTileScale(0.5).setTint(sky?.sea ?? 0x7d93a8).setDepth(DEPTH.sea);
+  const sea = scene.add.tileSprite(0, 0, 6000, 4000, smooth(scene, sky?.day ? 'sea_day' : 'sea')).setTileScale(0.5).setTint(sky?.sea ?? 0x7d93a8).setDepth(DEPTH.sea);
   scene.tweens.add({ targets: sea, tilePositionX: 256, tilePositionY: 128, duration: 24000, repeat: -1 });
 
   const holes = scene.add.graphics().setDepth(DEPTH.hole);
