@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { introOf } from '../data/recruits';
 import { describeTrait } from '../data/traits';
 import { displayClassName } from '../core/classes';
 import type { Result } from '../core/types';
@@ -621,6 +622,7 @@ export class MapScene extends Phaser.Scene {
       };
       if (!next) return panel('', 'Recruit', el('p', {}, 'No one else to recruit.'), stamp('Continue', answer(false)));
       return panel('recruit', `${next.name} wants to join`,
+        introOf(next) ? el('p', { class: 'intro-quote' }, introOf(next)!) : null,
         el('div', { class: 'note-box fact' }, el('strong', {}, 'Trait'), describeTrait(next.trait).replace(/^./, (c) => c.toUpperCase())),
         ...recruitTree(next),
         el('div', { class: 'row' }, stamp('Accept', answer(true)), button('Decline', answer(false))));

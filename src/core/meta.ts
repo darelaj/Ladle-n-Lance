@@ -2,7 +2,7 @@ import { balance } from '../data/balance';
 import { COOKING } from '../data/cooking';
 import { FORMS } from '../data/forms';
 import type { Home } from '../data/home';
-import { generateRecruit, starterRoster } from '../data/recruits';
+import { castMember, generateRecruit, starterRoster } from '../data/recruits';
 import { dropBonds } from './bonds';
 import type { Bonds } from './bonds';
 import type { Character } from './character';
@@ -49,6 +49,8 @@ export type Meta = {
   home?: Home;
   /** Bonds between crew members, by pair. Missing on older saves; the run writes into it directly. */
   bonds?: Bonds;
+  /** Cast members lost for good in Classic: they are not met again. */
+  gone?: string[];
   /** The opening story has been read. */
   introSeen?: boolean;
 };
@@ -57,7 +59,7 @@ export const newMeta = (seed?: number): Meta => {
   const roster = starterRoster(seed);
   const treePrints: string[] = [];
   ensureTrees(roster, treePrints);
-  return { version: SAVE_VERSION, roster, runs: 0, renown: 0, materials: {}, bestThreat: 0, cookbook: {}, bonds: {}, treePrints };
+  return { version: SAVE_VERSION, roster, runs: 0, renown: 0, materials: {}, bestThreat: 0, cookbook: {}, bonds: {}, gone: [], treePrints };
 };
 
 /** Moves the saved pantry into the run that is starting, and tells it what is built on Cauldra. Only a safe end brings ingredients back (see `endRun`). */
@@ -164,8 +166,9 @@ export function bury(meta: Meta, run: Run): void {
   const taken = [...meta.roster];
   const kept = meta.roster.filter((c) => !run.fallen.has(c.id));
   const size = starterRoster().length;
+  meta.gone = [...(meta.gone ?? []), ...taken.filter((c) => run.fallen.has(c.id) && castMember(c)).map((c) => c.id)];
   for (let i = 0; kept.length < size; i++) {
-    const recruit = generateRecruit(taken, run.seed * 61 + i);
+    const recruit = generateRecruit(taken, run.seed * 61 + i, meta.gone);
     taken.push(recruit);
     kept.push(recruit);
   }

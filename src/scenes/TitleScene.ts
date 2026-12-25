@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { introOf } from '../data/recruits';
 import { describeTrait } from '../data/traits';
 import { effectiveStats } from '../core/character';
 import { spendUniversalPoint } from '../core/universal';
@@ -424,6 +425,7 @@ export class TitleScene extends Phaser.Scene {
     const left: Child[] = [
       this.crewBar(),
       panel('', ch.name,
+        introOf(ch) ? el('p', { class: 'intro-quote' }, introOf(ch)!) : null,
         el('p', { class: 'mb-1.5' }, `Trait: ${describeTrait(ch.trait)}`),
         el('div', { class: 'badges mb-2' },
           el('span', { class: 'badge' }, `HP ${s.maxHp}`),

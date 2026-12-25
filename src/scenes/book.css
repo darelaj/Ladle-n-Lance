@@ -1110,6 +1110,7 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .recruit-name { color: var(--ink-soft); font-size: 17px; text-align: center; }
 .paper .recruit-name strong { display: block; color: var(--ink); font-size: 30px; line-height: 1.1; }
 .paper .event-plate .cs-attrs { width: min(420px, calc(100% - 40px)); }
+.paper .intro-quote { margin: 0 0 8px; padding: 6px 12px; border-left: 6px solid var(--line); font-size: 17px; font-style: italic; line-height: 1.3; color: var(--ink); }
 .paper .recruit { display: flex; flex-direction: column; gap: 10px; }
 .paper .recruit h2, .paper .recruit h3 { margin: 0; }
 .paper .fact { padding: 8px 12px; color: var(--ink); font-size: 17px; line-height: 1.25; }

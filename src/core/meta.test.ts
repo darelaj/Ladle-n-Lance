@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { balance } from '../data/balance';
 import { buyPantrySlot, bury, endRun, newMeta, recordCombatWin, recordWinners, takePantry } from './meta';
-import { starterRoster } from '../data/recruits';
+import { generateRecruit, starterRoster } from '../data/recruits';
 import { fingerprint } from './treegen';
 import { startRun } from './run';
 import { changeClass, defaultClassFor } from './classes';
@@ -153,6 +153,22 @@ describe('classic and casual at the end of a run', () => {
     expect(newcomers).toHaveLength(1);
     expect(newcomers[0].mastered).toEqual([]);
     expect(newcomers[0].universalPoints).toBe(0);
+  });
+  test('classic: the fallen are not met again, in this crew or on the road', () => {
+    const meta = newMeta(5);
+    const lost = meta.roster[0].id;
+    const run = over(meta, 'classic');
+    run.fallen.add(lost);
+    endRun(meta, run);
+    expect(meta.gone).toEqual([lost]);
+    for (let seed = 0; seed < 60; seed++) expect(generateRecruit(meta.roster, seed, meta.gone).id).not.toBe(lost);
+  });
+  test('casual: nobody is gone for good', () => {
+    const meta = newMeta(5);
+    const run = over(meta, 'casual');
+    run.fallen.add(meta.roster[0].id);
+    endRun(meta, run);
+    expect(meta.gone ?? []).toEqual([]);
   });
   test('whoever replaces the fallen does not get the dead one’s tree', () => {
     const meta = newMeta(5);

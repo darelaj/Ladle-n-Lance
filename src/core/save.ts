@@ -145,6 +145,7 @@ export function load(raw: string | null): Meta {
     if (!strings(full.treePrints, () => true)) full.treePrints = [];
     ensureTrees(full.roster, full.treePrints);
     full.bonds = tidyBonds(full.bonds);
+    if (!strings(full.gone, () => true)) full.gone = [];
     return full;
   } catch {
     return newMeta();

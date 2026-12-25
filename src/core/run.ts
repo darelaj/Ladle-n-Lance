@@ -215,6 +215,8 @@ export class Run {
   prints: string[] = [];
   /** Bonds of the crew; the session points this at `meta.bonds`. */
   bonds: Bonds = {};
+  /** Cast members lost for good; the session points this at `meta.gone`. */
+  gone: string[] = [];
   /** A pair already sat together at this camp. */
   satDown = false;
 
@@ -859,7 +861,7 @@ export class Run {
   peekRecruit(): Character | null {
     if (!this.at('recruit')) return null;
     const seed = this.seed * 53 + this.area * 1009 + this.index * 19 + this.roster.length;
-    const recruit = generateRecruit(this.roster, seed);
+    const recruit = generateRecruit(this.roster, seed, this.gone);
     // only joining uses the tree up, so looking or declining costs no fingerprint
     recruit.tree = rollTree(recruit, seed, new Set(this.prints), this.roster);
     const party = this.roster.filter((c) => this.activeIds.includes(c.id) && !this.fallen.has(c.id));

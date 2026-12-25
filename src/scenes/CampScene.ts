@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { introOf } from '../data/recruits';
 import { describeTrait } from '../data/traits';
 import { displayClassName, chosenMastery, learnSkill, loadout, masteryHome, masteryPool, masterySlots, skillState, startSkills } from '../core/classes';
 import { levelOf } from '../core/progress';
@@ -198,6 +199,7 @@ export class CampScene extends Phaser.Scene {
           el('div', { class: 'book-stack' },
             el('section', { class: 'book-sec cond-panel' },
               el('h2', {}, 'Condition', el('small', {}, isFallen ? 'Fallen' : hurt.length ? `${hurt.length} Injury` : 'Healthy')),
+              introOf(ch) ? el('p', { class: 'intro-quote' }, introOf(ch)!) : null,
               el('div', { class: 'cond-trait' },
                 el('strong', { class: 'cond-k' }, 'Trait'),
                 el('span', { class: 'cond-v' }, describeTrait(ch.trait))),

@@ -129,23 +129,6 @@ describe('storage', () => {
     expect(seen.has('mech')).toBe(true);
     expect(seen.has('big_mech_suit')).toBe(true);
   });
-
-  test('matches character names to sprite gender and construct type', () => {
-    const females = new Set(['sally', 'daisy', 'rita', 'mia', 'pippa', 'clover']);
-    const constructs = new Set(['android', 'mech', 'big_mech_suit']);
-    const constructNames = new Set(['Unit-7', 'Bolt', 'Aegis', 'Rivet', 'Nova', 'Titan', 'Circuit', 'Cogsworth']);
-    const femaleNames = new Set(['Sally', 'Daisy', 'Rita', 'Mia', 'Pippa', 'Clover', 'Mabel', 'Wren', 'Tamsin', 'Nora', 'Poppy', 'Bessie', 'Margo', 'Hazel', 'Freya', 'Della', 'Sylvie', 'Nettie', 'Tilda', 'Beatrice', 'Cora', 'Nell', 'Etta', 'Gretel']);
-    for (let i = 0; i < 60; i++) {
-      const ch = generateRecruit([], 2000 + i);
-      const sp = ch.sprite ?? ch.id;
-      if (constructs.has(sp)) expect(constructNames.has(ch.name)).toBe(true);
-      else if (females.has(sp)) expect(femaleNames.has(ch.name)).toBe(true);
-      else {
-        expect(femaleNames.has(ch.name)).toBe(false);
-        expect(constructNames.has(ch.name)).toBe(false);
-      }
-    }
-  });
 });
 
 describe('saves from before the English names', () => {

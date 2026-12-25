@@ -28,10 +28,11 @@ const nameOf = (id: string) => session.meta.roster.find((c) => c.id === id)?.nam
 export const describeHaul = (h: Pick<Meta, 'renown' | 'materials'>) =>
   [`${h.renown} Renown`, ...Object.entries(h.materials).map(([id, n]) => `${n} ${MATERIALS[id].name}`)].join(', ');
 
-/** The run adds to the same tree prints and bonds the save keeps. */
+/** The run shares the tree prints, the bonds and the list of the lost with the save. */
 function useSaved() {
   session.run.prints = session.meta.treePrints ??= [];
   session.run.bonds = session.meta.bonds ??= {};
+  session.run.gone = session.meta.gone ??= [];
 }
 
 export function saveNow() {

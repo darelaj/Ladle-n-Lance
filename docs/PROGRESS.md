@@ -106,6 +106,15 @@ Tahap 3C-1. Rancangan: `docs/superpowers/specs/2026-12-24-monster-bahan-design.m
 | 3 | Tab Bonds dan percakapan | [x] | Halaman di `scenes/bondsPanel.ts`, 45 kalimat dan teks kemampuan di `data/bonds.ts`, urutan pasangan dari `bondPairs` di `core/bonds.ts`. `run.sit` baru dipanggil saat stempel ditekan, jadi keluar dari percakapan tidak menghabiskan jatah camp. Papan "Gather by the Fire" membuka tab ini. |
 | 4 | Tampilan di layar pertarungan | [x] | "Bond +10" di `forecastChips` (`hud.ts`), baris "Beside Gideon: ..." di panel unit, tombol Trade Places dan tombol T di `CombatScene.ts`. Tombolnya hanya muncul saat `tradeWith` mengizinkan. Bertukar tempat menghapus Undo. Ikatan selesai; `docs/repo_map.md` belum menyebut `core/bonds.ts`, `data/bonds.ts` dan `scenes/bondsPanel.ts` karena berkas itu berisi perubahan orang lain. |
 
+## Karakter tetap (26 Des 2026)
+
+Disetujui pemilik tanpa rancangan terpisah: 14 orang dengan nama, wajah, atribut unggulan dan kalimat perkenalan tetap; sifat, sisa atribut dan pohon skill diacak.
+
+| Task | Isi | Selesai | Catatan |
+|---|---|---|---|
+| 1 | 14 karakter tetap | [x] | Daftarnya `CAST` di `data/recruits.ts`. `generateRecruit` tidak memberi orang yang id, nama atau wajahnya sudah ada di kru, atau yang ada di `meta.gone` (hilang di Classic). Kalau semua habis, datang orang asing bernama acak. Kru simpanan lama tidak diubah. |
+| 2 | Sprite baru Unit-7 dan Bram | [ ] | Unit-7 tidak cocok dengan dunianya; sprite Bram buram (sekitar 900 warna, Bob hanya 48). |
+
 ## Latar siang di area 3 (rancangan: `docs/superpowers/specs/2026-12-25-latar-siang-design.md`)
 
 Tahap 3C-2.
