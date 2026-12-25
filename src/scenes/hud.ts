@@ -15,7 +15,7 @@ export function splitActions(actions: string[], whyNot: (id: string) => string |
   return { usable, hidden };
 }
 
-type Odds = { hit: number; crit: number | null; damage: number; double: boolean; effective: boolean; flank: boolean; guarded: boolean };
+type Odds = { hit: number; crit: number | null; damage: number; double: boolean; effective: boolean; flank: boolean; guarded: boolean; bond: number };
 
 /** An enemy's threat to the selected unit, for the chip under the pointer. */
 export function foeChips(o: { hit: number; damage: number; double: boolean; push: unknown } | null): string[] {
@@ -33,6 +33,7 @@ export function forecastChips(o: Odds | null, push: boolean): string[] {
     if (o.effective) chips.push('Effective');
     if (o.flank) chips.push('Flank');
     if (o.guarded) chips.push('Guarded');
+    if (o.bond) chips.push(`Bond +${o.bond}`);
   }
   if (push) chips.push('Push');
   return chips;

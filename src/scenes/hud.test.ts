@@ -19,7 +19,7 @@ describe('foeChips', () => {
   });
 });
 
-const ok = { hit: 75, crit: null, damage: 4, double: false, effective: false, flank: false, guarded: false };
+const ok = { hit: 75, crit: null, damage: 4, double: false, effective: false, flank: false, guarded: false, bond: 0 };
 
 describe('splitActions', () => {
   it('keeps usable actions in their order and moves the rest aside with the reason', () => {
@@ -52,6 +52,11 @@ describe('forecastChips', () => {
     expect(forecastChips({ ...ok, effective: true, flank: true, guarded: true }, false)).toEqual([
       'Hit 75%', 'Dmg 4', 'Effective', 'Flank', 'Guarded',
     ]);
+  });
+
+  it('says how much a friend beside the attacker adds', () => {
+    expect(forecastChips({ ...ok, guarded: true, bond: 10 }, false)).toEqual(['Hit 75%', 'Dmg 4', 'Guarded', 'Bond +10']);
+    expect(forecastChips(ok, false).some((c) => c.startsWith('Bond'))).toBe(false);
   });
 
   it('adds Push when the target would be pushed', () => {

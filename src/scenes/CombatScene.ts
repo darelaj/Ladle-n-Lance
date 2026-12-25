@@ -5,6 +5,7 @@ import type { Pos } from '../core/grid';
 import type { Prop } from '../core/objects';
 import type { Fx, Role, StatusId, Unit } from '../core/types';
 import { balance } from '../data/balance';
+import { ABILITIES } from '../data/bonds';
 import { SKILLS } from '../data/classes';
 import { WEAK_TO } from '../data/enemies';
 import { skyOf } from '../data/sky';
@@ -439,6 +440,11 @@ export class CombatScene extends Phaser.Scene {
     if (e.key === 'u' || e.key === 'U') {
       e.preventDefault();
       this.undoMove();
+      return;
+    }
+    if (e.key === 't' || e.key === 'T') {
+      e.preventDefault();
+      this.tradePlaces();
       return;
     }
     if (e.key === 'e' || e.key === 'E' || e.key === ' ') {
@@ -1151,6 +1157,18 @@ export class CombatScene extends Phaser.Scene {
     this.render();
   }
 
+  /** Swaps the selected unit with its bonded friend, when they can (see Combat.tradeWith). */
+  private tradePlaces() {
+    if (this.deploying || this.busy || !this.selected) return;
+    const before = this.snapshot();
+    if (!this.combat.tradePlaces(this.selected).ok) return;
+    playSfx('step');
+    this.endTurnArmed = false;
+    this.mode = 'move';
+    this.message = '';
+    this.play(before);
+  }
+
   private endTurn() {
     if (this.deploying || this.busy || this.combat.outcome() !== 'ongoing') return;
     playSfx('turn');
@@ -1568,7 +1586,9 @@ export class CombatScene extends Phaser.Scene {
         return el('button', { class: `btn${this.mode === id ? ' active' : ''}`, onClick: () => this.chooseMode(id) },
           iconImg(id, 24, this.actionName(id)),
           el('span', {}, i < 9 ? `[${i + 1}] ${this.actionName(id)}` : this.actionName(id)));
-      })));
+      }),
+      c.tradeWith(sel.id) && !this.busy
+        ? el('button', { class: 'btn', title: ABILITIES.trade.text, onClick: () => this.tradePlaces() }, el('span', {}, `[T] ${ABILITIES.trade.name}`)) : null));
   }
 
   update(time: number, delta: number) {
@@ -1635,6 +1655,9 @@ export class CombatScene extends Phaser.Scene {
             el('span', { class: `pip act${!u.acted && !u.status?.dazed ? ' on' : ''}` })))))
       : null);
 
+    const beside = sel && c.bondAt(sel);
+    const friend = beside && c.units.find((u) => u.id === beside.id);
+
     const badgeList = (u: Unit) => {
       const items: HTMLElement[] = statuses(u).map((id) => el('span', { class: `badge ${id}` }, `${STATUS[id].name} (${u.status![id]})`));
       if (u.wet) items.push(el('span', { class: 'badge wet' }, 'Wet'));
@@ -1655,6 +1678,7 @@ export class CombatScene extends Phaser.Scene {
             el('span', { class: 'font-bold' }, `${sel.hp} / ${sel.maxHp}`)),
           meter(sel.hp, sel.maxHp, 'party'),
           this.deploying ? null : el('p', { class: 'text-sm muted mt-1' }, `Move ${sel.moved ? 'used' : 'ready'} · Action ${sel.status?.dazed ? 'dazed' : sel.acted ? 'used' : 'ready'}`),
+          beside && friend && !this.deploying ? el('p', { class: 'text-sm mt-1' }, `Beside ${this.unitName(friend)}: Hit +${beside.hit}, Avoid +${beside.avoid}`) : null,
           badgeList(sel))
       : null);
 
