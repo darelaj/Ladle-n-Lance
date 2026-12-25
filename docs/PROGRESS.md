@@ -95,6 +95,8 @@ Tahap 3C-1. Rancangan: `docs/superpowers/specs/2026-12-24-monster-bahan-design.m
 | 1 | Halaman yang masih kosong diberi gambar | [x] | Kartu rute dan halaman sebelum bertarung memakai `placeScene()` (`tree.ts`): musuh dan kru berdiri di tempatnya, semua gambar 2x, hadiah lewat `rewardChips()`. Harta memakai gambar `smugglers_cache`, rekrut punya kotak atribut dan kartu cabang, Loadout memakai kartu berikon. `foeNames()` menghitung musuh sejenis ("Boar x2") dan bos tidak lagi disebut "boss2". `drawDocks(..., drops = false)` dipakai layar judul supaya petak kosong tidak digambar sebagai lubang gelap. |
 | 2 | Huruf besar B, C dan G bisa dibaca | [x] | Font kecil buatan sendiri `Ladle Caps` (hanya tiga huruf itu, tebal 400 dan 700) dari `art/build_letters.py`, dipasang di depan Pixelify Sans lewat `unicode-range` di `style.css` dan `FONT` di `CombatScene.ts`. Huruf lain tinggal ditambah di `LETTERS` dan di `unicode-range`. |
 
+- 26 Des: `book-foot` yang menempel menutup bantalan bawah halaman; pratinjau skill di atas kertas, dan angkanya ikut Str/Mag lewat `effectPower` di `skillPreview.ts` (sama dengan teks skill); `describeTrait` tanpa titik sebelum kurung tutup.
+
 ## Latar siang di area 3 (rancangan: `docs/superpowers/specs/2026-12-25-latar-siang-design.md`)
 
 Tahap 3C-2.

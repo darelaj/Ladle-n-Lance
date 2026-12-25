@@ -13,4 +13,4 @@ export const TRAITS: Record<string, TraitDef> = {
   meticulous: { text: 'Throws one tile further.', mods: { throwBonus: 1 } },
 };
 
-export const describeTrait = (trait: string) => (TRAITS[trait] ? `${trait} (${TRAITS[trait].text})` : trait);
+export const describeTrait = (trait: string) => (TRAITS[trait] ? `${trait} (${TRAITS[trait].text.replace(/\.$/, '')})` : trait);

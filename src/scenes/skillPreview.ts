@@ -1,5 +1,7 @@
 import type { Character } from '../core/character';
 import type { Effect } from '../core/skillfx';
+import type { Unit } from '../core/types';
+import { balance } from '../data/balance';
 import { CLASSES } from '../data/classes';
 
 export type ReqItem = { ok: boolean; text: string };
@@ -41,8 +43,14 @@ export function skillChecklist(ch: Character, classId: string, skillId: string):
   return items;
 }
 
+type By = Partial<Pick<Unit, 'str' | 'mag'>>;
+
+/** What an attack deals or a heal gives when `by` uses it: attacks count Str or Mag, heals count Mag. */
+export const effectPower = (e: Extract<Effect, { kind: 'attack' | 'heal' }>, by?: By) =>
+  e.kind === 'attack' ? e.dmg + ((e.magic ? by?.mag : by?.str) ?? 0) : e.amount + Math.floor((by?.mag ?? 0) / balance.healPerMag);
+
 /** Computes a single frame of the 5-tile (0..4) skill effect preview animation. */
-export function previewMotion(effect: Effect, progress: number): PreviewFrame {
+export function previewMotion(effect: Effect, progress: number, by?: By): PreviewFrame {
   const k = Math.max(0, Math.min(1, progress));
   const from = effect.kind === 'pull' ? Math.min(effect.range, 4) : effect.kind === 'throw' ? 3 : 1;
   const to = effect.kind === 'push'
@@ -57,7 +65,7 @@ export function previewMotion(effect: Effect, progress: number): PreviewFrame {
   let color = '#ff8b78';
   switch (effect.kind) {
     case 'attack':
-      label = `-${effect.dmg}`;
+      label = `-${effectPower(effect, by)}`;
       break;
     case 'push':
       label = effect.dmg ? `-${effect.dmg}` : `Push ${effect.dist}`;
@@ -80,7 +88,7 @@ export function previewMotion(effect: Effect, progress: number): PreviewFrame {
       color = '#5ba8e8';
       break;
     case 'heal':
-      label = `+${effect.amount} HP`;
+      label = `+${effectPower(effect, by)} HP`;
       color = '#6cc268';
       break;
     case 'use_well':

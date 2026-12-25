@@ -419,13 +419,13 @@
 .paper .book-bored { color: var(--red); font-size: 16px; }
 .paper .book-foot {
   position: sticky;
-  bottom: 0;
+  bottom: -12px; /* over the page's own padding, so nothing shows below the buttons */
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: auto;
+  margin: auto 0 -12px;
   width: 100%;
-  padding: 10px 0 0;
+  padding: 10px 0 12px;
   background: var(--page);
   text-align: left;
 }
@@ -703,7 +703,7 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 }
 .paper .sk-title { font-size: 30px; color: var(--ink); }
 .paper .sk-inspect > .stamp { align-self: flex-start; }
-.paper .sk-preview { border: 3px solid #3a2414; background: #15100d; }
+.paper .sk-preview { border: 3px solid #8a5f33; background: #fbf0d0; }
 .paper .sk-req { color: var(--ink-soft); font-size: 16px; }
 .paper .sk-req.ok { color: var(--green); }
 .paper .sk-slot { border-color: var(--line); background: rgb(255 250 225 / 50%); }

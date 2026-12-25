@@ -21,7 +21,7 @@ import { illustrationUrl } from './illustrations';
 import { ingredientUrl } from './ingredients';
 import { placeProps } from './scenery';
 import { gearIconUrl, picture } from './sheet';
-import { previewMotion, skillChecklist } from './skillPreview';
+import { effectPower, previewMotion, skillChecklist } from './skillPreview';
 import { portraitUrl } from './sprites';
 import { cardTree, classTree, runLayout } from './treeLayout';
 import type { Layout } from './treeLayout';
@@ -80,8 +80,8 @@ const unitText = (u: UnitChange = {}) => [
 /** `by`: who would use it, so attacks and heals count their Str or Mag. */
 export function describe(e: Effect, by?: Unit): string {
   switch (e.kind) {
-    case 'attack': return `Hit for ${e.dmg + ((e.magic ? by?.mag : by?.str) ?? 0)}${e.range ? ` from up to ${e.range} tiles` : ''}${e.proneMult ? `, x${e.proneMult} on knocked down enemies` : ''}${e.inflicts ? `, inflicts ${e.inflicts}` : ''}.`;
-    case 'heal': return `Heal ${e.amount + Math.floor((by?.mag ?? 0) / balance.healPerMag)} HP${e.cleanse ? ' and cleanse statuses' : ''} within ${e.range} tiles.`;
+    case 'attack': return `Hit for ${effectPower(e, by)}${e.range ? ` from up to ${e.range} tiles` : ''}${e.proneMult ? `, x${e.proneMult} on knocked down enemies` : ''}${e.inflicts ? `, inflicts ${e.inflicts}` : ''}.`;
+    case 'heal': return `Heal ${effectPower(e, by)} HP${e.cleanse ? ' and cleanse statuses' : ''} within ${e.range} tiles.`;
     case 'push': return `Push ${e.dist} ${e.dist > 1 ? 'tiles' : 'tile'}${e.dmg ? ` and deal ${e.dmg}` : ''}.`;
     case 'pull': return `Pull ${e.dist} tiles, from up to ${e.range} away.`;
     case 'throw': return 'Throw the barrel or bucket next to you.';
@@ -423,7 +423,7 @@ export function skillScreen(ch: Character, selectedId: string, opts: SkillScreen
     if (!g) return;
     const raw = still ? 1 : ((now - t0) % 2400 - 450) / 650;
     const k = still ? 1 : Math.max(0, Math.min(1, raw));
-    const f = previewMotion(active.effect, k);
+    const f = previewMotion(active.effect, k, unit);
     g.clearRect(0, 0, canvas.width, canvas.height);
 
     const tileAt = (tx: number): [number, number] => [62 + tx * 48, 86 + tx * 11];
@@ -435,14 +435,14 @@ export function skillScreen(ch: Character, selectedId: string, opts: SkillScreen
       g.lineTo(cx, cy + 14);
       g.lineTo(cx - 26, cy);
       g.closePath();
-      let fill = '#2e231c';
+      let fill = '#dcc08a';
       if (tx === f.from && k > 0.15) {
-        if (f.kind === 'mop') fill = '#6a5b2c';
-        else if (f.kind === 'channel') fill = '#27577a';
+        if (f.kind === 'mop') fill = '#e8c14a';
+        else if (f.kind === 'channel') fill = '#7fb2cf';
       }
       g.fillStyle = fill;
       g.fill();
-      g.strokeStyle = '#7c5120';
+      g.strokeStyle = '#8a5f33';
       g.lineWidth = 2;
       g.stroke();
     }
@@ -469,7 +469,7 @@ export function skillScreen(ch: Character, selectedId: string, opts: SkillScreen
     const foe = f.showEnemy ? drawUnit(foeImg, foeReady, f.enemyX, '#df5643') : me;
 
     if (f.kind === 'attack' && k > 0.1 && k < 0.95) {
-      g.strokeStyle = '#f5c869';
+      g.strokeStyle = '#a8322a';
       g.lineWidth = 3;
       g.beginPath();
       g.arc(foe[0], foe[1] - 24, 10 + k * 18, -2.3, 0.5);

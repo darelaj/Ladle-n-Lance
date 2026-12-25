@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter } from '../core/character';
+import { balance } from '../data/balance';
 import { previewMotion, skillChecklist, stepSkillId } from './skillPreview';
 
 describe('skillChecklist', () => {
@@ -52,6 +53,13 @@ describe('previewMotion', () => {
     expect(previewMotion({ kind: 'throw' }, 0.5)).toMatchObject({ enemyX: 3, showEnemy: true, label: 'Throw' });
     expect(previewMotion({ kind: 'heal', amount: 4, range: 3 }, 1)).toMatchObject({ showEnemy: false, label: '+4 HP' });
     expect(previewMotion({ kind: 'passive', hp: 2 }, 1)).toMatchObject({ showEnemy: false, label: '+2 HP' });
+  });
+
+  it('counts Str and Mag, as the skill text does', () => {
+    const by = { str: 3, mag: 8 };
+    expect(previewMotion({ kind: 'attack', dmg: 3 }, 1, by).label).toBe('-6');
+    expect(previewMotion({ kind: 'attack', dmg: 3, magic: true }, 1, by).label).toBe('-11');
+    expect(previewMotion({ kind: 'heal', amount: 4, range: 3 }, 1, by).label).toBe(`+${4 + Math.floor(8 / balance.healPerMag)} HP`);
   });
 });
 
