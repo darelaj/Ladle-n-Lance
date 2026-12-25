@@ -92,7 +92,8 @@ Tahap 3C-1. Rancangan: `docs/superpowers/specs/2026-12-24-monster-bahan-design.m
 
 | # | Task | Status | Catatan |
 |---|---|---|---|
-| 1 | Halaman yang masih kosong diberi gambar | [x] | Kartu rute dan halaman sebelum bertarung memakai `placeScene()` (`tree.ts`): musuh dan kru berdiri di tempatnya, semua gambar 2x, hadiah lewat `rewardChips()`. Harta memakai gambar `smugglers_cache`, rekrut punya kotak atribut dan kartu cabang, Loadout memakai kartu berikon. `foeNames()` menghitung musuh sejenis ("Boar x2") dan bos tidak lagi disebut "boss2". `drawDocks(..., drops = false)` dipakai layar judul supaya petak kosong tidak digambar sebagai lubang gelap. Belum: huruf besar C, G dan B dari Pixelify Sans mirip O dan 8, perlu font lain atau huruf buatan sendiri. |
+| 1 | Halaman yang masih kosong diberi gambar | [x] | Kartu rute dan halaman sebelum bertarung memakai `placeScene()` (`tree.ts`): musuh dan kru berdiri di tempatnya, semua gambar 2x, hadiah lewat `rewardChips()`. Harta memakai gambar `smugglers_cache`, rekrut punya kotak atribut dan kartu cabang, Loadout memakai kartu berikon. `foeNames()` menghitung musuh sejenis ("Boar x2") dan bos tidak lagi disebut "boss2". `drawDocks(..., drops = false)` dipakai layar judul supaya petak kosong tidak digambar sebagai lubang gelap. |
+| 2 | Huruf besar B, C dan G bisa dibaca | [x] | Font kecil buatan sendiri `Ladle Caps` (hanya tiga huruf itu, tebal 400 dan 700) dari `art/build_letters.py`, dipasang di depan Pixelify Sans lewat `unicode-range` di `style.css` dan `FONT` di `CombatScene.ts`. Huruf lain tinggal ditambah di `LETTERS` dan di `unicode-range`. |
 
 ## Pohon skill per karakter (rencana: `docs/superpowers/plans/2026-12-18-pohon-skill-per-karakter.md`)
 

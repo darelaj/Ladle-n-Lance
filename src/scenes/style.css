@@ -10,8 +10,24 @@
   unicode-range: U+0000-0027, U+002A-002F, U+003A-00FF, U+2013-201D;
 }
 
+/* Own B, C and G (art/build_letters.py): in Pixelify Sans they read like 8, O and O. */
+@font-face {
+  font-family: 'Ladle Caps';
+  src: url('../../assets/fonts/ladle-caps-400.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0042-0043, U+0047;
+}
+@font-face {
+  font-family: 'Ladle Caps';
+  src: url('../../assets/fonts/ladle-caps-700.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0042-0043, U+0047;
+}
+
 @theme {
-  --font-display: 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif;
+  --font-display: 'Ladle Caps', 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif;
   --color-night: #161210;
   --color-hearth: #231a15;
   --color-oak-top: #332720;

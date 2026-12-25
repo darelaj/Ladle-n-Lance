@@ -62,7 +62,7 @@ const STATUS: Record<StatusId, { tag: string; color: string; name: string }> = {
   dazed: { tag: 'DAZE', color: '#e6c2ff', name: 'Dazed' },
 };
 const statuses = (u: Unit) => Object.keys(u.status ?? {}) as StatusId[];
-const FONT = '"Pixelify Sans", "Trebuchet MS", sans-serif';
+const FONT = '"Ladle Caps", "Pixelify Sans", "Trebuchet MS", sans-serif';
 /** Where units stood and how they were before what is being played back. */
 type Stage = Map<string, Pick<Unit, 'pos' | 'hp' | 'status' | 'prone' | 'downed'>>;
 
