@@ -512,12 +512,13 @@ export class CombatScene extends Phaser.Scene {
       const fromPt = this.center(at);
       const to = this.center(next);
       const lean = facing.endsWith('west') ? -3.5 : 3.5;
+      const ease = path.length === 1 ? 'Sine.easeInOut' : i === 0 ? 'Sine.easeIn' : i === path.length - 1 ? 'Sine.easeOut' : 'Linear';
       const hop = { t: 0 };
       this.tweens.add({
         targets: hop,
         t: 1,
         duration: Math.round(STEP_MS / this.speed),
-        ease: 'Sine.easeInOut',
+        ease,
         onUpdate: () => {
           const arc = Math.sin(hop.t * Math.PI);
           sprite.setPosition(
@@ -611,9 +612,10 @@ export class CombatScene extends Phaser.Scene {
     const hasAtk = playActionAnim(img, artOf(u), 'attack', this.facingFor(u), this.speed, this.reducedMotion);
     this.tweens.add({
       targets: img,
-      x: img.x + ((toPt.x - fromPt.x) / len) * 10,
-      y: img.y + ((toPt.y - fromPt.y) / len) * 10,
-      duration: hasAtk ? 110 : 60,
+      x: img.x + ((toPt.x - fromPt.x) / len) * 11,
+      y: img.y + ((toPt.y - fromPt.y) / len) * 11,
+      duration: Math.round((hasAtk ? 120 : 65) / this.speed),
+      hold: Math.round((hasAtk ? 70 : 0) / this.speed),
       yoyo: true,
       ease: 'Quad.easeOut',
       onComplete: then,
@@ -640,9 +642,10 @@ export class CombatScene extends Phaser.Scene {
         if (f.path.length > 1) playSfx('step');
         arrive();
       } else {
-        // Step tile-by-tile even without a walk spritesheet so enemies never cut corners.
+        // Step tile-by-tile smoothly with continuous stride and walk animation.
         this.walking = u.id;
         const body = this.figure(u, this.center(from));
+        const whoArt = artOf(u);
         const steps = f.path.slice(1);
         const step = (k: number, atPos: Pos) => {
           if (k === steps.length) {
@@ -652,15 +655,30 @@ export class CombatScene extends Phaser.Scene {
             return;
           }
           const next = steps[k];
+          const facing = facingOf(atPos, next);
+          this.facing.set(u.id, facing);
           body.setDepth(Math.max(depthOf(atPos, 3), depthOf(next, 3)));
+          if (body instanceof Phaser.GameObjects.Sprite && hasSprite(this, whoArt)) {
+            playWalk(body, whoArt, facing);
+            body.anims.timeScale = Math.max(body.anims.timeScale, 1) * this.speed;
+          }
           playSfx('step');
+          const fromPt = this.center(atPos);
           const pt = this.center(next);
+          const ease = steps.length === 1 ? 'Sine.easeInOut' : k === 0 ? 'Sine.easeIn' : k === steps.length - 1 ? 'Sine.easeOut' : 'Linear';
+          const hop = { t: 0 };
           this.tweens.add({
-            targets: body,
-            x: pt.x,
-            y: pt.y + 2,
-            duration: STEP_MS,
-            ease: 'Quad.easeOut',
+            targets: hop,
+            t: 1,
+            duration: Math.round(STEP_MS / this.speed),
+            ease,
+            onUpdate: () => {
+              const arc = Math.sin(hop.t * Math.PI);
+              body.setPosition(
+                fromPt.x + (pt.x - fromPt.x) * hop.t,
+                fromPt.y + 2 + (pt.y - fromPt.y) * hop.t - arc * 4.5,
+              );
+            },
             onComplete: () => step(k + 1, next),
           });
         };
@@ -1026,16 +1044,18 @@ export class CombatScene extends Phaser.Scene {
     this.renderBoard();
     const hitSprite = this.unitSprites.get(f.id)?.img;
     if (!this.reducedMotion && hitSprite?.active) {
-      if (now.hp > 0) playActionAnim(hitSprite, artOf(targetUnit), 'hit', this.facingFor(targetUnit), this.speed, this.reducedMotion);
-      const baseTint = tintOf(targetUnit);
-      hitSprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-      this.time.delayedCall(100, () => {
-        if (!hitSprite.active) return;
-        if (baseTint) hitSprite.setTint(baseTint).setTintMode(Phaser.TintModes.MULTIPLY);
-        else hitSprite.clearTint();
-      });
+      const playedHit = now.hp > 0 && playActionAnim(hitSprite, artOf(targetUnit), 'hit', this.facingFor(targetUnit), this.speed, this.reducedMotion);
+      if (!playedHit) {
+        const baseTint = tintOf(targetUnit);
+        hitSprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+        this.time.delayedCall(Math.round(90 / this.speed), () => {
+          if (!hitSprite.active) return;
+          if (baseTint) hitSprite.setTint(baseTint).setTintMode(Phaser.TintModes.MULTIPLY);
+          else hitSprite.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+        });
+      }
       const rx = hitSprite.x;
-      this.tweens.add({ targets: hitSprite, x: rx + (Math.random() < 0.5 ? -4 : 4), duration: 55, yoyo: true, ease: 'Quad.easeOut' });
+      this.tweens.add({ targets: hitSprite, x: rx + (Math.random() < 0.5 ? -4 : 4), duration: Math.round(55 / this.speed), yoyo: true, ease: 'Quad.easeOut' });
     }
     after(260);
   }
