@@ -13,6 +13,6 @@ test('a crew member with a portrait shows it, everyone else keeps the sprite', (
   expect(faceUrl('thug')).toBe(portraitUrl('thug'));
 });
 
-test('every crew sprite has a picture to show', () => {
-  for (const who of CREW_SPRITES) expect(faceUrl(who), who).toBeTruthy();
+test('every crew sprite has its own portrait', () => {
+  for (const who of CREW_SPRITES) expect(hasFace(who), who).toBe(true);
 });

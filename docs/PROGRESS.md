@@ -50,7 +50,7 @@ Baca task dari berkas rencana itu. Rancangan: `docs/superpowers/specs/2026-12-20
 ## Potret kru (rencana: `docs/superpowers/plans/2026-12-21-potret-karakter.md`)
 
 - [x] Task 1 dan 3: gaya disetujui; potret sally, bob, jack, dan daisy (22 Des) terpasang. `facePicture()` di `sheet.ts` memakai `assets/portraits/<who>.png` bila ada (kelas `bust`, dipotong di wajah pada ukuran piksel aslinya), selain itu sprite. Badan penuh tetap di api unggun, toko, pemimpin event, boneka Gear, dan halaman Class.
-- [ ] Task 2: 10 potret lagi (rita, tom, mia, bram, pippa, hector, clover, android, mech, big_mech_suit), menunggu kuota gambar AGY sekitar 25 Desember pukul 19.00 (terpisah dari kuota mingguan di `agy usage`). Simpan lembar di `assets/source/portraits/`, jalankan `python art/slice_portraits.py`; tidak perlu mengubah kode. `assets/README.md` dan `docs/repo_map.md` belum mencatat potret karena keduanya punya perubahan pemilik yang belum di-commit.
+- [x] Task 2: 10 potret lagi (rita, tom, mia, bram, pippa, hector, clover, android, mech, big_mech_suit) lewat AGY, jadi semua 14 sprite kru punya potret; `portraits.test.ts` menjaganya. Sprite kru baru: simpan lembar di `assets/source/portraits/`, jalankan `python art/slice_portraits.py`. `assets/README.md` dan `docs/repo_map.md` belum mencatat potret karena keduanya punya perubahan pemilik yang belum di-commit.
 
 ## Cerita dan penutup (rencana: `docs/superpowers/plans/2026-12-22-cerita-dan-penutup.md`)
 

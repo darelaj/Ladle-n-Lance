@@ -1,0 +1,17 @@
+Generate exactly ONE square image (1:1) with your image generation tool, using sprite.png in this folder as the reference image. Then copy that image unchanged into this folder as result.jpg. Do not write code and do not edit other files.
+
+sprite.png is a character sprite from a pixel-art game. Draw the dialogue portrait of THIS SAME character for the same game, as the same pixel artist would: upper body only, filling the square, cut off by the bottom edge, with a small gap above the top.
+
+A squat walking machine: wide dark iron body with no separate head, a glowing orange visor slit in the middle of the front plate, brass-brown trim, big round shoulder joints, two small exhaust pipes on top. It faces forward calmly, one big round metal fist raised in front. The object is fully inside the picture.
+
+Keep from sprite.png, exactly:
+- its build, its head shape and its face plate, same view (three-quarter, facing right). It is a machine: no human skin, no mouth;
+- plain simplified metal plates: merge the small details of the sprite into a few clear shapes;
+- the thick dark outline around every shape, in the sprite's own dark colour;
+- flat colours: one base tone, one shadow tone, at most one small highlight per area; the same hues as the sprite;
+- big chunky pixels.
+
+The whole portrait is only 64 x 64 art pixels: every art pixel is one big flat square of the image (1/64 of its width). Simple clean shapes, large flat areas, few pixels per detail, like a Game Boy Advance or Nintendo DS dialogue portrait.
+Forbidden: realistic anatomy, painterly shading, gradients, dithering, texture, wrinkles, cloth folds beyond one or two lines, individual hair strands, soft light, anti-aliasing, small noisy pixels.
+
+Background: perfectly flat pure magenta #FF00FF. No frame, no text, no shadow.
