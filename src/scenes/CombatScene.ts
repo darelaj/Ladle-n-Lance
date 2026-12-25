@@ -1215,6 +1215,13 @@ export class CombatScene extends Phaser.Scene {
     const c = this.combat;
     const g = this.gfx;
     g.clear();
+    const savedAnims = new Map<string, { key: string; progress: number; inReverse: boolean }>();
+    for (const [id, entry] of this.unitSprites) {
+      const a = entry.img.anims;
+      if (entry.img.active && a?.currentAnim) {
+        savedAnims.set(id, { key: a.currentAnim.key, progress: a.getProgress(), inReverse: a.inReverse });
+      }
+    }
     this.dynamic.forEach((o) => o.destroy());
     this.dynamic = [];
     this.unitSprites.clear();
@@ -1408,6 +1415,11 @@ export class CombatScene extends Phaser.Scene {
           return img;
         };
         const primary = draw(depthOf(u.pos, 3), done ? 0.5 : 1);
+        const prevAnim = savedAnims.get(u.id);
+        if (prevAnim && primary.anims?.currentAnim?.key === prevAnim.key) {
+          primary.anims.inReverse = prevAnim.inReverse;
+          primary.anims.setProgress(prevAnim.progress);
+        }
         const animated = !this.reducedMotion && !(u.prone || u.downed) && hasAnim(this, who, 'idle', this.facingFor(u));
         this.unitSprites.set(u.id, { img: primary, phase: (u.id.charCodeAt(0) * 1.7 + u.pos.x * 0.9) % (Math.PI * 2), unit: u, animated });
         if (covered) draw(TOP, 0.45);
@@ -1542,8 +1554,10 @@ export class CombatScene extends Phaser.Scene {
   update(time: number, delta: number) {
     if (!this.combat || this.finished || this.reducedMotion) return;
     for (const entry of this.unitSprites.values()) {
-      if (!entry.animated && !entry.unit.prone && !entry.unit.downed && entry.img.active) {
-        entry.img.scaleY = 1 + Math.sin(time * 0.004 + entry.phase) * 0.025;
+      if (!entry.unit.prone && !entry.unit.downed && entry.img.active && !this.tweens.isTweening(entry.img)) {
+        const breath = Math.sin(time * 0.0038 + entry.phase);
+        const amp = entry.animated ? 0.014 : 0.025;
+        entry.img.setScale(1 - breath * amp * 0.5, 1 + breath * amp);
       }
     }
     this.auraTimer += delta;
