@@ -49,3 +49,18 @@ export function tidyBonds(raw: unknown): Bonds {
       && (b.rank === 'A' ? ABILITY_IDS.includes(b.ability!) : b.ability === undefined);
   })) as Bonds;
 }
+
+export type BondPair = { a: string; b: string; bond: Bond; ready: BondRank | null; why?: string; steps: number };
+
+/** Every pair among `ids`, those ready to talk first, then by points. `steps` is how far they are to the next rank, 0 to 5. */
+export function bondPairs(ids: string[], bonds: Bonds): BondPair[] {
+  const pairs = ids.flatMap((a, i) => ids.slice(i + 1).map((b): BondPair => {
+    const bond = bondOf(bonds, a, b);
+    const next = nextRank(bond);
+    const from = bond.rank ? balance.bonds.rank[bond.rank] : 0;
+    const steps = next ? Math.floor((5 * (bond.points - from)) / (balance.bonds.rank[next] - from)) : 5;
+    const { rank: ready, why } = readiness(bonds, a, b);
+    return { a, b, bond, ready, why, steps: Math.max(0, Math.min(5, steps)) };
+  }));
+  return pairs.sort((x, y) => Number(!!y.ready) - Number(!!x.ready) || y.bond.points - x.bond.points);
+}

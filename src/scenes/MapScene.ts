@@ -11,6 +11,7 @@ import { skyOf } from '../data/sky';
 import { THEMES } from '../data/themes';
 import { button, el, mount, panel } from './dom';
 import type { Child } from './dom';
+import { wantsToTalk } from './bondsPanel';
 import { bookPages, bookWide, stamp, storyPicture } from './book';
 import { endingOf } from '../core/ending';
 import { STAT_LABEL } from '../core/growth';
@@ -255,7 +256,7 @@ export class MapScene extends Phaser.Scene {
     const bagCount = run.bag().length;
     const nextElite = (node.next ?? []).some((i) => run.nodes[i]?.elite);
     const message = el('p', { class: 'error' });
-    const openCamp = (tab: 'Party' | 'Gear' | 'Cook' | 'Class') => () => {
+    const openCamp = (tab: 'Party' | 'Gear' | 'Cook' | 'Class' | 'Bonds') => () => {
       playSfx('click');
       this.scene.start('camp', { tab });
     };
@@ -278,8 +279,9 @@ export class MapScene extends Phaser.Scene {
     const infEl = infirmary(() => this.scene.restart());
 
     return [
-      el('div', { class: 'hall-note' },
+      el('button', { class: 'hall-note', title: 'Open the Bonds page', onClick: openCamp('Bonds') },
         el('h2', {}, 'Gather by the Fire'),
+        wantsToTalk(run) ? el('p', { class: 'hall-talk' }, 'Two of the crew want to talk.') : null,
         el('p', {}, nextElite
           ? 'Elite Fight waits at dawn — equip gear, spend class points, or treat wounds.'
           : 'Rest and prepare before heading down the trail.'),

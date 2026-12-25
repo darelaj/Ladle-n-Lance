@@ -431,6 +431,38 @@
 }
 .paper .book-foot p { flex: 1; }
 
+/* Bonds: the pairs on the left, the chosen pair or its talk on the right */
+.paper .bond-list { display: flex; flex-direction: column; gap: 6px; }
+.paper .bond-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 10px 4px 4px; border: 2px solid var(--line); background: rgb(255 250 225 / 50%); }
+.paper .bond-row:hover { border-color: #8a5f33; }
+.paper .bond-row.on { border-color: var(--red); background: rgb(255 250 225 / 85%); }
+.paper .bond-names { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.paper .bond-rank { flex: none; width: 28px; border: 2px solid var(--gold-ink); background: rgb(255 250 225 / 80%); color: var(--gold-ink); font-size: 18px; line-height: 24px; text-align: center; }
+.paper .bond-rank.none { border-color: var(--line); color: var(--ink-soft); }
+.paper .bond-steps { flex: none; display: flex; justify-content: center; gap: 3px; width: 112px; }
+.paper .bond-steps i { box-sizing: border-box; width: 18px; height: 14px; border: 2px solid #8a5f33; background: #dcc08a; }
+.paper .bond-steps i.on { background: var(--green); }
+.paper .bond-ready { flex: none; width: 112px; text-align: center; font-size: 16px; font-weight: 700; color: var(--red); }
+.paper .bond-duo { display: flex; justify-content: center; gap: 20px; margin: 8px 0 6px; }
+.paper .bond-duo figure { margin: 0; text-align: center; font-size: 18px; font-weight: 700; }
+.paper .bond-face { display: block; box-sizing: content-box; width: 128px; height: 128px; margin-bottom: 4px; border: 4px solid #8a5f33; background: #e0c68f; object-fit: contain; image-rendering: pixelated; }
+.paper .bond-page { display: flex; flex-direction: column; flex: 1; align-items: center; justify-content: center; gap: 6px; }
+.paper .bond-duo.big .bond-face { width: 192px; height: 192px; }
+.paper .bond-line { display: flex; gap: 12px; padding: 5px 0; border-bottom: 2px dotted var(--line); font-size: 18px; }
+.paper .bond-line strong { flex: none; width: 130px; }
+.paper .bond-grow { display: flex; align-items: center; gap: 12px; padding-top: 6px; }
+.paper .bond-said { padding: 8px 14px; border-left: 6px solid var(--line); background: rgb(255 250 225 / 60%); font-size: 20px; line-height: 1.3; }
+.paper .bond-said strong { display: block; font-size: 16px; color: var(--gold-ink); }
+.paper .bond-close { padding: 2px 4px; font-size: 18px; font-style: italic; color: var(--ink-soft); }
+.paper .bond-abilities { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.paper .bond-ability { display: flex; flex-direction: column; width: 100%; padding: 6px 12px; border: 3px solid var(--line); background: rgb(255 250 225 / 60%); font-size: 16px; line-height: 1.25; }
+.paper .bond-ability strong { font-size: 18px; }
+.paper .bond-ability:hover { border-color: #8a5f33; }
+.paper .bond-ability.on { border-color: var(--red); background: rgb(255 250 225 / 90%); }
+@media (max-width: 1279px) {
+  .paper .bond-duo.big .bond-face { width: 128px; height: 128px; }
+}
+
 /* recipes: they fill the page, where the dish page is centred */
 .paper .book-recipes-view { align-items: stretch; text-align: left; }
 .paper .book-recipes {
@@ -1162,6 +1194,8 @@ body:has(#ui > .paper) .top-controls .corner-btn:hover:not(:disabled) {
 .paper .hall-note { align-self: flex-end; box-sizing: border-box; max-width: 480px; margin-top: 10px; padding: 8px 14px; border: 3px solid #8a5f33; background: var(--page); box-shadow: 0 3px 0 #2a160b; }
 .paper .hall-note h2 { margin: 0; padding: 0; border: 0; font-size: 24px; line-height: 1.1; }
 .paper .hall-note p { margin: 4px 0 0; font-size: 17px; color: var(--ink-soft); }
+.paper .hall-note:hover { border-color: var(--red); }
+.paper .hall-note .hall-talk { color: var(--red); font-weight: 700; }
 .paper .hall-space { flex: 1 1 0; min-height: 0; }
 .paper .hall-bottom { flex: none; display: flex; flex-direction: column; gap: 8px; }
 .paper .hall-infirm { flex: none; max-height: 34vh; overflow-y: auto; box-sizing: border-box; padding: 8px 12px; border: 3px solid #8a5f33; background: var(--page); box-shadow: 0 3px 0 #2a160b; }

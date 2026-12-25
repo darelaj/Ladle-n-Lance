@@ -103,7 +103,7 @@ Tahap 3C-1. Rancangan: `docs/superpowers/specs/2026-12-24-monster-bahan-design.m
 |---|---|---|---|
 | 1 | Poin dan simpanan | [x] | Aturan di `core/bonds.ts`. `Run.bonds` menunjuk ke `meta.bonds` (dipasang `useSaved` di `session.ts`), jadi run langsung menulis ke simpanan. `Combat.sideBySide` menghitung giliran bersebelahan per pasangan; `Run.sit` untuk duduk di camp. Belum ada tampilannya. |
 | 2 | Bonus dan kemampuan di pertarungan | [x] | `Combat.chance` dipakai perkiraan, AI musuh, dan lemparan. `tradeWith`/`tradePlaces` untuk Trade Places; On Your Feet dan After You jalan sendiri di `act`. Simulasi 100 run bot: menang 57% tanpa ikatan, 64% dengan satu pasangan A (bot tidak memakai gerak tambahan After You). 30 kru yang dirawat, run kalah ikut dihitung: A tercapai di median 3 run (5 kru dalam 2 run); ambang A 40 atau 45 hampir tidak mengubahnya; poin duduk 5 (bukan 3) membuat 12 kru sampai dalam 2 run. Angka rancangan dipertahankan. |
-| 3 | Tab Bonds dan percakapan | [ ] | |
+| 3 | Tab Bonds dan percakapan | [x] | Halaman di `scenes/bondsPanel.ts`, 45 kalimat dan teks kemampuan di `data/bonds.ts`, urutan pasangan dari `bondPairs` di `core/bonds.ts`. `run.sit` baru dipanggil saat stempel ditekan, jadi keluar dari percakapan tidak menghabiskan jatah camp. Papan "Gather by the Fire" membuka tab ini. |
 | 4 | Tampilan di layar pertarungan | [ ] | |
 
 ## Latar siang di area 3 (rancangan: `docs/superpowers/specs/2026-12-25-latar-siang-design.md`)

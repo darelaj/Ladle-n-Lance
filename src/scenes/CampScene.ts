@@ -24,9 +24,11 @@ import { characterSheet, facePicture, gearIconUrl, gearModsText, picture } from 
 import { className } from './ui';
 import { cookPanel } from './cookPanel';
 import type { CookState } from './cookPanel';
+import { bondsPanel, wantsToTalk } from './bondsPanel';
+import type { BondsState } from './bondsPanel';
 import { saveNow, session } from './session';
 
-const TABS = ['Party', 'Gear', 'Cook', 'Class', 'Skills'] as const;
+const TABS = ['Party', 'Gear', 'Cook', 'Class', 'Skills', 'Bonds'] as const;
 type Tab = (typeof TABS)[number];
 
 export class CampScene extends Phaser.Scene {
@@ -39,6 +41,7 @@ export class CampScene extends Phaser.Scene {
   private message = '';
   /** Who cooks, which pantry slots are in the pot, and the book's page, for this visit only. */
   private cookState: CookState = { cook: '', picks: [], view: 'dish', look: '' };
+  private bondsState: BondsState = { pair: '', talking: false };
   private root!: HTMLElement;
 
   constructor() {
@@ -55,6 +58,7 @@ export class CampScene extends Phaser.Scene {
     this.stopPreview = () => {};
     this.message = '';
     this.cookState = { cook: '', picks: [], view: 'dish', look: '' };
+    this.bondsState = { pair: '', talking: false };
     this.tab = data?.tab ?? 'Party';
 
     const onKey = (e: KeyboardEvent) => {
@@ -288,7 +292,7 @@ export class CampScene extends Phaser.Scene {
 
     const cookTab = () => [cookPanel(run, session.meta.cookbook, this.cookState, () => this.refresh())];
 
-    const body: HTMLElement[] = { Party: () => [partyTab()], Gear: () => [gearTab()], Cook: cookTab, Class: () => [classTab()], Skills: () => [skillsTab()] }[this.tab]();
+    const body: HTMLElement[] = { Party: () => [partyTab()], Gear: () => [gearTab()], Cook: cookTab, Class: () => [classTab()], Skills: () => [skillsTab()], Bonds: () => [bondsPanel(run, this.bondsState, () => this.refresh())] }[this.tab]();
     // a rebuild of the same tab keeps each column where it was scrolled to
     const old = this.root.querySelector(`.camp-body.tab-${this.tab.toLowerCase()}`);
     const scrolls = old ? [...old.children].map((n) => n.scrollTop) : [];
@@ -298,9 +302,11 @@ export class CampScene extends Phaser.Scene {
       playSfx('click');
       this.tab = t;
       this.message = '';
+      this.bondsState.talking = false;
       this.refresh();
     };
-    const tabLabel = (t: Tab) => (t === 'Party' && sick ? 'Party (!)' : t);
+    const talk = wantsToTalk(run);
+    const tabLabel = (t: Tab) => ((t === 'Party' && sick) || (t === 'Bonds' && talk) ? `${t} (!)` : t);
     const cont = () => {
       const r = run.leaveCamp();
       if (r.ok) {
