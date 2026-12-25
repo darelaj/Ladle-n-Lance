@@ -2,7 +2,7 @@
 import { balance } from '../data/balance';
 import type { Combat } from './combat';
 import type { Pos } from './grid';
-import { doubles, hitChance, trueHit } from './odds';
+import { doubles, trueHit } from './odds';
 import { heightMod } from './skillfx';
 import { pushResult } from './terrain';
 import type { Unit } from './types';
@@ -94,7 +94,7 @@ function charge(c: Combat, e: Unit, targeted?: Map<string, number>): { stand: Po
       const shove = e.role === 'shover' && !bounced && blow < victim.hp ? pushResult(c, victim.id, towards(stand, victim.pos), balance.shoverPush, true) : null;
       const extra = shove?.damage ?? 0;
       const kill = !bounced && blow + extra >= victim.hp;
-      const expected = bounced ? 0 : trueHit(hitChance(balance.hit.enemy, e, victim)) * (blow + extra);
+      const expected = bounced ? 0 : trueHit(c.chance(balance.hit.enemy, e, victim)) * (blow + extra);
       const hits = targeted?.get(victim.id) ?? 0;
       const crowded = !kill && hits >= balance.ai.focusCap ? 1 : 0;
       // up close the shortest walk wins; with range, the nearest target from as far off as the throw allows

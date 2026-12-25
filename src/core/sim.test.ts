@@ -1,11 +1,15 @@
 import { describe, expect, test } from 'vitest';
+import { balance } from '../data/balance';
 import { RUN_NODES } from '../data/encounters';
 import { starterRoster } from '../data/recruits';
 import { SKILLS, CLASSES } from '../data/classes';
 import { learnSkill, changeClass, evolveClass, fillMastery, loadout } from './classes';
+import { bondKey, bondOf, readiness } from './bonds';
+import type { Bonds } from './bonds';
 import { levelOf } from './progress';
 import { formChain, nextForms } from './forms';
 import { MAX_PARTY, startRun } from './run';
+import type { Run } from './run';
 import type { Combat } from './combat';
 import type { Pos } from './grid';
 import { makeRng } from './rng';
@@ -18,6 +22,8 @@ import { BRANCHES, FLAWS, PERSONALS } from '../data/trees';
 export type Policy = 'random' | 'greedy';
 /** Which parts of the skill tree a simulated run uses. Both on is the real game. */
 export type TreeOpts = { personal: boolean; spend: boolean };
+/** `sit` seats the pair with the most points at every camp and keeps what they earn in `bonds`; `A` starts the first two at Rank A. */
+type BondOpts = { bonds: Bonds; sit?: boolean; A?: boolean };
 const FULL: TreeOpts = { personal: true, spend: true };
 const PERSONAL_NAMES = new Set(Object.values(PERSONALS).map((p) => p.name));
 
@@ -138,12 +144,23 @@ function playCombat(c: Combat, policy: Policy, r: () => number, pace: Pace): str
   return null;
 }
 
-export function playRun(seed: number, policy: Policy = 'random', opts: TreeOpts = FULL) {
+/** Seats the standing pair with the most points that can still gain something. */
+function seatBest(run: Run): void {
+  const up = run.roster.filter((c) => !run.fallen.has(c.id)).map((c) => c.id);
+  const pairs = up.flatMap((a, i) => up.slice(i + 1).map((b) => ({ a, b, points: bondOf(run.bonds, a, b).points })));
+  for (const { a, b } of pairs.sort((x, y) => y.points - x.points)) {
+    if (run.sit(a, b, readiness(run.bonds, a, b).rank === 'A' ? 'after' : undefined).ok) return;
+  }
+}
+
+export function playRun(seed: number, policy: Policy = 'random', opts: TreeOpts = FULL, bond?: BondOpts) {
   const r = makeRng(seed);
   const spendRng = makeRng(seed + 7919); // its own stream, so the other choices stay the same
   const roster = starterRoster(seed);
   ensureTrees(roster, []);
   const run = startRun(roster, seed);
+  if (bond) run.bonds = bond.bonds;
+  if (bond?.A) run.bonds[bondKey(roster[0].id, roster[1].id)] = { points: 50, rank: 'A', ability: 'after' };
   let error: string | null = null;
   let stalled = false;
   let changed = false;
@@ -193,6 +210,7 @@ export function playRun(seed: number, policy: Policy = 'random', opts: TreeOpts 
         formed ||= formChain(ch).length > 0 || ch.evolvedClass === ch.classId;
         if (opts.spend) spendLikeBot(ch, spendRng);
       }
+      if (bond?.sit) seatBest(run);
       run.leaveCamp();
     } else if (node.kind === 'recruit') {
       run.resolveRecruit(policy === 'greedy' || r() < 0.5);
@@ -247,6 +265,21 @@ describe('simulated runs', { timeout: 60_000 }, () => {
     expect(stalls).toBeLessThanOrEqual(5);
     expect(won.length).toBeGreaterThan(5);
     expect(won.length).toBeLessThan(95);
+  });
+  test('one Rank A pair helps, but does not decide the run', () => {
+    const won = Array.from({ length: 100 }, (_, i) => playRun(i + 1, 'greedy', FULL, { bonds: {}, A: true })).filter((r) => r.status === 'won').length;
+    console.log(`win rate with one Rank A pair: greedy ${won}%`);
+    expect(won).toBeLessThanOrEqual(70);
+  });
+  test('a tended pair comes to Rank C within its first run', () => {
+    const best = Array.from({ length: 20 }, (_, i) => {
+      const bonds: Bonds = {};
+      playRun(i + 1, 'greedy', FULL, { bonds, sit: true });
+      return Math.max(0, ...Object.values(bonds).map((b) => b.points));
+    });
+    const mean = best.reduce((n, x) => n + x, 0) / best.length;
+    console.log(`best pair after one run: ${mean.toFixed(1)} points`);
+    expect(mean).toBeGreaterThanOrEqual(balance.bonds.rank.C);
   });
   // Idle = the unit neither moved nor acted in its turn. Most of the rest is turn 1, when rear units stand 6-8 tiles out.
   test('idle unit turns (no move, no action) stay under 15%', () => {

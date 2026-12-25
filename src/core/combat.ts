@@ -1,5 +1,6 @@
 import { balance } from '../data/balance';
 import { bondKey } from './bonds';
+import type { BondAbility, BondRank } from './bonds';
 import { choose, foeDamage, foePower, strikeFrom } from './ai';
 import { Grid } from './grid';
 import type { Pos } from './grid';
@@ -45,8 +46,8 @@ export type Goal = { kind: 'defeat' } | { kind: 'leader'; id: string } | { kind:
 /** Without a `seed` every action lands and nothing crits. `waves` arrive at the start of that party turn. */
 export type CombatMods = { wallSlamBonus?: number; koHeal?: number; seed?: number; goal?: Goal; waves?: { turn: number; units: Unit[] }[] };
 
-/** `hit` and `crit` are true percents, `crit` null when this action cannot; `damage` is one hit that lands without a crit. */
-export type Odds = { hit: number; crit: number | null; damage: number; double: boolean; effective: boolean; flank: boolean; guarded: boolean };
+/** `bond` is the part of the chance a friend beside the unit adds. `hit` and `crit` are true percents, `crit` null when this action cannot; `damage` is one hit that lands without a crit. */
+export type Odds = { hit: number; crit: number | null; damage: number; double: boolean; effective: boolean; flank: boolean; guarded: boolean; bond: number };
 
 export class Combat {
   /** All units, including defeated ones (hp 0) so results can be read afterwards. */
@@ -113,12 +114,57 @@ ending = false;
     this.fx.push(f);
   }
 
+  /** The strongest bond `u` has with someone standing beside it, and what it adds; bonds never add up. */
+  bondAt(u: Unit): { id: string; rank: BondRank; hit: number; avoid: number } | null {
+    const best = (u.bonds ?? [])
+      .filter((b) => this.friend(u, b.id))
+      .sort((x, y) => balance.bonds.rank[y.rank] - balance.bonds.rank[x.rank])[0];
+    return best ? { id: best.id, rank: best.rank, ...balance.bonds.bonus[best.rank] } : null;
+  }
+
+  /** Percent `a` needs to roll under to land on `d`, bonds included. */
+  chance(accuracy: number, a: Unit, d: Unit): number {
+    return hitChance(accuracy + (this.bondAt(a)?.hit ?? 0) - (this.bondAt(d)?.avoid ?? 0), a, d);
+  }
+
+  /** The unit with this id when it stands beside `u`. */
+  private friend(u: Unit, id: string): Unit | undefined {
+    return u.hp > 0 ? this.units.find((o) => o.id === id && o.hp > 0 && dist(o.pos, u.pos) === 1) : undefined;
+  }
+
+  /** The friend beside `u` who shares this Rank A ability with it, while it is not spent. */
+  private partner(u: Unit, ability: BondAbility): Unit | undefined {
+    const bond = u.bondUsed ? undefined : u.bonds?.find((b) => b.ability === ability);
+    return bond && this.friend(u, bond.id);
+  }
+
+  /** Who this unit can trade places with now. */
+  tradeWith(id: string): string | null {
+    const u = this.partyUnit(id);
+    const o = typeof u === 'string' ? undefined : this.partner(u, 'trade');
+    if (typeof u === 'string' || !o) return null;
+    const dreads = (x: Unit, p: Pos) => !!x.avoidsWater && this.grid.tiles[p.y][p.x].kind === 'water';
+    return dreads(u, o.pos) || dreads(o, u.pos) ? null : o.id;
+  }
+
+  /** Trade Places: the pair swaps tiles, which costs neither of them anything. */
+  tradePlaces(id: string): Result {
+    const other = this.tradeWith(id);
+    if (!other) return fail('nobody to trade places with');
+    const [u, o] = [id, other].map((x) => this.units.find((y) => y.id === x)!);
+    [u.pos, o.pos] = [o.pos, u.pos];
+    u.bondUsed = o.bondUsed = true;
+    this.undoable.clear();
+    this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'Trade Places' });
+    return OK;
+  }
+
   /** One try by `a` on `d`: two dice for the hit, then one for a crit when it can have one. A miss is shown. */
   attempt(a: Unit, d: Unit, accuracy: number, critBase?: number): 'miss' | 'hit' | 'crit' {
     const rng = this.rng;
     if (!rng) return 'hit';
     const die = () => Math.floor(rng() * 100);
-    if (die() + die() >= 2 * hitChance(accuracy, a, d)) {
+    if (die() + die() >= 2 * this.chance(accuracy, a, d)) {
       this.show({ type: 'note', id: d.id, pos: { ...d.pos }, text: 'Miss' });
       firePersonal(this, d, 'attack_missed');
       return 'miss';
@@ -137,13 +183,14 @@ ending = false;
     const n = e && v && v.side !== u.side ? rollNumbers(this, u, e, v) : null;
     if (!n) return null;
     return {
-      hit: Math.round(trueHit(hitChance(n.accuracy, u, v!)) * 10000) / 100,
+      hit: Math.round(trueHit(this.chance(n.accuracy, u, v!)) * 10000) / 100,
       crit: n.critBase === undefined ? null : critChance(n.critBase, u, v!),
       damage: n.damage,
       double: e!.kind === 'attack' && doubles(u, v!),
       effective: !!n.effective,
       flank: !!n.flank,
       guarded: !!n.guarded,
+      bond: this.bondAt(u)?.hit ?? 0,
     };
   }
 
@@ -262,6 +309,7 @@ ending = false;
     const err = this.checkAct(u, action, target);
     if (err) return fail(err);
     this.undoable.clear();
+    let free = false;
     const enemyAliveBefore = this.units.filter((x) => x.side === 'enemy' && x.hp > 0).length;
     if (action === 'help') {
       const civ = this.civilianAt(target);
@@ -269,7 +317,10 @@ ending = false;
         this.props.splice(this.props.indexOf(civ), 1);
         this.show({ type: 'note', id: u.id, pos: { ...target }, text: 'Rescued' });
       } else {
-        this.revive(this.downedAt(target)!, u.aid, u.triage);
+        const fallen = this.downedAt(target)!;
+        free = !!u.bonds?.some((b) => b.id === fallen.id && b.ability === 'feet');
+        this.revive(fallen, (u.aid ?? 0) + (free ? balance.bonds.feetAid : 0), u.triage);
+        if (free) this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'On Your Feet' });
         firePersonal(this, u, 'ally_helped');
       }
     } else {
@@ -295,7 +346,7 @@ ending = false;
     if (kills > 0 && u.rule === 'encore' && !u.again) {
       u.again = true;
       this.show({ type: 'note', id: u.id, pos: { ...u.pos }, text: 'Again!' });
-    } else if (!refunded && !takeBank(u, 'again')) u.acted = true;
+    } else if (!free && !refunded && !takeBank(u, 'again')) u.acted = true;
     if (u.injuries?.includes('leg')) u.moved = true;
     // after the lines above, so a skill that gives the action or Move back is not overwritten
     if (kills > 0) firePersonal(this, u, 'takedown');
@@ -303,6 +354,13 @@ ending = false;
       const felled = (u.felled ?? 0) + kills;
       u.felled = felled;
       if (felled >= 2 && felled - kills < 2) firePersonal(this, u, 'double_takedown');
+      const friend = this.partner(u, 'after');
+      if (friend?.moved && !friend.injuries?.includes('leg')) {
+        friend.moved = false;
+        delete friend.moveCap;
+        u.bondUsed = friend.bondUsed = true;
+        this.show({ type: 'note', id: friend.id, pos: { ...friend.pos }, text: 'After You' });
+      }
     }
     return OK;
   }
@@ -433,7 +491,7 @@ ending = false;
     const damage = Math.max(0, foeDamage(this, e, stand, v) - (v.braced ? balance.personal.brace : 0));
     const dir = { x: Math.sign(v.pos.x - stand.x), y: Math.sign(v.pos.y - stand.y) };
     return {
-      hit: Math.round(trueHit(hitChance(balance.hit.enemy, e, v)) * 10000) / 100,
+      hit: Math.round(trueHit(this.chance(balance.hit.enemy, e, v)) * 10000) / 100,
       damage,
       double: doubles(e, v),
       push: e.role === 'shover' && damage < v.hp ? pushResult(this, v.id, dir, balance.shoverPush, true).to : null,

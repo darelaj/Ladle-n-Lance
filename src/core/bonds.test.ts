@@ -2,10 +2,11 @@ import { describe, expect, test } from 'vitest';
 import { balance } from '../data/balance';
 import { starterRoster } from '../data/recruits';
 import { addPoints, bondKey, bondOf, dropBonds, nextRank, readiness, tidyBonds } from './bonds';
-import type { Bonds } from './bonds';
+import type { BondAbility, BondRank, Bonds } from './bonds';
 import { createCombat } from './combat';
 import { parseMap } from './grid';
 import { bury, newMeta } from './meta';
+import { trueHit } from './odds';
 import { restoreRun, startRun } from './run';
 import type { Run } from './run';
 import { load, serialize } from './save';
@@ -175,5 +176,137 @@ describe('bonds and the save', () => {
       expect(back.roster.map((c) => c.id)).toEqual(names);
       expect(back.bonds).toEqual({});
     }
+  });
+});
+
+describe('bonds in a fight', () => {
+  const pair = (rank: BondRank, ability?: BondAbility) => (a: Unit, b: Unit) => {
+    (a.bonds ??= []).push({ id: b.id, rank, ability });
+    (b.bonds ??= []).push({ id: a.id, rank, ability });
+  };
+  const field = (rows = ['.....', '.....', '.....', '.....', '.....']) => parseMap(rows, { min: 1, max: 11 });
+  /** a at 0,0 and b beside it, a foe next to a, bonded as asked. */
+  const duo = (rank: BondRank, ability?: BondAbility, seed?: number, foeHp = 20) => {
+    const [a, b, e] = [unit('a', 'party', 0, 0), unit('b', 'party', 1, 0), { ...unit('e', 'enemy', 0, 1), hp: foeHp }];
+    pair(rank, ability)(a, b);
+    const c = createCombat(field(), [a, b, e], [], { seed });
+    return { c, a: c.units[0], b: c.units[1], e: c.units[2] };
+  };
+
+  test('side by side, both hit and dodge better', () => {
+    const { c, a, b, e } = duo('B');
+    expect(c.chance(60, a, e)).toBe(70);
+    expect(c.chance(60, e, a)).toBe(50);
+    expect(c.chance(60, e, b)).toBe(50);
+    b.pos = { x: 2, y: 0 };
+    expect(c.chance(60, a, e)).toBe(60);
+    b.pos = { x: 1, y: 0 };
+    Object.assign(b, { hp: 0, downed: 2 });
+    expect(c.chance(60, a, e)).toBe(60);
+  });
+
+  test('between two friends only the stronger bond counts', () => {
+    const [a, b, d] = [unit('a', 'party', 1, 1), unit('b', 'party', 0, 1), unit('d', 'party', 2, 1)];
+    pair('C')(a, b);
+    pair('B')(a, d);
+    const c = createCombat(field(), [a, b, d, unit('e', 'enemy', 4, 4)]);
+    expect(c.bondAt(c.units[0])).toEqual({ id: 'd', rank: 'B', hit: 10, avoid: 10 });
+    expect(c.bondAt(c.units[1])).toEqual({ id: 'a', rank: 'C', hit: 5, avoid: 5 });
+  });
+
+  test('the forecast shows the same chance the roll uses', () => {
+    const { c, a, b, e } = duo('B', undefined, 7);
+    const near = c.odds('a', 'attack', e.pos)!;
+    expect(near.bond).toBe(10);
+    expect(near.hit).toBeCloseTo(trueHit(c.chance(balance.hit.attack, a, e)) * 100, 1);
+    const foeNear = c.foeOdds('e', 'a')!.hit;
+    b.pos = { x: 4, y: 0 };
+    const far = c.odds('a', 'attack', e.pos)!;
+    expect(far.bond).toBe(0);
+    expect(far.hit).toBeLessThan(near.hit);
+    expect(c.foeOdds('e', 'a')!.hit).toBeGreaterThan(foeNear);
+  });
+
+  test('Trade Places swaps the two once a fight, for free', () => {
+    const { c, a, b } = duo('A', 'trade');
+    expect(c.move('b', { x: 1, y: 1 }).ok).toBe(true);
+    expect(c.tradeWith('a')).toBeNull();
+    expect(c.undoMove('b').ok).toBe(true);
+    expect(c.move('b', { x: 1, y: 1 }).ok && c.move('a', { x: 1, y: 0 }).ok).toBe(true);
+    const flags = [a.moved, a.acted, b.moved, b.acted];
+    expect(c.tradeWith('a')).toBe('b');
+    expect(c.tradePlaces('a').ok).toBe(true);
+    expect([a.pos, b.pos]).toEqual([{ x: 1, y: 1 }, { x: 1, y: 0 }]);
+    expect([a.moved, a.acted, b.moved, b.acted]).toEqual(flags);
+    expect(c.canUndo('a') || c.canUndo('b')).toBe(false);
+    expect(c.tradePlaces('b').ok).toBe(false);
+    c.endPartyTurn();
+    expect(c.tradeWith('a')).toBeNull();
+  });
+
+  test('Trade Places needs the friend standing, and spares who is afraid of water', () => {
+    const { c, b } = duo('A', 'trade');
+    Object.assign(b, { hp: 0, downed: 2 });
+    expect(c.tradePlaces('a').ok).toBe(false);
+
+    const [p, q] = [unit('a', 'party', 0, 0), { ...unit('b', 'party', 1, 0), avoidsWater: true }];
+    pair('A', 'trade')(p, q);
+    const wet = createCombat(field(['~....', '.....', '.....', '.....', '.....']), [p, q, unit('e', 'enemy', 4, 4)]);
+    expect(wet.tradeWith('a')).toBeNull();
+    expect(wet.tradeWith('b')).toBeNull();
+  });
+
+  test('On Your Feet: helping the friend up is free and heals more', () => {
+    const { c, a, b } = duo('A', 'feet');
+    c.damage(b, 99);
+    expect(c.act('a', 'help', b.pos).ok).toBe(true);
+    expect(b.hp).toBe(12);
+    expect(a.acted).toBe(false);
+  });
+
+  test('On Your Feet does nothing for anyone else', () => {
+    const [a, b, d] = [unit('a', 'party', 1, 1), unit('b', 'party', 0, 1), unit('d', 'party', 2, 1)];
+    pair('A', 'feet')(a, b);
+    const c = createCombat(field(), [a, b, d, unit('e', 'enemy', 4, 4)]);
+    c.damage(c.units[2], 99);
+    expect(c.act('a', 'help', { x: 2, y: 1 }).ok).toBe(true);
+    expect(c.units[2].hp).toBe(6);
+    expect(c.units[0].acted).toBe(true);
+  });
+
+  test('After You: a takedown lets the friend move again, once a fight', () => {
+    const { c, a, b } = duo('A', 'after', undefined, 1);
+    c.units.push({ ...unit('e2', 'enemy', 4, 4) }, { ...unit('e3', 'enemy', 1, 1), hp: 1 });
+    b.moved = true;
+    expect(c.act('a', 'attack', { x: 0, y: 1 }).ok).toBe(true);
+    expect(b.moved).toBe(false);
+    a.moved = true;
+    expect(c.act('b', 'attack', { x: 1, y: 1 }).ok).toBe(true);
+    expect(a.moved).toBe(true);
+  });
+
+  test('After You waits for a friend who can use it', () => {
+    const still = duo('A', 'after', undefined, 1);
+    still.c.units.push(unit('e2', 'enemy', 4, 4));
+    still.c.act('a', 'attack', { x: 0, y: 1 });
+    expect(still.b.bondUsed).toBeUndefined(); // had not moved yet
+    const hurt = duo('A', 'after', undefined, 1);
+    hurt.c.units.push(unit('e2', 'enemy', 4, 4));
+    Object.assign(hurt.b, { moved: true, acted: true, injuries: ['leg'] });
+    hurt.c.act('a', 'attack', { x: 0, y: 1 });
+    expect(hurt.b.moved).toBe(true);
+  });
+
+  test('a run brings the ranked bonds into the fight', () => {
+    const run = newRun();
+    const [a, b, d] = ids(run);
+    run.bonds = { [bondKey(a, b)]: { points: 50, rank: 'A', ability: 'after' }, [bondKey(a, d)]: { points: 7 } };
+    run.leaveCamp();
+    run.choose(run.options()[0]);
+    run.startCombat();
+    const of = (id: string) => run.combat!.units.find((u) => u.id === id)!.bonds;
+    expect(of(a)).toEqual([{ id: b, rank: 'A', ability: 'after' }]);
+    expect(of(b)).toEqual([{ id: a, rank: 'A', ability: 'after' }]);
+    expect(of(d)).toBeUndefined();
   });
 });

@@ -1,3 +1,4 @@
+import type { BondAbility, BondRank } from './bonds';
 import type { SkillTag } from './classes';
 import type { Pos } from './grid';
 
@@ -91,6 +92,10 @@ export type Unit = {
   /** The action was already given back this turn. */
   again?: boolean;
   avoidsWater?: boolean;
+  /** Party: ranked bonds with others in this fight. */
+  bonds?: { id: string; rank: BondRank; ability?: BondAbility }[];
+  /** Party: the once-a-fight ability of the Rank A bond is spent. */
+  bondUsed?: boolean;
   // rules of single tree nodes
   /** Extra attack damage against a foe that did not walk in its last turn. */
   backstab?: number;

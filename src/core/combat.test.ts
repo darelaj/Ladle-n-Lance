@@ -656,9 +656,9 @@ describe('hit, crit and double attack', () => {
   });
   test('odds reports honest percents, damage and doubling', () => {
     const c = duel({ spd: 3 }, {}, 1);
-    expect(c.odds('a', 'attack', { x: 1, y: 0 })).toEqual({ hit: 92.2, crit: 5, damage: 3, double: true, effective: false, flank: false, guarded: false });
+    expect(c.odds('a', 'attack', { x: 1, y: 0 })).toEqual({ hit: 92.2, crit: 5, damage: 3, double: true, effective: false, flank: false, guarded: false, bond: 0 });
     expect(c.odds('a', 'mob_rage', { x: 1, y: 0 })).toMatchObject({ hit: 82.3, crit: 15 });
-    expect(c.odds('a', 'push', { x: 1, y: 0 })).toEqual({ hit: 95.65, crit: null, damage: 0, double: false, effective: false, flank: false, guarded: false });
+    expect(c.odds('a', 'push', { x: 1, y: 0 })).toEqual({ hit: 95.65, crit: null, damage: 0, double: false, effective: false, flank: false, guarded: false, bond: 0 });
     expect(c.odds('a', 'attack', { x: 2, y: 0 })).toBeNull();
   });
 });

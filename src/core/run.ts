@@ -934,7 +934,12 @@ export class Run {
     const units: Unit[] = [
       ...party.map((ch, i): Unit => {
         const injuries = this.injuries[ch.id] ?? [];
-        const u = { ...toUnit(ch, { ...grid.spawns.party[i] }, 'party', opts), injuries, fragile: this.fragile.has(ch.id) };
+        const u: Unit = { ...toUnit(ch, { ...grid.spawns.party[i] }, 'party', opts), injuries, fragile: this.fragile.has(ch.id) };
+        const bonds = party.flatMap((o) => {
+          const { rank, ability } = bondOf(this.bonds, ch.id, o.id);
+          return o !== ch && rank ? [{ id: o.id, rank, ...(ability ? { ability } : {}) }] : [];
+        });
+        if (bonds.length) u.bonds = bonds;
         return injuries.includes('head') ? { ...u, acted: true, status: { dazed: 1 } } : u;
       }),
       ...foes.map(({ type, rank }, i): Unit => foeUnit(type, `${type}${i + 1}`, grid.spawns.enemy[i], level, threat.tier, rank)),
