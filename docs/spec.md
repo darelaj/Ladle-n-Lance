@@ -37,6 +37,6 @@ Run membawa tingkat bangunan saat berangkat; yang dibeli saat ada run berjalan b
 
 **Class versi 1:** Civilian, Fisherman, Janitor, Butcher, Plumber.
 
-**Setelah versi 1 (jangan dikerjakan dulu):** Ikatan, Pekerjaan sampingan, Musuh ber-class, Bekas luka, Julukan, class tambahan.
+**Setelah versi 1 (jangan dikerjakan dulu):** Pekerjaan sampingan, Musuh ber-class, Bekas luka, Julukan, class tambahan.
 
 **Dihindari:** class atau upgrade overpower, party yang itu-itu saja, giliran yang terasa lama.

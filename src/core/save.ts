@@ -6,6 +6,7 @@ import { GEAR } from '../data/gear';
 import { INJURIES } from '../data/injuries';
 import { MATERIALS } from '../data/materials';
 import { RELICS } from '../data/relics';
+import { tidyBonds } from './bonds';
 import { newMeta, SAVE_VERSION } from './meta';
 import type { Meta } from './meta';
 import { progressOf } from './classes';
@@ -143,6 +144,7 @@ export function load(raw: string | null): Meta {
     // saves from before the per-character trees; a broken list is started again rather than losing the save
     if (!strings(full.treePrints, () => true)) full.treePrints = [];
     ensureTrees(full.roster, full.treePrints);
+    full.bonds = tidyBonds(full.bonds);
     return full;
   } catch {
     return newMeta();
@@ -195,7 +197,7 @@ function validRunSnapshot(x: unknown, roster: Character[]): x is RunSnapshot {
   if (x.renown !== undefined && !isCount(x.renown)) return false;
   if (x.materials !== undefined && !numbers(x.materials, isMaterial)) return false;
   if (x.smokeBomb !== undefined && typeof x.smokeBomb !== 'boolean') return false;
-  for (const flag of [x.salts, x.saltsForSale, x.splint, x.splintForSale, x.medicReady, x.tentReady]) if (flag !== undefined && typeof flag !== 'boolean') return false;
+  for (const flag of [x.salts, x.saltsForSale, x.splint, x.splintForSale, x.medicReady, x.tentReady, x.satDown]) if (flag !== undefined && typeof flag !== 'boolean') return false;
   if (x.revives !== undefined && (!numbers(x.revives, inRoster) || Object.values(x.revives as Record<string, number>).some((n) => n > balance.revive.full.length))) return false;
   if (x.injuries !== undefined && (!isObj(x.injuries) || !Object.entries(x.injuries).every(([id, list]) => inRoster(id) && strings(list, (i) => Object.hasOwn(INJURIES, i))))) return false;
   if (x.fragile !== undefined && !strings(x.fragile, inRoster)) return false;

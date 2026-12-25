@@ -1,4 +1,5 @@
 import { balance } from '../data/balance';
+import { bondKey } from './bonds';
 import { choose, foeDamage, foePower, strikeFrom } from './ai';
 import { Grid } from './grid';
 import type { Pos } from './grid';
@@ -52,6 +53,8 @@ export class Combat {
   readonly units: Unit[];
   readonly props: Prop[];
   readonly events: CombatEvent[] = [];
+  /** Party turns each pair ended standing side by side, by `bondKey`. */
+  readonly sideBySide: Record<string, number> = {};
   /** Scheduled map changes; the tiles flood when turnsLeft reaches 0. */
   readonly tides: { tiles: Pos[]; turnsLeft: number }[] = [];
   turn = 1;
@@ -464,6 +467,11 @@ ending = false;
       if (this.grid.tiles[u.pos.y][u.pos.x].kind === 'dirty') this.emit(u.id, 'turn_on_dirty');
       if (party.some((o) => o !== u && dist(u.pos, o.pos) === 1)) this.emit(u.id, 'end_turn_beside_ally');
     }
+    party.forEach((u, i) => {
+      for (const o of party.slice(i + 1)) {
+        if (dist(u.pos, o.pos) === 1) this.sideBySide[bondKey(u.id, o.id)] = (this.sideBySide[bondKey(u.id, o.id)] ?? 0) + 1;
+      }
+    });
     for (const u of party) {
       if (this.wetFeet(u.pos)) firePersonal(this, u, 'end_in_water');
       if (!party.some((o) => o !== u && dist(u.pos, o.pos) === 1)) firePersonal(this, u, 'end_alone');

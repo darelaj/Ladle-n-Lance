@@ -42,6 +42,6 @@ Game web turn-based roguelite berbasis grid (TypeScript, Vite, Phaser 4, Vitest)
 
 ## Jangan
 
-- Jangan mengerjakan task di luar rencana, atau fitur "setelah versi 1" (Ikatan, Pekerjaan sampingan, Musuh ber-class, Bekas luka, Julukan).
+- Jangan mengerjakan task di luar rencana, atau fitur "setelah versi 1" (Pekerjaan sampingan, Musuh ber-class, Bekas luka, Julukan).
 - Jangan memasang alat atau skill baru tanpa izin pemilik proyek.
 - Jangan menjalankan skrip dari internet tanpa membacanya dulu.

@@ -144,6 +144,16 @@ export const balance = {
   flank: 2,
   /** Tiles a Shover pushes its victim after a hit that lands. */
   shoverPush: 1,
+  /**
+   * Bonds between two crew members: points per party turn ended side by side (at most `fightCap` a fight) and for sitting together
+   * at camp, the points each rank needs, and what a rank adds side by side. `feetAid`: extra HP share when helped up by On Your Feet.
+   */
+  bonds: {
+    turnPoints: 1, fightCap: 3, sitPoints: 3,
+    rank: { C: 8, B: 24, A: 50 },
+    bonus: { C: { hit: 5, avoid: 5 }, B: { hit: 10, avoid: 10 }, A: { hit: 10, avoid: 10 } },
+    feetAid: 0.3,
+  },
   /** Buildings on Cauldra: the Renown price of each level and what they give. The pantry's prices are in `COOKING.pantry`. */
   home: {
     /** Level 1 shortens `restFights` to this. */

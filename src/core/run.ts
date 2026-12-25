@@ -15,6 +15,8 @@ import { INJURIES } from '../data/injuries';
 import { RELICS } from '../data/relics';
 import { BOSS_DROP, COOKING, FOE_DROP, INGREDIENTS, THEME_DROP } from '../data/cooking';
 import type { DishEffect } from '../data/cooking';
+import { addPoints, bondKey, bondOf, nextRank, readiness } from './bonds';
+import type { BondAbility, Bonds } from './bonds';
 import { addStock, ageStock, dishFor, mealEffect, odds, tierOf } from './cooking';
 import type { Meal, Stock } from './cooking';
 import { noHome } from './home';
@@ -106,6 +108,7 @@ export type RunSnapshot = {
   home?: Home;
   tentReady?: boolean;
   harvest?: string[];
+  satDown?: boolean;
 };
 
 export const RUN_SNAPSHOT_VERSION = 1;
@@ -210,6 +213,10 @@ export class Run {
 
   /** Tree fingerprints already used; the session points this at `meta.treePrints`. */
   prints: string[] = [];
+  /** Bonds of the crew; the session points this at `meta.bonds`. */
+  bonds: Bonds = {};
+  /** A pair already sat together at this camp. */
+  satDown = false;
 
   constructor(readonly roster: Character[], readonly seed = Math.floor(Math.random() * 2 ** 31)) {
     const rng = makeRng(seed);
@@ -256,6 +263,7 @@ export class Run {
     // checked on arrival, so nobody turns medic just for the treatment
     this.medicReady = this.current().kind === 'camp' && this.roster.some((c) => this.activeIds.includes(c.id) && !this.fallen.has(c.id) && CLASSES[c.classId].medic);
     if (this.current().kind === 'camp') this.meal = null;
+    this.satDown = false;
     if (this.current().kind === 'event') {
       const rng = makeRng(this.seed * 41 + this.area * 101 + index);
       this.eventId = EVENTS[Math.floor(rng() * EVENTS.length)].id;
@@ -475,6 +483,20 @@ export class Run {
     this.loot.push(...gear);
     for (const id of items) this[id] = true;
     this.risk += cost * balance.start.threat;
+  }
+
+  /** Two of the crew share the fire, one pair per camp: points, or the next rank when they are ready to talk. Rank A needs `ability`. */
+  sit(a: string, b: string, ability?: BondAbility): Result {
+    if (!this.at('camp')) return fail('not at camp');
+    if (this.satDown) return fail('already sat together here');
+    if (a === b || ![a, b].every((id) => this.roster.some((c) => c.id === id) && !this.fallen.has(id))) return fail('it takes two to share a fire');
+    const { rank, why } = readiness(this.bonds, a, b);
+    if (why || !nextRank(bondOf(this.bonds, a, b))) return fail(why ?? 'they are as close as can be');
+    if (rank === 'A' && !ability) return fail('choose what they learned');
+    if (rank) this.bonds[bondKey(a, b)] = { ...bondOf(this.bonds, a, b), rank, ...(rank === 'A' ? { ability } : {}) };
+    else addPoints(this.bonds, a, b, balance.bonds.sitPoints);
+    this.satDown = true;
+    return OK;
   }
 
   leaveCamp(): Result {
@@ -969,6 +991,10 @@ export class Run {
       // every deed counts in ch.events, so the hidden nodes can open on it
       this.discovered.push(...recordEvent(ch, e.event).map((classId) => ({ charId: ch.id, classId })));
     }
+    for (const [key, turns] of Object.entries(c.sideBySide)) {
+      const [a, b] = key.split('|');
+      addPoints(this.bonds, a, b, Math.min(turns * balance.bonds.turnPoints, balance.bonds.fightCap));
+    }
     this.combat = null;
     if (outcome === 'lost') {
       this.lost = true;
@@ -1075,6 +1101,7 @@ export class Run {
       home: { ...this.home },
       tentReady: this.tentReady,
       harvest: [...this.harvest],
+      satDown: this.satDown,
     };
   }
 
@@ -1121,6 +1148,7 @@ export class Run {
     this.home = { ...(snap.home ?? noHome()) };
     this.tentReady = snap.tentReady ?? false;
     this.harvest = [...(snap.harvest ?? [])];
+    this.satDown = snap.satDown ?? false;
     this.combat = null;
     this.lost = false;
     this.extracted = false;

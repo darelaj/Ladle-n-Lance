@@ -97,6 +97,15 @@ Tahap 3C-1. Rancangan: `docs/superpowers/specs/2026-12-24-monster-bahan-design.m
 
 - 26 Des: `book-foot` yang menempel menutup bantalan bawah halaman; pratinjau skill di atas kertas, dan angkanya ikut Str/Mag lewat `effectPower` di `skillPreview.ts` (sama dengan teks skill); `describeTrait` tanpa titik sebelum kurung tutup.
 
+## Ikatan (rencana: `docs/superpowers/plans/2026-12-26-ikatan.md`)
+
+| # | Task | Status | Catatan |
+|---|---|---|---|
+| 1 | Poin dan simpanan | [x] | Aturan di `core/bonds.ts`. `Run.bonds` menunjuk ke `meta.bonds` (dipasang `useSaved` di `session.ts`), jadi run langsung menulis ke simpanan. `Combat.sideBySide` menghitung giliran bersebelahan per pasangan; `Run.sit` untuk duduk di camp. Belum ada tampilannya. |
+| 2 | Bonus dan kemampuan di pertarungan | [ ] | |
+| 3 | Tab Bonds dan percakapan | [ ] | |
+| 4 | Tampilan di layar pertarungan | [ ] | |
+
 ## Latar siang di area 3 (rancangan: `docs/superpowers/specs/2026-12-25-latar-siang-design.md`)
 
 Tahap 3C-2.

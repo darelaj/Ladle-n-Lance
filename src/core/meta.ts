@@ -3,6 +3,8 @@ import { COOKING } from '../data/cooking';
 import { FORMS } from '../data/forms';
 import type { Home } from '../data/home';
 import { generateRecruit, starterRoster } from '../data/recruits';
+import { dropBonds } from './bonds';
+import type { Bonds } from './bonds';
 import type { Character } from './character';
 import { effectiveStats } from './character';
 import { ageStock } from './cooking';
@@ -45,6 +47,8 @@ export type Meta = {
   pantryUpgrades?: number;
   /** Levels of the other buildings on Cauldra; read it through `homeOf` in home.ts. */
   home?: Home;
+  /** Bonds between crew members, by pair. Missing on older saves; the run writes into it directly. */
+  bonds?: Bonds;
   /** The opening story has been read. */
   introSeen?: boolean;
 };
@@ -53,7 +57,7 @@ export const newMeta = (seed?: number): Meta => {
   const roster = starterRoster(seed);
   const treePrints: string[] = [];
   ensureTrees(roster, treePrints);
-  return { version: SAVE_VERSION, roster, runs: 0, renown: 0, materials: {}, bestThreat: 0, cookbook: {}, treePrints };
+  return { version: SAVE_VERSION, roster, runs: 0, renown: 0, materials: {}, bestThreat: 0, cookbook: {}, bonds: {}, treePrints };
 };
 
 /** Moves the saved pantry into the run that is starting, and tells it what is built on Cauldra. Only a safe end brings ingredients back (see `endRun`). */
@@ -167,6 +171,7 @@ export function bury(meta: Meta, run: Run): void {
   }
   ensureTrees(kept, (meta.treePrints ??= []));
   meta.roster = kept;
+  dropBonds(meta.bonds ?? {}, [...run.fallen]);
 }
 
 /** Pays out a finished run: its haul, and one universal point per three combats won. Safe to call twice. */
