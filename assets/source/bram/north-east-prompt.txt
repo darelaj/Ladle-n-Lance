@@ -1,0 +1,15 @@
+Generate exactly ONE square image (1:1) with your image generation tool, using front.png and view.png in this folder as reference images. Then copy that image unchanged into this folder as result.jpg. Do not write code and do not edit other files.
+
+front.png is a character sprite of a pixel-art game, seen from the front, facing down-right. Draw THIS SAME character standing still, seen from BEHIND, facing away from the viewer to the upper right (three-quarter back view). view.png shows a different character of the same game in exactly the view and stance wanted: copy its camera angle and stance, NOT its clothes.
+
+A stout baker: tall puffy cream chef hat, light-brown hair below it, cream shirt with rolled sleeves, orange apron strings crossing the back and tied in a bow at the waist, brown trousers, brown boots, a wooden rolling pin with two handles held up in one hand at the side.
+
+Same height, same build and same proportions as front.png; the feet touch the bottom of the picture at the same height, the whole body is inside the picture.
+
+Style, exactly as front.png:
+- the picture is 64 x 64 art pixels; every art pixel is one big flat square, 1/64 of the width, on a strict grid;
+- the same few flat colours as front.png, one shadow tone per area;
+- the same dark outline, one art pixel thick.
+Forbidden: gradients, dithering, anti-aliasing, soft light, texture, small noisy pixels, extra details that front.png does not have.
+
+Background: perfectly flat pure magenta #FF00FF. No text, no frame, no shadow on the ground.

@@ -1,0 +1,18 @@
+Generate exactly ONE square image (1:1) with your image generation tool, using sheet.png in this folder as the reference image. Generate it only once. Then copy that image unchanged into this folder as result.jpg. Do not write code and do not edit other files.
+
+sheet.png is a sprite sheet of a pixel-art game: a 2 x 2 grid with the same character standing in all four cells, seen from the front, facing the lower right. It is an old steam-age robot waiter: a boxy brown-brass metal head with a flat top (two narrow glowing orange eyes in a dark slot and a grille of vertical slots for a mouth), white collar, black tuxedo tailcoat with two long tails and a blue-grey lining, white shirt front, blue-grey waistcoat with brass buttons, dark red bow tie, black trousers, black polished shoes, white gloves, and a round silver tray with a big domed silver lid with a small knob.
+
+Redraw the sheet with the SAME character, same view, same head, same clothes and same proportions, in a different pose in each cell:
+- top left, WIND-UP: knees bent, body turned back, the tray held flat against the chest with one hand, the big silver lid held by its knob in the other hand and swung back behind the shoulder, ready to strike.
+- top right, STRIKE: a long elegant lunge forward to the lower right, the arm fully stretched forward, driving the big silver lid ahead like a shield bash; the tray in the other hand behind the back; coat tails flying back.
+- bottom left, HIT: knocked backwards, bent at the waist, one foot off the ground, tray and lid slipping out of the raised hands but still inside the cell.
+- bottom right, DOWN: lying flat on the ground on its side, limbs limp, the eyes dark, the tray and the lid lying on the ground beside it.
+
+Every figure is completely inside its own cell with a small magenta gap to the cell edges; nothing crosses into another cell. The feet (or the lying body) rest near the bottom edge of the cell, as in sheet.png. Keep the head and body exactly as big as in sheet.png.
+
+Style, exactly as sheet.png:
+- the whole picture is 128 x 128 art pixels; every art pixel is one big flat square, 1/128 of the width, on a strict grid;
+- the same few flat colours, two or three tones per material; the lighter tones on the black cloth stay, so arms, folds and tails are readable; the same dark outline one art pixel thick.
+Forbidden: gradients, dithering, anti-aliasing, soft light, texture, motion lines, impact stars, extra details, grid lines, labels, a human head, skin.
+
+Background: perfectly flat pure magenta #FF00FF everywhere. No text, no frame, no shadow on the ground.

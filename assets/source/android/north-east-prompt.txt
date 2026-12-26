@@ -1,0 +1,14 @@
+Generate exactly ONE square image (1:1) with your image generation tool, using front.png and view.png in this folder as reference images. Generate it only once. Then copy that image unchanged into this folder as result.jpg. Do not write code and do not edit other files.
+
+front.png is a character sprite of a pixel-art game, seen from the front, facing the lower right. Draw THIS SAME character standing still, seen from BEHIND, facing away to the upper right (three-quarter back view). view.png shows another character of the same game in exactly the view and stance wanted: copy its camera angle, NOT its clothes.
+
+It is an old steam-age robot waiter: a boxy brown-brass metal head with a flat top (seen from behind: only a plain metal back plate with a seam and a few rivets, NO eyes, NO grille), white collar, black tuxedo tailcoat with two long tails and a blue-grey lining, black trousers, black polished shoes, white gloves, and a round silver tray with a big domed silver lid with a small knob. From behind we see the back of the tailcoat with its centre seam, two brass buttons at the waist and the two tails hanging down. The hand on the right side raises the tray with its lid at shoulder height, beside the head and not touching it; the other arm is folded behind the back.
+
+Same height, build and proportions as front.png, feet at the same height, the whole figure inside the picture.
+
+Style, exactly as front.png:
+- the whole picture is 64 x 64 art pixels; every art pixel is one big flat square, 1/64 of the width, on a strict grid;
+- the same few flat colours, two or three tones per material; the lighter tones on the black cloth stay, so arms, folds and tails are readable; the same dark outline one art pixel thick.
+Forbidden: gradients, dithering, anti-aliasing, soft light, texture, motion lines, impact stars, extra details, grid lines, labels, a human head, skin.
+
+Background: perfectly flat pure magenta #FF00FF everywhere. No text, no frame, no shadow on the ground.
