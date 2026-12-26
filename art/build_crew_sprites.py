@@ -13,7 +13,7 @@ from PIL import Image, ImageOps
 from slice_portraits import distance
 
 ROOT = Path(__file__).resolve().parent.parent
-CREW = ['android', 'bram']
+CREW = ['android', 'bram', 'hector']
 CLEAR = (0, 0, 0, 0)
 FRAME, FOOT_Y, DOWN_Y = 80, 69, 71
 WAIST = 41  # rows above this one rise by a pixel when the figure breathes in

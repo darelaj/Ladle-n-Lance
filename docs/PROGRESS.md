@@ -113,7 +113,7 @@ Disetujui pemilik tanpa rancangan terpisah: 14 orang dengan nama, wajah, atribut
 | Task | Isi | Selesai | Catatan |
 |---|---|---|---|
 | 1 | 14 karakter tetap | [x] | Daftarnya `CAST` di `data/recruits.ts`. `generateRecruit` tidak memberi orang yang id, nama atau wajahnya sudah ada di kru, atau yang ada di `meta.gone` (hilang di Classic). Kalau semua habis, datang orang asing bernama acak. Kru simpanan lama tidak diubah. |
-| 2 | Sprite baru Unit-7 dan Bram | [x] | Unit-7: robot pelayan bertuksedo dengan kepala kotak kuningan dan nampan bertudung saji. Sumber dan perintah gambarnya di `assets/source/android` dan `assets/source/bram`; `python art/build_crew_sprites.py` memotongnya di kisi 64/128 piksel dan mengunci warnanya ke `south-east.png`. Hector masih buram dengan sebab yang sama seperti Bram. |
+| 2 | Sprite baru Unit-7, Bram dan Hector | [x] | Unit-7: robot pelayan bertuksedo dengan kepala kotak kuningan dan nampan bertudung saji. Sumber dan perintah gambarnya di `assets/source/android` dan `assets/source/bram`; `python art/build_crew_sprites.py` memotongnya di kisi 64/128 piksel dan mengunci warnanya ke `south-east.png`. Hector dibuat ulang dengan cara yang sama (`assets/source/hector`). |
 
 ## Latar siang di area 3 (rancangan: `docs/superpowers/specs/2026-12-25-latar-siang-design.md`)
 

@@ -1,0 +1,12 @@
+Generate exactly ONE square image (1:1) with your image generation tool, using old.png, face.png and style.png in this folder as reference images. Generate it only once. Then copy that image unchanged into this folder as result.jpg. Do not write code and do not edit other files.
+
+old.png is a character sprite of a pixel-art game that came out blurry. Redraw THIS SAME man crisply, standing still, full body, same three-quarter view (facing the lower right), same pose, same height and same place in the picture as old.png. face.png is his finished portrait: take his hair, beard, face and colours from it. style.png is a finished sprite of another crew member: copy its crispness, outline and level of detail, NOT its person.
+
+He is a sturdy carpenter: short dark brown hair, full short brown beard, blue shirt with rolled sleeves, tan leather apron, dark brown trousers, brown boots, a grey iron hammer with a wooden handle, held head down in the hand on the left side of the picture, clear of the apron so that its shape reads at once. Calm, steady look, simple two-pixel eyes.
+
+Style, exactly as style.png:
+- the whole picture is 64 x 64 art pixels; every art pixel is one big flat square, 1/64 of the width, on a strict grid;
+- few flat colours, two or three tones per material; a dark brown outline one art pixel thick.
+Forbidden: gradients, dithering, anti-aliasing, blur, white fringe, soft light, texture, motion lines, impact stars, extra details, grid lines, labels.
+
+Background: perfectly flat pure magenta #FF00FF everywhere. No text, no frame, no shadow on the ground.

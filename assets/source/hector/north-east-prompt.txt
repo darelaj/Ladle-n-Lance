@@ -1,0 +1,12 @@
+Generate exactly ONE square image (1:1) with your image generation tool, using front.png and view.png in this folder as reference images. Generate it only once. Then copy that image unchanged into this folder as result.jpg. Do not write code and do not edit other files.
+
+front.png is a character sprite of a pixel-art game, seen from the front. Draw THIS SAME man standing still, seen from BEHIND, facing away to the upper right (three-quarter back view). view.png is an older, blurry version of exactly the picture wanted: copy its view, stance and clothes from behind, but draw it as crisply as front.png and in the colours of front.png.
+
+He is a sturdy carpenter: short dark brown hair, full short brown beard, blue shirt with rolled sleeves, tan leather apron, dark brown trousers, brown boots, a grey iron hammer with a wooden handle. From behind: apron strap at the neck, apron strings tied at the waist, the hammer in the hand on the right side. Same height, build and proportions as front.png, feet at the same height.
+
+Style, exactly as front.png:
+- the whole picture is 64 x 64 art pixels; every art pixel is one big flat square, 1/64 of the width, on a strict grid;
+- few flat colours, two or three tones per material; a dark brown outline one art pixel thick.
+Forbidden: gradients, dithering, anti-aliasing, blur, white fringe, soft light, texture, motion lines, impact stars, extra details, grid lines, labels.
+
+Background: perfectly flat pure magenta #FF00FF everywhere. No text, no frame, no shadow on the ground.
