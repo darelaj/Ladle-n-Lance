@@ -1,0 +1,12 @@
+Generate exactly ONE square image (1:1) with your image generation tool, using old.png, face.png and style.png in this folder as reference images. Generate it only once. Then copy that image unchanged into this folder as result.jpg. Do not write code and do not edit other files.
+
+old.png is a character sprite of a pixel-art game that came out blurry. Redraw THIS SAME young woman crisply, standing still, full body, same three-quarter view (facing the lower right), same pose, same height and same place in the picture as old.png. face.png is the finished portrait of the same character: take the head and the colours from it, but NOT the pose of the arms. style.png is a finished sprite of another crew member: copy its crispness, outline and level of detail, NOT its person.
+
+She is a lucky young gambler: wavy dark brown chin-length hair, large teal beret with one golden feather on the left side of the picture, cream shirt with short sleeves, open mustard-yellow vest, olive green knee-length trousers, brown boots, a round copper pan with a short handle: the copper pan in the hand on the left side of the picture, hanging down and held clear of the body so that its round shape reads at once. Cheerful, calm look, simple two-pixel eyes.
+
+Style, exactly as style.png:
+- the whole picture is 64 x 64 art pixels; every art pixel is one big flat square, 1/64 of the width, on a strict grid;
+- few flat colours, two or three tones per material; a dark brown outline one art pixel thick.
+Forbidden: gradients, dithering, anti-aliasing, blur, white fringe, soft light, glow, texture, motion lines, impact stars, extra details, grid lines, labels.
+
+Background: perfectly flat pure magenta #FF00FF everywhere. No text, no frame, no shadow on the ground.

@@ -1,0 +1,12 @@
+Generate exactly ONE square image (1:1) with your image generation tool, using old.png, face.png and style.png in this folder as reference images. Generate it only once. Then copy that image unchanged into this folder as result.jpg. Do not write code and do not edit other files.
+
+old.png is a character sprite of a pixel-art game that came out blurry. Redraw THIS SAME robot crisply, standing still, full body, same three-quarter view (facing the lower right), same pose, same height and same place in the picture as old.png. face.png is the finished portrait of the same character: take the head and the colours from it, but NOT the pose of the arms. style.png is a finished sprite of another crew member: copy its crispness, outline and level of detail, NOT its person.
+
+It is a squat walking steam machine: wide dark iron body with NO separate head, a glowing orange visor slit under a brass brow in the middle of the front plate, brass-brown trim plates, big round shoulder joints, two small bent exhaust pipes on top, heavy forearms with round metal fists, thick short legs with broad feet: both arms hanging at the sides. Big clean plates, few small parts: leave out rivets, cables and tiny mechanical details so that every plate reads at once.
+
+Style, exactly as style.png:
+- the whole picture is 64 x 64 art pixels; every art pixel is one big flat square, 1/64 of the width, on a strict grid;
+- few flat colours, two or three tones per material; a dark brown outline one art pixel thick.
+Forbidden: gradients, dithering, anti-aliasing, blur, white fringe, soft light, glow, texture, motion lines, impact stars, extra details, grid lines, labels.
+
+Background: perfectly flat pure magenta #FF00FF everywhere. No text, no frame, no shadow on the ground.

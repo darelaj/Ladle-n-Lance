@@ -1,0 +1,18 @@
+Generate exactly ONE square image (1:1) with your image generation tool, using sheet.png in this folder as the reference image. Generate it only once. Then copy that image unchanged into this folder as result.jpg. Do not write code and do not edit other files.
+
+sheet.png is a sprite sheet of a pixel-art game: a 2 x 2 grid with the same woman standing in all four cells, seen from BEHIND, facing away to the upper right. She is a young tinkerer: chin-length messy red hair under a brown leather cap, big brass goggles pushed up on the cap, long dark green coat with rolled sleeves, cream shirt, brown strap across the chest with a small leather bag at the hip, dark trousers, brown boots, a small round glass flask of bright green liquid.
+
+Redraw the sheet with the SAME woman, same view, same head, same clothes or plates and same proportions, in a different pose in each cell:
+- top left, WIND-UP: feet apart, knees bent, one arm swung back behind the shoulder, holding the green flask up, ready to throw it.
+- top right, STRIKE: a heavy step forward to the upper right, one arm stretched forward, holding the green flask out in front.
+- bottom left, HIT: knocked backwards, bent at the waist, arms flung out, one foot off the ground.
+- bottom right, DOWN: lying flat on the ground, eyes closed if visible, the flask lying on the ground next to her.
+
+Every figure is completely inside its own cell with a small magenta gap to the cell edges; nothing crosses into another cell. The feet (or the lying body) rest near the bottom edge of the cell, as in sheet.png. Keep the head and body exactly as big as in sheet.png.
+
+Style, exactly as sheet.png:
+- the whole picture is 128 x 128 art pixels; every art pixel is one big flat square, 1/128 of the width, on a strict grid;
+- few flat colours, two or three tones per material; a dark brown outline one art pixel thick.
+Forbidden: gradients, dithering, anti-aliasing, blur, white fringe, soft light, glow, texture, motion lines, impact stars, extra details, grid lines, labels.
+
+Background: perfectly flat pure magenta #FF00FF everywhere. No text, no frame, no shadow on the ground.

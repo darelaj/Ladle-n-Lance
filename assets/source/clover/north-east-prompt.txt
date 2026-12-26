@@ -1,0 +1,12 @@
+Generate exactly ONE square image (1:1) with your image generation tool, using front.png and view.png in this folder as reference images. Generate it only once. Then copy that image unchanged into this folder as result.jpg. Do not write code and do not edit other files.
+
+front.png is a character sprite of a pixel-art game, seen from the front. Draw THIS SAME young woman standing still, seen from BEHIND, facing away to the upper right (three-quarter back view). view.png is an older, blurry version of exactly the picture wanted: copy its view, stance and clothes from behind, but draw it as crisply as front.png and in the colours of front.png.
+
+She is a lucky young gambler: wavy dark brown chin-length hair, large teal beret with one golden feather on the left side of the picture, cream shirt with short sleeves, open mustard-yellow vest, olive green knee-length trousers, brown boots, a round copper pan with a short handle. From behind: the back of the teal beret with the golden feather on the left side, brown hair below it, the plain back of the mustard vest, the copper pan in the hand on the right side. Same height, build and proportions as front.png, feet at the same height.
+
+Style, exactly as front.png:
+- the whole picture is 64 x 64 art pixels; every art pixel is one big flat square, 1/64 of the width, on a strict grid;
+- few flat colours, two or three tones per material; a dark brown outline one art pixel thick.
+Forbidden: gradients, dithering, anti-aliasing, blur, white fringe, soft light, glow, texture, motion lines, impact stars, extra details, grid lines, labels.
+
+Background: perfectly flat pure magenta #FF00FF everywhere. No text, no frame, no shadow on the ground.
