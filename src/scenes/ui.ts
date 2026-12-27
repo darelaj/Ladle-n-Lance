@@ -23,6 +23,8 @@ export const COLOR = {
   warn: 0xffffff,
 };
 
+/** The kind behind a foe's id on the board: 'rat2' is a rat, 'boss21' is the first boss2. */
+export const foeKind = (id: string) => id.match(/^boss\d(?=\d)/)?.[0] ?? id.replace(/\d+$/, '');
 export const RANK_LABEL = { elite: 'Elite', miniboss: 'Miniboss' };
 
 export function arrow(g: Phaser.GameObjects.Graphics, x1: number, y1: number, x2: number, y2: number, color: number, width = 4, alpha = 1) {

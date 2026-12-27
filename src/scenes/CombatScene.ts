@@ -14,7 +14,7 @@ import { button, el, meter, mount, showLoading, panel } from './dom';
 import { blockFrame, depthOf, facingOf, hpBarWidth, isBridgeTile, isCovered, isTileCovered, isoBounds, openZoom, isoCenter, isoOrigin, pickTile, sinkWater, structureHides, waterMask } from './iso';
 import type { Facing, Point, Standing } from './iso';
 import { dashedDiamond, diamond, drawBlock, drawGhost, drawShadow, drawUnit } from './isoDraw';
-import { arrow, className, COLOR, RANK_LABEL } from './ui';
+import { arrow, className, COLOR, foeKind, RANK_LABEL } from './ui';
 import { enemyTurnNumbers, foeChips, forecastChips, splitActions } from './hud';
 import { iconImg } from './icons';
 import { woundBadges } from './infirmary';
@@ -51,7 +51,7 @@ const STEP_MS = 160;
 const ATTACK_HOLD_MS = 110;
 /** Kept apart from the save: it is a setting of this browser, like mute. */
 const SPEED_KEY = 'ladle-n-lance-speed';
-const kindOf = (u: Unit) => u.id.replace(/\d+$/, '');
+const kindOf = (u: Unit) => foeKind(u.id);
 /** Kinds without art of their own borrow another's, tinted to tell them apart. */
 const BORROWED: Record<string, { art: string; tint: number }> = {};
 const tintOf = (u: Unit) => (u.rank ? 0xffc46b : BORROWED[kindOf(u)]?.tint);
@@ -134,6 +134,7 @@ export class CombatScene extends Phaser.Scene {
     const hero = session.run.roster.find((c) => c.id === u.id)?.name;
     if (hero) return hero;
     if (u.id.startsWith('boss4')) return 'Artillery Overlord';
+    if (u.id.startsWith('boss')) return 'Boss';
     const rank = u.rank ? `${RANK_LABEL[u.rank]} ` : '';
     return rank + u.id.replace(/^(\D+)(\d+)$/, (_, kind: string, n: string) => `${kind[0].toUpperCase()}${kind.replace(/_/g, ' ').slice(1)} ${n}`);
   };
