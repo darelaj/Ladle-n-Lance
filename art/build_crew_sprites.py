@@ -1,4 +1,4 @@
-"""Crew sprites drawn on a strict pixel grid: assets/source/<who> -> assets/sprites/<who>.
+"""Crew and boss sprites drawn on a strict pixel grid: assets/source/<who> -> assets/sprites/<who>.
 
 south-east.png is the finished 64x64 standing art and sets the palette. north-east.jpg is the same person from behind,
 64x64 art pixels on magenta. poses-<facing>.jpg holds 2 x 2 cells of 64 art pixels: wind-up, strike, hit, down.
@@ -13,7 +13,7 @@ from PIL import Image, ImageOps
 from slice_portraits import distance
 
 ROOT = Path(__file__).resolve().parent.parent
-CREW = ['android', 'bram', 'hector', 'pippa', 'clover', 'mech', 'big_mech_suit']
+CREW = ['android', 'bram', 'hector', 'pippa', 'clover', 'mech', 'big_mech_suit', 'boss2', 'boss3', 'boss4']
 CLEAR = (0, 0, 0, 0)
 FRAME, FOOT_Y, DOWN_Y = 80, 69, 71
 WAIST = 41  # rows above this one rise by a pixel when the figure breathes in

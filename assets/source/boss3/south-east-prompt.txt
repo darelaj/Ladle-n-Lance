@@ -1,0 +1,12 @@
+Generate exactly ONE square image (1:1) with your image generation tool, using old.png and style.png in this folder as reference images. Generate it only once. Then copy that image unchanged into this folder as result.jpg. Do not write code and do not edit other files.
+
+old.png is a boss from a pixel-art game that came out blurry and noisy. Redraw THIS SAME man crisply, standing still, full body, same three-quarter view (facing the lower right), same pose, same height and same place in the picture as old.png. style.png is a finished sprite of another character: copy its crispness, outline and level of detail, NOT its person.
+
+He is a huge furnace cook in heavy brass armour: round brass diving helmet with one glowing orange round window and one short straight chimney on top, round brass shoulder plates, dark green sleeves, brass-brown gauntlets, a long plain rust-red leather apron, dark brown trousers, brass boots, a long-handled round iron ladle full of burning orange coals: the ladle in the hand on the left side of the picture, hanging down and held clear of the apron so that the round bowl with its small flame reads at once. Big clean shapes, few small parts: leave out rivets, straps and scratches. The whole figure is inside the picture with a small magenta gap on every side.
+
+Style, exactly as style.png:
+- the whole picture is 64 x 64 art pixels; every art pixel is one big flat square, 1/64 of the width, on a strict grid;
+- few flat colours, two or three tones per material; a dark brown outline one art pixel thick.
+Forbidden: gradients, dithering, anti-aliasing, blur, white fringe, soft light, glow, texture, motion lines, impact stars, extra details, grid lines, labels.
+
+Background: perfectly flat pure magenta #FF00FF everywhere. No text, no frame, no shadow on the ground.

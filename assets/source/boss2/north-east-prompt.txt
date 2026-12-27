@@ -1,0 +1,12 @@
+Generate exactly ONE square image (1:1) with your image generation tool, using front.png and view.png in this folder as reference images. Generate it only once. Then copy that image unchanged into this folder as result.jpg. Do not write code and do not edit other files.
+
+front.png is a character sprite of a pixel-art game, seen from the front. Draw THIS SAME man standing still, seen from BEHIND, facing away to the upper right (three-quarter back view). view.png is an older, blurry version of exactly the picture wanted: copy its view, stance and clothes from behind, but draw it as crisply as front.png and in the colours of front.png.
+
+He is a stern old harbour captain, broad and heavy: navy-blue peaked captain's cap with a small golden anchor badge, full grey beard, long navy-blue coat with a dark red collar, dark red cuffs and a thin dark red hem, golden shoulder epaulettes, navy waistcoat with golden buttons, dark brown trousers, grey boots, a grey iron boat hook with a short wooden handle and a clear curved anchor-shaped head. From behind: the back of the navy cap, grey hair below it, the plain back of the long navy coat with one split at the bottom, the dark red collar, both golden epaulettes, the iron hook in the hand on the right side; no face. Same height, build and proportions as front.png, feet at the same height.
+
+Style, exactly as front.png:
+- the whole picture is 64 x 64 art pixels; every art pixel is one big flat square, 1/64 of the width, on a strict grid;
+- few flat colours, two or three tones per material; a dark brown outline one art pixel thick.
+Forbidden: gradients, dithering, anti-aliasing, blur, white fringe, soft light, glow, texture, motion lines, impact stars, extra details, grid lines, labels.
+
+Background: perfectly flat pure magenta #FF00FF everywhere. No text, no frame, no shadow on the ground.

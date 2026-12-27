@@ -1,0 +1,17 @@
+Generate exactly ONE square image (1:1) with your image generation tool, using old.png and style.png in this folder as reference images. Generate it only once. Then copy that image unchanged into this folder as result.jpg. Do not write code and do not edit other files.
+
+old.png is the last boss of a pixel-art game: a giant walking artillery suit, seen in a three-quarter view (facing the lower right). It is too noisy: too many small parts, and the guns on the back cannot be read. Draw THE SAME robot again, same view, same standing pose, same height and same place in the picture, but SIMPLIFIED to the level of detail of style.png. style.png is a finished sprite of another robot: copy its crispness, its calm big plates and its outline, NOT its colours.
+
+Changes to make:
+- the guns: exactly TWO thick straight cannon barrels, one above each shoulder, both the same size, both pointing up and slightly outwards, each a plain tube with a dark round mouth and one crimson ring. Nothing else on the back;
+- the helmet: rounded iron with two short horns and ONE narrow glowing red visor slit, no teeth, no grille;
+- the body: big plain plates of mid charcoal-violet iron with one lighter highlight each. Crimson only as one thin line along the edge of the shoulder plates, forearms and knees, and in the round glowing core in the chest;
+- no spikes, rivets, cables, cracks or tiny mechanical parts.
+Both arms hang at the sides with closed fists. The whole figure is inside the picture with a small magenta gap on every side.
+
+Style, exactly as style.png:
+- the whole picture is 64 x 64 art pixels; every art pixel is one big flat square, 1/64 of the width, on a strict grid;
+- few flat colours, two or three tones per material; a dark brown outline one art pixel thick.
+Forbidden: gradients, dithering, anti-aliasing, blur, white fringe, soft light, glow, texture, motion lines, impact stars, extra details, grid lines, labels.
+
+Background: perfectly flat pure magenta #FF00FF everywhere. No text, no frame, no shadow on the ground.

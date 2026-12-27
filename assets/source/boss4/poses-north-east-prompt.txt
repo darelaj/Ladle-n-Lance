@@ -1,0 +1,18 @@
+Generate exactly ONE square image (1:1) with your image generation tool, using sheet.png in this folder as the reference image. Generate it only once. Then copy that image unchanged into this folder as result.jpg. Do not write code and do not edit other files.
+
+sheet.png is a sprite sheet of a pixel-art game: a 2 x 2 grid with the same robot standing in all four cells, seen from BEHIND, facing away to the upper right. It is a giant walking artillery suit, the last boss: dark charcoal-violet iron armour with clean crimson edges, helmet with two short horns and a narrow glowing red visor slit, very big round shoulder plates, two thick straight cannon barrels on the back pointing up over the shoulders, a round glowing red core in the middle of the chest, heavy forearms with closed fists, thick legs with broad feet.
+
+Redraw the sheet with the SAME robot, same view, same head, same clothes or plates and same proportions, in a different pose in each cell:
+- top left, WIND-UP: feet apart, knees bent, crouching low, one heavy fist drawn back beside the helmet, no higher than the helmet, ready to punch.
+- top right, STRIKE: a heavy step forward to the upper right, one arm stretched forward in a heavy punch, the fist out in front.
+- bottom left, HIT: knocked backwards, bent at the waist, arms flung out, one foot off the ground.
+- bottom right, DOWN: lying flat on the ground, eyes closed if visible, the visor and the core dark, arms limp.
+
+Every figure is completely inside its own cell with a small magenta gap to the cell edges; nothing crosses into another cell. The feet (or the lying body) rest near the bottom edge of the cell, as in sheet.png. Keep the head and body exactly as big as in sheet.png.
+
+Style, exactly as sheet.png:
+- the whole picture is 128 x 128 art pixels; every art pixel is one big flat square, 1/128 of the width, on a strict grid;
+- few flat colours, two or three tones per material; a dark brown outline one art pixel thick.
+Forbidden: gradients, dithering, anti-aliasing, blur, white fringe, soft light, glow, texture, motion lines, impact stars, extra details, grid lines, labels.
+
+Background: perfectly flat pure magenta #FF00FF everywhere. No text, no frame, no shadow on the ground.
