@@ -1,0 +1,12 @@
+Generate exactly ONE square image (1:1) with your image generation tool, using old.png and style.png in this folder as reference images. Generate it only once. Then copy that image unchanged into this folder as result.jpg. Do not write code and do not edit other files.
+
+old.png is an enemy from a pixel-art game that came out blurry and noisy. Redraw THIS SAME orc crisply, full body, same three-quarter view (facing the lower right), same pose, same size and same place in the picture as old.png. style.png is a finished sprite of another character: copy its crispness, outline and level of detail, NOT its person.
+
+He is a big strong orc: mossy green skin, bald round head with a heavy jaw and two small pale tusks, brown leather belt across the bare chest, one round grey iron shoulder plate on the right side of the picture, dark red sash, short brown leather skirt, brown bracers, grey boots, a one-handed axe with a wooden handle and a broad grey iron blade: the axe in the hand on the right side of the picture, held out clear of the body so that the broad blade reads at once. Hard look, simple two-pixel eyes. Big clean shapes: leave out spikes, scars and tiny straps. The whole figure is inside the picture with a small magenta gap on every side.
+
+Style, exactly as style.png:
+- the whole picture is 64 x 64 art pixels; every art pixel is one big flat square, 1/64 of the width, on a strict grid;
+- few flat colours, two or three tones per material; a dark brown outline one art pixel thick.
+Forbidden: gradients, dithering, anti-aliasing, blur, white fringe, soft light, glow, texture, motion lines, impact stars, extra details, grid lines, labels.
+
+Background: perfectly flat pure magenta #FF00FF everywhere. No text, no frame, no shadow on the ground.

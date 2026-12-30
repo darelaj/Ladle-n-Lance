@@ -1,0 +1,12 @@
+Generate exactly ONE square image (1:1) with your image generation tool, using old.png and style.png in this folder as reference images. Generate it only once. Then copy that image unchanged into this folder as result.jpg. Do not write code and do not edit other files.
+
+old.png is an enemy from a pixel-art game that came out blurry and noisy. Redraw THIS SAME man crisply, full body, same three-quarter view (facing the lower right), same pose, same size and same place in the picture as old.png. style.png is a finished sprite of another character: copy its crispness, outline and level of detail, NOT its person.
+
+He is a big heavy doorman in simple armour: grey iron helmet with a short brim and cheek guards, square clean-shaven face, dark red short sleeves, grey iron breastplate, brown leather belt with a pale buckle, dark trousers, brown bracers, brown boots, a short grey iron rod and a round brown shield with a grey iron rim: the iron rod in the hand on the left side of the picture, held low and clear of the leg, the round shield on the arm on the right side. Grim, calm look, simple two-pixel eyes. The armour is a clear mid grey, big clean plates. The whole figure is inside the picture with a small magenta gap on every side.
+
+Style, exactly as style.png:
+- the whole picture is 64 x 64 art pixels; every art pixel is one big flat square, 1/64 of the width, on a strict grid;
+- few flat colours, two or three tones per material; a dark brown outline one art pixel thick.
+Forbidden: gradients, dithering, anti-aliasing, blur, white fringe, soft light, glow, texture, motion lines, impact stars, extra details, grid lines, labels.
+
+Background: perfectly flat pure magenta #FF00FF everywhere. No text, no frame, no shadow on the ground.
